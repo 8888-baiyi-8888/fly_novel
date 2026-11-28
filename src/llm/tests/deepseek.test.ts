@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { setTimeout as delay } from 'node:timers/promises';
 import { Context } from '@deepseek-ai/cordis';
 import { DeepSeekAdapter } from '../adapters/deepseek';
 import { LlmRuntime } from '@fly-novel/llm';
@@ -72,24 +73,27 @@ test('DeepSeek 转换工具定义、历史调用和结果，并保留原始参�
   assert.ok(chunks.some(chunk => chunk.type === 'block-end' && chunk.block.type === 'tool-call' && chunk.block.arguments === '{'));
 });
 
-test('DeepSeek 将 HTTP 失败和无效响应交给运行时归一化，不输出响应正文', async t => {
+test('DeepSeek 将 HTTP、网络和无效响应交给运行时归一化，并隐藏请求内容', async t => {
   let mode = 0;
   t.mock.method(globalThis, 'fetch', async () => {
     if (mode === 0) return new Response('fake-key must stay private', { status: 429 });
     if (mode === 1) return response(123);
     if (mode === 2) return response('text', 'unknown');
-    return new Response('invalid json');
+    if (mode === 3) return new Response('invalid json');
+    const cause = Object.assign(new Error('fake-key must stay private'), { code: 'ECONNRESET' });
+    throw new TypeError('fetch failed', { cause });
   });
   const runtime = new LlmRuntime(new Context());
   const remove = runtime.registerAdapter(['deepseek'], new DeepSeekAdapter(connection));
   try {
-    for (mode = 0; mode < 4; mode++) {
+    for (const code of ['RATE_LIMIT', 'INVALID_RESPONSE', 'INVALID_RESPONSE', 'INVALID_RESPONSE', 'ECONNRESET']) {
       const chunks = await collect(runtime.stream(request));
       assert.equal(chunks.length, 1);
       const chunk = chunks[0];
       assert.ok(chunk.type === 'finish' && chunk.reason.kind === 'error');
-      assert.equal(chunk.reason.failure.code, mode === 0 ? 'RATE_LIMIT' : 'INVALID_RESPONSE');
+      assert.equal(chunk.reason.failure.code, code);
       assert.ok(!JSON.stringify(chunks).includes('fake-key'));
+      mode++;
     }
   } finally { remove(); }
 });
@@ -104,4 +108,26 @@ test('DeepSeek 区分空文本与无文本，预先取消不发送请求', async
   await assert.rejects(collect(adapter.stream({ ...request, signal: AbortSignal.abort() })), { name: 'AbortError' });
   assert.equal(fetch.mock.callCount(), 2);
   assert.throws(() => new DeepSeekAdapter({ ...connection, baseURL: 'file:///key' }), /HTTP/);
+});
+
+test('DeepSeek 对每次请求独立计时，读取响应正文也受时限约束', async t => {
+  let phase = 'headers';
+  t.mock.method(globalThis, 'fetch', async (_url: string, { signal }: RequestInit) => {
+    if (phase === 'headers') await delay(200, undefined, { signal: signal! });
+    if (phase === 'body') {
+      const pending = response('回答');
+      t.mock.method(pending, 'json', async () => {
+        await delay(200, undefined, { signal: signal! });
+        return { choices: [] };
+      });
+      return pending;
+    }
+    return response('回答');
+  });
+  const adapter = new DeepSeekAdapter({ ...connection, requestTimeoutMs: 20 });
+  await assert.rejects(collect(adapter.stream(request)), { code: 'REQUEST_TIMEOUT' });
+  phase = 'body';
+  await assert.rejects(collect(adapter.stream(request)), { code: 'REQUEST_TIMEOUT' });
+  phase = 'ready';
+  assert.deepEqual((await collect(adapter.stream(request))).at(-1), { type: 'finish', reason: { kind: 'stop' } });
 });

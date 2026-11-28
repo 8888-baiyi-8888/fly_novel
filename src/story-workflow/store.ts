@@ -242,13 +242,19 @@ export class CollaborationStore {
     const { next } = value
     if (next.kind === 'respond' && next.trigger.kind === 'initiative') {
       const triggerId = next.trigger.id
-      const previous = await Promise.all(events.slice(0, -1).map(item => this.readInteractionDecision(item)))
-      if (previous.some(item => item?.next.kind === 'respond' && item.next.characterId === next.characterId &&
-        item.next.trigger.kind === 'initiative' && item.next.trigger.id === triggerId)) throw new Error('独立触发依据已用')
+      const consumed = await this.usedInteractionInitiatives(events.slice(0, -1))
+      if (consumed.some(item => item.characterId === next.characterId && item.id === triggerId)) throw new Error('独立触发依据已用')
     }
     const content = `${JSON.stringify(value)}\n`
     if (Buffer.byteLength(content) > 1024 * 1024) throw new Error('场景互动决定超过大小限制')
     await writeFile(this.interactionPath(sceneId, value.sequence, 'decision'), content, { flag: 'wx', encoding: 'utf8' })
+  }
+
+  /** 从当前场景较早的事件重读已领取的独立触发。 */
+  async usedInteractionInitiatives(events: readonly SceneInteractionEvent[]) {
+    const decisions = await Promise.all(events.map(event => this.readInteractionDecision(event)))
+    return decisions.flatMap(item => item?.next.kind === 'respond' && item.next.trigger.kind === 'initiative'
+      ? [{ characterId: item.next.characterId, id: item.next.trigger.id }] : [])
   }
 
   async readInteractionDecision(event: SceneInteractionEvent) {
@@ -314,6 +320,7 @@ export class CollaborationStore {
     const decision = await this.readInteractionDecision(event)
     if (record.sequence !== event.sequence || decision?.next.kind !== 'respond' || decision.next.characterId !== record.characterId ||
       record.decisionDigest !== sceneInteractionDigest(decision)) throw new Error('互动调度的决定引用不匹配')
+    const { trigger } = decision.next
     const expected = []
     for (const reference of record.observations) {
       if (reference.sequence > event.sequence) throw new Error('互动调度不能引用未来感知')
@@ -321,11 +328,12 @@ export class CollaborationStore {
       const verdict = await this.readInteractionDecision(source)
       const observation = verdict?.perceptions.find(item => item.characterId === record.characterId)?.observations[reference.index]
       if (!verdict || !observation) throw new Error('互动调度的观察引用不匹配')
+      if (source.characterId === record.characterId && (reference.sequence !== event.sequence || trigger.kind !== 'observation' ||
+        trigger.index !== reference.index || observation.kind !== 'effect')) throw new Error('调度引用了未经选择的自身观察')
       expected.push({ id: interactionObservationSource(event.sceneId, reference), version: sceneInteractionDigest(verdict), content: interactionObservationContent(observation), basis: observation.basis })
     }
-    if (decision.next.trigger.kind === 'observation') {
-      const index = decision.next.trigger.index
-      if (!record.observations.some(item => item.sequence === event.sequence && item.index === index)) throw new Error('调度缺少本轮获准触发观察')
+    if (trigger.kind === 'observation') {
+      if (!record.observations.some(item => item.sequence === event.sequence && item.index === trigger.index)) throw new Error('调度缺少本轮获准触发观察')
     }
     return expected
   }

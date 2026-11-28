@@ -11,6 +11,7 @@ import { currentScheduledScene } from './story-schedule-context.js'
 type Roots = Parameters<typeof openStory>[0]
 export interface SceneInteractionIdentity { runId: string; storyId: string; sceneId: string }
 type CharacterRuntime = Awaited<ReturnType<typeof openStoryCharacterRuntime>>
+type AllowObservation = (subject: { characterId: string; reference: InteractionObservationId; content: string }) => boolean
 export type SceneWorldRuleJudge = (input: { event: SceneInteractionEvent; index: number; attempt: string }) => Promise<{ allowed: boolean; basis: string }>
 
 function parseActionAnswers(output: string) {
@@ -92,9 +93,9 @@ export function openStorySceneInteraction(roots: Roots, identity: SceneInteracti
       await store.saveInteractionActions(event, record)
       return record
     },
-    /** 只向子导演提供已记录的感知条件及发言。 */
+    /** 向子导演提供当时的可用感知和触发依据，保存前复核选择。 */
     async decide(sequence: number, conditionsVersion: string, choose: (prompt: string) => Promise<string>, signal?: AbortSignal,
-      repair = false, sceneGoal?: string, checkEnd?: () => Promise<void>) {
+      repair = false, sceneGoal?: string, checkEnd?: () => Promise<void>, allowObservation?: AllowObservation) {
       signal?.throwIfAborted()
       const { store, setup } = await open()
       const event = await store.readInteractionEvent(runId, storyId, sceneId, sequence)
@@ -104,15 +105,31 @@ export function openStorySceneInteraction(roots: Roots, identity: SceneInteracti
       const actions = await store.readInteractionActions(event)
       if (event.actions.length && !actions) throw new Error('场景事件须先判断行动结果')
       const { characterId, speech, conditions, responseKind } = event
-      const prompt = `你是当前子导演。逐角色判断能感知哪些发言与已判断的行动影响，同时选一位有依据的回应者，或等待、核查、结束。只返回 JSON {"perceptions":[{"characterId":"角色 ID","status":"received/partial/not-received/uncertain","reason":"依据","observations":[{"kind":"speech","index":0,"range":[0,2]}]}],"next":{"kind":"respond","characterId":"角色 ID","trigger":{"kind":"observation","index":0}}}。index 从 0 开始，range 为 UTF-16 左闭右开，完整原话省略 range，未收到或待确认 observations 为空。行动结果用 {"kind":"effect","index":0} 引用可观察结果。独立触发须引用可信条件中的 initiative.id，格式为 {"kind":"initiative","id":"已有 ID"}。无回应者用 next.kind 为 wait、review 或 end，并提供 reason。发言是角色说法，不据此确认世界事实。资料：${JSON.stringify({ characterId, speech, effects: sceneActionEffects(actions), conditions, responseKind })}`
-      const goalContext = sceneGoal ? `\n先核对场景目标和行动结果。需要当前角色继续核查时，使用其合法的 initiative 触发；资料不够且无法行动时选择 review。只有当前场景具备可收尾的结果时才选 end。额外资料：${JSON.stringify({
+      const consumed = sequence === 1 || !conditions.participants.some(actor => actor.initiative) ? [] : await store.usedInteractionInitiatives(
+        (await store.listInteractionEvents(runId, storyId, sceneId)).filter(item => item.sequence < sequence),
+      )
+      const used = (actor: string, id: string) => consumed.some(item => item.characterId === actor && item.id === id)
+      const available = { ...conditions, participants: conditions.participants.map(({ initiative, ...actor }) =>
+        initiative && !used(actor.characterId, initiative.id) ? { ...actor, initiative } : actor) }
+      const prompt = `你是当前子导演。逐角色判断能感知哪些发言与已判断的行动影响，同时选一位有依据的回应者，或等待、核查、结束。只返回 JSON {"perceptions":[{"characterId":"角色 ID","status":"received/partial/not-received/uncertain","reason":"依据","observations":[{"kind":"speech","index":0,"range":[0,2]}]}],"next":{"kind":"respond","characterId":"角色 ID","trigger":{"kind":"observation","index":0}}}。触发的 index 指回应者 observations 内的位置。下标从 0 开始，range 为 UTF-16 左闭右开，完整原话省略 range，未收到或待确认 observations 为空。行动结果用 {"kind":"effect","index":0} 引用可观察结果。当前角色可根据自己本回合已经确认且可感知的行动结果继续回应，不能用自己的发言触发。独立触发须引用条件中尚可用的 initiative.id，格式为 {"kind":"initiative","id":"已有 ID"}，同一角色在同一场景内只能使用一次。无回应者用 next.kind 为 wait、review 或 end，并提供 reason。发言是角色说法，不据此确认世界事实。资料：${JSON.stringify({ characterId, speech, effects: sceneActionEffects(actions), conditions: available, responseKind })}`
+      const goalContext = sceneGoal ? `\n先核对场景目标和行动结果。有新观察且仍需核查时，可据观察推进；资料不够且无法行动时选择 review。只有当前场景具备可收尾的结果时才选 end。额外资料：${JSON.stringify({
         sceneGoal, situation: setup.situation, actions: actions?.outcomes.map(item => ({ ...item, attempt: event.actions[item.index] })),
       })}` : ''
       const input = await requestStoryOutput({ step: '感知与下一回合决定', prompt: prompt + goalContext, choose, signal,
-        correction: repair ? '逐个列出所有在场角色，使用已有发言或效果的下标。当前回合存在未定行动时，请选择有合法触发的回应或 review。只返回协议中的 JSON 字段。' : undefined,
+        correction: repair ? '逐个列出所有在场角色。使用合法观察下标或条件中尚可用的独立触发。当前回合存在未定行动时请选择有依据的回应或 review。只返回协议中的 JSON 字段。' : undefined,
         parse(text) {
           const input = sceneInteractionDecisionInputSchema.parse(parseStoryModelJson(text))
-          resolveInteractionPerceptions(event, input, actions)
+          const perceptions = resolveInteractionPerceptions(event, input, actions)
+          if (input.next.kind === 'respond') {
+            const { characterId: actor, trigger } = input.next
+            if (trigger.kind === 'initiative' && used(actor, trigger.id)) throw new Error('独立触发依据已用')
+            if (trigger.kind === 'observation' && actor === characterId && allowObservation) {
+              const observation = perceptions.find(item => item.characterId === actor)!.observations[trigger.index]!
+              if (!allowObservation({ characterId: actor, reference: { sequence, index: trigger.index }, content: observation.content })) {
+                throw new Error('角色无权使用所选行动观察')
+              }
+            }
+          }
           if (sceneGoal && input.next.kind === 'end' && actions?.outcomes.some(action => action.status === 'unresolved')) {
             throw new Error('当前回合有未结算的行动')
           }
@@ -137,7 +154,7 @@ export function openStorySceneInteraction(roots: Roots, identity: SceneInteracti
     },
     /** 只执行已保存决定选中的角色。调用方重新批准该角色的观察。 */
     async dispatch(sequence: number, scope: StoryCharacterScope, runtime: CharacterRuntime, grants: readonly CharacterKnowledgeGrant[],
-      allowObservation: (subject: { characterId: string; reference: InteractionObservationId; content: string }) => boolean, signal?: AbortSignal, recover = false) {
+      allowObservation: AllowObservation, signal?: AbortSignal, recover = false) {
       signal?.throwIfAborted()
       const { store, worldId } = await open()
       if (scope.worldId !== worldId || scope.runId !== runId || scope.storyId !== storyId || !runtime.isBoundTo(scope)) throw new Error('角色运行器与当前场景互动不匹配')
@@ -154,11 +171,17 @@ export function openStorySceneInteraction(roots: Roots, identity: SceneInteracti
       const request = await scope.issueScheduled(sceneId, characterId, participationId, event.setupDigest)
       const observations: InteractionObservationId[] = []
       const input = [...grants]
-      for (const item of (await trace()).filter(item => item.event.sequence <= sequence && item.event.characterId !== characterId)) {
+      for (const item of (await trace()).filter(item => item.event.sequence <= sequence)) {
         const received = item.decision?.perceptions.find(entry => entry.characterId === characterId)
         for (const [index, observation] of (received?.observations ?? []).entries()) {
           const reference = { sequence: item.event.sequence, index }
-          if (!allowObservation({ characterId, reference, content: observation.content })) continue
+          const ownEffect = item.event.characterId === characterId
+          if (ownEffect && (reference.sequence !== sequence || trigger.kind !== 'observation' ||
+            trigger.index !== index || observation.kind !== 'effect')) continue
+          if (!allowObservation({ characterId, reference, content: observation.content })) {
+            if (ownEffect) throw new Error('角色无权使用所选行动观察')
+            continue
+          }
           observations.push(reference)
           input.push({ characterId, sceneId, category: 'observation', content: interactionObservationContent(observation), basis: observation.basis,
             source: { kind: 'fixed', id: interactionObservationSource(sceneId, reference), version: sceneInteractionDigest(item.decision) } })

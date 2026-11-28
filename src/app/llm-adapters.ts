@@ -5,6 +5,7 @@ import type { LlmAdapter } from '@fly-novel/llm';
 interface AdapterConnection {
   readonly baseURL: string;
   readonly apiKey: string;
+  readonly requestTimeoutMs?: number;
 }
 
 /** 工厂只负责供应商专有选项与实例创建；公共配置和解密由应用入口处理。 */
@@ -16,7 +17,9 @@ const factories: Readonly<Record<string, AdapterFactory>> = {
     if (thinking !== undefined && thinking !== 'enabled' && thinking !== 'disabled') {
       throw new Error('deepseek.thinking 必须为 enabled 或 disabled');
     }
-    return new DeepSeekAdapter({ ...connection, thinking });
+    const requestTimeoutMs = 'requestTimeoutMs' in config ? config.requestTimeoutMs : connection.requestTimeoutMs;
+    if (requestTimeoutMs !== undefined && typeof requestTimeoutMs !== 'number') throw new Error('deepseek.requestTimeoutMs 必须是毫秒数');
+    return new DeepSeekAdapter({ ...connection, thinking, requestTimeoutMs });
   },
   qwen(connection, config) {
     const responseFormat = 'responseFormat' in config ? config.responseFormat : undefined;

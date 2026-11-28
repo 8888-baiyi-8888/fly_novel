@@ -60,6 +60,10 @@ export interface StoryRunSceneOptions {
     judge?: SceneWorldRuleJudge
   }>
   maxEvents: number
+  /** 在互动批次用完后直接继续，并按子导演决定演完当前子故事。 */
+  continueUntilStoryEnds?: boolean
+  /** 接收场景进度，供调用方显示。 */
+  log?(message: string): void
   finishAfterInitialResponse?: boolean
   /** 由子导演根据互动结果验收当前场景，再选择是否在同一子故事续场。 */
   directScenes?: boolean
@@ -98,9 +102,11 @@ export async function runManagedScenes(records: Records, managedId: string, root
   const existing = await store.listSceneSetups(input.runId, input.storyId)
   const simulations: Simulation[] = []
   let next: z.infer<typeof nextScene> = { goal: input.preparation, situation: input.task.background, preparation: input.preparation }
-  for (let order = 1; order <= (config.directScenes ? maxDirectedScenes : 1); order++) {
+  for (let order = 1; config.continueUntilStoryEnds || order <= (config.directScenes ? maxDirectedScenes : 1); order++) {
+    config.log?.(`[场景 ${order}] ${existing[order - 1] ? '读取已有进度' : '准备新场景'}`)
     const { simulation, direction } = await runManagedScene(records, managedId, roots, binding, director, config, input,
       { order, ...next }, existing[order - 1], simulations, signal)
+    config.log?.(`[场景 ${order}] 已结算，${direction?.kind === 'next' ? '将续演下一场' : '进入子故事回报'}`)
     simulations.push(simulation)
     if (direction?.kind !== 'next') {
       if (existing.length > order) throw new Error('已保存场景超出子导演安排')
@@ -122,6 +128,7 @@ async function runManagedScene(records: Records, managedId: string, roots: Roots
   previous: readonly Simulation[], signal: AbortSignal): Promise<{ simulation: Simulation; direction?: z.infer<typeof sceneDirection> }> {
   const { runId, storyId, task, mapNeed } = input
   const { goal, ...setup } = targetScene
+  const log = (message: string) => config.log?.(`[场景 ${setup.order}] ${message}`)
   const need = setup.order === 1 ? mapNeed : undefined
   const identity = { runId, storyId, task, preparation: setup.preparation, ...(need ? { mapNeed: need } : {}),
     ...(config.directScenes ? { sceneGoal: goal } : {}) }
@@ -159,6 +166,7 @@ async function runManagedScene(records: Records, managedId: string, roots: Roots
   const target = { runId, storyId, sceneId }
   const events = openStoryEvents(roots, { worldId: binding.world.worldId, runId })
   async function proposeDirection(trace: InteractionTrace, active: AbortSignal) {
+    log('等待子导演核查场景能否收尾、是否需要续场')
     const outcome = trace.map(({ event, actions }) => ({
       speech: event.speech,
       actions: actions?.outcomes.map(action => ({ ...action, attempt: event.actions[action.index] })),
@@ -236,6 +244,7 @@ async function runManagedScene(records: Records, managedId: string, roots: Roots
       let request = await records.read(managedId, step('initial'), characterParticipationRequestSchema)
       if (!request) {
         if ((await collaboration.listCharacterParticipationIds(runId, storyId, sceneId)).length) throw new Error('场景已有参与记录但缺少首回合意图')
+        log('等待子导演选择首位角色')
         const requests = await selectStoryCharacters(scope, sceneId, available.initialCandidates, director, active, true)
         if (requests.length !== 1) throw new Error('完整运行的首个回合须选择一名已授权角色')
         request = await records.save(managedId, step('initial'), characterParticipationRequestSchema, requests[0]!)
@@ -243,18 +252,26 @@ async function runManagedScene(records: Records, managedId: string, roots: Roots
       if (request.sceneId !== sceneId || !available.initialCandidates.includes(request.characterId)) throw new Error('恢复首回合超出已授权场景或角色')
       const original = await readIfPresent(collaboration.readCharacterParticipation(runId, storyId, sceneId, request.participationId))
       if (original && runDigest(original.claim.request) !== runDigest(request)) throw new Error('恢复的首回合参与记录不匹配')
+      if (!original) log('等待角色第 1 次回应')
       const initial = original ? original.result : await runtime.respond(await scope.restore(request), await available.grants(request.characterId, scene), active)
       if (initial?.outcome.status !== 'responded') throw new Error(`初始角色响应待核查（${initial?.outcome.status ?? '仅有领取记录'}）`)
       const interaction = openStorySceneInteraction(roots, target)
       let proposed: Awaited<ReturnType<typeof proposeDirection>> | undefined
       const checkEnd = async () => { proposed = await proposeDirection(await interaction.trace(), active) }
-      const progress = await runStorySceneInteraction(interaction, {
+      const interactionOptions: Parameters<typeof runStorySceneInteraction>[1] = {
         initialParticipationId: request.participationId, director, scope, runtime,
         conditions: (sequence, id) => available.conditions(scene, sequence, id),
         grants: characterId => available.grants(characterId, scene), allowObservation: available.allowObservation,
-        judge: available.judge, maxEvents: config.maxEvents, recoverUnstartedDispatch: true,
+        judge: available.judge, maxEvents: config.maxEvents, recoverUnstartedDispatch: true, onProgress: log,
         finishAfterInitialResponse: config.finishAfterInitialResponse, ...(config.directScenes ? { sceneGoal: goal, checkEnd } : {}),
-      }, active)
+      }
+      let progress
+      do {
+        active.throwIfAborted()
+        progress = await runStorySceneInteraction(interaction, interactionOptions, active)
+        if (progress.status !== 'limit' || !config.continueUntilStoryEnds) break
+        log(`第 ${progress.sequence} 次互动已处理，继续推进本场`)
+      } while (true)
       if (progress.status !== 'end') throw new Error(`互动尚未结束：${'reason' in progress && progress.reason ? progress.reason : progress.status}`)
       const trace = await interaction.trace()
       const direction = await directScene(trace, active, proposed)
@@ -265,6 +282,7 @@ async function runManagedScene(records: Records, managedId: string, roots: Roots
         unresolved: direction ? [] : actions.filter(action => action.status === 'unresolved').map(action => action.reason),
         evidence: `${sceneId} 的互动记录，共 ${trace.length} 项`,
       })
+      log('保存场景结果')
       await input.recordSceneResult(sceneId, { status: 'completed', simulation })
       return { simulation: await settle(active, simulation), direction }
     } finally { await runtime.close() }

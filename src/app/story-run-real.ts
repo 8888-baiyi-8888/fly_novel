@@ -12,7 +12,7 @@ import { inspectInitialSampleResume } from './world-initialization-resume.js'
 import { openWorldInitializationWorkflow } from './world-initialization-entry.js'
 import { bindStoryWorld } from './story-world-materials.js'
 import { openStoryRunWorkflow } from './story-run-workflow.js'
-import { listStoryScenes, openStoryEvents, readStory, readStoryPlan } from './story-workflow.js'
+import { inspectStoryProgress, listStoryScenes, openStoryEvents, readStory, readStoryPlan } from './story-workflow.js'
 import type { SceneEvent } from '../story-workflow/scene-event.js'
 import { exportStoryHandoff, nextKey, nextSchema } from './story-run-reading.js'
 
@@ -56,19 +56,18 @@ async function previousExperience(roots: Parameters<typeof readStory>[0], worldI
 /** 使用真实初始化样例的已交付内容，沿正式入口运行一个窄范围故事。 */
 export async function runRealStory(args: readonly string[], log = console.log) {
   const [initialRoot, resumeRoot, command = resumeRoot ? 'inspect' : 'start', rawGoal, ...extra] = args.filter(arg => arg !== '--')
-  const rounds = command === 'evolve' && /^[1-9][0-9]*$/.test(rawGoal ?? '') ? Number(rawGoal) : undefined
+  const storyCount = command === 'evolve' && /^[1-9][0-9]*$/.test(rawGoal ?? '') ? Number(rawGoal) : undefined
   const goal = command === 'next' ? rawGoal?.trim() : undefined
   if (!initialRoot || !['start', 'inspect', 'approve', 'advance', 'next', 'evolve'].includes(command) || (!resumeRoot && command !== 'start') ||
-    (command === 'evolve' ? !Number.isSafeInteger(rounds) || extra.length !== 1 || extra[0] !== '--approve'
+    (command === 'evolve' ? !Number.isSafeInteger(storyCount) || extra.length !== 1 || extra[0] !== '--approve'
       : extra.length || (rawGoal !== undefined && !goal))) {
-    throw new Error('用法：story-run-real <初始化样例目录> [故事记录目录 [start|inspect|approve|advance|next [后续目标]|evolve <轮数> --approve]]')
+    throw new Error('用法：story-run-real <初始化样例目录> [故事记录目录 [start|inspect|approve|advance|next [后续目标]|evolve <子故事数> --approve]]')
   }
   const { root, task, world, roots, deliveryId } = await readRealInitialization(initialRoot)
-  const model = await loadConfiguredAdapter('deepseek')
+  const model = await loadConfiguredAdapter('deepseek', undefined, { requestTimeoutMs: 120_000 })
   const controller = new AbortController()
   const stop = () => controller.abort(new Error('用户中断'))
-  const roundSignal = () => AbortSignal.any([controller.signal, AbortSignal.timeout(300_000)])
-  const signal = command === 'evolve' ? controller.signal : roundSignal()
+  const { signal } = controller
   process.once('SIGINT', stop)
   const context = new Context()
   try {
@@ -122,8 +121,8 @@ export async function runRealStory(args: readonly string[], log = console.log) {
           const service = await openStoryRunWorkflow({ planRoot, collaborationRoot, runRoot, protectedRoots: [roots.delivery],
             binding, director: model, configurationVersion: 'real-sample-2', previousConfigurationVersion: 'real-sample-1',
             execution: { limit: 1, review: { policy: { kind: 'indefinite' } },
-              scene: { maxEvents: 8, directScenes: true, characters: { store: characters, ownerAgentId: characterOwner.agentId,
-                configure: () => ({ ...model, version: '1', timeoutMs: 120000, repairFirstResponse: true }) },
+              scene: { maxEvents: 8, directScenes: true, continueUntilStoryEnds: command === 'evolve', log, characters: { store: characters, ownerAgentId: characterOwner.agentId,
+                configure: () => ({ ...model, version: '1', repairFirstResponse: true }) },
                 async prepare(input) {
                   const plan = await readStoryPlan({ root: planRoot, protectedRoots: [collaborationRoot, ...storyRoots.protectedRoots] }, input.runId)
                   const known = plan.formatVersion === 2 ? plan.input.world.materials.filter(item => item.category === 'event' &&
@@ -203,38 +202,48 @@ export async function runRealStory(args: readonly string[], log = console.log) {
             }
             if (command === 'approve') await approve(signal)
             if (command === 'advance') await service.advance(runId, (await service.diagnose(runId)).version, signal)
-            if (rounds !== undefined) {
+            if (storyCount !== undefined) {
               let finished = 0
+              const countCompleted = async (planId: string | undefined) =>
+                planId ? (await inspectStoryProgress(storyRoots, planId)).completedCount ?? 0 : 0
               try {
-                while (finished < rounds) {
-                  const active = roundSignal()
-                  active.throwIfAborted()
+                while (finished < storyCount) {
+                  signal.throwIfAborted()
                   let state = await service.diagnose(runId)
                   if (state.status === 'completed' || state.status === 'terminated') {
-                    log(`第 ${finished + 1}/${rounds} 轮：根据上一轮证据开始规划`)
-                    await beginNext(active)
+                    log(`目标 ${finished + 1}/${storyCount}：根据上一轮证据开始规划`)
+                    await beginNext(signal)
                     state = await service.diagnose(runId)
                   }
-                  for (;;) {
-                    active.throwIfAborted()
+                  while (finished < storyCount) {
+                    signal.throwIfAborted()
                     if (state.status === 'awaiting-review') {
-                      log(`第 ${finished + 1}/${rounds} 轮：采用推荐安排`)
-                      await approve(active)
+                      log(`目标 ${finished + 1}/${storyCount}：采用推荐安排`)
+                      await approve(signal)
                       state = await service.diagnose(runId)
                       continue
                     }
                     if (!['planning', 'ready', 'review-ready', 'paused', 'needs-review'].includes(state.status)) break
-                    log(`第 ${finished + 1}/${rounds} 轮：从 ${state.status} 推进，运行 ${runId}`)
+                    log(`目标 ${finished + 1}/${storyCount}：从 ${state.status} 推进，运行 ${runId}`)
                     const previous = state.version
-                    state = await service.advance(runId, previous, active)
+                    const planId = state.status === 'planning' ? undefined : state.planId
+                    const before = await countCompleted(planId)
+                    try { state = await service.advance(runId, previous, signal) }
+                    finally {
+                      const added = (await countCompleted(planId)) - before
+                      if (added > 0) {
+                        finished += added
+                        log(`本次已完成 ${finished}/${storyCount} 个子故事，规划 ${planId}`)
+                      }
+                    }
                     if (state.version === previous) break
                   }
-                  if (state.status !== 'completed') throw new Error(`当前轮停在 ${state.status}`)
-                  finished++
-                  log(`本次已完成 ${finished}/${rounds} 轮，规划 ${state.planId}`)
+                  if (finished < storyCount && state.status !== 'completed' && state.status !== 'terminated') {
+                    throw new Error(`当前运行停在 ${state.status}`)
+                  }
                 }
               } catch (error) {
-                throw new Error(`本次完成 ${finished}/${rounds} 轮，当前运行 ${runId}。${error instanceof Error ? error.message : String(error)}`, { cause: error })
+                throw new Error(`本次完成 ${finished}/${storyCount} 个子故事，当前运行 ${runId}。${error instanceof Error ? error.message : String(error)}`, { cause: error })
               }
             }
             return { root: outputRoot, worldId: world.worldId, roots: storyRoots,

@@ -7,7 +7,7 @@ import { test, type TestContext } from 'node:test'
 import { FsVersion } from '@fly-novel/fs'
 import { CharacterStore } from '@fly-novel/character'
 import { openStoryRunWorkflow, type StoryRunWorkflowOptions } from '../../app/story-run-workflow.js'
-import { listStoryScenes, openStoryEvents, readStory } from '../../app/story-workflow.js'
+import { inspectStoryProgress, listStoryScenes, openStoryEvents, readStory } from '../../app/story-workflow.js'
 import type { CharacterResponse } from '../character-participation.js'
 import { achieved, advance, createTestDirectory, ScriptedAdapter, task, report } from './fixtures.js'
 
@@ -165,7 +165,12 @@ test('从已有角色响应和已保存导演回报继续，只补做缺失步�
   const second = await openStoryRunWorkflow(settings)
   responses.push(JSON.stringify({ perceptions: [{ characterId, status: 'not-received', reason: '本人发言', observations: [] }], next: { kind: 'end', reason: '结束' } }), report)
   try {
-    await assert.rejects(second.advance(runId, (await second.diagnose(runId)).version), /缺少测试响应/)
+    await assert.rejects(second.advance(runId, (await second.diagnose(runId)).version), (error: unknown) => {
+      assert.ok(error instanceof Error && error.cause instanceof Error)
+      assert.equal(error.message, '[模型调用失败] 上级接收回执（错误码 UNKNOWN）')
+      assert.equal(error.cause.message, '缺少测试响应')
+      return true
+    })
     assert.equal(role.requests.length, 1)
     const view = await second.diagnose(runId)
     assert.equal(view.status, 'needs-review')
@@ -329,10 +334,11 @@ test('子导演拒绝未结算行动收尾，恢复后为同一个子故事自�
   const data = await fixture(t, responses)
   const { options, characterId } = await characterOptions(t, data)
   const baseScene = options.execution.scene
-  const role = new ScriptedAdapter(['寻找水尺', '查看沟壁湿痕', '引领商队至高处'].map(action =>
+  const role = new ScriptedAdapter(['寻找水尺', '查看沟壁湿痕', '对照旧踏痕', '引领商队至高处'].map(action =>
     JSON.stringify({ kind: 'respond', speech: [], actions: [action] })))
+  const progressLog: string[] = []
   const settings = { ...options, execution: { ...options.execution, review: undefined, scene: {
-    ...baseScene, directScenes: true,
+    ...baseScene, directScenes: true, maxEvents: 1, continueUntilStoryEnds: true, log: (message: string) => progressLog.push(message),
     characters: { ...baseScene.characters, configure: (id: string) => ({ ...baseScene.characters.configure(id), adapter: role }) },
     async prepare(input: Parameters<typeof baseScene.prepare>[0]) {
       const prepared = await baseScene.prepare(input)
@@ -359,6 +365,13 @@ test('子导演拒绝未结算行动收尾，恢复后为同一个子故事自�
   try {
     planId = (await first.start(runId, selection)).id
     await assert.rejects(first.advance(runId, (await first.diagnose(runId)).version), /需要已有线索/)
+    assert.deepEqual(progressLog, [
+      '[场景 1] 准备新场景',
+      '[场景 1] 等待子导演选择首位角色',
+      '[场景 1] 等待角色第 1 次回应',
+      '[场景 1] 第 1 次互动 · 判断 1 个行动',
+      '[场景 1] 第 1 次互动 · 判断下一步',
+    ])
     assert.equal((await first.diagnose(runId)).status, 'needs-review')
     childId = (await readStory(options, planId)).children[0]!.id
     assert.deepEqual((await listStoryScenes(options, planId, childId)).map(scene => scene.status), ['pending'])
@@ -366,8 +379,28 @@ test('子导演拒绝未结算行动收尾，恢复后为同一个子故事自�
   const draft = join(options.collaborationRoot, 'substories', `substory-${childId}.md`)
   await assert.rejects(readFile(draft), { code: 'ENOENT' })
 
-  responses.push(decision({ kind: 'respond', characterId, trigger: { kind: 'initiative', id: 'check' } }),
-    '[{"index":0,"status":"succeeded","reason":"看清沟壁","observable":"积水还在上涨"}]', end,
+  const initiative = decision({ kind: 'respond', characterId, trigger: { kind: 'initiative', id: 'check' } })
+  responses.push(initiative, '[{"index":0,"status":"succeeded","reason":"看清沟壁","observable":"积水还在上涨"}]', initiative, initiative)
+  progressLog.length = 0
+  const interrupted = await openStoryRunWorkflow(settings)
+  try {
+    await assert.rejects(interrupted.advance(runId, (await interrupted.diagnose(runId)).version), /修正后仍未通过核查.*独立触发依据已用/)
+    assert.equal(role.requests.length, 2)
+    assert.deepEqual(progressLog.slice(0, 3), [
+      '[场景 1] 读取已有进度',
+      '[场景 1] 第 1 次互动 · 判断下一步',
+      '[场景 1] 等待角色第 2 次回应',
+    ])
+    assert.ok(progressLog.includes('[场景 1] 第 1 次互动已处理，继续推进本场'))
+    const prompt = JSON.stringify(data.adapter.requests.at(-1)?.messages)
+    assert.match(prompt, /积水还在上涨/)
+    assert.doesNotMatch(prompt, /沿现有线索核查水情/)
+  } finally { await interrupted.close() }
+
+  responses.push(JSON.stringify({
+    perceptions: [{ characterId, status: 'received', reason: '看清积水', observations: [{ kind: 'effect', index: 0 }] }],
+    next: { kind: 'respond', characterId, trigger: { kind: 'observation', index: 0 } },
+  }), '[{"index":0,"status":"succeeded","reason":"看清踏痕","observable":"水漫过了第一道踏痕"}]', end,
     '{"kind":"next","reason":"水情已确认，仍需安置商队","scene":{"goal":"安置商队","situation":"商队在城门低处等候","preparation":"带商队避开低处"}}',
     selected, '[{"index":0,"status":"succeeded","reason":"高处可用","observable":"商队已到高处"}]', end,
     '{"kind":"review","reason":"需要复核安置目标"}')
@@ -378,18 +411,25 @@ test('子导演拒绝未结算行动收尾，恢复后为同一个子故事自�
     const document = await readFile(draft, 'utf8')
     assert.match(document, /积水还在上涨/)
     assert.doesNotMatch(document, /场景 2|商队已到高处/)
+    const nextSceneLog = progressLog.indexOf('[场景 2] 准备新场景')
+    assert.ok(nextSceneLog > 0)
+    assert.equal(progressLog[nextSceneLog - 1], '[场景 1] 已结算，将续演下一场')
+    assert.equal(progressLog.at(-1), '[场景 2] 等待子导演核查场景能否收尾、是否需要续场')
   } finally { await reopened.close() }
 
   responses.push(end, '{"kind":"finish","reason":"商队已到高处"}', report, '已接收', achieved)
   const finished = await openStoryRunWorkflow(settings)
   try {
     assert.equal((await finished.advance(runId, (await finished.diagnose(runId)).version)).status, 'completed')
-    assert.equal(role.requests.length, 3)
+    assert.equal(progressLog.at(-1), '[场景 2] 已结算，进入子故事回报')
+    assert.equal(role.requests.length, 4)
+    assert.match(JSON.stringify(role.requests[2]?.messages), /看见结果：积水还在上涨/)
     const child = (await readStory(options, planId)).children[0]!
     assert.equal(child.id, childId)
     assert.equal(child.status, 'completed')
     assert.equal(child.result.formatVersion, 2)
     assert.equal(child.result.sceneIds.length, 2)
+    assert.equal((await inspectStoryProgress(options, planId)).completedCount, 1)
     const document = await readFile(draft, 'utf8')
     assert.deepEqual(document.match(/^## 场景 \d+$/gm), ['## 场景 1', '## 场景 2'])
     assert.match(document, /积水还在上涨[\s\S]*商队已到高处/)

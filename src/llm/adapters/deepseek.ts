@@ -8,6 +8,7 @@ export interface DeepSeekAdapterOptions {
   readonly baseURL: string;
   readonly apiKey: string;
   readonly thinking?: 'enabled' | 'disabled';
+  readonly requestTimeoutMs?: number;
 }
 
 type WireMessage = {
@@ -23,6 +24,7 @@ export class DeepSeekAdapter extends LlmAdapter {
   private readonly baseURL: string;
   private readonly apiKey: string;
   private readonly thinking: DeepSeekAdapterOptions['thinking'];
+  private readonly requestTimeoutMs: number | undefined;
 
   /** @param options 已解密的连接信息；地址或凭据无效时立即抛错。 */
   constructor(options: DeepSeekAdapterOptions) {
@@ -37,6 +39,11 @@ export class DeepSeekAdapter extends LlmAdapter {
     this.baseURL = url.toString().replace(/\/+$/, '');
     this.apiKey = options.apiKey.trim();
     this.thinking = options.thinking;
+    const timeout = options.requestTimeoutMs;
+    if (timeout !== undefined && (!Number.isInteger(timeout) || timeout < 1 || timeout > 2_147_483_647)) {
+      throw new LlmError('DeepSeek 请求时限必须是 1 到 2147483647 毫秒的整数', 'INVALID_CONFIG');
+    }
+    this.requestTimeoutMs = timeout;
   }
 
   override async resolveModel(provider: string, model: string): Promise<LlmResolvedModelInfo> {
@@ -51,10 +58,16 @@ export class DeepSeekAdapter extends LlmAdapter {
   override async *stream(options: GenerateOptions): AsyncIterable<StreamChunk> {
     options.signal?.throwIfAborted();
     const messages = toWireMessages(options);
+    const deadline = this.requestTimeoutMs === undefined ? undefined : AbortSignal.timeout(this.requestTimeoutMs);
+    const signal = deadline && options.signal ? AbortSignal.any([options.signal, deadline]) : deadline ?? options.signal;
+    const checkCancellation = () => {
+      options.signal?.throwIfAborted();
+      if (deadline?.aborted) throw new LlmError(`DeepSeek 单次请求超过 ${this.requestTimeoutMs} 毫秒`, 'REQUEST_TIMEOUT', { cause: deadline.reason });
+    };
     const response = await fetch(this.baseURL + '/chat/completions', {
       method: 'POST',
       headers: { Authorization: 'Bearer ' + this.apiKey, 'Content-Type': 'application/json' },
-      signal: options.signal,
+      signal,
       body: JSON.stringify({
         model: options.model, messages, stream: false,
         ...(this.thinking === undefined ? {} : { thinking: { type: this.thinking } }),
@@ -64,10 +77,18 @@ export class DeepSeekAdapter extends LlmAdapter {
         ...(options.stop === undefined ? {} : { stop: options.stop }),
         ...(options.tools === undefined ? {} : { tools: options.tools.map(tool => ({ type: 'function', function: tool })) }),
       }),
+    }).catch((error: unknown) => {
+      checkCancellation();
+      const cause: unknown = error instanceof Error ? error.cause : undefined;
+      const code = cause instanceof Error && 'code' in cause && typeof cause.code === 'string' &&
+        /^(?:E[A-Z0-9_]+|UND_ERR_[A-Z0-9_]+|CERT_[A-Z0-9_]+|UNABLE_TO_[A-Z0-9_]+|DEPTH_ZERO_SELF_SIGNED_CERT|SELF_SIGNED_CERT_IN_CHAIN)$/.test(cause.code)
+        ? cause.code : 'NETWORK_ERROR';
+      throw new LlmError('DeepSeek 网络请求失败', code, { cause: error });
     });
     if (!response.ok) {
       // 不输出响应正文，避免网关回显请求凭据或用户消息。
       await response.body?.cancel();
+      checkCancellation();
       const code = response.status === 401 || response.status === 403 ? 'AUTH'
         : response.status === 429 ? 'RATE_LIMIT' : response.status >= 500 ? 'SERVER_ERROR' : 'INVALID_REQUEST';
       throw new LlmError('DeepSeek 请求失败，HTTP 状态码 ' + response.status, code, { status: response.status });
@@ -75,10 +96,10 @@ export class DeepSeekAdapter extends LlmAdapter {
     let body: unknown;
     try { body = await response.json(); }
     catch (error) {
-      options.signal?.throwIfAborted();
+      checkCancellation();
       throw new LlmError('DeepSeek 响应不是有效的 JSON', 'INVALID_RESPONSE', { cause: error });
     }
-    options.signal?.throwIfAborted();
+    checkCancellation();
     const result = parseResponse(body);
     for (const [index, block] of result.blocks.entries()) {
       yield { type: 'block-start', index, block: block.type };

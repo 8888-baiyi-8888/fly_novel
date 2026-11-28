@@ -12,7 +12,7 @@ type ConfiguredLlmParameters = Omit<
 > & { readonly model?: string };
 
 /** 读取应用配置并创建已解密凭据的适配器；不注册模型路由。 */
-export async function loadConfiguredAdapter(providerName: string, modelOverride?: string): Promise<{
+export async function loadConfiguredAdapter(providerName: string, modelOverride?: string, defaults?: { requestTimeoutMs: number }): Promise<{
   provider: string;
   model: string;
   adapter: LlmAdapter;
@@ -41,7 +41,7 @@ export async function loadConfiguredAdapter(providerName: string, modelOverride?
   if (!Object.hasOwn(credentials, ref)) throw new Error("Credential reference was not found");
   const apiKey = decryptSecret(credentials[ref], await readEncryptionKey()).trim();
   if (!apiKey) throw new Error("API Key 必须是非空字符串");
-  return { provider, model, adapter: createAdapter({ baseURL, apiKey }, config) };
+  return { provider, model, adapter: createAdapter({ baseURL, apiKey, requestTimeoutMs: defaults?.requestTimeoutMs }, config) };
 }
 
 /** 按 provider 选择配置和适配器，在模型调用前解密对应凭据。 */

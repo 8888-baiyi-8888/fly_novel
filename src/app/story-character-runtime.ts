@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto'
 import { ZodError } from 'zod'
 import { isDeepStrictEqual } from 'node:util'
 import { bootstrapAgents, type Agent, type AgentPluginDefinition } from '@fly-novel/agents'
-import type { LlmAdapter } from '@fly-novel/llm'
+import { LlmError, type LlmAdapter } from '@fly-novel/llm'
 import { characterResponseSchema, type CharacterKnowledgeGrant, type CharacterOutcome, type CharacterParticipationResult } from '../story-workflow/character-participation.js'
 import { parseStoryModelJson, requestStoryOutput, StoryOutputError } from '../story-workflow/model-output.js'
 import type { StoryCharacterScope } from './story-character-participation.js'
@@ -12,7 +12,7 @@ export interface StoryCharacterConfig {
   readonly provider: string
   readonly model: string
   readonly adapter: LlmAdapter
-  readonly timeoutMs: number
+  readonly timeoutMs?: number
   /** 首个回应格式无效时，可在无旧对话的新实例中修正一次。 */
   readonly repairFirstResponse?: boolean
   /** 由可信代码装配的角色专用插件。不得注册读取其他资料或写入业务数据的能力。 */
@@ -69,8 +69,8 @@ export async function openStoryCharacterRuntime(scope: StoryCharacterScope, conf
   async function run(preparation: Preparation, config: StoryCharacterConfig, signal?: AbortSignal): Promise<Pick<CharacterParticipationResult, 'outcome' | 'history'>> {
     const { request, entries } = preparation
     const { characterId } = request
-    const timeout = AbortSignal.timeout(config.timeoutMs)
-    const requestSignal = AbortSignal.any(signal ? [lifecycle.signal, signal, timeout] : [lifecycle.signal, timeout])
+    const timeout = config.timeoutMs === undefined ? undefined : AbortSignal.timeout(config.timeoutMs)
+    const requestSignal = AbortSignal.any([lifecycle.signal, ...(signal ? [signal] : []), ...(timeout ? [timeout] : [])])
     const allowed = new Set(entries.map(item => JSON.stringify(item)))
     let history: CharacterParticipationResult['history'] = []
     let outcome: CharacterOutcome
@@ -118,9 +118,10 @@ export async function openStoryCharacterRuntime(scope: StoryCharacterScope, conf
         if (!(error instanceof ZodError || error instanceof SyntaxError || error instanceof StoryOutputError)) throw error
         outcome = { status: 'invalid' }
       }
-    } catch {
+    } catch (error) {
       if (cleanupFailures.has(characterId)) throw new Error('角色实例清理失败', { cause: cleanupFailures.get(characterId) })
-      outcome = { status: signal?.aborted || lifecycle.signal.aborted ? 'cancelled' : timeout.aborted ? 'timeout' : 'failed' }
+      const timedOut = timeout?.aborted || (error instanceof LlmError && error.code === 'REQUEST_TIMEOUT')
+      outcome = { status: signal?.aborted || lifecycle.signal.aborted ? 'cancelled' : timedOut ? 'timeout' : 'failed' }
     }
     if (outcome.status !== 'responded') await disposeSlot(characterId)
     return { outcome, history }
@@ -140,8 +141,9 @@ export async function openStoryCharacterRuntime(scope: StoryCharacterScope, conf
       const operation = (async () => {
         const preparation = await scope.prepare(request, input)
         const config = configure(request.characterId)
-        if (!config.provider.trim() || !config.model.trim() || !config.version.trim() || !Number.isSafeInteger(config.timeoutMs) ||
-          config.timeoutMs < 1 || config.timeoutMs > 2_147_483_647) throw new Error('角色运行配置无效')
+        const { timeoutMs } = config
+        if (!config.provider.trim() || !config.model.trim() || !config.version.trim() || (timeoutMs !== undefined &&
+          (!Number.isSafeInteger(timeoutMs) || timeoutMs < 1 || timeoutMs > 2_147_483_647))) throw new Error('角色运行配置无效')
         let started = false
         try {
           return await scope.record(preparation, config.version, () => {

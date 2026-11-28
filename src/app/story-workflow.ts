@@ -50,8 +50,8 @@ export function selectStoryCharacters(scope: StoryCharacterScope, sceneId: strin
 
 export function decideStorySceneInteraction(interaction: StorySceneInteraction, sequence: number, conditionsVersion: string,
   options: Pick<StoryPlanningOptions, 'provider' | 'model' | 'adapter'>, signal?: AbortSignal, repair = false,
-  sceneGoal?: string, checkEnd?: Parameters<StorySceneInteraction['decide']>[6]) {
-  return interaction.decide(sequence, conditionsVersion, childDirector(options, signal), signal, repair, sceneGoal, checkEnd)
+  sceneGoal?: string, checkEnd?: Parameters<StorySceneInteraction['decide']>[6], allowObservation?: Parameters<StorySceneInteraction['dispatch']>[4]) {
+  return interaction.decide(sequence, conditionsVersion, childDirector(options, signal), signal, repair, sceneGoal, checkEnd, allowObservation)
 }
 
 export function judgeStorySceneActions(interaction: StorySceneInteraction, sequence: number,
@@ -71,6 +71,8 @@ export async function runStorySceneInteraction(interaction: StorySceneInteractio
   judge?: SceneWorldRuleJudge
   maxEvents: number
   recoverUnstartedDispatch?: boolean
+  /** 在进入需要等待的互动步骤前报告进度。 */
+  onProgress?(message: string): void
   /** 演绎中的当前场景目标，供子导演判断是否还需要回应。 */
   sceneGoal?: string
   checkEnd?: Parameters<StorySceneInteraction['decide']>[6]
@@ -87,7 +89,9 @@ export async function runStorySceneInteraction(interaction: StorySceneInteractio
   let sequence = event?.sequence ?? 1
   if (last?.dispatch) {
     const { record } = last.dispatch
-    const recovered = options.recoverUnstartedDispatch && !last.dispatch.participation
+    const resumeDispatch = options.recoverUnstartedDispatch && !last.dispatch.participation
+    if (resumeDispatch) options.onProgress?.(`等待角色第 ${sequence + 1} 次回应（恢复调度）`)
+    const recovered = resumeDispatch
       ? await interaction.dispatch(sequence, options.scope, options.runtime, await options.grants(record.characterId), options.allowObservation, signal, true)
       : last.dispatch
     if (recovered.participation?.outcome.status !== 'responded') return { status: 'needs-review', sequence, participationId: record.participationId } as const
@@ -102,21 +106,27 @@ export async function runStorySceneInteraction(interaction: StorySceneInteractio
       signal?.throwIfAborted()
       event = await interaction.append(sequence, responseId, conditions)
     }
-    if (event.actions.length) await judgeStorySceneActions(interaction, sequence, options.director, options.judge, signal)
+    const savedEvent = event === last?.event ? last : undefined
+    if (event.actions.length) {
+      if (!savedEvent?.actions) options.onProgress?.(`第 ${sequence} 次互动 · 判断 ${event.actions.length} 个行动`)
+      await judgeStorySceneActions(interaction, sequence, options.director, options.judge, signal)
+    }
     const { characterId, conditions } = event
     if (options.finishAfterInitialResponse && (sequence !== 1 || conditions.participants.length !== 1 ||
       conditions.participants[0]?.characterId !== characterId)) throw new Error('单人单回合场景需要唯一在场角色的首个回应')
+    if (!savedEvent?.decision && !options.finishAfterInitialResponse) options.onProgress?.(`第 ${sequence} 次互动 · 判断下一步`)
     const decision = options.finishAfterInitialResponse
       ? await interaction.decide(sequence, conditions.version, async () => JSON.stringify({
         perceptions: [{ characterId, status: 'uncertain', reason: '本场景只记录这名角色自己的回应', observations: [] }],
         next: { kind: 'end', reason: '已完成本场景约定的一次角色回应' },
       }), signal)
       : await decideStorySceneInteraction(interaction, sequence, conditions.version, options.director, signal, options.recoverUnstartedDispatch,
-        options.sceneGoal, options.checkEnd)
+        options.sceneGoal, options.checkEnd, options.allowObservation)
     if (decision.next.kind !== 'respond') return {
       status: decision.next.kind, sequence, ...(options.sceneGoal && decision.next.kind !== 'end' ? { reason: decision.next.reason } : {}),
     } as const
     if (options.finishAfterInitialResponse) throw new Error('已保存的调度要求下一回合，与单回合配置不符')
+    options.onProgress?.(`等待角色第 ${sequence + 1} 次回应`)
     const dispatch = await interaction.dispatch(sequence, options.scope, options.runtime, await options.grants(decision.next.characterId), options.allowObservation, signal)
     if (dispatch.participation?.outcome.status !== 'responded') return { status: 'needs-review', sequence, participationId: dispatch.record.participationId } as const
     responseId = dispatch.record.participationId

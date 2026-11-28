@@ -129,9 +129,14 @@ export function resolveInteractionPerceptions(event: SceneInteractionEvent, inpu
   })
   if (input.next.kind === 'respond') {
     const { characterId, trigger } = input.next
-    if (!actors.has(characterId) || (trigger.kind === 'observation'
-      ? characterId === event.characterId || !resolved.find(item => item.characterId === characterId)?.observations[trigger.index]
-      : actors.get(characterId)?.initiative?.id !== trigger.id)) throw new Error('下一位回应者缺少可用触发依据')
+    if (trigger.kind === 'initiative') {
+      if (actors.get(characterId)?.initiative?.id !== trigger.id) throw new Error('下一位回应者缺少可用触发依据')
+    } else {
+      const observation = resolved.find(item => item.characterId === characterId)?.observations[trigger.index]
+      if (!observation || (characterId === event.characterId && observation.kind !== 'effect')) {
+        throw new Error('下一位回应者缺少可用触发依据')
+      }
+    }
   }
   return resolved
 }

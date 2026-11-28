@@ -1,3 +1,4 @@
+import { LlmError } from '@fly-novel/llm'
 import { ZodError } from 'zod'
 import { parseStrictJson } from './types.js'
 
@@ -10,7 +11,7 @@ export function parseStoryModelJson(output: string): unknown {
   return parseStrictJson(fenced?.[1] ?? text)
 }
 
-/** 只有已返回的内容无法通过纯校验时才请求一次修正。模型调用、取消与持久化失败直接传播。 */
+/** 标记模型调用失败的步骤。只有收到的内容未通过纯校验时才请求一次修正。 */
 export async function requestStoryOutput<T>(input: {
   step: string
   prompt: string
@@ -20,14 +21,23 @@ export async function requestStoryOutput<T>(input: {
   signal?: AbortSignal
 }): Promise<T> {
   const { step, prompt, choose, parse, correction, signal } = input
-  signal?.throwIfAborted()
-  const first = await choose(prompt)
+  async function request(text: string) {
+    signal?.throwIfAborted()
+    try { return await choose(text) }
+    catch (error) {
+      if (signal?.aborted || !(error instanceof LlmError) || error.code === 'ABORTED') throw error
+      const { status } = error.failure
+      throw new LlmError(`[模型调用失败] ${step}（错误码 ${error.code}${status === undefined ? '' : `，HTTP ${status}`}）`,
+        error.code, { ...error.failure, cause: error })
+    }
+  }
+  const first = await request(prompt)
   signal?.throwIfAborted()
   try { return parse(first) }
   catch (error) {
     if (!correction) throw error
   }
-  const revised = await choose(`${prompt}\n${correction}`)
+  const revised = await request(`${prompt}\n${correction}`)
   signal?.throwIfAborted()
   try { return parse(revised) }
   catch (error) {
