@@ -2,7 +2,7 @@ import { createHash, randomUUID } from 'node:crypto'
 import type { CharacterStore } from '@fly-novel/character'
 import { characterClaimDigest, characterKnowledgeGrantSchema, characterParticipationClaimSchema, characterParticipationRequestSchema, characterSelectionSchema, projectCharacterParticipation, type CharacterKnowledgeEntry, type CharacterKnowledgeGrant, type CharacterParticipationRequest, type CharacterParticipationResult } from '../story-workflow/character-participation.js'
 import { openStory, readIfPresent } from '../story-workflow/story-query.js'
-import { parseStrictJson } from '../story-workflow/types.js'
+import { parseStoryModelJson, requestStoryOutput } from '../story-workflow/model-output.js'
 import type { bindStoryWorld } from './story-world-materials.js'
 import { sceneInteractionDigest } from '../story-workflow/scene-interaction.js'
 import { currentScheduledScene, scheduledExperiencePrefix } from './story-schedule-context.js'
@@ -82,7 +82,7 @@ export function bindStoryCharacters(roots: Roots, identity: { runId: string; sto
       return request
     },
     /** 调用方选择本场景的候选子集。导演只收到最小候选信息。 */
-    async select(sceneId: string, characterIds: readonly string[], choose: (prompt: string) => Promise<string>) {
+    async select(sceneId: string, characterIds: readonly string[], choose: (prompt: string) => Promise<string>, requireOne = false) {
       const permit = currentScheduledScene()
       for (const characterId of characterIds) permit?.assertCharacter(characterId, sceneId, runId, storyId)
       const { scene } = await pendingScene(sceneId)
@@ -92,7 +92,13 @@ export function bindStoryCharacters(roots: Roots, identity: { runId: string; sto
         const { document, presence } = await readCandidate(characterId, allowed)
         return { characterId, name: document.metadata.name, presence }
       }))
-      const output = characterSelectionSchema.parse(parseStrictJson(await choose(`你是当前场景的子导演，请从候选中选择参与者。邀请描述处境及回应机会，不指定角色行动。只返回 JSON {"participants":[{"characterId":"候选 ID","invitation":"回应契机"}]}，也可以返回空列表。场景：${JSON.stringify({ situation: scene.situation, preparation: scene.preparation, candidates: roster })}`)))
+      const format = characterSelectionSchema.refine(({ participants }) => participants.every(item => allowed.has(item.characterId)), '参与者必须来自本次候选')
+      const output = await requestStoryOutput({
+        step: '首回合角色选择', choose,
+        prompt: `你是当前场景的子导演，请从候选中选择参与者。邀请描述处境及回应机会，不指定角色行动。只返回 JSON {"participants":[{"characterId":"候选 ID","invitation":"回应契机"}]}。${requireOne ? '请选择且只选择一名候选角色。' : '也可以返回空列表。'}场景：${JSON.stringify({ situation: scene.situation, preparation: scene.preparation, candidates: roster })}`,
+        parse: text => (requireOne ? format.refine(({ participants }) => participants.length === 1, '首回合需要且只需要一名候选角色') : format).parse(parseStoryModelJson(text)),
+        correction: requireOne ? '重新返回 JSON，从候选名单中选择一名角色，原样复制其 characterId。' : undefined,
+      })
       await pendingScene(sceneId)
       return Promise.all(output.participants.map(async item => {
         permit?.assertCharacter(item.characterId, sceneId, runId, storyId)

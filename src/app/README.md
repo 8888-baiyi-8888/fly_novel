@@ -110,7 +110,7 @@
 2. 用 `diagnose(runId)` 只读查看状态和证据版本。准备就绪、普通批次暂停、审阅已确认或结果待核查时，可调用 `advance(runId, version)`。入口重新核对对应位置，只补做可核验的步骤。正在等待审阅时，用 `submitReview`、`settleReview` 或 `refreshReview` 显式处理。
 3. 重开用相同目录和配置，按原 ID 读取。状态待核查时，检查场景、角色参与、排期与操作回执。已有角色领取而缺少有效响应时，继续会停在相同位置。整个轮次结束后，可调用 `startNext(previousRunId, newRunId, selection)` 生成附带前轮结果摘要的新规划。
 
-首版正式运行按一个最小故事准备一个独立结算的场景。多场景演绎仍可使用既有的底层入口。固定替身样例通过 `pnpm run story-run-example` 创建新记录目录并停在审阅。输出中的 `root` 是重开所需目录。构建后，可分别执行以下命令观察跨进程继续。
+正式运行可通过 `execution.scene.directScenes` 让子导演验收每场结果，并在同一个子故事下安排续场。该模式当前供不带世界排期和商队状态写入的运行使用。固定替身样例通过 `pnpm run story-run-example` 创建新记录目录并停在审阅。输出中的 `root` 是重开所需目录。构建后，可分别执行以下命令观察跨进程继续。
 
 ```powershell
 $runDirectory = '替换为样例输出中的 root'
@@ -121,6 +121,48 @@ node dist/app/story-run-example.js $runDirectory next
 ```
 
 样例使用固定交付和模型替身，真实启动需由可信调用方装配实际配置。记录和恢复依据见[统一运行记录](../story-workflow/README.md#统一运行记录)。
+
+#### 接续真实模型的初始化样例
+
+`pnpm run story-run-real -- <初始化样例目录>` 从 [世界初始化完整样例](world-initialization-full-example.ts)生成的唯一已确认交付读取设定、地图、历史、初始局势和故事线资料，使用本机 DeepSeek 配置生成故事规划。应用选择已交付的一名角色，由子导演根据需要安排场景。故事记录与初始化目录隔离，首次运行停在待审阅状态。程序输出初始化交付 ID、模型和新故事记录目录。
+
+从构建产物重开时，依次指定原初始化目录和故事记录目录。操作 `inspect` 显示状态，`approve` 采用审阅中的推荐顺序，`advance` 调用真实导演和角色推进并保存结果。每次最多完成一个最小子故事。初始化样例所用的原世界与交付保持可独立重读。
+
+```powershell
+$initialization = Read-Host '初始化样例目录'
+pnpm run story-run-real -- $initialization
+$story = Read-Host '上一步输出的故事记录目录'
+node dist/app/story-run-real.js $initialization $story inspect
+node dist/app/story-run-real.js $initialization $story approve
+node dist/app/story-run-real.js $initialization $story advance
+```
+
+首次生成规划会将入选交付正文提供给本机配置指定的模型服务。推进演绎时，角色模型还会收到该角色自己的档案片段和当前处境。若启动在模型返回前中断，使用原故事记录目录及 `start` 继续规划。
+
+#### 手动验收一个完整子故事
+
+[真实模型手动测试](tests/complete-story-real.manual.ts) 从现有的单子故事规划继续，核对该子故事的正常场景结算、采用事件和上级回执。通过后打印 `stories/substories/substory-<故事ID>.md` 的路径。每次场景结算都会更新同一个子故事文档。
+
+```powershell
+pnpm run test:story-run-real -- $initialization $story --approve
+```
+
+待审阅时，`--approve` 表示你接受当前推荐的安排。已经确认时可省略该参数。测试会调用本机配置的真实导演与角色，发送入选的世界资料和角色获准片段。该测试需手动运行。
+
+角色回应后，子导演先根据行动结果判断是否需要下一回合，互动可结束时再核对当前场景目标。场景收尾后，子导演按已结算的情节决定结束子故事或续场。依据不足时保留待核查位置。应用设有运行上限，达到上限时停下供核查。中断后重读已保存的回应、行动和续场决定。
+
+连续多轮、结果检查与中断恢复的可复制命令见[曲水城真实模型测试指南](../../docs/cookbook/story-run-real-validation.md)。
+
+当前轮结束后，用同一个初始化目录和故事记录目录开启下一轮。可在 `next` 后传入一条可选的情节目标。
+
+```powershell
+pnpm run story-run-real -- $initialization $story next '沿着已记录的水位变化开展后续调查'
+pnpm run test:story-run-real -- $initialization $story --approve
+```
+
+`next` 读取上一轮已采用的事件，把角色已完成的行动作为新一轮规划依据，并停在待审阅。后续命令默认操作最新一轮，原规划、回报和 Markdown 保存在同一目录。旧版真实试跑已完成的轮次可读取并用作新版下一轮的起点，仍在进行的旧轮次保留供核查。模型调用中断时，以相同参数重跑可继续尚未保存的后续规划。
+
+使用 `node dist/app/story-run-real.js $initialization $story export` 导出可供后续写作的 `writing-*` 目录。打开其中的 `README.md` 按顺序阅读，编号文档各对应一个子故事并收录其已结算场景。后续协作直接编辑这份独立副本。
 
 ### 世界时间与并行故事
 

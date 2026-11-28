@@ -44,13 +44,14 @@ function directors(options: Pick<StoryPlanningOptions, 'provider' | 'model' | 'a
 
 /** 由当前子导演为一个已保存的场景提出参与请求。 */
 export function selectStoryCharacters(scope: StoryCharacterScope, sceneId: string, candidates: readonly string[],
-  options: Pick<StoryPlanningOptions, 'provider' | 'model' | 'adapter'>, signal?: AbortSignal) {
-  return scope.select(sceneId, candidates, childDirector(options, signal))
+  options: Pick<StoryPlanningOptions, 'provider' | 'model' | 'adapter'>, signal?: AbortSignal, requireOne = false) {
+  return scope.select(sceneId, candidates, childDirector(options, signal), requireOne)
 }
 
 export function decideStorySceneInteraction(interaction: StorySceneInteraction, sequence: number, conditionsVersion: string,
-  options: Pick<StoryPlanningOptions, 'provider' | 'model' | 'adapter'>, signal?: AbortSignal) {
-  return interaction.decide(sequence, conditionsVersion, childDirector(options, signal), signal)
+  options: Pick<StoryPlanningOptions, 'provider' | 'model' | 'adapter'>, signal?: AbortSignal, repair = false,
+  sceneGoal?: string, checkEnd?: Parameters<StorySceneInteraction['decide']>[6]) {
+  return interaction.decide(sequence, conditionsVersion, childDirector(options, signal), signal, repair, sceneGoal, checkEnd)
 }
 
 export function judgeStorySceneActions(interaction: StorySceneInteraction, sequence: number,
@@ -70,6 +71,11 @@ export async function runStorySceneInteraction(interaction: StorySceneInteractio
   judge?: SceneWorldRuleJudge
   maxEvents: number
   recoverUnstartedDispatch?: boolean
+  /** 演绎中的当前场景目标，供子导演判断是否还需要回应。 */
+  sceneGoal?: string
+  checkEnd?: Parameters<StorySceneInteraction['decide']>[6]
+  /** 可信试跑仅安排一名角色的一次回应，行动结果仍按正常流程判断。 */
+  finishAfterInitialResponse?: boolean
 }, signal?: AbortSignal) {
   if (!Number.isSafeInteger(options.maxEvents) || options.maxEvents < 1 || options.maxEvents > 10000) throw new Error('互动推进数量无效')
   signal?.throwIfAborted()
@@ -97,8 +103,20 @@ export async function runStorySceneInteraction(interaction: StorySceneInteractio
       event = await interaction.append(sequence, responseId, conditions)
     }
     if (event.actions.length) await judgeStorySceneActions(interaction, sequence, options.director, options.judge, signal)
-    const decision = await decideStorySceneInteraction(interaction, sequence, event.conditions.version, options.director, signal)
-    if (decision.next.kind !== 'respond') return { status: decision.next.kind, sequence } as const
+    const { characterId, conditions } = event
+    if (options.finishAfterInitialResponse && (sequence !== 1 || conditions.participants.length !== 1 ||
+      conditions.participants[0]?.characterId !== characterId)) throw new Error('单人单回合场景需要唯一在场角色的首个回应')
+    const decision = options.finishAfterInitialResponse
+      ? await interaction.decide(sequence, conditions.version, async () => JSON.stringify({
+        perceptions: [{ characterId, status: 'uncertain', reason: '本场景只记录这名角色自己的回应', observations: [] }],
+        next: { kind: 'end', reason: '已完成本场景约定的一次角色回应' },
+      }), signal)
+      : await decideStorySceneInteraction(interaction, sequence, conditions.version, options.director, signal, options.recoverUnstartedDispatch,
+        options.sceneGoal, options.checkEnd)
+    if (decision.next.kind !== 'respond') return {
+      status: decision.next.kind, sequence, ...(options.sceneGoal && decision.next.kind !== 'end' ? { reason: decision.next.reason } : {}),
+    } as const
+    if (options.finishAfterInitialResponse) throw new Error('已保存的调度要求下一回合，与单回合配置不符')
     const dispatch = await interaction.dispatch(sequence, options.scope, options.runtime, await options.grants(decision.next.characterId), options.allowObservation, signal)
     if (dispatch.participation?.outcome.status !== 'responded') return { status: 'needs-review', sequence, participationId: dispatch.record.participationId } as const
     responseId = dispatch.record.participationId
@@ -108,7 +126,8 @@ export async function runStorySceneInteraction(interaction: StorySceneInteractio
   return { status: 'limit', sequence: sequence - 1 } as const
 }
 
-function childDirector(options: Pick<StoryPlanningOptions, 'provider' | 'model' | 'adapter'>, signal?: AbortSignal) {
+/** 装配一次子导演调用并在返回、失败或取消后释放实例。 */
+export function childDirector(options: Pick<StoryPlanningOptions, 'provider' | 'model' | 'adapter'>, signal?: AbortSignal) {
   return async (prompt: string) => {
     signal?.throwIfAborted()
     const framework = await directors(options)()

@@ -5,12 +5,13 @@ import type { StoryProgress } from './types.js'
 import { inspectStoryBranch, inspectStoryProgress, restoreStoryProgress } from './progress.js'
 import { simulateStory, type StorySimulationInput } from './simulation.js'
 import type { Agent } from '@fly-novel/agents'
-import { collaborationIdentity, collaborationSchema, directorDecisionSchema, parseStrictJson, reportSchema, simulationSchema, storyAdvanceSchema, storyCompletionSchema, storyDecisionSchema, storyProgressVersion, taskSchema, type Collaboration, type Simulation, type StoryTask, type SiblingDecision, type StoryNode, type StoryStep } from './types.js'
+import { collaborationIdentity, collaborationSchema, directorDecisionSchema, parseStrictJson, reportSchema, simulationSchema, storyAdvanceSchema, storyCompletionSchema, storyDecisionSchema, storyDecisionWithoutMapSchema, storyProgressVersion, taskSchema, type Collaboration, type Simulation, type StoryTask, type SiblingDecision, type StoryNode, type StoryStep } from './types.js'
 import { CollaborationStore } from './store.js'
 import { evaluateWorldObjectives, storyWorldEvidenceSchema, verifyWorldAssessment, worldObjectivesSchema, type EventEvidence, type StoryWorldEvidence, type StoryWorldProgressSource, type WorldObjective } from './world-progress.js'
 import { createReviewSnapshot, readReviewEvidence, reviewPolicySchema, reviewTime, type StoryReview, type StoryReviewConfiguration } from './user-review.js'
 import { readArrangement, readChildChoice, readIfPresent, readOutcome } from './story-query.js'
 import { mapSceneNeedSchema } from './map-scene.js'
+import { parseStoryModelJson, requestStoryOutput } from './model-output.js'
 
 export interface DirectorScope { create(role: string): Promise<Agent>; dispose(): Promise<void> }
 export type OpenDirectors = () => Promise<DirectorScope>
@@ -35,7 +36,7 @@ export async function createStoryPlan(options: StoryPlanningOptions, openDirecto
   signal?.throwIfAborted()
   const store = await PlanStore.open(options.root, options.protectedRoots)
   const framework = await openDirectors()
-  let output: string | undefined
+  let record: PlanRecord | undefined
   let failure: unknown
   try {
     signal?.throwIfAborted()
@@ -44,7 +45,13 @@ export async function createStoryPlan(options: StoryPlanningOptions, openDirecto
     signal?.addEventListener('abort', cancel, { once: true })
     try {
       signal?.throwIfAborted()
-      output = (await agent.run({ prompt: `根据以下任务、已知事实和发展方向，规划本轮事件初步安排。计划不是已经发生的事实。只返回严格 JSON：有安排时为 {"kind":"planned","events":["事件描述"]}；没有可推进事件时为 {"kind":"no_events","reason":"原因"}。输入：${JSON.stringify(data)}${'world' in data ? '\n世界资料按 category 使用：setting 为设定，direction 为未来方向，current 为可信当前状态，event 为可信已发生事件。留白、未覆盖和暂留候选保持原有状态。' : ''}` })).content
+      record = await requestStoryOutput({
+        step: '初步规划', signal,
+        prompt: `根据以下任务、已知事实和发展方向，规划本轮事件初步安排。计划不是已经发生的事实。只返回严格 JSON：有安排时为 {"kind":"planned","events":["事件描述"]}；没有可推进事件时为 {"kind":"no_events","reason":"原因"}。输入：${JSON.stringify(data)}${'world' in data ? '\n世界资料按 category 使用：setting 为设定，direction 为未来方向，current 为可信当前状态，event 为可信已发生事件。留白、未覆盖和暂留候选保持原有状态。' : ''}`,
+        choose: async prompt => (await agent.run({ prompt })).content,
+        parse: output => createPlanRecord(data, reservedId ? parseStoryModelJson(output) : parseStrictJson(output), reservedId),
+        correction: reservedId ? '上一份输出未通过格式核查。只返回与指定形状一致的 JSON，使用正确的 kind 和字段，不添加解释或额外字段。' : undefined,
+      })
     } finally { signal?.removeEventListener('abort', cancel) }
   } catch (error) { failure = error }
   try { await framework.dispose() } catch (error) {
@@ -53,8 +60,7 @@ export async function createStoryPlan(options: StoryPlanningOptions, openDirecto
   }
   if (failure !== undefined) throw failure
   signal?.throwIfAborted()
-  if (output === undefined) throw new Error('导演没有返回规划')
-  const record = createPlanRecord(data, output, reservedId)
+  if (!record) throw new Error('导演没有返回规划')
   signal?.throwIfAborted()
   await store.save(record)
   return record
@@ -202,6 +208,8 @@ export async function readStorySiblingDecision(options: Pick<StoryCollaborationO
 }
 
 export interface StoryTreeOptions extends StoryCollaborationOptions {
+  /** 未装配地图核查时关闭子导演的地图补充请求。 */
+  allowMapNeeds?: boolean
   /** 可信应用的父故事安排审阅设置。省略时直接推进。 */
   review?: StoryReviewConfiguration
   /** 本次最多完成多少个直接演绎的子故事，默认 5。 */
@@ -341,11 +349,14 @@ export async function runStoryTree(options: StoryTreeOptions, openDirectors: Ope
     if (output === undefined || !output.trim()) throw new Error('导演没有返回结果')
     return output
   }
-  function ask<T>(key: string, schema: z.ZodType<T>, prompt: string, json = true): Promise<T> {
-    const generate = async () => {
-      const output = await call(prompt)
-      return schema.parse(json ? parseStrictJson(output) : output.trim())
-    }
+  function ask<T>(key: string, schema: z.ZodType<T>, prompt: string, json = true, correction?: string): Promise<T> {
+    const stage = { advance: '父导演推进决定', assessment: '父导演评估', task: '子故事任务', split: '子导演演绎决定', report: '子导演回报', receipt: '上级接收回执' } as const
+    const name = key.split('.')[0] as keyof typeof stage
+    const generate = () => requestStoryOutput({
+      step: stage[name], prompt, signal, choose: call,
+      parse: output => schema.parse(json ? (managed ? parseStoryModelJson(output) : parseStrictJson(output)) : output.trim()),
+      correction: correction ?? (managed && json ? '上一份输出未通过格式核查。按示例重新返回一个严格 JSON 值，使用指定的字段和值，不添加解释或额外字段。' : undefined),
+    })
     return managed ? managed.output(key, prompt, schema, generate) : generate()
   }
   const currentEvidence = async (events: EventEvidence[]): Promise<StoryWorldEvidence | undefined> => {
@@ -407,7 +418,13 @@ export async function runStoryTree(options: StoryTreeOptions, openDirectors: Ope
       const supplementRule = frame.supplement
         ? '已经安排过补充故事，禁止再补充。'
         : '仅在目标未达成且补充有意义时，可以返回 {"status":"supplement","reason":"尚未达成的原因","description":"一个补充故事"}。'
-      const assessment = await ask(`assessment.${frame.node.storyId}.${frame.index}`, storyCompletionSchema, `你是本层父导演。依据下级已保存的回报、事件与已核对状态评估当前目标，保留实际经过。只返回严格 JSON，结束时返回 status（achieved、unmet 或 terminated）、reason 和 report（${reportFormat}）。unmet 时须另给 adjustment，说明根据实际结果怎样调整父故事。条件变化无法继续时用 terminated，并记录未解决事项。${supplementRule} 资料：${JSON.stringify({ story: frame.node, results: frame.results, decisions: frame.decisions, supplement: frame.supplement, worldEvidence })}`)
+      const assessmentFormat = managed ? storyCompletionSchema.superRefine((value, ctx) => {
+        if (frame.supplement && value.status === 'supplement') ctx.addIssue({ code: 'custom', message: '父故事最多补充一个子故事' })
+        try { verifyWorldAssessment(value.status, worldEvidence) }
+        catch (error) { ctx.addIssue({ code: 'custom', message: error instanceof Error ? error.message : '评估与世界证据不符' }) }
+      }) : storyCompletionSchema
+      const assessment = await ask(`assessment.${frame.node.storyId}.${frame.index}`, assessmentFormat, `你是本层父导演。依据下级已保存的回报、事件与已核对状态评估当前目标，保留实际经过。只返回严格 JSON，结束时返回 status（achieved、unmet 或 terminated）、reason 和 report（${reportFormat}）。unmet 时须另给 adjustment，说明根据实际结果怎样调整父故事。条件变化无法继续时用 terminated，并记录未解决事项。${supplementRule} 资料：${JSON.stringify({ story: frame.node, results: frame.results, decisions: frame.decisions, supplement: frame.supplement, worldEvidence })}`,
+        true, managed ? `上一份评估未通过核查。根据已确认的事实、目标证据和补充机会重新判断，仅返回规定格式。${supplementRule}` : undefined)
       await verifyCurrent(worldEvidence)
       verifyWorldAssessment(assessment.status, worldEvidence)
       if (assessment.status === 'supplement') {
@@ -479,14 +496,19 @@ export async function runStoryTree(options: StoryTreeOptions, openDirectors: Ope
     await verifyCurrent(worldEvidence)
     const node: StoryNode = { formatVersion: 1, runId: planId, storyId: child.id, parentStoryId: frame.node.storyId, description: child.description, task }
     if (!savedNode) await store.saveStoryNode(node)
-    const mapDirection = plan.formatVersion === 2 ? ' 如场景需要核查城门和等候点，可在 direct 结果附上 mapNeed（cityId、layerId、purpose），只引用提供的城市与地图层面。' : ''
+    const restrictMap = options.allowMapNeeds === false
+    const canCheckMap = plan.formatVersion === 2 && !restrictMap
+    const mapDirection = canCheckMap
+      ? ' 如场景需要核查城门和等候点，可在 direct 结果附上 mapNeed（cityId、layerId、purpose），只引用提供的城市与地图层面。'
+      : restrictMap ? ' 只使用已提供的地点和事实。当前运行不装配地图补充，direct 仅可包含 kind 和 preparation。资料不足时，选择能够用现有证据支持的处境或拆分方案。' : ''
     if (savedSplit?.kind === 'decision' && savedSplit.value.kind === 'split') {
       frames.push(await openFrame(node))
       continue
     }
     const existingDirect = savedSplit?.kind === 'decision' && savedSplit.value.kind === 'direct' ? savedSplit.value : undefined
     const decision = existingDirect ??
-      await ask(`split.${child.id}`, storyDecisionSchema, `你是子导演，判断当前故事能否直接进行模拟演绎。需要拆分时返回 JSON：{"kind":"split","children":["子故事描述"]}；适合直接演绎时返回 JSON：{"kind":"direct","preparation":"模拟处境"}。${mapDirection}任务：${JSON.stringify(node)}`)
+      await ask(`split.${child.id}`, restrictMap ? storyDecisionWithoutMapSchema : storyDecisionSchema, `你是子导演，判断当前故事能否直接进行模拟演绎。需要拆分时返回 JSON：{"kind":"split","children":["子故事描述"]}；适合直接演绎时返回 JSON：{"kind":"direct","preparation":"模拟处境"}。${mapDirection}任务：${JSON.stringify(node)}`,
+        true, restrictMap ? '上一份输出未通过格式核查。重新生成一份可用的决定，JSON 不得含 mapNeed 或其他额外字段。' : undefined)
     if (decision.kind === 'split') {
       const children = decision.children.map(description => ({ id: randomUUID(), description }))
       await store.saveStoryStep({ formatVersion: 1, runId: planId, storyId: node.storyId, kind: 'decision', value: { kind: 'split', children } })
@@ -494,9 +516,10 @@ export async function runStoryTree(options: StoryTreeOptions, openDirectors: Ope
       continue
     }
     const mapNeed = 'mapNeed' in decision ? mapSceneNeedSchema.parse(decision.mapNeed) : undefined
+    if (mapNeed && plan.formatVersion !== 2) throw new Error('独立规划不支持场景地图需求')
+    if (mapNeed && !canCheckMap) throw new Error('已保存的导演决定需要地图核查，请恢复原地图装配')
     if (!existingDirect) {
       if (mapNeed) {
-        if (plan.formatVersion !== 2) throw new Error('独立规划不支持场景地图需求')
         await store.saveStoryStep({ formatVersion: 2, runId: planId, storyId: node.storyId, kind: 'decision', value: { ...decision, mapNeed } })
       } else {
         await store.saveStoryStep({ formatVersion: 1, runId: planId, storyId: node.storyId, kind: 'decision', value: decision })

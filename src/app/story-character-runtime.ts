@@ -1,9 +1,10 @@
 import { randomUUID } from 'node:crypto'
+import { ZodError } from 'zod'
 import { isDeepStrictEqual } from 'node:util'
 import { bootstrapAgents, type Agent, type AgentPluginDefinition } from '@fly-novel/agents'
 import type { LlmAdapter } from '@fly-novel/llm'
 import { characterResponseSchema, type CharacterKnowledgeGrant, type CharacterOutcome, type CharacterParticipationResult } from '../story-workflow/character-participation.js'
-import { parseStrictJson } from '../story-workflow/types.js'
+import { parseStoryModelJson, requestStoryOutput, StoryOutputError } from '../story-workflow/model-output.js'
 import type { StoryCharacterScope } from './story-character-participation.js'
 
 export interface StoryCharacterConfig {
@@ -12,6 +13,8 @@ export interface StoryCharacterConfig {
   readonly model: string
   readonly adapter: LlmAdapter
   readonly timeoutMs: number
+  /** 首个回应格式无效时，可在无旧对话的新实例中修正一次。 */
+  readonly repairFirstResponse?: boolean
   /** 由可信代码装配的角色专用插件。不得注册读取其他资料或写入业务数据的能力。 */
   readonly plugins?: readonly { definition: AgentPluginDefinition; config?: unknown }[]
 }
@@ -80,21 +83,41 @@ export async function openStoryCharacterRuntime(scope: StoryCharacterScope, conf
       }
       slot ??= await createSlot(characterId, config)
       history = [...slot.history]
-      const cancel = () => slot.agent.cancel()
-      requestSignal.addEventListener('abort', cancel, { once: true })
-      let text: string
+      let activeSlot = slot
+      let attempted = false
+      const visible = entries.map(({ category, content }) => ({ category, content }))
       try {
-        requestSignal.throwIfAborted()
-        const visible = entries.map(({ category, content }) => ({ category, content }))
-        text = (await slot.agent.run({ prompt: `以本角色视角回应当前处境。observation 是所见所闻，known 是已有认知，rumor 未经证实，unknown 表示未知。行动只描述尝试，不判定结果。只返回 JSON。发言或动作使用 {"kind":"respond","speech":[{"text":"原话","channel":"normal 或 whisper","intendedCharacterIds":[]}],"actions":["行动尝试"]}；也可返回 {"kind":"wait"} 或 {"kind":"decline"}。可用 privateThought 单独表达内心。已获准信息：${JSON.stringify(visible)}` })).content
-      } finally { requestSignal.removeEventListener('abort', cancel) }
-      requestSignal.throwIfAborted()
-      try {
-        if (Buffer.byteLength(text) > 64 * 1024) throw new Error('角色响应超过大小限制')
-        outcome = { status: 'responded', response: characterResponseSchema.parse(parseStrictJson(text)) }
-        slot.entries = allowed
-        slot.history.push({ participationId: request.participationId, sceneId: request.sceneId })
-      } catch { outcome = { status: 'invalid' } }
+        const response = await requestStoryOutput({
+          step: '角色回应', signal: requestSignal,
+          prompt: `以本角色视角回应当前处境。observation 是所见所闻，known 是已有认知，rumor 未经证实，unknown 表示未知。行动只描述尝试，不判定结果。只返回 JSON。发言或动作使用 {"kind":"respond","speech":[{"text":"原话","channel":"normal","intendedCharacterIds":[]}],"actions":["行动尝试"]}。没有发言时 speech 用空数组，没有行动时 actions 用空数组。也可只返回 {"kind":"wait"} 或 {"kind":"decline"}。可用 privateThought 单独表达内心。已获准信息：${JSON.stringify(visible)}`,
+          correction: config.repairFirstResponse && !history.length ? '只返回规定形状的 JSON，使用 respond、wait 或 decline；respond 需附两个数组，注意发言或行动至少一项。' : undefined,
+          async choose(prompt) {
+            if (attempted) {
+              await disposeSlot(characterId)
+              requestSignal.throwIfAborted()
+              activeSlot = await createSlot(characterId, config)
+            }
+            attempted = true
+            const agent = activeSlot.agent
+            const cancel = () => agent.cancel()
+            requestSignal.addEventListener('abort', cancel, { once: true })
+            try {
+              requestSignal.throwIfAborted()
+              return (await agent.run({ prompt })).content
+            } finally { requestSignal.removeEventListener('abort', cancel) }
+          },
+          parse(text) {
+            if (Buffer.byteLength(text) > 64 * 1024) throw new StoryOutputError('角色响应超过大小限制')
+            return characterResponseSchema.parse(parseStoryModelJson(text))
+          },
+        })
+        outcome = { status: 'responded', response }
+        activeSlot.entries = allowed
+        activeSlot.history.push({ participationId: request.participationId, sceneId: request.sceneId })
+      } catch (error) {
+        if (!(error instanceof ZodError || error instanceof SyntaxError || error instanceof StoryOutputError)) throw error
+        outcome = { status: 'invalid' }
+      }
     } catch {
       if (cleanupFailures.has(characterId)) throw new Error('角色实例清理失败', { cause: cleanupFailures.get(characterId) })
       outcome = { status: signal?.aborted || lifecycle.signal.aborted ? 'cancelled' : timeout.aborted ? 'timeout' : 'failed' }

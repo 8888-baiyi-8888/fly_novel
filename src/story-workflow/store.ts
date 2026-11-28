@@ -1,5 +1,6 @@
 import { link, lstat, readdir, readFile, realpath, unlink, writeFile } from 'node:fs/promises'
 import { randomUUID } from 'node:crypto'
+import { buildSubstoryDocument, publishStoryReading } from './substory-document.js'
 import { reviewTransitionSchema, selectReviewArrangement, storyReviewDecisionSchema, verifyRefreshedEvidence, verifyReviewDecision, type ReviewTransition, type StoryReview, type StoryReviewDecision } from './user-review.js'
 import { isAbsolute, join, relative, resolve, sep } from 'node:path'
 import { z } from 'zod'
@@ -69,6 +70,7 @@ const claimSchema = z.object({ formatVersion: z.literal(1), planId: uuid, childS
 
 /** 使用独立目录保存单个事件的独占尝试及最终协作记录。 */
 export class CollaborationStore {
+  private static readonly storyDocumentOperations = new Map<string, Promise<unknown>>()
   private static readonly reviewOperations = new Map<string, Promise<unknown>>()
   private constructor(private readonly root: string) {}
 
@@ -785,20 +787,54 @@ export class CollaborationStore {
 
   /** 仅为已保存的设置独占写入一份模拟结果。 */
   async saveSceneResult(runId: string, storyId: string, sceneId: string, input: SceneResultInput): Promise<SceneResultRecord> {
-    const setup = await this.readSceneSetup(runId, storyId, sceneId)
-    const interaction = await this.interactionEvidence(setup, input.status)
-    const record = sceneResultRecordSchema.parse({ ...input, runId, storyId, sceneId, ...(interaction ? { formatVersion: 2, interaction } : { formatVersion: 1 }) })
-    const content = `${JSON.stringify(record, null, 2)}\n`
-    if (Buffer.byteLength(content) > 1024 * 1024) throw new Error('场景结果超过大小限制')
-    try {
-      await writeFile(join(this.root, `${sceneId}.result.scene.json`), content, { flag: 'wx', encoding: 'utf8' })
-    } catch (error) {
-      if (error instanceof Error && 'code' in error && error.code === 'EEXIST') {
-        throw new Error(`场景结果已存在：${sceneId}`, { cause: error })
+    return this.withStoryDocument(runId, storyId, async () => {
+      const setup = await this.readSceneSetup(runId, storyId, sceneId)
+      const interaction = await this.interactionEvidence(setup, input.status)
+      const record = sceneResultRecordSchema.parse({ ...input, runId, storyId, sceneId, ...(interaction ? { formatVersion: 2, interaction } : { formatVersion: 1 }) })
+      const content = `${JSON.stringify(record, null, 2)}\n`
+      if (Buffer.byteLength(content) > 1024 * 1024) throw new Error('场景结果超过大小限制')
+      try {
+        await writeFile(join(this.root, `${sceneId}.result.scene.json`), content, { flag: 'wx', encoding: 'utf8' })
+      } catch (error) {
+        if (error instanceof Error && 'code' in error && error.code === 'EEXIST') {
+          throw new Error(`场景结果已存在：${sceneId}`, { cause: error })
+        }
+        throw new Error(`场景结果保存失败或结果不明，请核查场景 ${sceneId}`, { cause: error })
       }
-      throw new Error(`场景结果保存失败或结果不明，请核查场景 ${sceneId}`, { cause: error })
+      if (record.status !== 'unresolved') await this.publishSubstoryDocument(runId, storyId)
+      return record
+    })
+  }
+
+  private async withStoryDocument<T>(runId: string, storyId: string, operation: () => Promise<T>): Promise<T> {
+    const name = key(join(this.root, uuid.parse(runId), uuid.parse(storyId)))
+    const operations = CollaborationStore.storyDocumentOperations
+    const next = (operations.get(name) ?? Promise.resolve()).then(operation, operation)
+    operations.set(name, next)
+    try { return await next }
+    finally { if (operations.get(name) === next) operations.delete(name) }
+  }
+
+  private async publishSubstoryDocument(runId: string, storyId: string) {
+    const document = await buildSubstoryDocument(this, runId, storyId)
+    const directory = join(this.root, 'substories')
+    const filename = `substory-${storyId}.md`
+    if (!document) {
+      try { await lstat(join(directory, filename)) }
+      catch (error) {
+        if (error instanceof Error && 'code' in error && error.code === 'ENOENT') return undefined
+        throw error
+      }
+      await publishStoryReading(directory, filename, '# 子故事\n\n暂无可交接的已结算场景。\n', true)
+      return undefined
     }
-    return record
+    const path = await publishStoryReading(directory, filename, document.content, true)
+    return { ...document, path }
+  }
+
+  /** 补齐已有场景的阅读稿，业务记录继续作为依据。 */
+  syncSubstoryDocument(runId: string, storyId: string) {
+    return this.withStoryDocument(runId, storyId, () => this.publishSubstoryDocument(runId, storyId))
   }
 
   /** 重读已验证设置的模拟结果，结果不存在时返回 undefined。 */

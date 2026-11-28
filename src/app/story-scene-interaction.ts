@@ -1,9 +1,9 @@
 import { randomUUID } from 'node:crypto'
 import { openStory, readIfPresent } from '../story-workflow/story-query.js'
 import { isDeepStrictEqual } from 'node:util'
-import { interactionObservationContent, interactionObservationSource, sceneActionAnswerSchema, sceneActionEffects, sceneActionRuleSchema, sceneInteractionConditionsSchema, sceneInteractionDecisionInputSchema, sceneInteractionDigest, visibleCharacterResponse, type InteractionObservationId, type SceneInteractionConditions, type SceneInteractionDispatch, type SceneInteractionEvent } from '../story-workflow/scene-interaction.js'
+import { interactionObservationContent, interactionObservationSource, resolveInteractionPerceptions, sceneActionAnswerSchema, sceneActionEffects, sceneActionRuleSchema, sceneInteractionConditionsSchema, sceneInteractionDecisionInputSchema, sceneInteractionDigest, verifySceneActions, visibleCharacterResponse, type InteractionObservationId, type SceneInteractionConditions, type SceneInteractionDispatch, type SceneInteractionEvent } from '../story-workflow/scene-interaction.js'
 import type { CharacterKnowledgeGrant } from '../story-workflow/character-participation.js'
-import { parseStrictJson } from '../story-workflow/types.js'
+import { parseStoryModelJson, requestStoryOutput } from '../story-workflow/model-output.js'
 import type { StoryCharacterScope } from './story-character-participation.js'
 import type { openStoryCharacterRuntime } from './story-character-runtime.js'
 import { currentScheduledScene } from './story-schedule-context.js'
@@ -12,6 +12,17 @@ type Roots = Parameters<typeof openStory>[0]
 export interface SceneInteractionIdentity { runId: string; storyId: string; sceneId: string }
 type CharacterRuntime = Awaited<ReturnType<typeof openStoryCharacterRuntime>>
 export type SceneWorldRuleJudge = (input: { event: SceneInteractionEvent; index: number; attempt: string }) => Promise<{ allowed: boolean; basis: string }>
+
+function parseActionAnswers(output: string) {
+  const answers = parseStoryModelJson(output)
+  if (!Array.isArray(answers)) return sceneActionAnswerSchema.parse(answers)
+  return sceneActionAnswerSchema.parse(answers.map((item: unknown) => {
+    if (item === null || typeof item !== 'object' || !('status' in item) || item.status !== 'unresolved' || !('observable' in item)) return item
+    // 模型附加的现场描述不能进入待定行动的可观察结果。
+    const { observable: _, ...waiting } = item
+    return waiting
+  }))
+}
 
 /** 场景互动的可信应用入口。业务读取按运行、故事及场景核对。 */
 export function openStorySceneInteraction(roots: Roots, identity: SceneInteractionIdentity) {
@@ -62,23 +73,30 @@ export function openStorySceneInteraction(roots: Roots, identity: SceneInteracti
       const existing = await store.readInteractionActions(event)
       if (existing) return existing
       if (!event.actions.length) throw new Error('场景事件没有待判断的行动')
-      const rules = []
+      const rules: ReturnType<typeof sceneActionRuleSchema.parse>[] = []
       for (const [index, attempt] of event.actions.entries()) {
         signal?.throwIfAborted()
         rules.push(sceneActionRuleSchema.parse({ ...await judge({ event: structuredClone(event), index, attempt }), index }))
       }
       signal?.throwIfAborted()
-      const prompt = `你是当前子导演，判断行动尝试的实际结果。规则允许只表示检查通过，仍需判断行动是否发生。只返回 JSON 数组，每项为 {"index":0,"status":"succeeded/blocked/unresolved","reason":"依据"}。若已判断且现场可观察，可加 observable 字段，描述实际可见结果。资料：${JSON.stringify({ situation: setup.situation, conditions: event.conditions, attempts: event.actions, rules })}`
-      const outcomes = sceneActionAnswerSchema.parse(parseStrictJson(await choose(prompt)))
-      signal?.throwIfAborted()
-      const record = { formatVersion: 1 as const, sequence, eventDigest: sceneInteractionDigest(event), rules, outcomes }
+      const prompt = `你是当前子导演，判断行动尝试的实际结果。规则允许只表示检查通过，仍需判断行动是否发生。只返回与行动顺序一致的 JSON 数组，每项含 index、status、reason。status 只能是 succeeded、blocked 或 unresolved。仅已确定的 succeeded 或 blocked 可选填 observable，描述实际可见结果。unresolved 只写 index、status、reason。资料：${JSON.stringify({ situation: setup.situation, conditions: event.conditions, attempts: event.actions, rules })}`
+      const eventDigest = sceneInteractionDigest(event)
+      const record = await requestStoryOutput({ step: '行动判断', prompt, choose, signal,
+        correction: '上一份输出未通过核查。按行动尝试逐项返回正确的顺序号和状态。规则禁止的行动不能填 succeeded，待定行动不写 observable。',
+        parse(text) {
+          const record = { formatVersion: 1 as const, sequence, eventDigest, rules, outcomes: parseActionAnswers(text) }
+          verifySceneActions(event, record)
+          return record
+        },
+      })
       await store.saveInteractionActions(event, record)
       return record
     },
     /** 只向子导演提供已记录的感知条件及发言。 */
-    async decide(sequence: number, conditionsVersion: string, choose: (prompt: string) => Promise<string>, signal?: AbortSignal) {
+    async decide(sequence: number, conditionsVersion: string, choose: (prompt: string) => Promise<string>, signal?: AbortSignal,
+      repair = false, sceneGoal?: string, checkEnd?: () => Promise<void>) {
       signal?.throwIfAborted()
-      const { store } = await open()
+      const { store, setup } = await open()
       const event = await store.readInteractionEvent(runId, storyId, sceneId, sequence)
       if (event.conditions.version !== conditionsVersion) throw new Error('互动感知条件版本已变化')
       const previous = await store.readInteractionDecision(event)
@@ -87,10 +105,30 @@ export function openStorySceneInteraction(roots: Roots, identity: SceneInteracti
       if (event.actions.length && !actions) throw new Error('场景事件须先判断行动结果')
       const { characterId, speech, conditions, responseKind } = event
       const prompt = `你是当前子导演。逐角色判断能感知哪些发言与已判断的行动影响，同时选一位有依据的回应者，或等待、核查、结束。只返回 JSON {"perceptions":[{"characterId":"角色 ID","status":"received/partial/not-received/uncertain","reason":"依据","observations":[{"kind":"speech","index":0,"range":[0,2]}]}],"next":{"kind":"respond","characterId":"角色 ID","trigger":{"kind":"observation","index":0}}}。index 从 0 开始，range 为 UTF-16 左闭右开，完整原话省略 range，未收到或待确认 observations 为空。行动结果用 {"kind":"effect","index":0} 引用可观察结果。独立触发须引用可信条件中的 initiative.id，格式为 {"kind":"initiative","id":"已有 ID"}。无回应者用 next.kind 为 wait、review 或 end，并提供 reason。发言是角色说法，不据此确认世界事实。资料：${JSON.stringify({ characterId, speech, effects: sceneActionEffects(actions), conditions, responseKind })}`
-      const input = sceneInteractionDecisionInputSchema.parse(parseStrictJson(await choose(prompt)))
+      const goalContext = sceneGoal ? `\n先核对场景目标和行动结果。需要当前角色继续核查时，使用其合法的 initiative 触发；资料不够且无法行动时选择 review。只有当前场景具备可收尾的结果时才选 end。额外资料：${JSON.stringify({
+        sceneGoal, situation: setup.situation, actions: actions?.outcomes.map(item => ({ ...item, attempt: event.actions[item.index] })),
+      })}` : ''
+      const input = await requestStoryOutput({ step: '感知与下一回合决定', prompt: prompt + goalContext, choose, signal,
+        correction: repair ? '逐个列出所有在场角色，使用已有发言或效果的下标。当前回合存在未定行动时，请选择有合法触发的回应或 review。只返回协议中的 JSON 字段。' : undefined,
+        parse(text) {
+          const input = sceneInteractionDecisionInputSchema.parse(parseStoryModelJson(text))
+          resolveInteractionPerceptions(event, input, actions)
+          if (sceneGoal && input.next.kind === 'end' && actions?.outcomes.some(action => action.status === 'unresolved')) {
+            throw new Error('当前回合有未结算的行动')
+          }
+          return input
+        },
+      })
       signal?.throwIfAborted()
-      await store.saveInteractionDecision(runId, storyId, sceneId, { formatVersion: 1, sequence, eventDigest: sceneInteractionDigest(event),
-        ...(actions ? { actionDigest: sceneInteractionDigest(actions) } : {}), ...input })
+      const record = { formatVersion: 1 as const, sequence, eventDigest: sceneInteractionDigest(event),
+        ...(actions ? { actionDigest: sceneInteractionDigest(actions) } : {}), ...input }
+      // 暂无后续动作时保留当前互动位置，恢复时可以重新判断。
+      if (sceneGoal && (input.next.kind === 'wait' || input.next.kind === 'review')) {
+        return { ...record, perceptions: resolveInteractionPerceptions(event, record, actions) }
+      }
+      if (input.next.kind === 'end') await checkEnd?.()
+      signal?.throwIfAborted()
+      await store.saveInteractionDecision(runId, storyId, sceneId, record)
       return (await store.readInteractionDecision(event))!
     },
     trace,

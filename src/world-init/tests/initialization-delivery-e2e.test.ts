@@ -405,11 +405,12 @@ test('双世界隔离从初始化交付到城门互动、事件与故事评估',
         } finally { await sceneRuntime.close() }
         await assert.rejects(recordSceneResult(scene.sceneId, { status: 'completed', simulation }), /未判定的互动事件/)
         const judge = async ({ index }: { index: number }) => ({ allowed: index !== 0, basis: index === 0 ? '闭门时不得进车' : '现场检查通过' })
-        await assert.rejects(judgeStorySceneActions(interaction, 2, { ...selectOptions, adapter: new DirectorAdapter([JSON.stringify([
+        const invalidActions = JSON.stringify([
           { index: 0, status: 'succeeded', reason: '越过闭门规则' },
           { index: 1, status: 'succeeded', reason: '空地可清理' }, { index: 2, status: 'unresolved', reason: '未核实' },
           { index: 3, status: 'succeeded', reason: '已安置' },
-        ])]) }, judge, signal), /不匹配/)
+        ])
+        await assert.rejects(judgeStorySceneActions(interaction, 2, { ...selectOptions, adapter: new DirectorAdapter([invalidActions, invalidActions]) }, judge, signal), /不匹配/)
         const actions = await judgeStorySceneActions(interaction, 2, { ...selectOptions, adapter: new DirectorAdapter([JSON.stringify([
           { index: 0, status: 'blocked', reason: '城门关闭', observable: '货车停在门外' },
           { index: 1, status: 'succeeded', reason: '守卫清理成功', observable: '门外空地已清理' },

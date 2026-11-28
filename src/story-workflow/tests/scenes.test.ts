@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { readFile, rename, writeFile } from 'node:fs/promises'
+import { readdir, readFile, rename, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { test } from 'node:test'
 import { continueStoryTree, createStoryScene, listStoryScenes, readStory, readStoryScene, runStoryTree } from '../../app/story-workflow.js'
@@ -65,8 +65,11 @@ test('曲水城两段模拟各自落盘，子故事回报及暂停可重读其�
   const { baseOptions, plan, eventId } = await setup(t)
   const responses = leaf('夜间城门')
   const adapter = new ScriptedAdapter(responses)
-  const gateSimulation = { ...simulation, summary: '守卫拒绝开门，商队退出入口' }
-  const outsideSimulation = { ...simulation, summary: '商队转至高处，暂缓卸货' }
+  const gateSimulation = { ...simulation, summary: '守卫拒绝开门，商队退出入口', unresolved: [] }
+  const outsideSimulation = { ...simulation, summary: '商队转至高处，暂缓卸货', unresolved: [] }
+  const draftDirectory = join(baseOptions.collaborationRoot, 'substories')
+  const filename = `substory-${eventId}.md`
+  const draftPath = join(draftDirectory, filename)
   const paused = await runStoryTree({
     ...baseOptions, adapter, limit: 1,
     simulate: async ({ recordSceneResult }) => {
@@ -74,7 +77,12 @@ test('曲水城两段模拟各自落盘，子故事回报及暂停可重读其�
         order: 1, situation: '夜间抵达城门', preparation: '守卫与领队核对入城事由',
       })
       assert.equal((await readStoryScene(baseOptions, plan.id, eventId, gate.sceneId)).status, 'pending')
+      await assert.rejects(readFile(draftPath), { code: 'ENOENT' })
       await recordSceneResult(gate.sceneId, { status: 'completed', simulation: gateSimulation })
+      const firstDraft = await readFile(draftPath, 'utf8')
+      assert.match(firstDraft, /## 场景 1\n/)
+      assert.match(firstDraft, /守卫拒绝开门，商队退出入口/)
+      assert.doesNotMatch(firstDraft, /## 场景 2/)
       await assert.rejects(recordSceneResult(gate.sceneId, { status: 'terminated', simulation: outsideSimulation }), /结果已存在/)
       const savedGate = await readStoryScene(baseOptions, plan.id, eventId, gate.sceneId)
       assert.equal('result' in savedGate && savedGate.result.simulation.summary, gateSimulation.summary)
@@ -90,6 +98,12 @@ test('曲水城两段模拟各自落盘，子故事回报及暂停可重读其�
       const siblingSceneId = `${plan.id}.${sibling.children[1]!.id}.1`
       await assert.rejects(recordSceneResult(siblingSceneId, { status: 'completed', simulation }), /不属于指定的运行与故事/)
       await recordSceneResult(outside.sceneId, { status: 'terminated', simulation: outsideSimulation })
+      const updatedDraft = await readFile(draftPath, 'utf8')
+      assert.ok(updatedDraft.startsWith(firstDraft))
+      assert.deepEqual(updatedDraft.match(/^## 场景 \d+$/gm), ['## 场景 1', '## 场景 2'])
+      assert.match(updatedDraft, /商队转至高处，暂缓卸货/)
+      assert.doesNotMatch(updatedDraft, /\.scene\.json|\.adopted-event\.json|核对入城事由/)
+      assert.deepEqual(await readdir(draftDirectory), [filename])
       return simulation
     },
   }, plan.id)

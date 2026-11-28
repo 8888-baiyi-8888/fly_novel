@@ -8,7 +8,7 @@ import { readIfPresent } from '../story-workflow/story-query.js'
 import { prepareStoryWorldInput, type bindStoryWorld } from './story-world-materials.js'
 import { createReservedStoryPlan, inspectStoryProgress, readStoryRoundResult, refreshStoryReview, runManagedStoryTree, settleStoryReview, submitStoryReview, type StoryReviewChoice, type StoryReviewIdentity } from './story-workflow.js'
 import { reviewPolicySchema } from '../story-workflow/user-review.js'
-import { readManagedConvoyReceipt, runManagedScene, type StoryRunSceneOptions } from './story-run-scene.js'
+import { readManagedConvoyReceipt, runManagedScenes, type StoryRunSceneOptions } from './story-run-scene.js'
 import { openStoryConvoyState } from './story-convoy-state.js'
 export type { StoryRunSceneOptions } from './story-run-scene.js'
 
@@ -31,6 +31,8 @@ export interface StoryRunWorkflowOptions extends Roots {
   director: Pick<StoryPlanningOptions, 'provider' | 'model' | 'adapter'>
   /** 模型、人物授权及应用策略发生语义变化时更换此版本。 */
   configurationVersion: string
+  /** 允许核查和接续这些旧配置已完成的轮次，旧轮次仍使用原始证据。 */
+  previousConfigurationVersion?: string
   execution?: Pick<StoryTreeOptions, 'limit' | 'review' | 'worldObjectives'> & {
     scene: StoryRunSceneOptions
     worldProgress?(planId: string, signal: AbortSignal): StoryTreeOptions['worldProgress']
@@ -49,6 +51,9 @@ export async function openStoryRunWorkflow(options: StoryRunWorkflowOptions) {
   const policy = reviewPolicySchema.parse(execution?.review?.policy ?? { kind: 'off' })
   if (execution) {
     z.number().int().min(1).max(10000).parse(execution.scene.maxEvents)
+    if (execution.scene.directScenes && (execution.scene.schedule || execution.scene.convoy || execution.scene.finishAfterInitialResponse)) {
+      throw new Error('自动续场要求由子导演决定互动，且当前只支持无排期及商队写入的运行')
+    }
     if (execution.limit !== undefined) z.number().int().positive().parse(execution.limit)
     if (execution.scene.schedule) z.string().trim().min(1).parse(execution.scene.schedule.version)
     const characters = execution.scene.characters
@@ -62,9 +67,12 @@ export async function openStoryRunWorkflow(options: StoryRunWorkflowOptions) {
   const planning = { ...director, root: roots.planRoot, protectedRoots: [...roots.protectedRoots, roots.collaborationRoot] }
   const plans = await PlanStore.open(planning.root, planning.protectedRoots)
   const collaboration = await CollaborationStore.open(roots.collaborationRoot, roots.planRoot, roots.protectedRoots)
-  const configuration = runDigest({ world, deliveryId, configurationVersion, root: records.root, ...roots, provider: director.provider, model: director.model,
+  const configurationFor = (configurationVersion: string) => runDigest({ world, deliveryId, configurationVersion, root: records.root, ...roots, provider: director.provider, model: director.model,
     policy, objectives: execution?.worldObjectives, schedule: execution?.scene.schedule?.version,
     convoy: execution?.scene.convoy && { id: execution.scene.convoy.convoyId, root: execution.scene.convoy.stateRoot } })
+  const configuration = configurationFor(configurationVersion)
+  const previousConfiguration = options.previousConfigurationVersion === undefined ? undefined :
+    configurationFor(z.string().trim().min(1).parse(options.previousConfigurationVersion))
   if (owners.has(records.root)) throw new Error('故事运行目录已有可信写入者')
   owners.add(records.root)
   const lifecycle = new AbortController()
@@ -87,10 +95,14 @@ export async function openStoryRunWorkflow(options: StoryRunWorkflowOptions) {
   }
   async function manifest(runId: string) {
     const value = await records.read(runId, 'manifest', storyRunManifestSchema)
-    if (value && (value.runId !== runId || value.worldId !== world.worldId || value.deliveryId !== deliveryId || value.configuration !== configuration)) {
+    if (value && (value.runId !== runId || value.worldId !== world.worldId || value.deliveryId !== deliveryId ||
+      (value.configuration !== configuration && value.configuration !== previousConfiguration))) {
       throw new Error('故事运行的世界、交付或可信配置已变化')
     }
     return value
+  }
+  function requireCurrentConfiguration(saved: StoryRunManifest) {
+    if (saved.configuration !== configuration) throw new Error('该轮使用旧版结算规则，请另开运行进行新版演绎')
   }
   async function readPlan(value: StoryRunManifest) {
     const plan = await readIfPresent(plans.read(value.planId))
@@ -159,13 +171,15 @@ export async function openStoryRunWorkflow(options: StoryRunWorkflowOptions) {
   async function executionInputs(runId: string, active: AbortSignal) {
     const saved = await manifest(runId)
     if (!saved || !await readPlan(saved)) throw new Error('故事运行尚无已保存规划')
+    requireCurrentConfiguration(saved)
     if (!execution) throw new Error('故事运行未装配场景执行')
     const convoy = execution.scene.convoy
     const worldProgress = execution.worldProgress?.(saved.planId, active) ?? (convoy ?
       execution.scene.schedule?.handle.progress(saved.planId, active) ??
         (await openStoryConvoyState(roots, { ...convoy, worldId: world.worldId, runId: saved.planId })).progress : undefined)
     const tree: StoryTreeOptions = { ...roots, ...director, limit: execution.limit, review: execution.review, worldObjectives: execution.worldObjectives, worldProgress,
-      simulate: (input, signal) => runManagedScene(records, runId, roots, binding, director, execution.scene, input, signal) }
+      allowMapNeeds: execution.scene.map !== undefined,
+      simulate: (input, signal) => runManagedScenes(records, runId, roots, binding, director, execution.scene, input, signal) }
     return { saved, tree, reviewOptions: { ...roots, now: execution.review?.now, worldProgress, worldObjectives: execution.worldObjectives } }
   }
   function managed(saved: StoryRunManifest, recover: boolean, signal: AbortSignal): ManagedStoryTree {
@@ -198,6 +212,7 @@ export async function openStoryRunWorkflow(options: StoryRunWorkflowOptions) {
       const digest = runDigest({ request, previous })
       let saved = await manifest(runId)
       if (saved && saved.request !== digest) throw new Error('同一运行身份对应不同开始请求')
+      if (saved) requireCurrentConfiguration(saved)
       if (!saved) {
         const input = await prepareStoryWorldInput(binding, request)
         active.throwIfAborted()
@@ -218,6 +233,7 @@ export async function openStoryRunWorkflow(options: StoryRunWorkflowOptions) {
         if (state.status === 'planning') {
           const saved = await manifest(runId)
           if (!saved) throw new Error('规划意图已丢失')
+          requireCurrentConfiguration(saved)
           await createReservedStoryPlan(planning, saved.planId, saved.input, active)
           return diagnose(runId)
         }

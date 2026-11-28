@@ -54,9 +54,9 @@ export function parseStrictJson(source: string): unknown {
 }
 
 /** 解析导演规划并由程序分配不同的运行与事件身份。 */
-export function createPlanRecord(input: PlanInput, response: string, id: string = randomUUID()): PlanRecord {
+export function createPlanRecord(input: PlanInput, response: unknown, id: string = randomUUID()): PlanRecord {
   const validated = planInputSchema.parse(input)
-  const result = proposal.parse(parseStrictJson(response))
+  const result = proposal.parse(response)
   return planRecordSchema.parse({ formatVersion: 'world' in validated ? 2 : 1, id, input: validated,
     outcome: result.kind === 'planned'
       ? { kind: result.kind, events: result.events.map(description => ({ id: randomUUID(), description })) }
@@ -131,10 +131,11 @@ export type SceneResultRecord = z.infer<typeof sceneResultRecordSchema>
 
 const directDecision = z.object({ kind: z.literal('direct'), preparation: text }).strict()
 const mapDirectDecision = directDecision.extend({ mapNeed: mapSceneNeedSchema })
-export const storyDecisionSchema = z.union([mapDirectDecision, z.discriminatedUnion('kind', [
+export const storyDecisionWithoutMapSchema = z.discriminatedUnion('kind', [
   directDecision,
   z.object({ kind: z.literal('split'), children: z.array(text).min(1) }).strict(),
-])])
+])
+export const storyDecisionSchema = z.union([mapDirectDecision, storyDecisionWithoutMapSchema])
 const savedStoryDecisionSchema = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('direct'), preparation: text }).strict(),
   z.object({ kind: z.literal('split'), children: z.array(z.object({ id: uuid, description: text }).strict()).min(1) }).strict(),
