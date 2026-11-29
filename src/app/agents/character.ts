@@ -4,7 +4,7 @@ import type { LlmAdapter } from '@fly-novel/llm'
 import { registerAll } from '@fly-novel/util'
 import { loadConfiguredAdapter } from '../call-llm.js'
 import type { ToolDefinition } from '@fly-novel/tools'
-import type { SceneCharacterTurn } from '../../story-workflow/index.js'
+import type { SceneCharacterReply, SceneCharacterTurn } from '../../story-workflow/index.js'
 
 /** 角色 Agent 自身需要注册的工具。 */
 const characterTools: readonly ToolDefinition[] = []
@@ -22,11 +22,12 @@ export function bindSceneCharacter(framework: Awaited<ReturnType<typeof bootstra
     plugins: characterAgentPreset.plugins.filter(plugin => plugin.pluginId !== 'mock-memory' && plugin.pluginId !== 'character-example-memory') })
 
   const roles = new Map<string, Agent>()
-  return async (input: SceneCharacterTurn, signal: AbortSignal) => {
+  return async (input: SceneCharacterTurn, signal: AbortSignal): Promise<SceneCharacterReply> => {
     signal.throwIfAborted()
     const existing = roles.get(input.characterId)
-    const character = existing ?? await framework.manager.create({ id: `scene-character-${randomUUID()}`, presetId, pluginConfigs: {
-      'agent-loop-runtime': { provider: model.provider, model: model.model },
+    const sessionId = existing?.info.identity.id ?? `scene-character-${randomUUID()}`
+    const character = existing ?? await framework.manager.create({ id: sessionId, presetId, pluginConfigs: {
+      'agent-loop-runtime': { provider: model.provider, model: model.model, sessionId },
       'character-system-prompt': { name: input.name, profile: input.profile } satisfies CharacterSystemPromptConfig,
       llm: { adapters: [{ providers: [model.provider], adapter: model.adapter }] },
     } })
@@ -35,13 +36,18 @@ export function bindSceneCharacter(framework: Awaited<ReturnType<typeof bootstra
     try {
       signal.throwIfAborted()
       if (!existing) roles.set(input.characterId, character)
+      const session = character.context.sessions.get(sessionId)
+      if (!session) throw new Error('角色会话不可用')
+      const previous = session.size - 1
       const prompt = [
         ...(input.context ? [`本轮交代的场景信息：${input.context}`] : []),
         `互动任务：${input.task}`,
       ].join('\n')
       const result = await character.run({ prompt })
       signal.throwIfAborted()
-      return result.content
+      const delivered = session.read({ afterIndex: previous }).find(event => event.type === 'user/message')
+      if (!delivered) throw new Error('角色会话缺少本轮用户消息')
+      return { text: result.content, sessionId, inputSequence: delivered.seq }
     } catch (error) {
       roles.delete(input.characterId)
       try { await framework.manager.dispose(character.info.identity.id) }

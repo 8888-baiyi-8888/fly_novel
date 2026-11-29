@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
-import { mkdir } from 'node:fs/promises'
+import { createHash, randomUUID } from 'node:crypto'
+import { mkdir, readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { test, type TestContext } from 'node:test'
 import { AgentManager } from '@fly-novel/agents'
@@ -61,7 +62,7 @@ async function fixture(t: TestContext, includeClerk = false) {
     provider: 'test', model: 'director', sessionRoot, adapter: director,
     ...(role ? { characters: async () => ({ store, candidates, model: { provider: 'test', model: 'role', adapter: role } }) } : {}),
   })
-  return { roots, runtime, story, characterId, deniedId, scope: { store, candidates } }
+  return { roots, runtime, story, sessionRoot, characterId, deniedId, scope: { store, candidates } }
 }
 
 function toolResult(request: GenerateOptions | undefined) {
@@ -72,7 +73,7 @@ function toolResult(request: GenerateOptions | undefined) {
 }
 
 test('场景导演通过角色工具收到自然语言原文，非法和越权请求不会运行角色', async t => {
-  const { roots, story, runtime, characterId, deniedId } = await fixture(t)
+  const { roots, story, runtime, sessionRoot, characterId, deniedId, scope } = await fixture(t)
   const role = new ScriptedAdapter([answer, '我现在不便回答。'])
   const director = new DirectorAdapter([{ characterId, task: ' ' }, { characterId: deniedId, task }, { characterId, task, context: guardContext }, { characterId, task }])
   const run = await runtime(director, role)
@@ -96,13 +97,51 @@ test('场景导演通过角色工具收到自然语言原文，非法和越权�
     assert.ok(!rolePrompt.includes('导演专用准备信息') && !rolePrompt.includes('只返回 JSON'))
     const view = await (await openSceneExecution(roots, scene)).inspect()
     assert.equal(view.status, 'pending')
-    assert.deepEqual(view.operationResults.map(({ outcome }) => outcome), [
-      { status: 'completed', result: answer, changes: [], evidenceRefs: [] },
-      { status: 'completed', result: '我现在不便回答。', changes: [], evidenceRefs: [] },
-    ])
+    const [first, second] = view.operationResults
+    assert.equal(first?.outcome.status, 'completed')
+    assert.equal(second?.outcome.status, 'completed')
+    assert.equal(first.outcome.result, answer)
+    assert.equal(second.outcome.result, '我现在不便回答。')
+    assert.deepEqual(first.outcome.changes, [])
+    assert.deepEqual(second.outcome.changes, [])
+    const [evidence] = first.outcome.evidenceRefs
+    const match = /^session:(scene-character-[^:]+):event:(\d+)$/.exec(evidence ?? '')
+    assert.ok(match)
+    const roleSessionId = match[1]!
+    const file = join(sessionRoot, `s-${Buffer.from(roleSessionId).toString('base64url')}`, 'session.v2.jsonl')
+    const journal = (await readFile(file, 'utf8')).trimEnd().split('\n')
+    assert.equal(JSON.parse(journal[0]!).id, roleSessionId)
+    const delivered = JSON.parse(journal[Number(match[2]) + 1]!)
+    assert.equal(delivered.type, 'user/message')
+    assert.match(JSON.stringify(delivered.data), new RegExp(guardContext))
+    assert.match(second.outcome.evidenceRefs[0] ?? '', new RegExp(`^session:${roleSessionId}:event:`))
+    assert.notEqual(second.outcome.evidenceRefs[0], evidence)
     assert.notEqual(view.operationResults[0]?.request.requestId, view.operationResults[1]?.request.requestId)
-    assert.match(JSON.stringify(view.operationResults[0]?.request.input), /contextDigest/)
+    assert.deepEqual(first.request.input, { characterId, profileVersion: scope.candidates[0]?.version,
+      contextDigest: createHash('sha256').update(guardContext).digest('hex') })
     assert.doesNotMatch(JSON.stringify(view.operationResults), new RegExp(guardContext))
+  })
+})
+
+test('角色描述和实际行动使用独立记录，处理器确认后才出现业务变化', async t => {
+  const { roots, story, runtime, characterId } = await fixture(t)
+  const run = await runtime(new DirectorAdapter([{ characterId, task }]), new ScriptedAdapter([answer]))
+  await story(async scene => {
+    await run.run(scene)
+    const execution = await openSceneExecution(roots, scene, { operations: new Map([['move-lamp', async (_, request) => {
+      assert.deepEqual(request.input, { characterId })
+      return { status: 'completed', result: '已确认灯移到桌边', changes: ['灯现在在桌边'], evidenceRefs: ['灯位置核对'] }
+    }]]) })
+    const [reply] = (await execution.inspect()).operationResults
+    assert.equal(reply?.outcome.status, 'completed')
+    assert.match(String(reply.outcome.result), /把灯往门里挪/)
+    assert.deepEqual(reply.outcome.changes, [])
+    const actionId = randomUUID()
+    await execution.submitChange({ requestId: actionId, operation: 'move-lamp', decision: '把灯移到桌边', input: { characterId } })
+    const [unchangedReply, action] = (await execution.inspect()).operationResults
+    assert.deepEqual(unchangedReply, reply)
+    assert.deepEqual(action?.request, { requestId: actionId, operation: 'move-lamp', decision: '把灯移到桌边', input: { characterId } })
+    assert.deepEqual(action?.outcome, { status: 'completed', result: '已确认灯移到桌边', changes: ['灯现在在桌边'], evidenceRefs: ['灯位置核对'] })
   })
 })
 
@@ -145,7 +184,10 @@ test('同一个工具调用重提时返回原文而不重复运行角色', async
   await story(async scene => {
     const { sessionId } = await run.run(scene)
     let calls = 0
-    const interaction = await bindSceneCharacters(roots, scene, sessionId, scope, async () => { calls++; return answer })
+    const interaction = await bindSceneCharacters(roots, scene, sessionId, scope, async () => {
+      calls++
+      return { text: answer, sessionId: 'test-role-session', inputSequence: 0 }
+    })
     const tools = new ToolsService({ id: sessionId, name: '场景导演', role: 'director' })
     const session = new Session({ id: sessionId })
     tools.register(createSceneCharacterTool(interaction))

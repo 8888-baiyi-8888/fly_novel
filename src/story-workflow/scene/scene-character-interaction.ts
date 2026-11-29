@@ -30,10 +30,17 @@ export interface SceneCharacterTurn {
   readonly task: string
 }
 
+export interface SceneCharacterReply {
+  readonly text: string
+  readonly sessionId: string
+  /** 角色 Session 中承载本轮任务和新信息的用户消息序号。 */
+  readonly inputSequence: number
+}
+
 /** 为当前场景绑定可调用角色；角色返回文本由 Scene Execution 保存。 */
 export async function bindSceneCharacters(
   roots: Parameters<typeof openSceneExecution>[0], scene: SceneRuntimeTask, sessionId: string, { store, candidates }: SceneCharacterScope,
-  respond: (input: SceneCharacterTurn, signal: AbortSignal) => Promise<string>,
+  respond: (input: SceneCharacterTurn, signal: AbortSignal) => Promise<SceneCharacterReply>,
 ) {
   const roster = new Map(candidates.map(candidate => {
     const checked = candidateSchema.parse(candidate)
@@ -56,7 +63,7 @@ export async function bindSceneCharacters(
     async call(input: z.input<typeof inputSchema>, position: { turn: number; step: number; callId: string }, signal: AbortSignal) {
       const { characterId, task, context } = inputSchema.parse(input)
       signal.throwIfAborted()
-      const { document } = await readCandidate(characterId)
+      const { candidate, document } = await readCandidate(characterId)
       const key = JSON.stringify([scene.runId, scene.storyId, scene.sceneId, sessionId, position.turn, position.step, position.callId])
       const hash = createHash('sha256').update(key).digest('hex')
       // 同一导演会话位置派生同一 UUIDv8，供 Scene Execution 去重。
@@ -65,8 +72,9 @@ export async function bindSceneCharacters(
         try {
           signal.throwIfAborted()
           const reply = await respond({ characterId, name: document.metadata.name, profile: document.body, context, task }, signal)
-          if (!reply.trim()) return { status: 'rejected', reason: '角色没有返回文本' }
-          return { status: 'completed', result: reply, changes: [], evidenceRefs: [] }
+          if (!reply.text.trim()) return { status: 'rejected', reason: '角色没有返回文本' }
+          return { status: 'completed', result: reply.text, changes: [],
+            evidenceRefs: [`session:${reply.sessionId}:event:${reply.inputSequence}`] }
         } catch (error) {
           if (signal.aborted) return { status: 'rejected', reason: '角色调用已取消' }
           if (error instanceof LlmError) return { status: 'rejected', reason: `角色运行失败（${error.code}）` }
@@ -76,7 +84,7 @@ export async function bindSceneCharacters(
       signal.throwIfAborted()
       const outcome = await execution.submitChange({
         requestId, operation: sceneCharacterOperation, decision: task,
-        input: { characterId, ...(context ? { contextDigest: createHash('sha256').update(context).digest('hex') } : {}) },
+        input: { characterId, profileVersion: candidate.version, ...(context ? { contextDigest: createHash('sha256').update(context).digest('hex') } : {}) },
       })
       if (outcome.status === 'pending-verification') throw new Error(`角色请求结果待核查：${outcome.requestId}`)
       if (outcome.status === 'rejected') throw new Error(outcome.reason)
