@@ -143,6 +143,8 @@ flowchart TD
 
 **验收：** 已结算场景的查询和启动结论一致。并发领取只有一个调用进入模型。导演结束一轮对话后，场景仍由业务结算改变状态。
 
+状态契约、实施步骤与聚焦检查见 [Scene Runtime 第一阶段详细开发计划](story-workflow-scene-runtime-stage-1-plan.md)。
+
 ### 第二阶段：Scene Execution
 
 **交付：** 场景业务操作、业务记录及结算入口，对应图中的 Scene Execution 和 Scene Runtime 结算。
