@@ -44,15 +44,27 @@ const next = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('respond'), characterId: id, trigger: z.discriminatedUnion('kind', [
     z.object({ kind: z.literal('observation'), index: z.number().int().nonnegative() }).strict(),
     z.object({ kind: z.literal('initiative'), id: text }).strict(),
+    z.object({ kind: z.literal('recovery'), index }).strict(),
   ]) }).strict(),
   z.object({ kind: z.enum(['wait', 'review', 'end']), reason: text }).strict(),
 ])
 export const sceneInteractionDecisionInputSchema = z.object({ perceptions: z.array(perception).max(16), next }).strict()
 export const sceneInteractionDecisionSchema = sceneInteractionDecisionInputSchema.extend({
-  formatVersion: z.literal(1), sequence: z.number().int().positive(), eventDigest: z.string().regex(/^[a-f0-9]{64}$/),
+  formatVersion: z.union([z.literal(1), z.literal(2)]), sequence: z.number().int().positive(), eventDigest: z.string().regex(/^[a-f0-9]{64}$/),
   actionDigest: z.string().regex(/^[a-f0-9]{64}$/).optional(),
-}).strict()
+}).strict().refine(decision => (decision.formatVersion === 2) ===
+  (decision.next.kind === 'respond' && decision.next.trigger.kind === 'recovery'), '互动决定版本和触发类型不匹配')
 export type SceneInteractionDecision = z.infer<typeof sceneInteractionDecisionSchema>
+
+/** 恢复指引只交给原行动者，保留其自身尝试和对应的决定版本。 */
+export function sceneRecoveryGoal(event: SceneInteractionEvent, actionIndex: number, decisionDigest: string) {
+  return {
+    id: `${event.sceneId}:recovery:${event.sequence}:${actionIndex}`,
+    version: decisionDigest,
+    content: `刚才的尝试结果仍未确认。请根据你已知的处境换一种办法，或主动放下这项尝试。原尝试：${event.actions[actionIndex]}`.slice(0, 4000),
+    basis: '本人行动的未决记录',
+  }
+}
 
 export const sceneActionAnswerSchema = z.array(z.discriminatedUnion('status', [
   z.object({ index, status: z.enum(['succeeded', 'blocked']), reason: text, observable: text.optional() }).strict(),
@@ -131,6 +143,10 @@ export function resolveInteractionPerceptions(event: SceneInteractionEvent, inpu
     const { characterId, trigger } = input.next
     if (trigger.kind === 'initiative') {
       if (actors.get(characterId)?.initiative?.id !== trigger.id) throw new Error('下一位回应者缺少可用触发依据')
+    } else if (trigger.kind === 'recovery') {
+      if (characterId !== event.characterId || actions?.outcomes[trigger.index]?.status !== 'unresolved') {
+        throw new Error('换一种办法只能由原行动者依据本回合的未决行动触发')
+      }
     } else {
       const observation = resolved.find(item => item.characterId === characterId)?.observations[trigger.index]
       if (!observation || (characterId === event.characterId && observation.kind !== 'effect')) {

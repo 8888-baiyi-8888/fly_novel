@@ -334,7 +334,7 @@ test('子导演拒绝未结算行动收尾，恢复后为同一个子故事自�
   const data = await fixture(t, responses)
   const { options, characterId } = await characterOptions(t, data)
   const baseScene = options.execution.scene
-  const role = new ScriptedAdapter(['寻找水尺', '查看沟壁湿痕', '对照旧踏痕', '引领商队至高处'].map(action =>
+  const role = new ScriptedAdapter(['寻找水尺', '查看沟壁湿痕', '对照旧踏痕', '查看脚边积水', '引领商队至高处'].map(action =>
     JSON.stringify({ kind: 'respond', speech: [], actions: [action] })))
   const progressLog: string[] = []
   const settings = { ...options, execution: { ...options.execution, review: undefined, scene: {
@@ -400,7 +400,9 @@ test('子导演拒绝未结算行动收尾，恢复后为同一个子故事自�
   responses.push(JSON.stringify({
     perceptions: [{ characterId, status: 'received', reason: '看清积水', observations: [{ kind: 'effect', index: 0 }] }],
     next: { kind: 'respond', characterId, trigger: { kind: 'observation', index: 0 } },
-  }), '[{"index":0,"status":"succeeded","reason":"看清踏痕","observable":"水漫过了第一道踏痕"}]', end,
+  }), '[{"index":0,"status":"unresolved","reason":"原踏痕位置缺少依据"}]',
+    decision({ kind: 'respond', characterId, trigger: { kind: 'recovery', index: 0 } }),
+    '[{"index":0,"status":"succeeded","reason":"看清积水","observable":"水漫过了脚边低处"}]', end,
     '{"kind":"next","reason":"水情已确认，仍需安置商队","scene":{"goal":"安置商队","situation":"商队在城门低处等候","preparation":"带商队避开低处"}}',
     selected, '[{"index":0,"status":"succeeded","reason":"高处可用","observable":"商队已到高处"}]', end,
     '{"kind":"review","reason":"需要复核安置目标"}')
@@ -422,8 +424,11 @@ test('子导演拒绝未结算行动收尾，恢复后为同一个子故事自�
   try {
     assert.equal((await finished.advance(runId, (await finished.diagnose(runId)).version)).status, 'completed')
     assert.equal(progressLog.at(-1), '[场景 2] 已结算，进入子故事回报')
-    assert.equal(role.requests.length, 4)
+    assert.equal(role.requests.length, 5)
     assert.match(JSON.stringify(role.requests[2]?.messages), /看见结果：积水还在上涨/)
+    const recoveredPrompt = JSON.stringify(role.requests[3]?.messages)
+    assert.match(recoveredPrompt, /刚才的尝试结果仍未确认.*对照旧踏痕/)
+    assert.doesNotMatch(recoveredPrompt, /原踏痕位置缺少依据/)
     const child = (await readStory(options, planId)).children[0]!
     assert.equal(child.id, childId)
     assert.equal(child.status, 'completed')

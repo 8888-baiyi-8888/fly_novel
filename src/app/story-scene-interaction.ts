@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto'
+import { sceneRecoveryGoal } from '../story-workflow/scene-interaction.js'
 import { openStory, readIfPresent } from '../story-workflow/story-query.js'
 import { isDeepStrictEqual } from 'node:util'
 import { interactionObservationContent, interactionObservationSource, resolveInteractionPerceptions, sceneActionAnswerSchema, sceneActionEffects, sceneActionRuleSchema, sceneInteractionConditionsSchema, sceneInteractionDecisionInputSchema, sceneInteractionDigest, verifySceneActions, visibleCharacterResponse, type InteractionObservationId, type SceneInteractionConditions, type SceneInteractionDispatch, type SceneInteractionEvent } from '../story-workflow/scene-interaction.js'
@@ -112,7 +113,7 @@ export function openStorySceneInteraction(roots: Roots, identity: SceneInteracti
       const available = { ...conditions, participants: conditions.participants.map(({ initiative, ...actor }) =>
         initiative && !used(actor.characterId, initiative.id) ? { ...actor, initiative } : actor) }
       const prompt = `你是当前子导演。逐角色判断能感知哪些发言与已判断的行动影响，同时选一位有依据的回应者，或等待、核查、结束。只返回 JSON {"perceptions":[{"characterId":"角色 ID","status":"received/partial/not-received/uncertain","reason":"依据","observations":[{"kind":"speech","index":0,"range":[0,2]}]}],"next":{"kind":"respond","characterId":"角色 ID","trigger":{"kind":"observation","index":0}}}。触发的 index 指回应者 observations 内的位置。下标从 0 开始，range 为 UTF-16 左闭右开，完整原话省略 range，未收到或待确认 observations 为空。行动结果用 {"kind":"effect","index":0} 引用可观察结果。当前角色可根据自己本回合已经确认且可感知的行动结果继续回应，不能用自己的发言触发。独立触发须引用条件中尚可用的 initiative.id，格式为 {"kind":"initiative","id":"已有 ID"}，同一角色在同一场景内只能使用一次。无回应者用 next.kind 为 wait、review 或 end，并提供 reason。发言是角色说法，不据此确认世界事实。资料：${JSON.stringify({ characterId, speech, effects: sceneActionEffects(actions), conditions: available, responseKind })}`
-      const goalContext = sceneGoal ? `\n先核对场景目标和行动结果。有新观察且仍需核查时，可据观察推进；资料不够且无法行动时选择 review。只有当前场景具备可收尾的结果时才选 end。额外资料：${JSON.stringify({
+      const goalContext = sceneGoal ? `\n先核对场景目标和行动结果。碰到场内小障碍，例如找不到标记或工具，优先由原行动者换一种已有线索支持的方法，或放下这项尝试。即使没有新观察或已用过独立触发，也可用 next.kind=respond，trigger={"kind":"recovery","index":0} 引用当前回合一项未决行动。index 是行动下标。只有确实缺少关键资料、无法换办法或合理收尾时才选择 review。只有当前场景具备可收尾的结果时才选 end。额外资料：${JSON.stringify({
         sceneGoal, situation: setup.situation, actions: actions?.outcomes.map(item => ({ ...item, attempt: event.actions[item.index] })),
       })}` : ''
       const input = await requestStoryOutput({ step: '感知与下一回合决定', prompt: prompt + goalContext, choose, signal,
@@ -122,6 +123,7 @@ export function openStorySceneInteraction(roots: Roots, identity: SceneInteracti
           const perceptions = resolveInteractionPerceptions(event, input, actions)
           if (input.next.kind === 'respond') {
             const { characterId: actor, trigger } = input.next
+            if (trigger.kind === 'recovery' && !sceneGoal) throw new Error('当前场景未开启导演恢复')
             if (trigger.kind === 'initiative' && used(actor, trigger.id)) throw new Error('独立触发依据已用')
             if (trigger.kind === 'observation' && actor === characterId && allowObservation) {
               const observation = perceptions.find(item => item.characterId === actor)!.observations[trigger.index]!
@@ -137,7 +139,8 @@ export function openStorySceneInteraction(roots: Roots, identity: SceneInteracti
         },
       })
       signal?.throwIfAborted()
-      const record = { formatVersion: 1 as const, sequence, eventDigest: sceneInteractionDigest(event),
+      const formatVersion: 1 | 2 = input.next.kind === 'respond' && input.next.trigger.kind === 'recovery' ? 2 : 1
+      const record = { formatVersion, sequence, eventDigest: sceneInteractionDigest(event),
         ...(actions ? { actionDigest: sceneInteractionDigest(actions) } : {}), ...input }
       // 暂无后续动作时保留当前互动位置，恢复时可以重新判断。
       if (sceneGoal && (input.next.kind === 'wait' || input.next.kind === 'review')) {
@@ -166,7 +169,10 @@ export function openStorySceneInteraction(roots: Roots, identity: SceneInteracti
       if (decision?.next.kind !== 'respond') throw new Error('场景没有可执行的角色调度')
       const { characterId, trigger } = decision.next
       currentScheduledScene()?.assertCharacter(characterId, sceneId, runId, storyId)
-      if (grants.some(item => item.source.kind === 'fixed' && item.source.id.startsWith(`${sceneId}:interaction:`))) throw new Error('互动观察须来自已核验的感知记录')
+      if (grants.some(item => item.source.kind === 'fixed' &&
+        (item.source.id.startsWith(`${sceneId}:interaction:`) || item.source.id.startsWith(`${sceneId}:recovery:`)))) {
+        throw new Error('互动观察和恢复指引须来自已核验的记录')
+      }
       const participationId = existing?.record.participationId ?? randomUUID()
       const request = await scope.issueScheduled(sceneId, characterId, participationId, event.setupDigest)
       const observations: InteractionObservationId[] = []
@@ -191,6 +197,10 @@ export function openStorySceneInteraction(roots: Roots, identity: SceneInteracti
         const initiative = event.conditions.participants.find(item => item.characterId === characterId)!.initiative!
         input.push({ characterId, sceneId, category: 'goal', content: initiative.description, basis: '场景已核准的独立触发',
           source: { kind: 'fixed', id: initiative.id, version: event.conditions.version } })
+      }
+      if (trigger.kind === 'recovery') {
+        const { id, version, content, basis } = sceneRecoveryGoal(event, trigger.index, sceneInteractionDigest(decision))
+        input.push({ characterId, sceneId, category: 'goal', content, basis, source: { kind: 'fixed', id, version } })
       }
       await scope.prepare(request, input)
       const record: SceneInteractionDispatch = { formatVersion: 1, sequence, characterId, participationId, decisionDigest: sceneInteractionDigest(decision), observations }

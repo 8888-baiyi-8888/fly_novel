@@ -1,5 +1,6 @@
 import { link, lstat, readdir, readFile, realpath, unlink, writeFile } from 'node:fs/promises'
 import { randomUUID } from 'node:crypto'
+import { sceneRecoveryGoal } from './scene-interaction.js'
 import { buildSubstoryDocument, publishStoryReading } from './substory-document.js'
 import { reviewTransitionSchema, selectReviewArrangement, storyReviewDecisionSchema, verifyRefreshedEvidence, verifyReviewDecision, type ReviewTransition, type StoryReview, type StoryReviewDecision } from './user-review.js'
 import { isAbsolute, join, relative, resolve, sep } from 'node:path'
@@ -335,7 +336,8 @@ export class CollaborationStore {
     if (trigger.kind === 'observation') {
       if (!record.observations.some(item => item.sequence === event.sequence && item.index === trigger.index)) throw new Error('调度缺少本轮获准触发观察')
     }
-    return expected
+    const recovery = trigger.kind === 'recovery' ? sceneRecoveryGoal(event, trigger.index, record.decisionDigest) : undefined
+    return { observations: expected, recovery }
   }
 
   async readInteractionDispatch(event: SceneInteractionEvent) {
@@ -353,7 +355,12 @@ export class CollaborationStore {
       if (claim.request.characterId !== record.characterId) throw new Error('互动调度的参与角色不匹配')
       const actual = claim.entries.filter(item => item.source.kind === 'fixed' && item.source.id.startsWith(`${sceneId}:interaction:`))
         .map(item => ({ id: item.source.id, version: item.source.version, content: item.content, basis: item.basis }))
-      if (!isDeepStrictEqual(actual, expected)) throw new Error('实际角色输入与调度观察不匹配')
+      if (!isDeepStrictEqual(actual, expected.observations)) throw new Error('实际角色输入与调度观察不匹配')
+      const recovery = claim.entries.filter(item => item.source.kind === 'fixed' && item.source.id.startsWith(`${sceneId}:recovery:`))
+        .map(item => ({ id: item.source.id, version: item.source.version, content: item.content, basis: item.basis, category: item.category }))
+      if (!isDeepStrictEqual(recovery, expected.recovery ? [{ ...expected.recovery, category: 'goal' }] : [])) {
+        throw new Error('实际角色输入与调度的恢复指引不匹配')
+      }
       return { record, participation: projectCharacterParticipation(claim, result) }
     } catch (error) {
       if (error instanceof Error && 'code' in error && error.code === 'ENOENT') return { record, participation: undefined }
