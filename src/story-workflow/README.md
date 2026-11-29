@@ -32,6 +32,8 @@
 
 同一次场景运行内，角色首次被调用时创建独立 Agent 和会话，后续调用延续该角色的对话。运行失败时释放该实例，场景退出时由 Agent Manager 释放其余实例。见[场景工具集成测试](tests/scene-tools.test.ts)。
 
+工具每次执行前通过 `characters(scene)` 重新核对角色授权。移除候选会释放其 Agent 并拒绝后续调用。可信应用撤回曾交付的本场信息时，更新该候选的可选 `knowledgeRevision`，并只在后续任务中交付当前获准的信息。授权标记或档案版本发生变化时，仅重建受影响角色的会话。原会话仍可用于核对已有操作记录，新会话从当前档案和本轮任务开始。
+
 ### 独立场景执行
 
 可信调用方使用 `openSceneExecution(roots, { runId, storyId, sceneId })` 绑定由 Scene Runtime 领取的场景。`inspect()` 只读返回开场设置、导演 Session ID、已记录的操作结果、待核查的请求和当前场景结算。未领取或身份核对失败时拒绝打开。

@@ -4,7 +4,7 @@ import type { LlmAdapter } from '@fly-novel/llm'
 import { registerAll } from '@fly-novel/util'
 import { loadConfiguredAdapter } from '../call-llm.js'
 import type { ToolDefinition } from '@fly-novel/tools'
-import type { SceneCharacterReply, SceneCharacterTurn } from '../../story-workflow/index.js'
+import type { SceneCharacterRuntime } from '../../story-workflow/index.js'
 
 /** 角色 Agent 自身需要注册的工具。 */
 const characterTools: readonly ToolDefinition[] = []
@@ -16,13 +16,20 @@ export interface SceneCharacterModel {
 }
 
 /** 绑定单场角色响应。角色实例由本场 Agent Manager 持有并在场景退出时释放。 */
-export function bindSceneCharacter(framework: Awaited<ReturnType<typeof bootstrapAgents>>, model: SceneCharacterModel) {
+export function bindSceneCharacter(framework: Awaited<ReturnType<typeof bootstrapAgents>>, model: SceneCharacterModel): SceneCharacterRuntime {
   const presetId = 'scene-character'
   framework.presets.register({ ...characterAgentPreset, id: presetId,
     plugins: characterAgentPreset.plugins.filter(plugin => plugin.pluginId !== 'mock-memory' && plugin.pluginId !== 'character-example-memory') })
 
   const roles = new Map<string, Agent>()
-  return async (input: SceneCharacterTurn, signal: AbortSignal): Promise<SceneCharacterReply> => {
+  async function revoke(characterId: string) {
+    const role = roles.get(characterId)
+    if (!role) return
+    roles.delete(characterId)
+    await framework.manager.dispose(role.info.identity.id)
+  }
+
+  const respond: SceneCharacterRuntime['respond'] = async (input, signal) => {
     signal.throwIfAborted()
     const existing = roles.get(input.characterId)
     const sessionId = existing?.info.identity.id ?? `scene-character-${randomUUID()}`
@@ -31,11 +38,11 @@ export function bindSceneCharacter(framework: Awaited<ReturnType<typeof bootstra
       'character-system-prompt': { name: input.name, profile: input.profile } satisfies CharacterSystemPromptConfig,
       llm: { adapters: [{ providers: [model.provider], adapter: model.adapter }] },
     } })
+    if (!existing) roles.set(input.characterId, character)
     const cancel = () => character.cancel()
     signal.addEventListener('abort', cancel, { once: true })
     try {
       signal.throwIfAborted()
-      if (!existing) roles.set(input.characterId, character)
       const session = character.context.sessions.get(sessionId)
       if (!session) throw new Error('角色会话不可用')
       const previous = session.size - 1
@@ -49,14 +56,14 @@ export function bindSceneCharacter(framework: Awaited<ReturnType<typeof bootstra
       if (!delivered) throw new Error('角色会话缺少本轮用户消息')
       return { text: result.content, sessionId, inputSequence: delivered.seq }
     } catch (error) {
-      roles.delete(input.characterId)
-      try { await framework.manager.dispose(character.info.identity.id) }
+      try { await revoke(input.characterId) }
       catch (cleanup) { throw new AggregateError([error, cleanup], '角色运行及实例清理失败') }
       throw error
     } finally {
       signal.removeEventListener('abort', cancel)
     }
   }
+  return { respond, revoke }
 }
 
 /** 使用本机模型配置创建角色 Agent；调用方负责销毁返回的实例。 */

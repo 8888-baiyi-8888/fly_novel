@@ -11,7 +11,7 @@ export interface SceneDirectorConfig {
   readonly adapter: LlmAdapter
   readonly maxSteps?: number
   readonly sessionRoot: string
-  /** 可信应用提供本场的获准角色、档案版本和角色模型。 */
+  /** 可信应用提供本场角色授权；角色模型在场景启动时确定。 */
   readonly characters?: (scene: Readonly<SceneRuntimeTask>) => Promise<(SceneCharacterScope & { model: SceneCharacterModel }) | undefined>
 }
 
@@ -41,7 +41,8 @@ async function runSceneDirector(config: SceneDirectorConfig, roots: Parameters<t
     const characters = await config.characters?.(scene)
     if (characters?.candidates.length) {
       signal?.throwIfAborted()
-      const interaction = await bindSceneCharacters(roots, scene, sessionId, characters, bindSceneCharacter(framework, characters.model))
+      const interaction = await bindSceneCharacters(roots, scene, sessionId, characters,
+        bindSceneCharacter(framework, characters.model), async () => config.characters?.(scene))
       director.context.tools.register(createSceneCharacterTool(interaction))
       prompt += `\n当前场景可互动的角色：${JSON.stringify(interaction.candidates)}`
     }

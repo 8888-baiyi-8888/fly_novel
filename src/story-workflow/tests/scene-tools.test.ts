@@ -10,7 +10,7 @@ import { Session } from '@fly-novel/session'
 import { ToolsService } from '@fly-novel/tools'
 import { openSceneRuntime, runStoryTree } from '../../app/story-workflow.js'
 import { createSceneCharacterTool } from '../../tools/index.js'
-import { bindSceneCharacters, createStoryScene, openSceneExecution, sceneCharacterOperation as name } from '../index.js'
+import { bindSceneCharacters, createStoryScene, openSceneExecution, sceneCharacterOperation as name, type SceneCharacterCandidate } from '../index.js'
 import { achieved, leaf, ScriptedAdapter, setup, simulation } from '../legacy/tests/fixtures.js'
 
 const task = '请告诉商队北门何时开放'
@@ -22,10 +22,11 @@ const callId = 'role-call' as ToolCallId
 
 class DirectorAdapter extends LlmAdapter {
   readonly requests: GenerateOptions[] = []
-  constructor(private readonly calls: readonly object[]) { super() }
+  constructor(private readonly calls: readonly object[], private readonly beforeCall?: (step: number) => void | Promise<void>) { super() }
 
   override async *stream(options: GenerateOptions): AsyncIterable<StreamChunk> {
     const call = this.calls[this.requests.length]
+    if (call) await this.beforeCall?.(this.requests.length)
     this.requests.push(options)
     if (call) {
       yield { type: 'block-end', index: 0, block: { type: 'tool-call', id: callId, name, arguments: JSON.stringify(call) } }
@@ -46,7 +47,7 @@ async function fixture(t: TestContext, includeClerk = false) {
   t.after(() => store.close())
   const { id: characterId } = await store.create({ name: '守卫', summary: '值守北门', categories: {}, body: profile })
   const { id: deniedId } = await store.create({ name: '书记员', summary: '负责登记', categories: {}, body: '在城内' })
-  const candidates = [{ characterId, version: (await store.readVersioned(characterId)).version, presence: '北门值守' }]
+  const candidates: SceneCharacterCandidate[] = [{ characterId, version: (await store.readVersioned(characterId)).version, presence: '北门值守' }]
   if (includeClerk) candidates.push({ characterId: deniedId, version: (await store.readVersioned(deniedId)).version,
     presence: '城内登记' })
   const roots = { ...baseOptions, protectedRoots: [roleRoot] }
@@ -123,6 +124,60 @@ test('场景导演通过角色工具收到自然语言原文，非法和越权�
   })
 })
 
+test('撤回角色或本场信息授权后，导演继续调用时角色使用干净的会话', async t => {
+  const { roots, story, runtime, characterId, deniedId, scope } = await fixture(t, true)
+  const freshContext = '门边的登记改到清晨。'
+  const freshProfile = '守卫已换班，负责清晨交接。'
+  let guard = scope.candidates[0]!
+  const role = new ScriptedAdapter(['守卫记下旧消息。', '书记员继续登记。', '守卫记下新消息。', '守卫等待后续安排。', '书记员继续核对原清单。'])
+  const director = new DirectorAdapter([
+    { characterId, task, context: guardContext },
+    { characterId: deniedId, task: '核对清单', context: clerkContext },
+    { characterId, task: '尝试再次调用守卫' },
+    { characterId, task: '确认新安排', context: freshContext },
+    { characterId, task: '报告值守情况' },
+    { characterId: deniedId, task: '继续核对清单' },
+  ], async step => {
+    if (step === 2) scope.candidates.shift()
+    if (step === 3) {
+      const { version } = await scope.store.updateInitialization(characterId, guard.version, {
+        name: '守卫', summary: '值守北门', categories: {}, body: freshProfile,
+      }, 'initialization')
+      guard = { ...guard, version }
+      scope.candidates.unshift(guard)
+    }
+    if (step === 4) scope.candidates[0] = { ...guard, knowledgeRevision: '撤回清晨登记信息' }
+  })
+  const run = await runtime(director, role)
+  await story(async scene => {
+    assert.equal((await run.run(scene)).status, 'returned')
+    assert.equal(toolResult(director.requests[3]).isError, true)
+    assert.match(JSON.stringify(toolResult(director.requests[3]).content), /角色不在本场授权候选内/)
+    assert.equal(role.requests.length, 5)
+    const roleMessages = role.requests.map(request => JSON.stringify(request.messages))
+    assert.match(roleMessages[0]!, new RegExp(guardContext))
+    assert.match(roleMessages[1]!, new RegExp(clerkContext))
+    assert.doesNotMatch(roleMessages[1]!, new RegExp(guardContext))
+    assert.match(roleMessages[2]!, new RegExp(freshContext))
+    assert.doesNotMatch(roleMessages[2]!, new RegExp(`${guardContext}|守卫记下旧消息|${clerkContext}`))
+    assert.match(roleMessages[2]!, new RegExp(freshProfile))
+    assert.doesNotMatch(roleMessages[2]!, new RegExp(profile))
+    assert.doesNotMatch(roleMessages[3]!, new RegExp(`${freshContext}|守卫记下新消息`))
+    assert.match(roleMessages[4]!, new RegExp(clerkContext))
+    assert.doesNotMatch(roleMessages[4]!, new RegExp(`${guardContext}|${freshContext}|${freshProfile}`))
+    const records = (await (await openSceneExecution(roots, scene)).inspect()).operationResults
+    assert.equal(records.length, 5)
+    const sessions = records.map(({ outcome }) => {
+      assert.equal(outcome.status, 'completed')
+      const id = outcome.evidenceRefs[0]?.split(':')[1]
+      assert.ok(id)
+      return id
+    })
+    assert.equal(new Set(sessions).size, 4)
+    assert.equal(sessions[1], sessions[4])
+  })
+})
+
 test('角色描述和实际行动使用独立记录，处理器确认后才出现业务变化', async t => {
   const { roots, story, runtime, characterId } = await fixture(t)
   const run = await runtime(new DirectorAdapter([{ characterId, task }]), new ScriptedAdapter([answer]))
@@ -184,9 +239,12 @@ test('同一个工具调用重提时返回原文而不重复运行角色', async
   await story(async scene => {
     const { sessionId } = await run.run(scene)
     let calls = 0
-    const interaction = await bindSceneCharacters(roots, scene, sessionId, scope, async () => {
-      calls++
-      return { text: answer, sessionId: 'test-role-session', inputSequence: 0 }
+    const interaction = await bindSceneCharacters(roots, scene, sessionId, scope, {
+      async respond() {
+        calls++
+        return { text: answer, sessionId: 'test-role-session', inputSequence: 0 }
+      },
+      async revoke() {},
     })
     const tools = new ToolsService({ id: sessionId, name: '场景导演', role: 'director' })
     const session = new Session({ id: sessionId })
