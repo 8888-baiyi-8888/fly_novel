@@ -173,7 +173,7 @@ flowchart TD
 
 **交付：** 场景导演可以邀请角色、派发互动任务并获得角色回应。
 
-- 核对并接入[现有角色运行器](../../../src/story-workflow/legacy/agents/story-character-runtime.ts)、[参与授权](../../../src/story-workflow/legacy/scene/story-character-participation.ts)以及角色自身的 Preset、系统提示词和独立 Session。场景工具只对本场可互动的角色派发任务，并保存派发身份和回应。
+- 场景导演通过角色调用工具向 Scene Execution 提交角色互动请求。Scene Execution 记录调用并分派给[现有角色参与服务 `bindStoryCharacters`](../../../src/story-workflow/legacy/scene/story-character-participation.ts)。参与服务核对本场角色授权、保存参与记录，并通过[角色运行器](../../../src/story-workflow/legacy/agents/story-character-runtime.ts)调用角色 Agent 的独立 Session。执行结果经 Scene Execution 记录后由工具返回导演。
 - 让角色通过授权工具按需读取自己的档案、所见所闻及获准经历，保存实际返回给该角色的资料和版本。资料授权变化时重新核对可用上下文。
 - 按 Scene Execution 契约分别保存角色回应与行动尝试、经规则核验的实际结果，以及逐角色的所见所闻。保留世界写入的可信授权边界。
 

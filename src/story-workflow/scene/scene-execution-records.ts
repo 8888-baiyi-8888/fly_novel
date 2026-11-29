@@ -5,11 +5,13 @@ import { sceneResultInputSchema } from '../legacy/story/types.js'
 import type { SceneRuntimeTask } from './scene-runtime.js'
 
 const text = z.string().trim().min(1).max(2000)
-export const sideGateRequestSchema = z.object({
-  requestId: z.string().uuid(), operation: z.literal('open-side-gate'), decision: text, evidenceRef: text,
+export const changeRequestSchema = z.object({
+  requestId: z.string().uuid(), operation: text, decision: text, input: z.json().optional(),
 }).strict()
-export const sideGateOutcomeSchema = z.discriminatedUnion('status', [
-  z.object({ status: z.literal('confirmed'), basis: text }).strict(),
+export const changeOutcomeSchema = z.discriminatedUnion('status', [
+  z.object({
+    status: z.literal('completed'), result: z.json(), changes: z.array(text).max(32), evidenceRefs: z.array(text).max(32),
+  }).strict(),
   z.object({ status: z.literal('rejected'), reason: text }).strict(),
 ])
 export const endRequestSchema = z.object({
@@ -17,8 +19,8 @@ export const endRequestSchema = z.object({
 }).strict()
 
 const eventSchema = z.discriminatedUnion('kind', [
-  z.object({ kind: z.literal('change-request'), request: sideGateRequestSchema }).strict(),
-  z.object({ kind: z.literal('change-outcome'), requestId: z.string().uuid(), outcome: sideGateOutcomeSchema }).strict(),
+  z.object({ kind: z.literal('change-request'), request: changeRequestSchema }).strict(),
+  z.object({ kind: z.literal('change-outcome'), requestId: z.string().uuid(), outcome: changeOutcomeSchema }).strict(),
   z.object({ kind: z.literal('settlement-request'), request: endRequestSchema, result: sceneResultInputSchema }).strict(),
   z.object({ kind: z.literal('settlement-outcome'), requestId: z.string().uuid(), resultDigest: storyRunDigestSchema }).strict(),
 ])
@@ -26,7 +28,7 @@ export type ExecutionEvent = z.infer<typeof eventSchema>
 type Identity = SceneRuntimeTask & { readonly sessionId: string }
 
 const recordSchema = z.object({
-  formatVersion: z.literal(1), runId: z.string().uuid(), storyId: z.string().uuid(),
+  runId: z.string().uuid(), storyId: z.string().uuid(),
   sceneId: z.string().min(1), sessionId: z.string().min(1),
   sequence: z.number().int().positive().max(Number.MAX_SAFE_INTEGER),
   previous: storyRunDigestSchema.nullable(), event: eventSchema,
@@ -66,11 +68,11 @@ export function bindSceneExecutionRecords(store: Awaited<ReturnType<typeof openS
 
   return Object.freeze({
     read,
-    /** false 表示序号已被占用，调用方须重新读取并核对当前状态。 */
+    /** 返回已发布的记录。序号被占用时返回 undefined，调用方须重读当前状态。 */
     async publish(previous: ExecutionRecord | undefined, event: ExecutionEvent) {
       const sequence = previous ? previous.sequence + 1 : 1
       return store.publish(runId, key(sequence), recordSchema, {
-        formatVersion: 1, runId, storyId, sceneId, sessionId, sequence,
+        runId, storyId, sceneId, sessionId, sequence,
         previous: previous ? runDigest(previous) : null, event,
       })
     },

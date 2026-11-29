@@ -2,19 +2,21 @@ import { isDeepStrictEqual } from 'node:util'
 import type { z } from 'zod'
 import { openStoryRunRecords, runDigest } from '../legacy/run/run-records.js'
 import type { SceneResultInput, SceneResultRecord } from '../legacy/story/types.js'
-import { bindSceneExecutionRecords, endRequestSchema, sideGateOutcomeSchema, sideGateRequestSchema, type ExecutionEvent } from './scene-execution-records.js'
+import { bindSceneExecutionRecords, changeOutcomeSchema, changeRequestSchema, endRequestSchema, type ExecutionEvent } from './scene-execution-records.js'
 import { loadSceneContext, readSceneRuntimeClaim, type SceneRuntimeTask } from './scene-runtime.js'
 
 type Roots = Parameters<typeof loadSceneContext>[0]
-export type SceneChangeRequest = z.input<typeof sideGateRequestSchema>
+export type SceneChangeRequest = z.input<typeof changeRequestSchema>
 export type SceneEndRequest = z.input<typeof endRequestSchema>
-type SceneChangeOutcome = z.output<typeof sideGateOutcomeSchema>
+export type SceneChangeOutcome = z.output<typeof changeOutcomeSchema>
 type ExecutionRecords = ReturnType<typeof bindSceneExecutionRecords>
 type SettlementRequest = Extract<ExecutionEvent, { kind: 'settlement-request' }>
 
+export type SceneOperationHandler = (scene: Readonly<SceneRuntimeTask>, request: Readonly<SceneChangeRequest>) => Promise<SceneChangeOutcome>
+
 export interface SceneExecutionOptions {
-  /** 核对本场的开门证据。只读检查，执行器负责保存场景变化。 */
-  readonly confirmSideGate?: (scene: SceneRuntimeTask, evidenceRef: string) => Promise<SceneChangeOutcome>
+  /** 可信装配授权给本场的操作。处理器校验自己的输入并返回实际结果。 */
+  readonly operations?: ReadonlyMap<string, SceneOperationHandler>
   readonly allowSettlement?: boolean
 }
 
@@ -44,7 +46,7 @@ async function readExecutionState(records: ExecutionRecords) {
     }
   }
   const confirmed = [...changes.values()].flatMap(({ request, outcome }) =>
-    outcome?.status === 'confirmed' ? [{ request, basis: outcome.basis }] : [])
+    outcome?.status === 'completed' ? [{ request, outcome }] : [])
   if (settlement && !isDeepStrictEqual(settlement.result, buildResult(confirmed, settlement.request))) {
     throw new Error('场景结算请求与已确认变化不匹配')
   }
@@ -52,15 +54,16 @@ async function readExecutionState(records: ExecutionRecords) {
 }
 
 function buildResult(
-  confirmed: readonly { request: SceneChangeRequest }[],
+  confirmed: readonly { request: SceneChangeRequest; outcome: Extract<SceneChangeOutcome, { status: 'completed' }> }[],
   request: SettlementRequest['request'],
 ): SceneResultInput {
+  const changes = confirmed.flatMap(({ outcome }) => outcome.changes)
   return {
     status: 'completed',
     simulation: {
       kind: 'simulation',
-      summary: confirmed.length ? '守卫已打开侧门。' : '本场没有已确认的场景变更。',
-      changes: confirmed.map(() => '侧门已打开'),
+      summary: changes.length ? `本场已确认 ${changes.length} 项变化。` : '本场没有已确认的场景变更。',
+      changes,
       unresolved: request.unresolved,
       evidence: confirmed.length ? `场景变更请求 ${confirmed.map(change => change.request.requestId).join('、')}` : '本场结束请求',
     },
@@ -76,9 +79,10 @@ function verifySettlement(state: Awaited<ReturnType<typeof readExecutionState>>,
 }
 
 /** 绑定已领取的单场，只授予可信调用方显式开启的写操作。 */
-export async function openSceneExecution(roots: Roots, scope: SceneRuntimeTask, { confirmSideGate, allowSettlement }: SceneExecutionOptions = {}) {
+export async function openSceneExecution(roots: Roots, scope: SceneRuntimeTask, { operations, allowSettlement }: SceneExecutionOptions = {}) {
   const { runId, storyId, sceneId } = scope
   const scene = { runId, storyId, sceneId }
+  const handlers = new Map(operations)
   const storyRoots = { ...roots, protectedRoots: [...roots.protectedRoots] }
   const records = await openStoryRunRecords(storyRoots.collaborationRoot, [storyRoots.planRoot, ...storyRoots.protectedRoots])
 
@@ -99,12 +103,14 @@ export async function openSceneExecution(roots: Roots, scope: SceneRuntimeTask, 
       const result = await current.store.readSceneResult(current.setup)
       verifySettlement(state, result)
       return { setup: current.setup, sessionId, status: result?.status ?? 'pending' as const, result,
-        confirmedChanges: state.confirmed, pendingChange: state.pending,
+        operationResults: [...state.changes.values()].flatMap(({ request, outcome }) => outcome ? [{ request, outcome }] : []),
+        pendingChange: state.pending,
         pendingSettlement: result ? undefined : state.settlement?.request.requestId }
     },
     async submitChange(input: SceneChangeRequest) {
-      if (!confirmSideGate) throw new Error('调用方无权提交场景变更')
-      const request = sideGateRequestSchema.parse(input)
+      const request = changeRequestSchema.parse(input)
+      const execute = handlers.get(request.operation)
+      if (!execute) throw new Error(`本场无权执行场景操作：${request.operation}`)
       for (;;) {
         const current = await load(sessionId)
         const state = await readExecutionState(executionRecords)
@@ -117,15 +123,14 @@ export async function openSceneExecution(roots: Roots, scope: SceneRuntimeTask, 
         if (await current.store.readSceneResult(current.setup)) throw new Error('场景已有结果，不能提交变更')
         if (state.settlement) throw new Error('场景结算已领取，不能提交变更')
         if (state.pending) return { status: 'pending-verification' as const, requestId: state.pending }
-        if (state.confirmed.length) throw new Error('本场侧门已确认打开')
-        if (await executionRecords.publish(state.last, { kind: 'change-request', request })) break
+        const intent = await executionRecords.publish(state.last, { kind: 'change-request', request })
+        if (!intent) continue
+        const outcome = changeOutcomeSchema.parse(await execute({ ...scene }, { ...request }))
+        if (!await executionRecords.publish(intent, { kind: 'change-outcome', requestId: request.requestId, outcome })) {
+          throw new Error('场景变更结果发布冲突')
+        }
+        return outcome
       }
-      const state = await readExecutionState(executionRecords)
-      const outcome = sideGateOutcomeSchema.parse(await confirmSideGate({ ...scene }, request.evidenceRef))
-      if (!await executionRecords.publish(state.last, { kind: 'change-outcome', requestId: request.requestId, outcome })) {
-        throw new Error('场景变更结果发布冲突')
-      }
-      return outcome
     },
     async requestEnd(input: SceneEndRequest) {
       if (!allowSettlement) throw new Error('调用方无权请求场景结算')
