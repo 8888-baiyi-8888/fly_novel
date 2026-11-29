@@ -155,6 +155,8 @@ flowchart TD
 
 **验收：** 固定样例可读取开场、保存一次变更并重读结算。导演意图、实际变更和未决事项可以区分。重复请求、证据不足和非法状态有明确结果。
 
+业务接口、存储归属、待确认规则和实施步骤见 [Scene Execution 第二阶段详细开发计划](story-workflow-scene-runtime-stage-2-plan.md)。
+
 ### 第三阶段：Scene Tools
 
 **交付：** 场景导演的业务工具接入现有 Agent Loop。
