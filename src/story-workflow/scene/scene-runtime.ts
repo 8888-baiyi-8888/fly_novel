@@ -39,30 +39,41 @@ export async function openSceneRuntime(roots: Roots, { sessionRoot, runDirector 
   }
 
   const key = (sceneId: string, step: 'start' | 'end') => `scene-runtime.${sceneId}.${step}`
-  return Object.freeze({
-    /** 只读重读领取和退出状态。仅有领取记录表示运行中或退出结果待核查。 */
-    async inspect(task: SceneRuntimeTask) {
-      const { context } = await load(task)
-      const { runId, sceneId } = context.setup
-      // 先读退出记录，避免将并发启动后随即退出的场景误判为缺少领取记录。
-      const end = await records.read(runId, key(sceneId, 'end'), endSchema)
-      const start = await records.read(runId, key(sceneId, 'start'), startSchema)
-      if (end && (!start || end.sessionId !== start.sessionId)) throw new Error('场景运行退出记录与领取不匹配')
-      if (!start) return { status: 'ready' as const }
+
+  async function inspectLoaded({ store, context }: Awaited<ReturnType<typeof load>>) {
+    const { runId, storyId, sceneId } = context.setup
+    // 先读退出记录，避免将并发启动后随即退出的场景误判为缺少领取记录。
+    const end = await records.read(runId, key(sceneId, 'end'), endSchema)
+    const start = await records.read(runId, key(sceneId, 'start'), startSchema)
+    if (end && (!start || end.sessionId !== start.sessionId)) throw new Error('场景运行退出记录与领取不匹配')
+    if (start) {
       if (!isDeepStrictEqual(start.context, context)) throw new Error('场景运行记录与故事任务或场景设置不匹配')
       return { ...start, status: end?.status ?? 'started' as const }
+    }
+    if (await store.readSceneResult(context.setup)) return { status: 'blocked' as const, reason: 'scene-result' as const }
+    if ((await store.listCharacterParticipationIds(runId, storyId, sceneId)).length) {
+      return { status: 'blocked' as const, reason: 'character-participation' as const }
+    }
+    return { status: 'ready' as const }
+  }
+
+  return Object.freeze({
+    /** 只读查询启动条件及运行状态。仅有领取记录表示运行中或退出结果待核查。 */
+    async inspect(task: SceneRuntimeTask) {
+      return inspectLoaded(await load(task))
     },
     /** 从直接演绎回调启动已保存的场景。Turn 返回仅更新运行状态，由业务工具负责后续结算。 */
     async run(task: SceneRuntimeTask, signal?: AbortSignal) {
       signal?.throwIfAborted()
-      const { store, context } = await load(task)
-      const { runId, storyId, sceneId } = context.setup
-      if (await records.read(runId, key(sceneId, 'start'), startSchema)) throw new Error('场景运行任务已领取')
-      const [result, participants] = await Promise.all([
-        store.readSceneResult(context.setup),
-        store.listCharacterParticipationIds(runId, storyId, sceneId),
-      ])
-      if (result || participants.length) throw new Error('场景已有演绎记录，不能启动新的场景运行任务')
+      const loaded = await load(task)
+      const state = await inspectLoaded(loaded)
+      if (state.status === 'blocked') {
+        const evidence = state.reason === 'scene-result' ? '场景结果' : '角色参与记录'
+        throw new Error(`已有${evidence}，不能启动新的场景运行任务`)
+      }
+      if (state.status !== 'ready') throw new Error('场景运行任务已领取')
+      const { context } = loaded
+      const { runId, sceneId } = context.setup
       const sessionId = `scene-director-${randomUUID()}`
       const prompt = `组织本场演绎。场景设置与故事任务：${JSON.stringify(context)}`
       signal?.throwIfAborted()

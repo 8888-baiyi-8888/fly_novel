@@ -20,7 +20,9 @@
 
 可信调用方通过 `openSceneRuntime(roots, options)` 创建场景运行入口，传入 `sessionRoot` 和导演运行函数。会话目录须为与故事业务和受保护资料目录隔离的现有绝对目录。在故事树的直接演绎回调中可将已保存场景的 `runId`、`storyId`、`sceneId` 交给 `run(task, signal?)`。Scene Runtime 从存储核对故事归属及初始设置，读取任务作为导演上下文，并传入 Session ID 和取消信号。应用层负责导演实例、模型和 Session 后端的装配及释放。见[应用入口](../app/story-workflow.ts)。
 
-场景运行沿用版本化运行步骤记录。一次领取保存开场上下文和导演 Session ID，退出记录绑定同一 Session 并记录返回、失败或取消。可用 `inspect(task)` 只读查询。仅有领取记录表示运行中或退出结果待核查，重复启动会被拒绝。JSONL Session 存放导演的模型上下文。导出状态 `returned` 表示导演 Turn 已返回，场景结果仍由业务结算提供。已结算或已有角色参与记录的场景拒绝启用此入口。
+场景运行沿用版本化运行步骤记录。一次领取保存开场上下文和导演 Session ID，退出记录绑定同一 Session 并记录返回、失败或取消。JSONL Session 存放导演的模型上下文。仅有领取记录时，`inspect(task)` 返回 `started`，表示运行中或退出结果待核查。有匹配的退出记录时返回 `returned`、`failed` 或 `cancelled`。其中 `returned` 表示导演 Turn 已返回，场景结果仍由业务结算提供。
+
+无领取记录时，`inspect(task)` 先检查场景结果，再检查角色参与记录。任意已保存的场景结果（含 `unresolved`）对应 `{ status: 'blocked', reason: 'scene-result' }`，已有角色参与对应 `{ status: 'blocked', reason: 'character-participation' }`，其余有效场景返回 `{ status: 'ready' }`。查询只读。启动时重新执行同样的检查，只有成功独占发布领取记录的一方才会创建导演 Session。
 
 该入口供独立场景验证和后续业务工具接入。从正式故事运行切换场景执行方及恢复已领取场景由[后续阶段](../../docs/workflows/story-workflow/story-workflow-scene-runtime-plan.md)完成。示例见[故事树启动独立场景的测试](tests/scene-runtime.test.ts)。
 
