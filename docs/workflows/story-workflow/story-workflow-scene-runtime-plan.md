@@ -135,6 +135,8 @@ Story Workflow 能够启动一个独立的场景运行任务，Scene Runtime 能
 
 初期可以使用模拟工具验证运行，不要求接入真实角色和世界构建 Agent。
 
+运行入口、状态记录及 Session 归属见[独立场景运行](../../../src/story-workflow/README.md#独立场景运行)，故事树调用和取消验证见[场景运行测试](../../../src/story-workflow/tests/scene-runtime.test.ts)。
+
 ### 第四阶段：场景工具机制
 
 **目标：** 让场景导演通过 Tool Calling 自主使用场景运行环境提供的能力。

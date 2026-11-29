@@ -4,7 +4,7 @@
 
 - `README.md`：目录职责和使用说明。
 - `agents/`：各类 Agent 的应用层创建入口。
-- `story-workflow.ts`：装配故事导演能力并提供故事操作入口。
+- `story-workflow.ts`：装配故事导演和独立场景导演，提供故事操作入口。
 - `story-run-workflow.ts`：正式故事运行的应用装配入口。
 - `story-run-example.ts`：使用固定交付和模型替身的曲水城运行与恢复样例。
 - `story-run-real.ts`：读取已确认的初始化样例交付，使用本机真实模型推进故事。

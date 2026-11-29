@@ -16,6 +16,14 @@
 
 `readStoryScene(options, planId, storyId, sceneId)` 按身份读取并核对归属。`listStoryScenes(options, planId, storyId)` 按顺序升序返回该故事的场景。读取会拒绝身份、顺序或格式与文件不一致的记录。只有设置时返回 `pending`。旧运行没有设置文件时列表为空，旧模拟经过和回报仍通过故事记录读取。
 
+### 独立场景运行
+
+可信调用方通过 `openSceneRuntime(roots, options)` 创建场景运行入口，传入 `sessionRoot` 和导演运行函数。会话目录须为与故事业务和受保护资料目录隔离的现有绝对目录。在故事树的直接演绎回调中可将已保存场景的 `runId`、`storyId`、`sceneId` 交给 `run(task, signal?)`。Scene Runtime 从存储核对故事归属及初始设置，读取任务作为导演上下文，并传入 Session ID 和取消信号。应用层负责导演实例、模型和 Session 后端的装配及释放。见[应用入口](../app/story-workflow.ts)。
+
+场景运行沿用版本化运行步骤记录。一次领取保存开场上下文和导演 Session ID，退出记录绑定同一 Session 并记录返回、失败或取消。可用 `inspect(task)` 只读查询。仅有领取记录表示运行中或退出结果待核查，重复启动会被拒绝。JSONL Session 存放导演的模型上下文。导出状态 `returned` 表示导演 Turn 已返回，场景结果仍由业务结算提供。已结算或已有角色参与记录的场景拒绝启用此入口。
+
+该入口供独立场景验证和后续业务工具接入。从正式故事运行切换场景执行方及恢复已领取场景由[后续阶段](../../docs/workflows/story-workflow/story-workflow-scene-runtime-plan.md)完成。示例见[故事树启动独立场景的测试](tests/scene-runtime.test.ts)。
+
 ### 保存模拟结果并形成故事回报
 
 多层推进将当前 `runId` 和 `storyId` 提供给可信模拟器，供它调用 `createStoryScene` 保存设置，再使用当前调用的 `recordSceneResult(sceneId, { status, simulation })` 保存结果。模拟器应等待每次写入，`simulation` 使用已有的模拟经过格式，包含摘要、变化、未解决事项和依据。只有当前子故事已保存设置的场景可独占写入 `<sceneId>.result.scene.json`。结果文件使用版本 1，保存后由场景查询返回原始记录及状态。状态 `completed` 表示正常结束，`terminated` 表示提前终止且已结算截至终止的经过，`unresolved` 表示结果未决且需要核查。每个场景只写一次，结果保存后可继续处理同一故事的其他场景。

@@ -1,10 +1,11 @@
 import {
-  childDirector, createNextStoryPlan as createNextPlan, createStoryPlan as createPlan,
+  childDirector, createNextStoryPlan as createNextPlan, createStoryPlan as createPlan, openSceneRuntime as openRuntime,
   runStoryCollaboration as runCollaboration, runStorySiblings as runSiblings, runStoryTree as runTree,
   runStorySceneInteraction as runInteraction, type PlanInput, type SceneWorldRuleJudge,
   type StoryCharacterScope, type StorySceneInteraction, type StoryTreeOptions,
   type StoryPlanningOptions, type StoryCollaborationOptions,
 } from '../story-workflow/index.js'
+import { bindSceneDirector, type SceneDirectorConfig } from './agents/scene-director.js'
 import { openStoryDirectors } from './agents/story-director.js'
 
 export {
@@ -67,6 +68,11 @@ export {
 } from '../story-workflow/index.js'
 
 type DirectorModel = Pick<StoryPlanningOptions, 'provider' | 'model' | 'adapter'>
+
+/** 为独立场景入口绑定应用提供的导演模型与会话装配。 */
+export function openSceneRuntime(roots: Parameters<typeof openRuntime>[0], config: SceneDirectorConfig) {
+  return openRuntime(roots, { sessionRoot: config.sessionRoot, runDirector: bindSceneDirector(config) })
+}
 
 function chooseWithChildDirector(options: DirectorModel, signal?: AbortSignal) {
   return childDirector(openStoryDirectors(options), signal)

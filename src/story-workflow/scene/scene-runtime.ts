@@ -1,0 +1,85 @@
+import { randomUUID } from 'node:crypto'
+import { isDeepStrictEqual } from 'node:util'
+import { LlmError } from '@fly-novel/llm'
+import { z } from 'zod'
+import { openStoryRunRecords } from '../run/run-records.js'
+import { PlanStore } from '../storage/store.js'
+import { openStory } from '../story/story-query.js'
+import { sceneSetupRecordSchema, taskSchema, type SceneSetupRecord } from '../story/types.js'
+
+type Roots = Parameters<typeof openStory>[0]
+export type SceneRuntimeTask = Pick<SceneSetupRecord, 'runId' | 'storyId' | 'sceneId'>
+
+export interface SceneRuntimeOptions {
+  /** 现有真实目录，须与业务记录和受保护资料目录隔离。 */
+  readonly sessionRoot: string
+  /** 可信应用启动并释放该 Session 对应的导演实例，运行失败通过拒绝传播。 */
+  readonly runDirector: (sessionId: string, prompt: string, signal?: AbortSignal) => Promise<void>
+}
+
+const contextSchema = z.object({ setup: sceneSetupRecordSchema, task: taskSchema }).strict()
+const sessionIdSchema = z.string().regex(/^scene-director-[0-9a-f-]{36}$/)
+const startSchema = z.object({ sessionId: sessionIdSchema, context: contextSchema }).strict()
+const endSchema = z.object({
+  sessionId: sessionIdSchema,
+  status: z.enum(['returned', 'failed', 'cancelled']),
+}).strict()
+
+/** 打开场景任务入口。每场仅领取一次，业务记录和导演 Session 分开保存。 */
+export async function openSceneRuntime(roots: Roots, { sessionRoot, runDirector }: SceneRuntimeOptions) {
+  const storyRoots = { ...roots, protectedRoots: [...roots.protectedRoots] }
+  await PlanStore.open(sessionRoot, [storyRoots.planRoot, storyRoots.collaborationRoot, ...storyRoots.protectedRoots])
+  const records = await openStoryRunRecords(storyRoots.collaborationRoot, [storyRoots.planRoot, ...storyRoots.protectedRoots, sessionRoot])
+
+  async function load({ runId, storyId, sceneId }: SceneRuntimeTask) {
+    const { store, node, decision } = await openStory(storyRoots, runId, storyId)
+    if (decision?.kind !== 'direct') throw new Error('场景任务须归属直接演绎的故事')
+    const setup = await store.readSceneSetup(runId, storyId, sceneId)
+    return { store, context: { setup, task: node.task } }
+  }
+
+  const key = (sceneId: string, step: 'start' | 'end') => `scene-runtime.${sceneId}.${step}`
+  return Object.freeze({
+    /** 只读重读领取和退出状态。仅有领取记录表示运行中或退出结果待核查。 */
+    async inspect(task: SceneRuntimeTask) {
+      const { context } = await load(task)
+      const { runId, sceneId } = context.setup
+      // 先读退出记录，避免将并发启动后随即退出的场景误判为缺少领取记录。
+      const end = await records.read(runId, key(sceneId, 'end'), endSchema)
+      const start = await records.read(runId, key(sceneId, 'start'), startSchema)
+      if (end && (!start || end.sessionId !== start.sessionId)) throw new Error('场景运行退出记录与领取不匹配')
+      if (!start) return { status: 'ready' as const }
+      if (!isDeepStrictEqual(start.context, context)) throw new Error('场景运行记录与故事任务或场景设置不匹配')
+      return { ...start, status: end?.status ?? 'started' as const }
+    },
+    /** 从直接演绎回调启动已保存的场景。Turn 返回仅更新运行状态，由业务工具负责后续结算。 */
+    async run(task: SceneRuntimeTask, signal?: AbortSignal) {
+      signal?.throwIfAborted()
+      const { store, context } = await load(task)
+      const { runId, storyId, sceneId } = context.setup
+      if (await records.read(runId, key(sceneId, 'start'), startSchema)) throw new Error('场景运行任务已领取')
+      const [result, participants] = await Promise.all([
+        store.readSceneResult(context.setup),
+        store.listCharacterParticipationIds(runId, storyId, sceneId),
+      ])
+      if (result || participants.length) throw new Error('场景已有演绎记录，不能启动新的场景运行任务')
+      const sessionId = `scene-director-${randomUUID()}`
+      const prompt = `组织本场演绎。场景设置与故事任务：${JSON.stringify(context)}`
+      signal?.throwIfAborted()
+      await records.save(runId, key(sceneId, 'start'), startSchema, { sessionId, context })
+      try {
+        await runDirector(sessionId, prompt, signal)
+      } catch (error) {
+        const status = signal?.aborted && (error === signal.reason || (error instanceof LlmError && error.code === 'ABORTED'))
+          ? 'cancelled' : 'failed'
+        try {
+          await records.save(runId, key(sceneId, 'end'), endSchema, { sessionId, status })
+        } catch (recordError) {
+          throw new AggregateError([error, recordError], '场景导演运行失败且退出状态保存失败')
+        }
+        throw error
+      }
+      return records.save(runId, key(sceneId, 'end'), endSchema, { sessionId, status: 'returned' })
+    },
+  })
+}
