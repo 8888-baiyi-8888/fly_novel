@@ -3,6 +3,7 @@
 ## 仓库结构
 
 - `README.md`：目录职责和使用说明。
+- `call-scene-character.ts`：场景导演的角色调用工具和会话核对。
 - `catalog/`：世界工作区资料目录专用工具实现。
 - `filesystem/`：文件系统相关工具。
 - `index.ts`：模块入口和导出。

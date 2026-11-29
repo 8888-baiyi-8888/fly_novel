@@ -12,5 +12,6 @@ export const sceneDirectorAgentPreset: AgentPreset = {
     { pluginId: 'scene-director-system-prompt' },
     { pluginId: 'llm' },
     { pluginId: 'session' },
+    { pluginId: 'tools' },
   ],
 }

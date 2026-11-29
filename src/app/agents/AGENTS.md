@@ -3,6 +3,7 @@
 ## 仓库结构
 
 - `character-creator.ts`：角色创建 Agent 的独立应用装配与生命周期入口。
+- `character.ts`：角色 Agent 装配、场景内自然语言互动与实例释放。
 - `discussion-subagent.ts`：局部讨论专用 Agent 的只读装配与生命周期。
 - `discussion-tools.ts`：绑定讨论目标的读取和候选工具。
 - `director.ts`：导演 Agent 的基础应用创建入口。
@@ -13,7 +14,7 @@
 - `loop-options.ts`：应用层 Agent Loop 步数限制校验。
 - `map-agent.ts`：地图 Agent 的独立应用装配与生命周期入口。
 - `organization-agent.ts`：组织 Agent 的独立应用装配与生命周期入口。
-- `scene-director.ts`：场景导演的模型与 JSONL Session 装配、实例运行和释放。
+- `scene-director.ts`：场景导演的模型、JSONL Session 与工具装配、运行和释放。
 - `story-director.ts`：故事级导演的 Harness 和模型装配。
 - `world-basics.ts`：世界基础信息 Agent 的独立应用装配与受控成果保存入口。
 - `world-development-agent.ts`：世界发展规划 Agent 的独立应用装配与生命周期入口。

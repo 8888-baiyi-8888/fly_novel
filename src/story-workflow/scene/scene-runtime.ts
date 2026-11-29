@@ -14,7 +14,7 @@ export interface SceneRuntimeOptions {
   /** 现有真实目录，须与业务记录和受保护资料目录隔离。 */
   readonly sessionRoot: string
   /** 可信应用启动并释放该 Session 对应的导演实例，运行失败通过拒绝传播。 */
-  readonly runDirector: (sessionId: string, prompt: string, signal?: AbortSignal) => Promise<void>
+  readonly runDirector: (sessionId: string, prompt: string, signal: AbortSignal | undefined, scene: Readonly<SceneRuntimeTask>) => Promise<void>
 }
 
 const contextSchema = z.object({ setup: sceneSetupRecordSchema, task: taskSchema }).strict()
@@ -70,7 +70,7 @@ export async function openSceneRuntime(roots: Roots, { sessionRoot, runDirector 
     async inspect(task: SceneRuntimeTask) {
       return inspectLoaded(await loadSceneContext(storyRoots, task))
     },
-    /** 从直接演绎回调启动已保存的场景。Turn 返回仅更新运行状态，由业务工具负责后续结算。 */
+    /** 从直接演绎回调启动已保存的场景。Turn 返回仅更新运行状态。 */
     async run(task: SceneRuntimeTask, signal?: AbortSignal) {
       signal?.throwIfAborted()
       const loaded = await loadSceneContext(storyRoots, task)
@@ -87,7 +87,7 @@ export async function openSceneRuntime(roots: Roots, { sessionRoot, runDirector 
       signal?.throwIfAborted()
       await records.save(runId, key(sceneId, 'start'), startSchema, { sessionId, context })
       try {
-        await runDirector(sessionId, prompt, signal)
+        await runDirector(sessionId, prompt, signal, { runId, storyId: context.setup.storyId, sceneId })
       } catch (error) {
         const status = signal?.aborted && (error === signal.reason || (error instanceof LlmError && error.code === 'ABORTED'))
           ? 'cancelled' : 'failed'

@@ -71,7 +71,7 @@ type DirectorModel = Pick<StoryPlanningOptions, 'provider' | 'model' | 'adapter'
 
 /** 为独立场景入口绑定应用提供的导演模型与会话装配。 */
 export function openSceneRuntime(roots: Parameters<typeof openRuntime>[0], config: SceneDirectorConfig) {
-  return openRuntime(roots, { sessionRoot: config.sessionRoot, runDirector: bindSceneDirector(config) })
+  return openRuntime(roots, { sessionRoot: config.sessionRoot, runDirector: bindSceneDirector(config, roots) })
 }
 
 function chooseWithChildDirector(options: DirectorModel, signal?: AbortSignal) {

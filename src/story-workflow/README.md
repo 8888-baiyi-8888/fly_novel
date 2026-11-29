@@ -26,6 +26,10 @@
 
 该入口供独立场景验证和后续业务工具接入。从正式故事运行切换场景执行方及恢复已领取场景由[后续阶段](../../docs/workflows/story-workflow/story-workflow-scene-runtime-plan.md)完成。示例见[故事树启动独立场景的测试](tests/scene-runtime.test.ts)。
 
+### 场景导演调用角色
+
+应用通过 `SceneDirectorConfig.characters(scene)` 提供角色存储、当前场景候选、各自获准的场景信息及角色模型。导演收到可调用的角色名单，并通过 [`call_scene_character`](../tools/call-scene-character.ts) 提交角色 ID 和任务。角色 Agent 返回自然语言，工具将原文交给导演，Scene Execution 记录请求与结果。每次调用独立装配并释放角色实例。见[场景工具集成测试](tests/scene-tools.test.ts)。
+
 ### 独立场景执行
 
 可信调用方使用 `openSceneExecution(roots, { runId, storyId, sceneId })` 绑定由 Scene Runtime 领取的场景。`inspect()` 只读返回开场设置、导演 Session ID、已记录的操作结果、待核查的请求和当前场景结算。未领取或身份核对失败时拒绝打开。

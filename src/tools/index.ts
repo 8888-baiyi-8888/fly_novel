@@ -1,4 +1,5 @@
 export { readFileTool } from './filesystem/read-file.js'
+export { createSceneCharacterTool } from './call-scene-character.js'
 export { createCharacterDelegationTool } from './subagent-character/delegate-character.js'
 export { createCharacterCreatorDelegationTool } from './subagent-character/delegate-character-creator.js'
 export { createCatalogTools } from './catalog/catalog-tools.js'

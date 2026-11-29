@@ -1,0 +1,146 @@
+import assert from 'node:assert/strict'
+import { mkdir } from 'node:fs/promises'
+import { join } from 'node:path'
+import { test, type TestContext } from 'node:test'
+import { CharacterStore } from '@fly-novel/character'
+import { LlmAdapter, type GenerateOptions, type StreamChunk, type ToolCallId } from '@fly-novel/llm'
+import { Session } from '@fly-novel/session'
+import { ToolsService } from '@fly-novel/tools'
+import { openSceneRuntime, runStoryTree } from '../../app/story-workflow.js'
+import { createSceneCharacterTool } from '../../tools/index.js'
+import { bindSceneCharacters, createStoryScene, openSceneExecution, sceneCharacterOperation as name } from '../index.js'
+import { achieved, leaf, ScriptedAdapter, setup, simulation } from '../legacy/tests/fixtures.js'
+
+const task = '请告诉商队北门何时开放'
+const answer = '守卫压低声音说：“天亮后再来。”\n他把灯往门里挪了一些。'
+const profile = '守卫值夜，只接受交班后的通行登记'
+const callId = 'role-call' as ToolCallId
+
+class DirectorAdapter extends LlmAdapter {
+  readonly requests: GenerateOptions[] = []
+  constructor(private readonly calls: readonly object[]) { super() }
+
+  override async *stream(options: GenerateOptions): AsyncIterable<StreamChunk> {
+    const call = this.calls[this.requests.length]
+    this.requests.push(options)
+    if (call) {
+      yield { type: 'block-end', index: 0, block: { type: 'tool-call', id: callId, name, arguments: JSON.stringify(call) } }
+      yield { type: 'finish', reason: { kind: 'tool-calls' } }
+    } else {
+      yield { type: 'block-end', index: 0, block: { type: 'text', text: '继续安排城外等候。' } }
+      yield { type: 'finish', reason: { kind: 'stop' } }
+    }
+  }
+}
+
+async function fixture(t: TestContext) {
+  const { baseOptions, plan } = await setup(t, ['北门交涉'])
+  const roleRoot = join(baseOptions.planRoot, '..', 'characters')
+  const sessionRoot = join(baseOptions.planRoot, '..', 'sessions')
+  await Promise.all([mkdir(roleRoot), mkdir(sessionRoot)])
+  const store = await CharacterStore.open(roleRoot, true)
+  t.after(() => store.close())
+  const { id: characterId } = await store.create({ name: '守卫', summary: '值守北门', categories: {}, body: profile })
+  const { id: deniedId } = await store.create({ name: '书记员', summary: '负责登记', categories: {}, body: '在城内' })
+  const candidates = [{ characterId, version: (await store.readVersioned(characterId)).version, presence: '北门值守',
+    context: '你看到商队在北门外等候。' }]
+  const roots = { ...baseOptions, protectedRoots: [roleRoot] }
+  const story = async (verify: (scene: Awaited<ReturnType<typeof createStoryScene>>) => Promise<void>) => {
+    await assert.rejects(runStoryTree({ ...roots, adapter: new ScriptedAdapter([...leaf('北门交涉'), achieved]),
+      async simulate({ runId, storyId }) {
+        const scene = await createStoryScene(roots, runId, storyId, { order: 1, situation: '商队在北门外', preparation: '导演专用准备信息' })
+        await verify(scene)
+        return simulation
+      } }, plan.id), /场景尚未结算/)
+  }
+  const runtime = (director: LlmAdapter, role?: LlmAdapter) => openSceneRuntime(roots, {
+    provider: 'test', model: 'director', sessionRoot, adapter: director,
+    ...(role ? { characters: async () => ({ store, candidates, model: { provider: 'test', model: 'role', adapter: role } }) } : {}),
+  })
+  return { roots, runtime, story, characterId, deniedId, scope: { store, candidates } }
+}
+
+function toolResult(request: GenerateOptions | undefined) {
+  const message = request?.messages.filter(item => item.source.kind === 'tool').at(-1)
+  const result = message?.content[0]
+  assert.equal(result?.type, 'tool-result')
+  return result
+}
+
+test('场景导演通过角色工具收到自然语言原文，非法和越权请求不会运行角色', async t => {
+  const { roots, story, runtime, characterId, deniedId } = await fixture(t)
+  const role = new ScriptedAdapter([answer, '我现在不便回答。'])
+  const director = new DirectorAdapter([{ characterId, task: ' ' }, { characterId: deniedId, task }, { characterId, task }, { characterId, task }])
+  const run = await runtime(director, role)
+  await story(async scene => {
+    assert.equal((await run.run(scene)).status, 'returned')
+    assert.deepEqual(director.requests[0]?.tools?.map(tool => tool.name), [name])
+    const opening = JSON.stringify(director.requests[0]?.messages)
+    assert.ok(opening.includes(characterId))
+    assert.ok(!opening.includes(deniedId) && !opening.includes(profile))
+    assert.equal(toolResult(director.requests[1]).isError, true)
+    assert.equal(toolResult(director.requests[2]).isError, true)
+    assert.deepEqual(toolResult(director.requests[3]).content, [{ type: 'text', text: answer }])
+    assert.deepEqual(toolResult(director.requests[4]).content, [{ type: 'text', text: '我现在不便回答。' }])
+    assert.equal(role.requests.length, 2)
+    const rolePrompt = JSON.stringify(role.requests[0]?.messages)
+    assert.ok(rolePrompt.includes(task) && rolePrompt.includes(profile))
+    assert.ok(!rolePrompt.includes('导演专用准备信息') && !rolePrompt.includes('只返回 JSON'))
+    const view = await (await openSceneExecution(roots, scene)).inspect()
+    assert.equal(view.status, 'pending')
+    assert.deepEqual(view.operationResults.map(({ outcome }) => outcome), [
+      { status: 'completed', result: answer, changes: [], evidenceRefs: [] },
+      { status: 'completed', result: '我现在不便回答。', changes: [], evidenceRefs: [] },
+    ])
+    assert.notEqual(view.operationResults[0]?.request.requestId, view.operationResults[1]?.request.requestId)
+  })
+})
+
+test('同一个工具调用重提时返回原文而不重复运行角色', async t => {
+  const { roots, story, runtime, characterId, scope } = await fixture(t)
+  const run = await runtime(new ScriptedAdapter(['导演回复']))
+  await story(async scene => {
+    const { sessionId } = await run.run(scene)
+    let calls = 0
+    const interaction = await bindSceneCharacters(roots, scene, sessionId, scope, async () => { calls++; return answer })
+    const tools = new ToolsService({ id: sessionId, name: '场景导演', role: 'director' })
+    const session = new Session({ id: sessionId })
+    tools.register(createSceneCharacterTool(interaction))
+    try {
+      const input = { calls: [{ type: 'tool-call' as const, id: callId, name, arguments: JSON.stringify({ characterId, task }) }],
+        session, signal: new AbortController().signal, workingDirectory: roots.collaborationRoot, log: { session, turn: 1, step: 1 } }
+      const first = await tools.execute(input)
+      assert.equal(first.results[0]?.result.isError, false)
+      assert.deepEqual(await tools.execute(input), first)
+      assert.equal(calls, 1)
+    } finally {
+      tools.dispose()
+      session.close()
+    }
+  })
+})
+
+test('取消传给角色并留下明确的调用结果', { timeout: 8000 }, async t => {
+  let enter!: () => void
+  const entered = new Promise<void>(resolve => { enter = resolve })
+  class WaitingRole extends LlmAdapter {
+    override async *stream({ signal }: GenerateOptions): AsyncIterable<StreamChunk> {
+      assert.ok(signal)
+      enter()
+      if (!signal.aborted) await new Promise<void>(resolve => signal.addEventListener('abort', () => resolve(), { once: true }))
+      yield { type: 'finish', reason: { kind: 'aborted', failure: { message: '取消', code: 'ABORTED' } } }
+    }
+  }
+  const { roots, story, runtime, characterId } = await fixture(t)
+  const run = await runtime(new DirectorAdapter([{ characterId, task }]), new WaitingRole())
+  await story(async scene => {
+    const stop = new AbortController()
+    const stopped = assert.rejects(run.run(scene, stop.signal))
+    await entered
+    stop.abort(new Error('停止本场'))
+    await stopped
+    assert.equal((await run.inspect(scene)).status, 'cancelled')
+    const view = await (await openSceneExecution(roots, scene)).inspect()
+    assert.deepEqual(view.operationResults[0]?.outcome, { status: 'rejected', reason: '角色调用已取消' })
+  })
+})

@@ -1,0 +1,74 @@
+import { createHash } from 'node:crypto'
+import type { CharacterStore } from '@fly-novel/character'
+import { LlmError } from '@fly-novel/llm'
+import { z } from 'zod'
+import { openSceneExecution } from './scene-execution.js'
+import type { SceneRuntimeTask } from './scene-runtime.js'
+
+const candidateSchema = z.object({
+  characterId: z.string().uuid(),
+  version: z.string().min(1),
+  presence: z.string().trim().min(1),
+  context: z.string().optional(),
+}).strict()
+const inputSchema = z.object({ characterId: z.string().uuid(), task: z.string().trim().min(1).max(2000) }).strict()
+
+export type SceneCharacterCandidate = z.input<typeof candidateSchema>
+export const sceneCharacterOperation = 'call_scene_character'
+
+export interface SceneCharacterScope {
+  readonly store: Pick<CharacterStore, 'readVersioned'>
+  readonly candidates: readonly SceneCharacterCandidate[]
+}
+
+/** 为当前场景绑定可调用角色；角色返回文本由 Scene Execution 保存。 */
+export async function bindSceneCharacters(
+  roots: Parameters<typeof openSceneExecution>[0], scene: SceneRuntimeTask, sessionId: string, { store, candidates }: SceneCharacterScope,
+  respond: (input: { name: string; profile: string; context?: string; task: string }, signal: AbortSignal) => Promise<string>,
+) {
+  const roster = new Map(candidates.map(candidate => {
+    const checked = candidateSchema.parse(candidate)
+    return [checked.characterId, checked] as const
+  }))
+  if (roster.size !== candidates.length) throw new Error('本场角色候选重复')
+  async function readCandidate(characterId: string) {
+    const candidate = roster.get(characterId)
+    if (!candidate) throw new Error('角色不在本场授权候选内')
+    const { document, version } = await store.readVersioned(characterId)
+    if (version !== candidate.version || document.metadata.id !== characterId) throw new Error('角色身份或档案版本已变化')
+    return { candidate, document }
+  }
+  const visibleCandidates = await Promise.all([...roster.keys()].map(async characterId => {
+    const { candidate, document } = await readCandidate(characterId)
+    return { characterId, name: document.metadata.name, presence: candidate.presence }
+  }))
+  return {
+    sessionId, candidates: visibleCandidates,
+    async call(input: { characterId: string; task: string }, position: { turn: number; step: number; callId: string }, signal: AbortSignal) {
+      const { characterId, task } = inputSchema.parse(input)
+      signal.throwIfAborted()
+      const { candidate, document } = await readCandidate(characterId)
+      const key = JSON.stringify([scene.runId, scene.storyId, scene.sceneId, sessionId, position.turn, position.step, position.callId])
+      const hash = createHash('sha256').update(key).digest('hex')
+      // 同一导演会话位置派生同一 UUIDv8，供 Scene Execution 去重。
+      const requestId = `${hash.slice(0, 8)}-${hash.slice(8, 12)}-8${hash.slice(13, 16)}-8${hash.slice(17, 20)}-${hash.slice(20, 32)}`
+      const execution = await openSceneExecution(roots, scene, { operations: new Map([[sceneCharacterOperation, async () => {
+        try {
+          signal.throwIfAborted()
+          const reply = await respond({ name: document.metadata.name, profile: document.body, context: candidate.context, task }, signal)
+          if (!reply.trim()) return { status: 'rejected', reason: '角色没有返回文本' }
+          return { status: 'completed', result: reply, changes: [], evidenceRefs: [] }
+        } catch (error) {
+          if (signal.aborted) return { status: 'rejected', reason: '角色调用已取消' }
+          if (error instanceof LlmError) return { status: 'rejected', reason: `角色运行失败（${error.code}）` }
+          throw error
+        }
+      }]]) })
+      signal.throwIfAborted()
+      const outcome = await execution.submitChange({ requestId, operation: sceneCharacterOperation, decision: task, input: { characterId } })
+      if (outcome.status === 'pending-verification') throw new Error(`角色请求结果待核查：${outcome.requestId}`)
+      if (outcome.status === 'rejected') throw new Error(outcome.reason)
+      return z.string().parse(outcome.result)
+    },
+  }
+}

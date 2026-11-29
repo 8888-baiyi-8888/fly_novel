@@ -161,9 +161,11 @@ flowchart TD
 
 ### 第三阶段：Scene Tools
 
+**状态：** 第三阶段验收通过。配置见[场景导演调用角色](../../../src/story-workflow/README.md#场景导演调用角色)。
+
 **交付：** 在场景导演的 Agent Loop 中接入一个角色调用工具。
 
-- 应用在场景导演实例中注册绑定当前场景的角色调用工具。导演提供角色身份和互动任务，工具通过 Scene Execution 提交请求。Scene Execution 记录调用并分派给[现有角色参与服务 `bindStoryCharacters`](../../../src/story-workflow/legacy/scene/story-character-participation.ts)。参与服务核对本场角色授权、保存参与记录，并通过[角色运行器](../../../src/story-workflow/legacy/agents/story-character-runtime.ts)调用角色 Agent。执行结果经 Scene Execution 记录后由工具返回导演。
+- 应用在场景导演实例中注册绑定当前场景的角色调用工具。导演提交角色和互动任务，[场景角色互动](../../../src/story-workflow/scene/scene-character-interaction.ts)核对可调用角色及档案版本，经 Scene Execution 记录和分派请求。角色 Agent 用自然语言回应，Scene Execution 保存原文，工具将它原样返回导演。
 - 本场开场与任务随导演运行上下文提供。收场由运行流程调用 Scene Execution 结算，结束判定随生命周期设计确定。世界构建委派在第五阶段接入。
 
 **验收：** 模拟导演通过角色调用工具发起互动，收到角色回应并据此决定下一步。无效参数、越权和执行失败按既有 Tools 契约返回。调用与结果可在业务记录中核对。

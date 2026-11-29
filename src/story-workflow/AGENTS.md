@@ -4,8 +4,8 @@
 
 - `index.ts`：应用可用的统一入口，导出旧工作流契约及独立场景入口。
 - `legacy/`：Scene Runtime 引入前的全部实现及其回归测试。正式入口在切换前使用此处实现。
-- `scene/`：独立 Scene Runtime 和 Scene Execution 实现。
-- `tests/`：独立场景运行与执行测试。
+- `scene/`：独立 Scene Runtime、Scene Execution 和场景角色互动。
+- `tests/`：独立场景运行、执行和角色工具集成测试。
 - `README.md`：模块职责、文件格式和使用约定。
 
 生产代码通过公开契约接收应用装配的能力。存储内部类和记录格式供业务实现和测试使用。

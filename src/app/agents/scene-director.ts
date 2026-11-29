@@ -1,5 +1,8 @@
 import { bootstrapAgents, jsonlSessionPersistencePlugin, sceneDirectorAgentPreset } from '@fly-novel/agents'
 import type { LlmAdapter } from '@fly-novel/llm'
+import { bindSceneCharacters, type SceneCharacterScope, type SceneRuntimeOptions, type SceneRuntimeTask } from '../../story-workflow/index.js'
+import { createSceneCharacterTool } from '../../tools/index.js'
+import { bindSceneCharacter, type SceneCharacterModel } from './character.js'
 import { validateAgentMaxSteps } from './loop-options.js'
 
 export interface SceneDirectorConfig {
@@ -8,18 +11,21 @@ export interface SceneDirectorConfig {
   readonly adapter: LlmAdapter
   readonly maxSteps?: number
   readonly sessionRoot: string
+  /** 可信应用提供本场的获准角色及其模型。可见资料来自候选配置。 */
+  readonly characters?: (scene: Readonly<SceneRuntimeTask>) => Promise<(SceneCharacterScope & { model: SceneCharacterModel }) | undefined>
 }
 
 /** 绑定模型和 Session 目录，返回每次启动并释放一个场景导演实例的函数。 */
-export function bindSceneDirector(config: SceneDirectorConfig) {
+export function bindSceneDirector(config: SceneDirectorConfig, roots: Parameters<typeof bindSceneCharacters>[0]): SceneRuntimeOptions['runDirector'] {
   const binding = { ...config }
   validateAgentMaxSteps(binding.maxSteps)
   if ([binding.provider, binding.model].some(value => !value || value.trim() !== value)) throw new Error('场景导演模型路由必须非空且无首尾空白')
-  return (sessionId: string, prompt: string, signal?: AbortSignal) =>
-    runSceneDirector(binding, sessionId, prompt, signal)
+  return (sessionId, prompt, signal, scene) =>
+    runSceneDirector(binding, roots, scene, sessionId, prompt, signal)
 }
 
-async function runSceneDirector(config: SceneDirectorConfig, sessionId: string, prompt: string, signal?: AbortSignal) {
+async function runSceneDirector(config: SceneDirectorConfig, roots: Parameters<typeof bindSceneCharacters>[0], scene: SceneRuntimeTask,
+  sessionId: string, prompt: string, signal?: AbortSignal) {
   signal?.throwIfAborted()
   const framework = await bootstrapAgents()
   const backend = framework.context.plugin(jsonlSessionPersistencePlugin, { root: config.sessionRoot })
@@ -28,9 +34,17 @@ async function runSceneDirector(config: SceneDirectorConfig, sessionId: string, 
     await backend
     signal?.throwIfAborted()
     const director = await framework.manager.create({ id: sessionId, presetId: sceneDirectorAgentPreset.id, pluginConfigs: {
-      'agent-loop-runtime': { provider: config.provider, model: config.model, maxSteps: config.maxSteps, sessionId },
+      'agent-loop-runtime': { provider: config.provider, model: config.model, maxSteps: config.maxSteps, sessionId,
+        workingDirectory: roots.collaborationRoot },
       llm: { adapters: [{ providers: [config.provider], adapter: config.adapter }] },
     } })
+    const characters = await config.characters?.(scene)
+    if (characters?.candidates.length) {
+      signal?.throwIfAborted()
+      const interaction = await bindSceneCharacters(roots, scene, sessionId, characters, bindSceneCharacter(framework, characters.model))
+      director.context.tools.register(createSceneCharacterTool(interaction))
+      prompt += `\n当前场景可互动的角色：${JSON.stringify(interaction.candidates)}`
+    }
     const cancel = () => director.cancel()
     signal?.addEventListener('abort', cancel, { once: true })
     try {
