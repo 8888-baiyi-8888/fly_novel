@@ -26,9 +26,11 @@
 
 该入口供独立场景验证和后续业务工具接入。从正式故事运行切换场景执行方及恢复已领取场景由[后续阶段](../../docs/workflows/story-workflow/story-workflow-scene-runtime-plan.md)完成。示例见[故事树启动独立场景的测试](tests/scene-runtime.test.ts)。
 
-### 独立场景业务查询
+### 独立场景执行
 
-可信调用方使用 `openSceneExecution(roots, { runId, storyId, sceneId })` 绑定由 Scene Runtime 领取的场景。`inspect()` 只读返回开场设置、导演 Session ID 和当前场景结果。未领取或身份核对失败时拒绝打开。
+可信调用方使用 `openSceneExecution(roots, { runId, storyId, sceneId })` 绑定由 Scene Runtime 领取的场景。`inspect()` 只读返回开场设置、导演 Session ID、已确认变化、待核查的变更请求和当前场景结果。未领取或身份核对失败时拒绝打开。
+
+提供只读的 `confirmSideGate` 时，`submitChange()` 可提交本场的开侧门决定与证据引用。服务以稳定请求 ID 保存调用意图，核对后记录实际确认或拒绝。同一请求重读已有结果，内容冲突时拒绝。只有意图时返回对应的待核查请求 ID。记录保存在故事协作目录，并关联原导演 Session。
 
 ### 保存模拟结果并形成故事回报
 

@@ -77,3 +77,49 @@ test('独立入口竞争同一记录序号，重开时核对请求、身份及�
     return simulation
   }), /场景尚未结算/)
 })
+
+test('开侧门的决定经过可信依据确认，同一请求只核对一次', { timeout: 5000 }, async t => {
+  const { runtime, story, baseOptions } = await fixture(t)
+  await assert.rejects(story(async ({ runId, storyId }) => {
+    const { sceneId } = await createStoryScene(baseOptions, runId, storyId, { order: 1, situation: '侧门关闭', preparation: '核对城门' })
+    const task = { runId, storyId, sceneId }
+    await runtime.run(task)
+    const request = { requestId: randomUUID(), operation: 'open-side-gate', decision: '打开侧门', evidenceRef: '守卫回执' } as const
+    const readOnly = await openSceneExecution(baseOptions, task)
+    await assert.rejects(readOnly.submitChange(request), /无权/)
+    let enter!: () => void
+    let release!: () => void
+    const entered = new Promise<void>(resolve => { enter = resolve })
+    const gate = new Promise<void>(resolve => { release = resolve })
+    let calls = 0
+    const options = { confirmSideGate: async (scene: typeof task, ref: string) => {
+      calls++
+      if (ref !== '守卫回执') return { status: 'rejected' as const, reason: '未找到守卫回执' }
+      assert.deepEqual(scene, task)
+      assert.equal((await readOnly.inspect()).pendingChange, request.requestId)
+      enter()
+      await gate
+      return { status: 'confirmed' as const, basis: '守卫已打开侧门' }
+    } }
+    const first = await openSceneExecution(baseOptions, task, options)
+    const other = await openSceneExecution(baseOptions, task, options)
+    assert.deepEqual(await first.submitChange({ ...request, requestId: randomUUID(), evidenceRef: '猜测' }),
+      { status: 'rejected', reason: '未找到守卫回执' })
+    assert.deepEqual((await first.inspect()).confirmedChanges, [])
+    const running = first.submitChange(request)
+    try {
+      await entered
+      assert.deepEqual(await other.submitChange(request), { status: 'pending-verification', requestId: request.requestId })
+      await assert.rejects(other.submitChange({ ...request, decision: '不同决定' }), /已绑定不同内容/)
+    } finally { release() }
+    const outcome = await running
+    assert.deepEqual(outcome, { status: 'confirmed', basis: '守卫已打开侧门' })
+    assert.deepEqual(await other.submitChange(request), outcome)
+    assert.equal(calls, 2)
+    const view = await other.inspect()
+    assert.equal(view.setup.situation, '侧门关闭')
+    assert.deepEqual(view.confirmedChanges, [{ request, basis: '守卫已打开侧门' }])
+    assert.equal(view.pendingChange, undefined)
+    return simulation
+  }), /场景尚未结算/)
+})
