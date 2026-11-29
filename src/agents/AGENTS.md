@@ -16,6 +16,7 @@
 - `package.json`：包定义与脚本。
 - `plugins/`：所属模块的插件。
 - `runtime/`：Harness 装配和生命周期。
+- `scene-director/`：场景导演 Agent 的 Preset 和职责提示词插件。
 - `tests/`：所属模块的自动化测试。
 - `tsconfig.build.json`：TypeScript 编译配置。
 - `tsconfig.json`：TypeScript 编译配置。

@@ -5,6 +5,7 @@ import { AgentManager } from '../runtime/agent-manager.js'
 import { builtInPlugins } from '../plugins/index.js'
 import { characterAgentPreset } from '../character/preset.js'
 import { directorAgentPreset } from '../director/preset.js'
+import { sceneDirectorAgentPreset } from '../scene-director/preset.js'
 import { writerAgentPreset } from '../writer/preset.js'
 import { worldInitializationMainAgentPreset } from '../world-initialization-main-agent/preset.js'
 import { genericSubagentPreset } from '../generic-subagent/preset.js'
@@ -37,6 +38,7 @@ export async function bootstrapAgents(): Promise<AgentFramework> {
   registerAll([
     characterAgentPreset,
     directorAgentPreset,
+    sceneDirectorAgentPreset,
     writerAgentPreset,
     worldInitializationMainAgentPreset,
     genericSubagentPreset,

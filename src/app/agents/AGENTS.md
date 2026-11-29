@@ -10,9 +10,10 @@
 - `impact-tools.ts`：绑定讨论目标的只读影响检查工具。
 - `index.ts`：模块入口和导出。
 - `initial-situation-agent.ts`：初始局势 Agent 的独立应用装配与生命周期入口。
-- `loop-options.ts`：世界初始化 Agent 的可信步数限制校验。
+- `loop-options.ts`：应用层 Agent Loop 步数限制校验。
 - `map-agent.ts`：地图 Agent 的独立应用装配与生命周期入口。
 - `organization-agent.ts`：组织 Agent 的独立应用装配与生命周期入口。
+- `scene-director.ts`：场景导演的模型与 JSONL Session 装配、实例运行和释放。
 - `story-director.ts`：故事级导演的 Harness 和模型装配。
 - `world-basics.ts`：世界基础信息 Agent 的独立应用装配与受控成果保存入口。
 - `world-development-agent.ts`：世界发展规划 Agent 的独立应用装配与生命周期入口。

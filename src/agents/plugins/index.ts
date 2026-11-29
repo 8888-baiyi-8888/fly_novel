@@ -3,6 +3,7 @@ import { characterPluginDefinitions } from '../character/plugins.js'
 import { characterCreatorSystemPromptPluginDefinition } from '@fly-novel/character-creator-system-prompt'
 import { worldBasicsSystemPromptPluginDefinition } from '@fly-novel/world-basics-system-prompt'
 import { directorSystemPromptPluginDefinition } from '@fly-novel/director-system-prompt'
+import { sceneDirectorSystemPromptPluginDefinition } from '../scene-director/system-prompt.js'
 import { writerSystemPromptPluginDefinition } from '../writer/system-prompt-plugin.js'
 import { worldInitializationSystemPromptPluginDefinition } from '@fly-novel/world-initialization-system-prompt'
 import { agentLoopRuntimePluginDefinition } from '@fly-novel/agent-loop'
@@ -54,6 +55,7 @@ export const builtInPlugins: AgentPluginDefinition[] = [
   worldDevelopmentAgentSystemPromptPluginDefinition,
   worldSpecificAgentSystemPromptPluginDefinition,
   directorSystemPromptPluginDefinition,
+  sceneDirectorSystemPromptPluginDefinition,
   writerSystemPromptPluginDefinition,
   worldInitializationSystemPromptPluginDefinition,
 ]

@@ -19,6 +19,7 @@ export { initialSituationAgentPreset } from './initial-situation-agent/preset.js
 export { worldDevelopmentAgentPreset } from './world-development-agent/preset.js'
 export { worldSpecificAgentPreset } from './world-specific-agent/preset.js'
 export { directorAgentPreset } from './director/preset.js'
+export { sceneDirectorAgentPreset } from './scene-director/preset.js'
 export { writerAgentPreset } from './writer/preset.js'
 export { worldInitializationMainAgentPreset } from './world-initialization-main-agent/preset.js'
 export { SessionPersistence } from '@fly-novel/session-persistence'
