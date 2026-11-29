@@ -42,6 +42,10 @@ export async function openStoryRunRecords(root: string, protectedRoots: readonly
   }
   return Object.freeze({
     root: canonical, read,
+    /** 返回本次调用是否独占发布了记录。已有记录由调用方重读核对。 */
+    async publish<T>(runId: string, key: string, schema: z.ZodType<T>, item: T): Promise<boolean> {
+      return publishConvoyRecord(canonical, name(runId, key), { formatVersion: 1, runId, key, value: schema.parse(item) })
+    },
     async save<T>(runId: string, key: string, schema: z.ZodType<T>, item: T): Promise<T> {
       const value = schema.parse(item)
       if (!await publishConvoyRecord(canonical, name(runId, key), { formatVersion: 1, runId, key, value }) &&

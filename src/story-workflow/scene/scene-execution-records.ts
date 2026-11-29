@@ -1,0 +1,72 @@
+import { readdir } from 'node:fs/promises'
+import { z } from 'zod'
+import { runDigest, storyRunDigestSchema, type openStoryRunRecords } from '../legacy/run/run-records.js'
+import type { SceneRuntimeTask } from './scene-runtime.js'
+
+const text = z.string().trim().min(1).max(2000)
+export const sideGateRequestSchema = z.object({
+  requestId: z.string().uuid(), operation: z.literal('open-side-gate'), decision: text, evidenceRef: text,
+}).strict()
+export const sideGateOutcomeSchema = z.discriminatedUnion('status', [
+  z.object({ status: z.literal('confirmed'), basis: text }).strict(),
+  z.object({ status: z.literal('rejected'), reason: text }).strict(),
+])
+
+const eventSchema = z.discriminatedUnion('kind', [
+  z.object({ kind: z.literal('change-request'), request: sideGateRequestSchema }).strict(),
+  z.object({ kind: z.literal('change-outcome'), requestId: z.string().uuid(), outcome: sideGateOutcomeSchema }).strict(),
+])
+type ExecutionEvent = z.infer<typeof eventSchema>
+type Identity = SceneRuntimeTask & { readonly sessionId: string }
+
+const recordSchema = z.object({
+  formatVersion: z.literal(1), runId: z.string().uuid(), storyId: z.string().uuid(),
+  sceneId: z.string().min(1), sessionId: z.string().min(1),
+  sequence: z.number().int().positive().max(Number.MAX_SAFE_INTEGER),
+  previous: storyRunDigestSchema.nullable(), event: eventSchema,
+}).strict()
+type ExecutionRecord = z.infer<typeof recordSchema>
+
+/** 读取单场记录快照，从同一个序号独占发布变更与结算步骤。 */
+export function bindSceneExecutionRecords(store: Awaited<ReturnType<typeof openStoryRunRecords>>, identity: Identity) {
+  const { runId, storyId, sceneId, sessionId } = identity
+  const prefix = `scene-execution.${sceneId}.`
+  const filePrefix = `${runId}.${prefix}`
+  const suffix = '.run.json'
+  const key = (sequence: number) => `${prefix}${sequence}`
+
+  async function read() {
+    const indexes = (await readdir(store.root)).filter(name => name.startsWith(filePrefix) && name.endsWith(suffix))
+      .map(name => name.slice(filePrefix.length, -suffix.length))
+      .map(index => {
+        const number = Number(index)
+        if (!Number.isSafeInteger(number) || number < 1 || String(number) !== index) throw new Error('场景执行记录序号无效')
+        return number
+      }).sort((left, right) => left - right)
+    const records: ExecutionRecord[] = []
+    let previous: string | null = null
+    for (const sequence of indexes) {
+      if (sequence !== records.length + 1) throw new Error('场景执行记录序号不连续')
+      const record = await store.read(runId, key(sequence), recordSchema)
+      if (!record || record.runId !== runId || record.storyId !== storyId || record.sceneId !== sceneId ||
+        record.sessionId !== sessionId || record.sequence !== sequence || record.previous !== previous) {
+        throw new Error('场景执行记录身份或前序摘要不匹配')
+      }
+      records.push(record)
+      previous = runDigest(record)
+    }
+    return records
+  }
+
+  return Object.freeze({
+    read,
+    /** false 表示序号已被占用，调用方须重新读取并核对当前状态。 */
+    async publish(previous: ExecutionRecord | undefined, event: ExecutionEvent) {
+      const sequence = previous ? previous.sequence + 1 : 1
+      return store.publish(runId, key(sequence), recordSchema, {
+        formatVersion: 1, runId, storyId, sceneId, sessionId, sequence,
+        previous: previous ? runDigest(previous) : null, event,
+      })
+    },
+  })
+}
