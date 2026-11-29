@@ -3,10 +3,10 @@ import { createHash, randomUUID } from 'node:crypto'
 import { execFileSync } from 'node:child_process'
 import { join } from 'node:path'
 import { test } from 'node:test'
-import { createReviewSnapshot, reviewDigest, reviewPolicySchema, storyReviewSchema } from '../user-review.js'
+import { createReviewSnapshot, reviewDigest, reviewPolicySchema, storyReviewSchema } from '../story/user-review.js'
 import { continueStoryTree, createStoryPlan, inspectStoryProgress, readStory, readStoryReview, refreshStoryReview, runStoryTree, settleStoryReview, submitStoryReview, type StoryTreeOptions } from '../../app/story-workflow.js'
 import { achieved, advance, leaf, ScriptedAdapter, setup, simulation, task } from './fixtures.js'
-import type { CurrentConvoyEvidence } from '../world-progress.js'
+import type { CurrentConvoyEvidence } from '../world/world-progress.js'
 
 test('审阅选项绑定原安排、期限、依赖和正文版本', () => {
   const first = randomUUID()

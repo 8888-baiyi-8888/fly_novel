@@ -1,6 +1,6 @@
 # 故事级工作流业务模块
 
-`workflow.ts` 负责故事推进顺序。继续时由 `progress.ts` 核对暂停位置，演绎时由 `simulation.ts` 处理模拟器和提前汇报。数据定义和文件读写分别由 `types.ts` 和 `store.ts` 维护。
+应用从 `index.ts` 使用业务契约。统一运行见 `run/story-run-workflow.ts`，父子推进、暂停与模拟见 `story/`，场景互动与结算见 `scene/`。记录集中在 `storage/`。世界资料、事件、状态与排期归 `world/`，交接稿归 `reading/`。目录职责见 [AGENTS.md](AGENTS.md)。
 
 当前模块管理单轮初步事件规划：调用方提供任务、已知事实和发展方向，导演返回事件初步安排或无可推进事件及原因。程序生成独立运行 ID 与事件 ID；计划不代表事件已发生，也不更新世界状态。导演和模型由[应用入口](../app/story-workflow.ts)装配。
 

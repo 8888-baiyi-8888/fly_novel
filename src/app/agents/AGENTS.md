@@ -13,6 +13,7 @@
 - `loop-options.ts`：世界初始化 Agent 的可信步数限制校验。
 - `map-agent.ts`：地图 Agent 的独立应用装配与生命周期入口。
 - `organization-agent.ts`：组织 Agent 的独立应用装配与生命周期入口。
+- `story-director.ts`：故事级导演的 Harness 和模型装配。
 - `world-basics.ts`：世界基础信息 Agent 的独立应用装配与受控成果保存入口。
 - `world-development-agent.ts`：世界发展规划 Agent 的独立应用装配与生命周期入口。
 - `world-specific-agent.ts`：世界专有内容 Agent 的独立应用装配与生命周期入口。

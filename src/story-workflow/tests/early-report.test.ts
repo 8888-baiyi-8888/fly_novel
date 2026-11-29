@@ -4,7 +4,7 @@ import { test } from 'node:test'
 import { AgentInstance } from '@fly-novel/agents'
 import { type GenerateOptions } from '@fly-novel/llm'
 import { runStoryTree, type StoryTreeOptions } from '../../app/story-workflow.js'
-import { CollaborationStore } from '../store.js'
+import { CollaborationStore } from '../storage/store.js'
 import { ScriptedAdapter, achieved, advance, leaf, report, setup, simulation, task } from './fixtures.js'
 
 test('提前汇报交给直接上级，重复通知只判断一次，调整决定交回模拟器', async t => {

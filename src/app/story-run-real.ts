@@ -6,15 +6,12 @@ import { LocalFileSystem } from '@fly-novel/fs-local'
 import { CharacterStore } from '@fly-novel/character'
 import { parseDiscussionTarget, type DiscussionTargetAdapter } from '../world-init/discussion/service.js'
 import { withFileDiscussionAdapter } from '../world-init/discussion/file-adapter.js'
-import { openStoryRunRecords, storyRunIdSchema } from '../story-workflow/run-records.js'
 import { loadConfiguredAdapter } from './call-llm.js'
 import { inspectInitialSampleResume } from './world-initialization-resume.js'
 import { openWorldInitializationWorkflow } from './world-initialization-entry.js'
-import { bindStoryWorld } from './story-world-materials.js'
+import { bindStoryWorld, exportStoryHandoff, openStoryRunTimeline, storyRunIdSchema, type SceneEvent } from '../story-workflow/index.js'
 import { openStoryRunWorkflow } from './story-run-workflow.js'
 import { inspectStoryProgress, listStoryScenes, openStoryEvents, readStory, readStoryPlan } from './story-workflow.js'
-import type { SceneEvent } from '../story-workflow/scene-event.js'
-import { exportStoryHandoff, nextKey, nextSchema } from './story-run-reading.js'
 
 const experiencePrefix = 'real-prior-experience-'
 
@@ -114,7 +111,7 @@ export async function runRealStory(args: readonly string[], log = console.log) {
           const initialRunId = resumeRoot ? storyRunIdSchema.parse(JSON.parse(await readFile(identityPath, 'utf8'))) : randomUUID()
           if (!resumeRoot) await writeFile(identityPath, JSON.stringify(initialRunId) + '\n', { flag: 'wx' })
           const storyRoots = { planRoot, collaborationRoot, protectedRoots: [roots.delivery, world.readRoot] }
-          const timeline = await openStoryRunRecords(runRoot, [planRoot, collaborationRoot, ...storyRoots.protectedRoots])
+          const timeline = await openStoryRunTimeline(runRoot, [planRoot, collaborationRoot, ...storyRoots.protectedRoots])
           const delivery = selected.map(target => ({ target, category: target.kind === 'file' && target.ownerAgentId === 'development' ? 'direction' as const : 'setting' as const }))
           const storyScope = `围绕角色「${profile.document.metadata.name}」安排一个有明确目标的子故事。只安排这一名角色。子导演可根据已经演出的情节决定是否需要续场。沿用已有地点和事实，不依赖补充地图、未授权角色或正式世界状态写入。`
           log(`故事记录：${outputRoot}\n模型：${model.provider}/${model.model}，初始化交付：${deliveryId}`)
@@ -160,7 +157,7 @@ export async function runRealStory(args: readonly string[], log = console.log) {
           try {
             let runId = initialRunId
             const seen = new Set<string>([runId])
-            let pending = await timeline.read(runId, nextKey, nextSchema)
+            let pending = await timeline.readNext(runId)
             while (pending) {
               if (seen.has(pending.runId)) throw new Error('故事轮次关联出现循环')
               const next = await service.read(pending.runId)
@@ -168,7 +165,7 @@ export async function runRealStory(args: readonly string[], log = console.log) {
               if (!next?.plan) break
               runId = pending.runId
               seen.add(runId)
-              pending = await timeline.read(runId, nextKey, nextSchema)
+              pending = await timeline.readNext(runId)
             }
             if (command === 'start') {
               if (runId !== initialRunId || pending) throw new Error('这个目录已有后续轮次，请使用 inspect、approve、advance 或 next')
@@ -183,7 +180,7 @@ export async function runRealStory(args: readonly string[], log = console.log) {
               if ((prior.status !== 'completed' && prior.status !== 'terminated') || !prior.planId) throw new Error('当前轮次尚未结束，请先推进当前故事')
               if (pending && goal !== undefined && pending.goal !== goal) throw new Error('后续规划已经保存开始意图，请使用相同目标继续')
               const fixed = await previousExperience(storyRoots, world.worldId, prior.planId, characterId)
-              const intent = pending ?? await timeline.save(runId, nextKey, nextSchema, { runId: randomUUID(), ...(goal ? { goal } : {}) })
+              const intent = pending ?? await timeline.saveNext(runId, { runId: randomUUID(), ...(goal ? { goal } : {}) })
               await service.startNext(runId, intent.runId, {
                 task: `接续前一轮已核实的行动，${intent.goal ? `本轮方向：${intent.goal}。` : ''}${storyScope}`, delivery, fixed,
               }, active)

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { CollaborationStore } from '../../story-workflow/store.js'
+import { CollaborationStore } from '../../story-workflow/storage/store.js'
 import { openStoryEvents, readStory, readStoryScene } from '../story-workflow.js'
 import { runRealStory } from '../story-run-real.js'
 

@@ -8,7 +8,7 @@ import { FsVersion } from '@fly-novel/fs'
 import { CharacterStore } from '@fly-novel/character'
 import { openStoryRunWorkflow, type StoryRunWorkflowOptions } from '../../app/story-run-workflow.js'
 import { inspectStoryProgress, listStoryScenes, openStoryEvents, readStory } from '../../app/story-workflow.js'
-import type { CharacterResponse } from '../character-participation.js'
+import type { CharacterResponse } from '../scene/character-participation.js'
 import { achieved, advance, createTestDirectory, ScriptedAdapter, task, report } from './fixtures.js'
 
 async function fixture(t: TestContext, responses: string[] = ['{"kind":"planned","events":["北门交涉"]}']) {

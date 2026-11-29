@@ -47,9 +47,9 @@
 
 #### 故事资料接入位置
 
-- **初步规划前。** `createStoryPlan` 校验调用方提供的 `task`、`facts`、`directions`，整体传给导演并随规划保存。应用可在调用前读取并核对世界资料。现有规划输入为文本，尚无世界、来源版本和授权范围的可重读凭据。见[规划入口](../../../src/app/story-workflow.ts#L27)和[规划实现](../../../src/story-workflow/workflow.ts#L27)。
-- **父子导演调用。** 单事件协作给父导演完整规划输入、当前事件，以及可选的兄弟结果和决定，子导演收到父导演生成的 `background`、`goal`、`constraints`。多层运行将事实和方向放进根任务 `background`，父导演根据父节点、当前子项和既有回报与决定生成子任务，子导演收到该子节点。依赖世界资料的决定需要保留应用核过的来源，嵌入任务文字后无法仅凭现有字段重建依据。见[单事件协作](../../../src/story-workflow/workflow.ts#L113)和[多层推进](../../../src/story-workflow/workflow.ts#L324)。
-- **创建场景前。** 多层子导演返回 `direct.preparation` 后，可信模拟器得到 `runId`、`storyId`、任务、准备信息、提前汇报及场景结果写入回调。整轮测试通过模拟器提交 `order`、`situation`、`preparation`。城门和等候点核查可在直接演绎决定之后、`createStoryScene` 之前进行。场景设置版本 1 尚无资料引用和缺口字段。见[模拟器调用](../../../src/story-workflow/simulation.ts#L81)、[场景设置](../../../src/story-workflow/scenes.ts#L24)和[整轮测试](../../../src/story-workflow/tests/round.test.ts#L13)。
+- **初步规划前。** `createStoryPlan` 校验调用方提供的 `task`、`facts`、`directions`，整体传给导演并随规划保存。应用可在调用前读取并核对世界资料。现有规划输入为文本，尚无世界、来源版本和授权范围的可重读凭据。见[规划入口](../../../src/app/story-workflow.ts#L97)和[规划实现](../../../src/story-workflow/story/workflow.ts#L33)。
+- **父子导演调用。** 单事件协作给父导演完整规划输入、当前事件，以及可选的兄弟结果和决定，子导演收到父导演生成的 `background`、`goal`、`constraints`。多层运行将事实和方向放进根任务 `background`，父导演根据父节点、当前子项和既有回报与决定生成子任务，子导演收到该子节点。依赖世界资料的决定需要保留应用核过的来源，嵌入任务文字后无法仅凭现有字段重建依据。见[单事件协作](../../../src/story-workflow/story/workflow.ts#L94)和[多层推进](../../../src/story-workflow/story/workflow.ts#L270)。
+- **创建场景前。** 多层子导演返回 `direct.preparation` 后，可信模拟器得到 `runId`、`storyId`、任务、准备信息、提前汇报及场景结果写入回调。整轮测试通过模拟器提交 `order`、`situation`、`preparation`。城门和等候点核查可在直接演绎决定之后、`createStoryScene` 之前进行。场景设置版本 1 尚无资料引用和缺口字段。见[模拟器调用](../../../src/story-workflow/story/simulation.ts#L81)、[场景设置](../../../src/story-workflow/scene/scenes.ts#L25)和[整轮测试](../../../src/story-workflow/tests/round.test.ts#L13)。
 
 #### 曲水城最小验收输入
 
@@ -81,7 +81,7 @@
 
 **完成标准。** 重开后能重读同一交付及所选内容。拒绝同名异世界、错误交付 ID、无权、未知版本和损坏。缺少交付的旧工作区保留现状并明确报告缺失，第三阶段的固定输入路径仍可使用。
 
-`bindStoryWorld` 借用初始化应用的交付读取函数，完整比对世界配置并固定交付 ID 和目标白名单。读取时沿用交付格式校验，再核对嵌套审阅身份与所选正文摘要。应用保留清理责任，故事绑定不额外占用目录或持有后端。见[故事资料入口](../../../src/app/story-world-materials.ts)及[固定替身重开测试](../../../src/world-init/tests/initialization-delivery-e2e.test.ts)。
+`bindStoryWorld` 借用初始化应用的交付读取函数，完整比对世界配置并固定交付 ID 和目标白名单。读取时沿用交付格式校验，再核对嵌套审阅身份与所选正文摘要。应用保留清理责任，故事绑定不额外占用目录或持有后端。见[故事资料入口](../../../src/story-workflow/world/story-world-materials.ts)及[固定替身重开测试](../../../src/world-init/tests/initialization-delivery-e2e.test.ts)。
 
 ### 3. 接入当前资料并形成导演输入
 
@@ -101,7 +101,7 @@
 
 **完成标准。** 资料充分时继续组织场景，无需调用地图 Agent。确认缺少等候点时给出具体补充请求。无权、索引不完整和读取失败都有可区分的结果，并保持当前场景待处理。
 
-子导演可在世界绑定的直接演绎决定附上 `mapNeed`。可信模拟器在场景创建前使用 `inspectStoryMapScene` 核对城市、地图层面和范围，保存按运行及故事重读的核查记录。核查失败可查到所停位置。见[场景地图入口](../../../src/app/story-map-scene.ts)。
+子导演可在世界绑定的直接演绎决定附上 `mapNeed`。可信模拟器在场景创建前使用 `inspectStoryMapScene` 核对城市、地图层面和范围，保存按运行及故事重读的核查记录。核查失败可查到所停位置。见[场景地图入口](../../../src/story-workflow/scene/story-map-scene.ts)。
 
 ### 5. 通过可信装配委派一次地图补充
 
@@ -111,7 +111,7 @@
 
 **完成标准。** 成功提案可独立重读。超时、取消、拒绝或内容无效时保留可核查状态，不产出可用于场景的有效资料。测试确认 Agent 只获得授权范围内的数据，也无法通过该调用改写世界正文。
 
-`requestStoryMapProposal` 在重查版本后独占取得核查 ID 的提案尝试。地图 Agent 接收应用读出的获准正文，使用临时会话与空工具集。提案正文和失败结果可按同一核查 ID 重读，遗留占用显示为 `pending`。见[委派及释放入口](../../../src/app/story-map-scene.ts)。
+`requestStoryMapProposal` 在重查版本后独占取得核查 ID 的提案尝试。地图 Agent 接收应用读出的获准正文，使用临时会话与空工具集。提案正文和失败结果可按同一核查 ID 重读，遗留占用显示为 `pending`。见[委派及释放入口](../../../src/story-workflow/scene/story-map-scene.ts)。
 
 ### 6. 核对补充结果并接回场景准备
 
@@ -121,7 +121,7 @@
 
 **完成标准。** 采用的等候点能在场景记录追溯到原提案和依据。验证落在错误地点、来源版本变化、与现有设定冲突、补充仍不充分及调用方未采用的情况。世界正文和既有交付仍能按原版本重读。
 
-`createStorySceneWithMap` 重查地图与交付来源，并由可信审阅者结合本轮材料判断提案是否可用。版本 2 场景保存核查、提案摘要和采纳决定。未采纳及依据变化时保留已保存核查和提案，场景继续待处理。重复调用可先用同一核查 ID 重读提案，已有尝试不能重新执行。见[场景资料入口](../../../src/app/story-map-scene.ts)。
+`createStorySceneWithMap` 重查地图与交付来源，并由可信审阅者结合本轮材料判断提案是否可用。版本 2 场景保存核查、提案摘要和采纳决定。未采纳及依据变化时保留已保存核查和提案，场景继续待处理。重复调用可先用同一核查 ID 重读提案，已有尝试不能重新执行。见[场景资料入口](../../../src/story-workflow/scene/story-map-scene.ts)。
 
 ### 7. 验证曲水城从交付到场景的完整读取
 

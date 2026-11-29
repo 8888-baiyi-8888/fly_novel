@@ -5,7 +5,7 @@ import { test } from 'node:test'
 import { AgentInstance } from '@fly-novel/agents'
 import { LlmAdapter, type GenerateOptions, type StreamChunk } from '@fly-novel/llm'
 import { createStoryPlan, readStoryPlan } from '../../app/story-workflow.js'
-import { PlanStore } from '../store.js'
+import { PlanStore } from '../storage/store.js'
 import { createTestDirectory, ScriptedAdapter } from './fixtures.js'
 
 const input = { task: '规划城防与商贸', facts: ['城门夜间关闭'], directions: ['城防与商贸可能趋紧'] }

@@ -39,7 +39,7 @@
 
 ### 1. 核查入口与固定验收条件
 
-- **输入与动作。** 沿[多层故事推进](../../../src/story-workflow/workflow.ts)、[暂停与审阅](../../../src/story-workflow/progress.ts)、[场景互动](../../../src/app/story-scene-interaction.ts)、[角色运行器](../../../src/app/story-character-runtime.ts)和[商队状态](../../../src/app/story-convoy-state.ts)梳理角色出场、行动结束、结算、读写和关闭时机。核对[地图连通格式](../../../src/agents/plugins/map/format.ts)及[世界访问协调](../../../src/util/world-access.ts)可复用的校验和进程边界。
+- **输入与动作。** 沿[多层故事推进](../../../src/story-workflow/story/workflow.ts)、[暂停与审阅](../../../src/story-workflow/story/progress.ts)、[场景互动](../../../src/story-workflow/scene/story-scene-interaction.ts)、[角色运行器](../../../src/story-workflow/agents/story-character-runtime.ts)和[商队状态](../../../src/story-workflow/world/story-convoy-state.ts)梳理角色出场、行动结束、结算、读写和关闭时机。核对[地图连通格式](../../../src/agents/plugins/map/format.ts)及[世界访问协调](../../../src/util/world-access.ts)可复用的校验和进程边界。
 - **交付及验收。** 只读列出已有证据和缺口，确定两个故事运行的身份、记录根、时间窗、路线、角色和共享目标夹具。确认现有场景序号只定位场景内顺序，现有世界协调只覆盖接入的应用操作。
 
 ### 2. 定义世界时间、排期及版本化记录

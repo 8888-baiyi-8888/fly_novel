@@ -5,7 +5,7 @@ import { join } from 'node:path'
 import { test } from 'node:test'
 import { AgentFactory, AgentInstance } from '@fly-novel/agents'
 import { createStoryPlan, readStory, runStoryTree } from '../../app/story-workflow.js'
-import { CollaborationStore } from '../store.js'
+import { CollaborationStore } from '../storage/store.js'
 import { ScriptedAdapter, achieved, advance, createTestDirectory, leaf, report, setup, simulation, task } from './fixtures.js'
 
 test('父导演不能仅凭回报把尚未应用的状态目标判为达成', async t => {
