@@ -26,6 +26,10 @@
 
 该入口供独立场景验证和后续业务工具接入。从正式故事运行切换场景执行方及恢复已领取场景由[后续阶段](../../docs/workflows/story-workflow/story-workflow-scene-runtime-plan.md)完成。示例见[故事树启动独立场景的测试](tests/scene-runtime.test.ts)。
 
+### 独立场景业务查询
+
+可信调用方使用 `openSceneExecution(roots, { runId, storyId, sceneId })` 绑定由 Scene Runtime 领取的场景。`inspect()` 只读返回开场设置、导演 Session ID 和当前场景结果。未领取或身份核对失败时拒绝打开。
+
 ### 保存模拟结果并形成故事回报
 
 多层推进将当前 `runId` 和 `storyId` 提供给可信模拟器，供它调用 `createStoryScene` 保存设置，再使用当前调用的 `recordSceneResult(sceneId, { status, simulation })` 保存结果。模拟器应等待每次写入，`simulation` 使用已有的模拟经过格式，包含摘要、变化、未解决事项和依据。只有当前子故事已保存设置的场景可独占写入 `<sceneId>.result.scene.json`。结果文件使用版本 1，保存后由场景查询返回原始记录及状态。状态 `completed` 表示正常结束，`terminated` 表示提前终止且已结算截至终止的经过，`unresolved` 表示结果未决且需要核查。每个场景只写一次，结果保存后可继续处理同一故事的其他场景。

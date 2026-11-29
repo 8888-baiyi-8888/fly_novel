@@ -25,31 +25,39 @@ const endSchema = z.object({
   status: z.enum(['returned', 'failed', 'cancelled']),
 }).strict()
 
+export async function loadSceneContext(roots: Roots, { runId, storyId, sceneId }: SceneRuntimeTask) {
+  const { store, node, decision } = await openStory(roots, runId, storyId)
+  if (decision?.kind !== 'direct') throw new Error('场景任务须归属直接演绎的故事')
+  const setup = await store.readSceneSetup(runId, storyId, sceneId)
+  return { store, context: { setup, task: node.task } }
+}
+
+const key = (sceneId: string, step: 'start' | 'end') => `scene-runtime.${sceneId}.${step}`
+
+/** 重读领取与退出，校验它们与当前场景上下文的关联。 */
+export async function readSceneRuntimeClaim(
+  records: Awaited<ReturnType<typeof openStoryRunRecords>>, context: z.infer<typeof contextSchema>,
+) {
+  const { runId, sceneId } = context.setup
+  // 先读退出记录，避免将并发启动后随即退出的场景误判为缺少领取记录。
+  const end = await records.read(runId, key(sceneId, 'end'), endSchema)
+  const start = await records.read(runId, key(sceneId, 'start'), startSchema)
+  if (end && (!start || end.sessionId !== start.sessionId)) throw new Error('场景运行退出记录与领取不匹配')
+  if (!start) return undefined
+  if (!isDeepStrictEqual(start.context, context)) throw new Error('场景运行记录与故事任务或场景设置不匹配')
+  return { ...start, status: end?.status ?? 'started' as const }
+}
+
 /** 打开场景任务入口。每场仅领取一次，业务记录和导演 Session 分开保存。 */
 export async function openSceneRuntime(roots: Roots, { sessionRoot, runDirector }: SceneRuntimeOptions) {
   const storyRoots = { ...roots, protectedRoots: [...roots.protectedRoots] }
   await PlanStore.open(sessionRoot, [storyRoots.planRoot, storyRoots.collaborationRoot, ...storyRoots.protectedRoots])
   const records = await openStoryRunRecords(storyRoots.collaborationRoot, [storyRoots.planRoot, ...storyRoots.protectedRoots, sessionRoot])
 
-  async function load({ runId, storyId, sceneId }: SceneRuntimeTask) {
-    const { store, node, decision } = await openStory(storyRoots, runId, storyId)
-    if (decision?.kind !== 'direct') throw new Error('场景任务须归属直接演绎的故事')
-    const setup = await store.readSceneSetup(runId, storyId, sceneId)
-    return { store, context: { setup, task: node.task } }
-  }
-
-  const key = (sceneId: string, step: 'start' | 'end') => `scene-runtime.${sceneId}.${step}`
-
-  async function inspectLoaded({ store, context }: Awaited<ReturnType<typeof load>>) {
+  async function inspectLoaded({ store, context }: Awaited<ReturnType<typeof loadSceneContext>>) {
     const { runId, storyId, sceneId } = context.setup
-    // 先读退出记录，避免将并发启动后随即退出的场景误判为缺少领取记录。
-    const end = await records.read(runId, key(sceneId, 'end'), endSchema)
-    const start = await records.read(runId, key(sceneId, 'start'), startSchema)
-    if (end && (!start || end.sessionId !== start.sessionId)) throw new Error('场景运行退出记录与领取不匹配')
-    if (start) {
-      if (!isDeepStrictEqual(start.context, context)) throw new Error('场景运行记录与故事任务或场景设置不匹配')
-      return { ...start, status: end?.status ?? 'started' as const }
-    }
+    const claim = await readSceneRuntimeClaim(records, context)
+    if (claim) return claim
     if (await store.readSceneResult(context.setup)) return { status: 'blocked' as const, reason: 'scene-result' as const }
     if ((await store.listCharacterParticipationIds(runId, storyId, sceneId)).length) {
       return { status: 'blocked' as const, reason: 'character-participation' as const }
@@ -60,12 +68,12 @@ export async function openSceneRuntime(roots: Roots, { sessionRoot, runDirector 
   return Object.freeze({
     /** 只读查询启动条件及运行状态。仅有领取记录表示运行中或退出结果待核查。 */
     async inspect(task: SceneRuntimeTask) {
-      return inspectLoaded(await load(task))
+      return inspectLoaded(await loadSceneContext(storyRoots, task))
     },
     /** 从直接演绎回调启动已保存的场景。Turn 返回仅更新运行状态，由业务工具负责后续结算。 */
     async run(task: SceneRuntimeTask, signal?: AbortSignal) {
       signal?.throwIfAborted()
-      const loaded = await load(task)
+      const loaded = await loadSceneContext(storyRoots, task)
       const state = await inspectLoaded(loaded)
       if (state.status === 'blocked') {
         const evidence = state.reason === 'scene-result' ? '场景结果' : '角色参与记录'
