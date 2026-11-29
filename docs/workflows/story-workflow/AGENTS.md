@@ -8,6 +8,7 @@
 - `story-workflow-scene-runtime-stage-1-plan.md`：Scene Runtime 的启动状态、独占领取、分步实现和验收。
 - `story-workflow-scene-runtime-stage-2-plan.md`：Scene Execution 的业务接口、本地记录、结算、实施步骤与验收。
 - `story-workflow-scene-runtime-stage-3-plan.md`：场景导演角色调用工具的契约、接线和验收。
+- `story-workflow-scene-runtime-stage-4-plan.md`：角色会话、按需认知、行动证据的复用与验收。
 - `story-workflow-scene-runtime-architecture.md`：正式运行基线、职责对应、迁移边界与验证。
 - `story-workflow-stage-1-director-plan.md`：基础导演 Agent 的详细开发步骤与验收。
 - `story-workflow-stage-2-director-delegation-plan.md`：父子导演委派的详细开发步骤与验收。
