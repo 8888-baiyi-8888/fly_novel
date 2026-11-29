@@ -71,6 +71,54 @@ Story Workflow 使用现有 Agent 基础设施装配、发现和调用专业能�
 
 优先复用现有 Agent Factory、Manager 和插件注册机制，不重复建设已有能力。
 
+### 6. 故事与场景运行流程参考
+
+此图供后续开发考虑，表示各环节的职责和调用关系。具体模块划分和接入方式按各阶段的实际需求确定。
+
+```mermaid
+flowchart TD
+    A["Story Workflow Manager"] --> B["Story Runtime"]
+    B --> C["Story Director Agent"]
+
+    C --> D["Story Tools"]
+    D --> E["Story Execution"]
+
+    E --> F{"故事导演的决策"}
+
+    F -->|"规划、拆分、评估"| E
+    F -->|"启动场景"| G["Scene Runtime Manager"]
+
+    G --> H["Scene Runtime"]
+    H --> I["Scene Director Agent"]
+
+    I --> J["Scene Tools"]
+    J --> K["Scene Execution"]
+
+    K --> L{"工具调用类型"}
+
+    L -->|"角色交互"| M["Agent 能力调度层"]
+    L -->|"世界构建"| M
+    L -->|"场景操作"| K
+    L -->|"场景查询"| K
+
+    M --> N["角色 Agent 模块"]
+    M --> O["世界构建 Agent 模块"]
+
+    N --> P["角色 Agent"]
+    O --> Q["角色创建 Agent / 地图构建 Agent / 组织构建 Agent"]
+
+    P --> R["返回执行结果"]
+    Q --> R
+    R --> K
+    K --> I
+
+    I -->|"请求结束场景"| S["Scene Runtime 结算"]
+    S --> T["返回场景结果"]
+    T --> E
+    E --> C
+    C -->|"故事完成"| U["Story Workflow 结束"]
+```
+
 ---
 
 ## 三、开发阶段
