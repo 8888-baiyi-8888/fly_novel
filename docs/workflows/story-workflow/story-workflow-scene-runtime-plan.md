@@ -147,6 +147,8 @@ flowchart TD
 
 ### 第二阶段：Scene Execution
 
+**状态：** 第二阶段验收通过。调用契约见[独立场景执行](../../../src/story-workflow/README.md#独立场景执行)。
+
 **交付：** 场景业务操作、业务记录及结算入口，对应图中的 Scene Execution 和 Scene Runtime 结算。
 
 - 从已保存的开场设置读取场景。按场景身份和获准范围提供查询，校验并提交场景变更。核查并沿用[现有场景记录](../../../src/story-workflow/legacy/storage/store.ts)、[互动证据](../../../src/story-workflow/legacy/scene/story-scene-interaction.ts)和[事件采用](../../../src/story-workflow/legacy/world/story-event.ts)的业务语义。
@@ -155,7 +157,7 @@ flowchart TD
 
 **验收：** 固定样例可读取开场、保存一次变更并重读结算。导演意图、实际变更和未决事项可以区分。重复请求、证据不足和非法状态有明确结果。
 
-业务接口、存储归属、待确认规则和实施步骤见 [Scene Execution 第二阶段详细开发计划](story-workflow-scene-runtime-stage-2-plan.md)。
+业务接口、存储归属、结算规则和实施步骤见 [Scene Execution 第二阶段详细开发计划](story-workflow-scene-runtime-stage-2-plan.md)。
 
 ### 第三阶段：Scene Tools
 

@@ -215,3 +215,45 @@ test('开侧门的决定经过可信依据确认，同一请求只核对一次',
     return simulation
   }), /场景尚未结算/)
 })
+
+test('导演运行期间完成场景变更和结算，退出后两个业务入口读到同一结果', async t => {
+  const { story, baseOptions, sessionRoot } = await fixture(t)
+  await story(async ({ runId, storyId }) => {
+    const task = await createStoryScene(baseOptions, runId, storyId, {
+      order: 1, situation: '侧门关闭，商队在门外', preparation: '向守卫确认侧门',
+    })
+    const runtime = await openSceneRuntime(baseOptions, {
+      sessionRoot,
+      runDirector: async sessionId => {
+        const execution = await openSceneExecution(baseOptions, task, {
+          allowSettlement: true,
+          confirmSideGate: async (_, evidenceRef) => {
+            assert.equal(evidenceRef, '守卫的开门回执')
+            return { status: 'confirmed', basis: '守卫报告开门完成' }
+          },
+        })
+        assert.equal((await execution.inspect()).sessionId, sessionId)
+        assert.equal((await runtime.inspect(task)).status, 'started')
+        assert.equal((await execution.inspect()).status, 'pending')
+        await execution.submitChange({
+          requestId: randomUUID(), operation: 'open-side-gate', decision: '打开侧门', evidenceRef: '守卫的开门回执',
+        })
+        const settled = await execution.requestEnd({ requestId: randomUUID() })
+        assert.equal(settled.status, 'settled')
+        assert.equal((await runtime.inspect(task)).status, 'started')
+      },
+    })
+    const returned = await runtime.run(task)
+    assert.equal(returned.status, 'returned')
+    const reopened = await openSceneExecution(baseOptions, task)
+    const view = await reopened.inspect()
+    const legacy = await readStoryScene(baseOptions, runId, storyId, task.sceneId)
+    assert.equal(view.sessionId, returned.sessionId)
+    assert.equal(view.status, 'completed')
+    assert.equal(legacy.status, 'completed')
+    assert.equal(view.setup.situation, '侧门关闭，商队在门外')
+    assert.deepEqual(view.result, legacy.result)
+    assert.deepEqual(view.result?.simulation.changes, ['侧门已打开'])
+    return simulation
+  })
+})

@@ -6,8 +6,8 @@
 
 | 对象 | 位置与职责 |
 | --- | --- |
-| Scene Execution | 拟新增 `src/story-workflow/scene/scene-execution.ts`。绑定场景身份和获准操作，校验业务状态、确认依据及请求，决定何时保存变更或结算。 |
-| Scene Execution 记录 | 拟新增 `src/story-workflow/scene/scene-execution-records.ts`。**新增业务记录的本地读写在这里实现，归 Scene Execution 模块。** 定义记录格式、验证身份和引用、按顺序读取并独占发布。底层复用[版本化运行步骤记录](../../../src/story-workflow/legacy/run/run-records.ts)。 |
+| Scene Execution | [scene-execution.ts](../../../src/story-workflow/scene/scene-execution.ts) 绑定场景身份和获准操作，校验业务状态、确认依据及请求，决定何时保存变更或结算。 |
+| Scene Execution 记录 | [scene-execution-records.ts](../../../src/story-workflow/scene/scene-execution-records.ts) 负责本地读写，归 Scene Execution 模块。它定义记录格式、核对身份和前序摘要、按顺序读取并独占发布。底层复用[版本化运行步骤记录](../../../src/story-workflow/legacy/run/run-records.ts)。 |
 | 开场与结算存储 | 复用 [CollaborationStore](../../../src/story-workflow/legacy/storage/store.ts) 的场景设置及结果读写。现有[场景查询](../../../src/story-workflow/legacy/scene/scenes.ts)仍可读取结算。 |
 | Scene Runtime | 提供[已保存的领取和 Session 关联](../../../src/story-workflow/scene/scene-runtime.ts)。业务结算由 Scene Execution 响应显式结束请求处理。 |
 
@@ -30,14 +30,11 @@
 - 同一请求 ID 和相同内容重读原结果。同一 ID 携带不同内容时拒绝。仅存意图且效果无法确认时，保留待核查状态。若场景结果已保存而结算回执缺失，按该次结算所绑定的证据核对已有结果。无法核对时保留现场待核查。
 - 在写入新场景结果前检查现有结果。旧场景及其结果继续由现有读取入口解释。新增记录使用明确的初始版本，读取时拒绝未知版本、身份冲突和无效引用。结算结果优先沿用现有格式。实现时核对场景查询、阅读稿和事件采用的读取条件；世界状态仍通过[事件采用](../../../src/story-workflow/legacy/world/story-event.ts)及对应授权入口处理。
 
-## 待确认的业务规则
+## 场景变更与结算规则
 
-| 决策 | 建议与影响 |
-| --- | --- |
-| 首个场景变更及其确认来源 | 建议以「导演请求打开侧门，可信调用方确认守卫已开门」验收。保存决定、已确认的场景事实及其关联。确认后据此确定首个变更的数据结构、谁可以确认及所需依据。 |
-| 关键证据不足时如何处理结束请求 | 建议记录本次拒绝及缺失证据，场景保持待结算，补齐后用新请求 ID 再次请求。如果选择保存 `unresolved`，沿用现有结果一次写入的语义，后续由核查或恢复流程处理。剧情未决事项可以作为结算内容保存。 |
-
-这两项确认分别影响变更与结算的业务分支。开发可先完成场景身份绑定、只读查询和记录读写，两个业务分支及对应验收以确认结果为准。
+- 首个受控变更为开侧门。调用方提交导演决定及证据引用，可信装配提供只读确认函数，服务将确认或拒绝结果关联到已保存的决定和意图。
+- 结束请求遇到已有意图且结果尚缺失时，立即返回 `needs-completion`、缺失原因及该变更请求 ID。调用方可定位负责该操作的执行方，在结果保存后再次请求结束。工具接入后由导演接收具体反馈并协调相关 Agent。只有中断意图且效果无法核实的处理见后续恢复阶段。
+- 结算汇总已确认事实，剧情未决事项可作为结算内容保存。没有变更请求的场景可显式结算。
 
 ## 实施顺序
 
@@ -52,4 +49,4 @@
 - 固定样例可重读开场，保存一项经确认的场景变更，并从新入口和现有场景查询读到一致的结算。
 - 导演决定、实际变化及剧情未决事项能逐项区分，并能追溯到该场景和导演 Session。
 - 相同请求可重读，冲突请求、越权、未知版本和证据不足均有明确结果。并发变更与结算只采用有效证据。中断时，已提交记录保留且可核查。
-- 实现后从仓库根目录运行 `pnpm run build:tests`，再用 `node --test` 执行新增的 Scene Execution 测试，以及现有的 `.test-dist/story-workflow/tests/scene-runtime.test.js`、`.test-dist/story-workflow/legacy/tests/scenes.test.js` 和 `.test-dist/story-workflow/legacy/tests/run-workflow.test.js`，最后运行 `git diff --check`。
+- 从仓库根目录运行 `pnpm run build:tests`，再用 `node --test` 执行 `.test-dist/story-workflow/tests/scene-execution.test.js`、`.test-dist/story-workflow/tests/scene-runtime.test.js`、`.test-dist/story-workflow/legacy/tests/scenes.test.js`、`.test-dist/story-workflow/legacy/tests/run-workflow.test.js` 和 `.test-dist/story-workflow/legacy/tests/user-review.test.js`，最后运行 `git diff --check`。
