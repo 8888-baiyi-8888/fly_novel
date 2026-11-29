@@ -28,7 +28,9 @@
 
 ### 场景导演调用角色
 
-应用通过 `SceneDirectorConfig.characters(scene)` 提供角色存储、当前场景候选、各自获准的场景信息及角色模型。导演收到可调用的角色名单，并通过 [`call_scene_character`](../tools/call-scene-character.ts) 提交角色 ID 和任务。角色 Agent 返回自然语言，工具将原文交给导演，Scene Execution 记录请求与结果。同一次场景运行内，每名角色首次被调用时创建独立 Agent 和会话，后续调用延续该角色的对话。运行失败时释放该角色实例，场景退出时由 Agent Manager 释放其余实例。见[场景工具集成测试](tests/scene-tools.test.ts)。
+应用通过 `SceneDirectorConfig.characters(scene)` 提供角色存储、获准候选和角色模型。导演通过 [`call_scene_character`](../tools/call-scene-character.ts) 提交角色 ID、任务及可选的本轮新信息。[角色提示词插件](../agents/character/plugins/system-prompt/plugin.ts)使用应用传入的档案，本轮新信息随任务进入角色对话。角色用自然语言回应，工具将原文交给导演，Scene Execution 记录请求、信息摘要和结果。
+
+同一次场景运行内，角色首次被调用时创建独立 Agent 和会话，后续调用延续该角色的对话。运行失败时释放该实例，场景退出时由 Agent Manager 释放其余实例。见[场景工具集成测试](tests/scene-tools.test.ts)。
 
 ### 独立场景执行
 

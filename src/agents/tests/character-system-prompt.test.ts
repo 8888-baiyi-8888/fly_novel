@@ -20,7 +20,10 @@ test('角色 Preset 注册提示词，实例隔离并随 Agent 销毁', async (t
     'agent-loop-runtime': { provider: 'test', model: 'test' },
     llm: { adapters: [{ providers: ['test'], adapter }] },
   }
-  const first = await framework.manager.create({ id: 'character-one', presetId: 'character-agent', pluginConfigs })
+  const profile = '渡口守卫。档案原文含有 {{characterName}}。'
+  const first = await framework.manager.create({ id: 'character-one', presetId: 'character-agent', pluginConfigs: {
+    ...pluginConfigs, 'character-system-prompt': { name: '林舟', profile },
+  } })
   const second = await framework.manager.create({ id: 'character-two', presetId: 'character-agent', pluginConfigs })
   const director = await framework.manager.create({ id: 'director', presetId: 'director-agent', pluginConfigs })
   const firstPrompt = first.context.systemPrompt
@@ -33,7 +36,8 @@ test('角色 Preset 注册提示词，实例隔离并随 Agent 销毁', async (t
   await first.run({ prompt: '林舟在渡口回应邀请。' })
   await second.run({ prompt: '另一角色回应邀请。' })
   const systems = adapter.requests.map(request => request.messages.find(message => message.role === 'system'))
-  assert.deepEqual(systems[0]?.content, [{ type: 'text', text: '你是一个角色扮演 Agent。请根据当前提供的角色信息和场景，以角色的视角作出符合其认知和性格的反应。\n\n仅第一个角色' }])
+  assert.deepEqual(systems[0]?.content, [{ type: 'text', text:
+    `你是一个角色扮演 Agent。请根据当前提供的角色信息和场景，以角色的视角作出符合其认知和性格的反应。\n\n仅第一个角色\n\n你扮演林舟。请以角色视角用自然语言回应，这段回应会交给场景导演。只描述你想说或尝试做的事。\n角色档案：${profile}` }])
   assert.deepEqual(systems[1]?.content, [{ type: 'text', text: '你是一个角色扮演 Agent。请根据当前提供的角色信息和场景，以角色的视角作出符合其认知和性格的反应。' }])
   disposeExtra()
   await framework.manager.dispose('character-one')

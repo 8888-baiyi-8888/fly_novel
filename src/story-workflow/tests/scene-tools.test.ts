@@ -15,6 +15,8 @@ import { achieved, leaf, ScriptedAdapter, setup, simulation } from '../legacy/te
 const task = '请告诉商队北门何时开放'
 const answer = '守卫压低声音说：“天亮后再来。”\n他把灯往门里挪了一些。'
 const profile = '守卫值夜，只接受交班后的通行登记'
+const guardContext = '领队刚告诉你商队有三辆车。'
+const clerkContext = '你刚收到一份新货物清单。'
 const callId = 'role-call' as ToolCallId
 
 class DirectorAdapter extends LlmAdapter {
@@ -43,10 +45,9 @@ async function fixture(t: TestContext, includeClerk = false) {
   t.after(() => store.close())
   const { id: characterId } = await store.create({ name: '守卫', summary: '值守北门', categories: {}, body: profile })
   const { id: deniedId } = await store.create({ name: '书记员', summary: '负责登记', categories: {}, body: '在城内' })
-  const candidates = [{ characterId, version: (await store.readVersioned(characterId)).version, presence: '北门值守',
-    context: '你看到商队在北门外等候。' }]
+  const candidates = [{ characterId, version: (await store.readVersioned(characterId)).version, presence: '北门值守' }]
   if (includeClerk) candidates.push({ characterId: deniedId, version: (await store.readVersioned(deniedId)).version,
-    presence: '城内登记', context: '你正在抄录货物清单。' })
+    presence: '城内登记' })
   const roots = { ...baseOptions, protectedRoots: [roleRoot] }
   const story = async (verify: (scene: Awaited<ReturnType<typeof createStoryScene>>) => Promise<void>) => {
     await assert.rejects(runStoryTree({ ...roots, adapter: new ScriptedAdapter([...leaf('北门交涉'), achieved]),
@@ -73,7 +74,7 @@ function toolResult(request: GenerateOptions | undefined) {
 test('场景导演通过角色工具收到自然语言原文，非法和越权请求不会运行角色', async t => {
   const { roots, story, runtime, characterId, deniedId } = await fixture(t)
   const role = new ScriptedAdapter([answer, '我现在不便回答。'])
-  const director = new DirectorAdapter([{ characterId, task: ' ' }, { characterId: deniedId, task }, { characterId, task }, { characterId, task }])
+  const director = new DirectorAdapter([{ characterId, task: ' ' }, { characterId: deniedId, task }, { characterId, task, context: guardContext }, { characterId, task }])
   const run = await runtime(director, role)
   await story(async scene => {
     assert.equal((await run.run(scene)).status, 'returned')
@@ -86,8 +87,12 @@ test('场景导演通过角色工具收到自然语言原文，非法和越权�
     assert.deepEqual(toolResult(director.requests[3]).content, [{ type: 'text', text: answer }])
     assert.deepEqual(toolResult(director.requests[4]).content, [{ type: 'text', text: '我现在不便回答。' }])
     assert.equal(role.requests.length, 2)
-    const rolePrompt = JSON.stringify(role.requests[0]?.messages)
-    assert.ok(rolePrompt.includes(task) && rolePrompt.includes(profile))
+    const roleMessages = role.requests[0]?.messages ?? []
+    const systemPrompt = JSON.stringify(roleMessages.filter(message => message.role === 'system'))
+    const rolePrompt = JSON.stringify(roleMessages.filter(message => message.role === 'user'))
+    assert.ok(systemPrompt.includes(profile) && !systemPrompt.includes(guardContext))
+    assert.ok(rolePrompt.includes(task) && rolePrompt.includes(guardContext) && !rolePrompt.includes(profile))
+    assert.deepEqual(role.requests[0]?.tools ?? [], [])
     assert.ok(!rolePrompt.includes('导演专用准备信息') && !rolePrompt.includes('只返回 JSON'))
     const view = await (await openSceneExecution(roots, scene)).inspect()
     assert.equal(view.status, 'pending')
@@ -96,6 +101,8 @@ test('场景导演通过角色工具收到自然语言原文，非法和越权�
       { status: 'completed', result: '我现在不便回答。', changes: [], evidenceRefs: [] },
     ])
     assert.notEqual(view.operationResults[0]?.request.requestId, view.operationResults[1]?.request.requestId)
+    assert.match(JSON.stringify(view.operationResults[0]?.request.input), /contextDigest/)
+    assert.doesNotMatch(JSON.stringify(view.operationResults), new RegExp(guardContext))
   })
 })
 
@@ -105,7 +112,11 @@ test('同场角色延续自己的对话，两名角色互相隔离并随场景�
   const clerkReply = '书记员已准备好登记册。'
   const followup = '你记得我上一轮说过什么吗？'
   const role = new ScriptedAdapter([firstReply, clerkReply, '我记得刚才那条消息。'])
-  const director = new DirectorAdapter([{ characterId, task }, { characterId: deniedId, task: '检查登记册' }, { characterId, task: followup }])
+  const director = new DirectorAdapter([
+    { characterId, task, context: guardContext },
+    { characterId: deniedId, task: '检查登记册', context: clerkContext },
+    { characterId, task: followup },
+  ])
   const created = t.mock.method(AgentManager.prototype, 'create')
   const disposed = t.mock.method(AgentManager.prototype, 'dispose')
   const run = await runtime(director, role)
@@ -113,10 +124,14 @@ test('同场角色延续自己的对话，两名角色互相隔离并随场景�
     assert.equal((await run.run(scene)).status, 'returned')
     assert.equal(role.requests.length, 3)
     const requests = role.requests.map(request => JSON.stringify(request.messages))
-    assert.ok(requests[1]?.includes('检查登记册'))
+    assert.ok(requests[1]?.includes('检查登记册') && requests[1]?.includes(clerkContext))
     assert.ok(!requests[1]?.includes(firstReply) && !requests[1]?.includes(profile))
+    assert.ok(!requests[1]?.includes(guardContext))
     assert.ok(requests[2]?.includes(task) && requests[2]?.includes(firstReply) && requests[2]?.includes(followup))
+    assert.ok(requests[2]?.includes(guardContext) && !requests[2]?.includes(clerkContext))
     assert.ok(!requests[2]?.includes(clerkReply) && !requests[2]?.includes('检查登记册'))
+    const latestTask = role.requests[2]?.messages.filter(message => message.role === 'user').at(-1)
+    assert.doesNotMatch(JSON.stringify(latestTask), new RegExp(guardContext))
     const roleIds = created.mock.calls.map(call => call.arguments[0].id).filter(id => id.startsWith('scene-character-'))
     assert.equal(new Set(roleIds).size, 2)
     assert.deepEqual(disposed.mock.calls.map(call => call.arguments[0]).filter(id => id.startsWith('scene-character-')).sort(),
@@ -135,11 +150,15 @@ test('同一个工具调用重提时返回原文而不重复运行角色', async
     const session = new Session({ id: sessionId })
     tools.register(createSceneCharacterTool(interaction))
     try {
-      const input = { calls: [{ type: 'tool-call' as const, id: callId, name, arguments: JSON.stringify({ characterId, task }) }],
+      const input = { calls: [{ type: 'tool-call' as const, id: callId, name, arguments: JSON.stringify({ characterId, task, context: guardContext }) }],
         session, signal: new AbortController().signal, workingDirectory: roots.collaborationRoot, log: { session, turn: 1, step: 1 } }
       const first = await tools.execute(input)
       assert.equal(first.results[0]?.result.isError, false)
       assert.deepEqual(await tools.execute(input), first)
+      const conflict = await tools.execute({ ...input, calls: [{ ...input.calls[0]!,
+        arguments: JSON.stringify({ characterId, task, context: clerkContext }) }] })
+      assert.equal(conflict.results[0]?.result.isError, true)
+      assert.match(JSON.stringify(conflict.results), /请求 ID 已绑定不同内容/)
       assert.equal(calls, 1)
     } finally {
       tools.dispose()

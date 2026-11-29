@@ -7,10 +7,11 @@ type Interaction = Pick<Awaited<ReturnType<typeof bindSceneCharacters>>, 'sessio
 export function createSceneCharacterTool({ sessionId, call }: Interaction) {
   return defineTool({
     name: sceneCharacterOperation,
-    description: '邀请当前场景一名获准角色回应。只传可交给该角色的任务，返回角色的自然语言回复。',
+    description: '邀请当前场景一名获准角色回应。可随任务交代该角色本轮获知的新信息，工具返回自然语言回复。',
     parameters: {
       characterId: { type: 'string', required: true, description: '当前场景候选中的角色 ID。' },
       task: { type: 'string', required: true, description: '可交给该角色的互动任务。' },
+      context: { type: 'string', description: '这次才交给该角色的场景信息。已交代过的信息由角色自己的会话保留。' },
     },
     output: {
       schema: { type: 'string' },

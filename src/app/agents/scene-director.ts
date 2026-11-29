@@ -11,7 +11,7 @@ export interface SceneDirectorConfig {
   readonly adapter: LlmAdapter
   readonly maxSteps?: number
   readonly sessionRoot: string
-  /** 可信应用提供本场的获准角色及其模型。可见资料来自候选配置。 */
+  /** 可信应用提供本场的获准角色、档案版本和角色模型。 */
   readonly characters?: (scene: Readonly<SceneRuntimeTask>) => Promise<(SceneCharacterScope & { model: SceneCharacterModel }) | undefined>
 }
 

@@ -1,1 +1,1 @@
-export { characterSystemPromptPlugin, characterSystemPromptPluginDefinition } from './plugin.js'
+export { characterSystemPromptPlugin, characterSystemPromptPluginDefinition, type CharacterSystemPromptConfig } from './plugin.js'

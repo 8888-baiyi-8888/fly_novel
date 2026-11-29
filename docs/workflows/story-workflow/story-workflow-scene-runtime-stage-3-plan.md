@@ -2,7 +2,7 @@
 
 本阶段给场景导演接入一个角色调用工具。导演选择本场的一名角色并给出互动任务。角色 Agent 以自然语言回应，工具原样把文本交给导演。阶段边界见[总体计划](story-workflow-scene-runtime-plan.md#第三阶段scene-tools)。
 
-开场和任务沿用导演运行上下文。场景收场由运行流程处理。世界构建工具随第五阶段接入，角色资料的按需读取和多角色会话隔离随第四阶段完善。
+开场和任务沿用导演运行上下文。场景收场由运行流程处理。世界构建工具随第五阶段接入，角色档案、本轮交代和会话隔离见[第四阶段计划](story-workflow-scene-runtime-stage-4-plan.md)。
 
 ## 工具契约
 
@@ -12,15 +12,16 @@
 | --- | --- |
 | `characterId` | 当前场景获准调用的角色 ID。导演从已给出的候选中选择。 |
 | `task` | 非空的互动任务，例如请守卫说明北门开放时间。角色 Agent 自主决定如何回应。 |
+| `context` | 可选。本轮才向该角色交代的场景信息，随互动任务进入该角色的对话。 |
 
-工具的场景身份、导演 Session 和角色可见资料来自可信装配。工具参数由 Tools 校验。角色回复使用自然语言，成功时工具返回原文。请求 ID、选定角色和运行结果由 Scene Execution 保存。角色文字可以描述行动尝试，实际发生的业务效果由相应操作记录。
+工具的场景身份、导演 Session 和角色档案授权由可信装配提供。工具参数由 Tools 校验。角色回复使用自然语言，成功时工具返回原文。请求 ID、选定角色和运行结果由 Scene Execution 保存。本轮交代的原文留在会话，场景操作以其摘要核对重复提交。角色文字可以描述行动尝试，实际发生的业务效果由相应操作记录。
 
 ## 接线与职责
 
-1. **应用装配。** [场景导演装配](../../../src/app/agents/scene-director.ts)从 Scene Runtime 接收已领取的场景及导演 Session。可信配置提供本场角色候选、档案版本、各自获准的本场信息和角色模型。应用为有候选的导演实例注册工具。
+1. **应用装配。** [场景导演装配](../../../src/app/agents/scene-director.ts)从 Scene Runtime 接收已领取的场景及导演 Session。可信配置提供本场角色候选、档案版本和角色模型。应用为有候选的导演实例注册工具。
 2. **工具转发。** [工具定义](../../../src/tools/call-scene-character.ts)通过[Tools 调用上下文](../../../src/agents/plugins/tools/contracts.ts)核对会话及工具调用，把请求和取消信号交给[场景角色互动](../../../src/story-workflow/scene/scene-character-interaction.ts)。请求 ID 由场景、导演 Session、Turn、Step 和 Tool Call ID 派生。
 3. **授权、记录和分派。** 场景角色互动从授权候选中核对角色 ID 与当前档案版本，经 [`submitChange()`](../../../src/story-workflow/scene/scene-execution.ts) 保存意图并运行角色。Scene Execution 保留回复原文或程序产生的失败结果。
-4. **角色运行。** [应用角色装配](../../../src/app/agents/character.ts)复用角色 Preset，把自己的档案、获准场景信息和互动任务传入角色。导演接收自然语言原文。角色实例的复用与释放见[第四阶段角色生命周期](story-workflow-scene-runtime-stage-4-plan.md#角色生命周期)。
+4. **角色运行。** [应用角色装配](../../../src/app/agents/character.ts)复用角色 Preset 和系统提示词服务。导演接收角色自然语言原文。资料传递、实例复用及释放见[第四阶段计划](story-workflow-scene-runtime-stage-4-plan.md)。
 
 ## 失败与重复调用
 

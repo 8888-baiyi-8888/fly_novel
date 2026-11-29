@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import { bootstrapAgents, characterAgentPreset, type Agent } from '@fly-novel/agents'
+import { bootstrapAgents, characterAgentPreset, type Agent, type CharacterSystemPromptConfig } from '@fly-novel/agents'
 import type { LlmAdapter } from '@fly-novel/llm'
 import { registerAll } from '@fly-novel/util'
 import { loadConfiguredAdapter } from '../call-llm.js'
@@ -24,23 +24,19 @@ export function bindSceneCharacter(framework: Awaited<ReturnType<typeof bootstra
   const roles = new Map<string, Agent>()
   return async (input: SceneCharacterTurn, signal: AbortSignal) => {
     signal.throwIfAborted()
-    let role = roles.get(input.characterId)
-    if (!role) {
-      role = await framework.manager.create({ id: `scene-character-${randomUUID()}`, presetId, pluginConfigs: {
-        'agent-loop-runtime': { provider: model.provider, model: model.model },
-        llm: { adapters: [{ providers: [model.provider], adapter: model.adapter }] },
-      } })
-      roles.set(input.characterId, role)
-    }
-    const character = role
+    const existing = roles.get(input.characterId)
+    const character = existing ?? await framework.manager.create({ id: `scene-character-${randomUUID()}`, presetId, pluginConfigs: {
+      'agent-loop-runtime': { provider: model.provider, model: model.model },
+      'character-system-prompt': { name: input.name, profile: input.profile } satisfies CharacterSystemPromptConfig,
+      llm: { adapters: [{ providers: [model.provider], adapter: model.adapter }] },
+    } })
     const cancel = () => character.cancel()
     signal.addEventListener('abort', cancel, { once: true })
     try {
       signal.throwIfAborted()
+      if (!existing) roles.set(input.characterId, character)
       const prompt = [
-        `你扮演${input.name}。请以角色视角用自然语言回应，这段回应会交给场景导演。只描述你想说或尝试做的事。`,
-        `角色档案：${input.profile}`,
-        ...(input.context ? [`本场获准信息：${input.context}`] : []),
+        ...(input.context ? [`本轮交代的场景信息：${input.context}`] : []),
         `互动任务：${input.task}`,
       ].join('\n')
       const result = await character.run({ prompt })

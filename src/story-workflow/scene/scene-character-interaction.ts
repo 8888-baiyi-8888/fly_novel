@@ -9,9 +9,10 @@ const candidateSchema = z.object({
   characterId: z.string().uuid(),
   version: z.string().min(1),
   presence: z.string().trim().min(1),
-  context: z.string().optional(),
 }).strict()
-const inputSchema = z.object({ characterId: z.string().uuid(), task: z.string().trim().min(1).max(2000) }).strict()
+const inputSchema = z.object({
+  characterId: z.string().uuid(), task: z.string().trim().min(1).max(2000), context: z.string().trim().min(1).optional(),
+}).strict()
 
 export type SceneCharacterCandidate = z.input<typeof candidateSchema>
 export const sceneCharacterOperation = 'call_scene_character'
@@ -52,10 +53,10 @@ export async function bindSceneCharacters(
   }))
   return {
     sessionId, candidates: visibleCandidates,
-    async call(input: { characterId: string; task: string }, position: { turn: number; step: number; callId: string }, signal: AbortSignal) {
-      const { characterId, task } = inputSchema.parse(input)
+    async call(input: z.input<typeof inputSchema>, position: { turn: number; step: number; callId: string }, signal: AbortSignal) {
+      const { characterId, task, context } = inputSchema.parse(input)
       signal.throwIfAborted()
-      const { candidate, document } = await readCandidate(characterId)
+      const { document } = await readCandidate(characterId)
       const key = JSON.stringify([scene.runId, scene.storyId, scene.sceneId, sessionId, position.turn, position.step, position.callId])
       const hash = createHash('sha256').update(key).digest('hex')
       // 同一导演会话位置派生同一 UUIDv8，供 Scene Execution 去重。
@@ -63,7 +64,7 @@ export async function bindSceneCharacters(
       const execution = await openSceneExecution(roots, scene, { operations: new Map([[sceneCharacterOperation, async () => {
         try {
           signal.throwIfAborted()
-          const reply = await respond({ characterId, name: document.metadata.name, profile: document.body, context: candidate.context, task }, signal)
+          const reply = await respond({ characterId, name: document.metadata.name, profile: document.body, context, task }, signal)
           if (!reply.trim()) return { status: 'rejected', reason: '角色没有返回文本' }
           return { status: 'completed', result: reply, changes: [], evidenceRefs: [] }
         } catch (error) {
@@ -73,7 +74,10 @@ export async function bindSceneCharacters(
         }
       }]]) })
       signal.throwIfAborted()
-      const outcome = await execution.submitChange({ requestId, operation: sceneCharacterOperation, decision: task, input: { characterId } })
+      const outcome = await execution.submitChange({
+        requestId, operation: sceneCharacterOperation, decision: task,
+        input: { characterId, ...(context ? { contextDigest: createHash('sha256').update(context).digest('hex') } : {}) },
+      })
       if (outcome.status === 'pending-verification') throw new Error(`角色请求结果待核查：${outcome.requestId}`)
       if (outcome.status === 'rejected') throw new Error(outcome.reason)
       return z.string().parse(outcome.result)
