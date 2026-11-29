@@ -21,10 +21,18 @@ export interface SceneCharacterScope {
   readonly candidates: readonly SceneCharacterCandidate[]
 }
 
+export interface SceneCharacterTurn {
+  readonly characterId: string
+  readonly name: string
+  readonly profile: string
+  readonly context?: string
+  readonly task: string
+}
+
 /** 为当前场景绑定可调用角色；角色返回文本由 Scene Execution 保存。 */
 export async function bindSceneCharacters(
   roots: Parameters<typeof openSceneExecution>[0], scene: SceneRuntimeTask, sessionId: string, { store, candidates }: SceneCharacterScope,
-  respond: (input: { name: string; profile: string; context?: string; task: string }, signal: AbortSignal) => Promise<string>,
+  respond: (input: SceneCharacterTurn, signal: AbortSignal) => Promise<string>,
 ) {
   const roster = new Map(candidates.map(candidate => {
     const checked = candidateSchema.parse(candidate)
@@ -55,7 +63,7 @@ export async function bindSceneCharacters(
       const execution = await openSceneExecution(roots, scene, { operations: new Map([[sceneCharacterOperation, async () => {
         try {
           signal.throwIfAborted()
-          const reply = await respond({ name: document.metadata.name, profile: document.body, context: candidate.context, task }, signal)
+          const reply = await respond({ characterId, name: document.metadata.name, profile: document.body, context: candidate.context, task }, signal)
           if (!reply.trim()) return { status: 'rejected', reason: '角色没有返回文本' }
           return { status: 'completed', result: reply, changes: [], evidenceRefs: [] }
         } catch (error) {

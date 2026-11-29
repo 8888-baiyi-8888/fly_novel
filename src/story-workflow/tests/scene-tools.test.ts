@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { mkdir } from 'node:fs/promises'
 import { join } from 'node:path'
 import { test, type TestContext } from 'node:test'
+import { AgentManager } from '@fly-novel/agents'
 import { CharacterStore } from '@fly-novel/character'
 import { LlmAdapter, type GenerateOptions, type StreamChunk, type ToolCallId } from '@fly-novel/llm'
 import { Session } from '@fly-novel/session'
@@ -33,7 +34,7 @@ class DirectorAdapter extends LlmAdapter {
   }
 }
 
-async function fixture(t: TestContext) {
+async function fixture(t: TestContext, includeClerk = false) {
   const { baseOptions, plan } = await setup(t, ['北门交涉'])
   const roleRoot = join(baseOptions.planRoot, '..', 'characters')
   const sessionRoot = join(baseOptions.planRoot, '..', 'sessions')
@@ -44,6 +45,8 @@ async function fixture(t: TestContext) {
   const { id: deniedId } = await store.create({ name: '书记员', summary: '负责登记', categories: {}, body: '在城内' })
   const candidates = [{ characterId, version: (await store.readVersioned(characterId)).version, presence: '北门值守',
     context: '你看到商队在北门外等候。' }]
+  if (includeClerk) candidates.push({ characterId: deniedId, version: (await store.readVersioned(deniedId)).version,
+    presence: '城内登记', context: '你正在抄录货物清单。' })
   const roots = { ...baseOptions, protectedRoots: [roleRoot] }
   const story = async (verify: (scene: Awaited<ReturnType<typeof createStoryScene>>) => Promise<void>) => {
     await assert.rejects(runStoryTree({ ...roots, adapter: new ScriptedAdapter([...leaf('北门交涉'), achieved]),
@@ -96,6 +99,31 @@ test('场景导演通过角色工具收到自然语言原文，非法和越权�
   })
 })
 
+test('同场角色延续自己的对话，两名角色互相隔离并随场景退出释放', async t => {
+  const { story, runtime, characterId, deniedId } = await fixture(t, true)
+  const firstReply = '守卫记下商队的第一条消息。'
+  const clerkReply = '书记员已准备好登记册。'
+  const followup = '你记得我上一轮说过什么吗？'
+  const role = new ScriptedAdapter([firstReply, clerkReply, '我记得刚才那条消息。'])
+  const director = new DirectorAdapter([{ characterId, task }, { characterId: deniedId, task: '检查登记册' }, { characterId, task: followup }])
+  const created = t.mock.method(AgentManager.prototype, 'create')
+  const disposed = t.mock.method(AgentManager.prototype, 'dispose')
+  const run = await runtime(director, role)
+  await story(async scene => {
+    assert.equal((await run.run(scene)).status, 'returned')
+    assert.equal(role.requests.length, 3)
+    const requests = role.requests.map(request => JSON.stringify(request.messages))
+    assert.ok(requests[1]?.includes('检查登记册'))
+    assert.ok(!requests[1]?.includes(firstReply) && !requests[1]?.includes(profile))
+    assert.ok(requests[2]?.includes(task) && requests[2]?.includes(firstReply) && requests[2]?.includes(followup))
+    assert.ok(!requests[2]?.includes(clerkReply) && !requests[2]?.includes('检查登记册'))
+    const roleIds = created.mock.calls.map(call => call.arguments[0].id).filter(id => id.startsWith('scene-character-'))
+    assert.equal(new Set(roleIds).size, 2)
+    assert.deepEqual(disposed.mock.calls.map(call => call.arguments[0]).filter(id => id.startsWith('scene-character-')).sort(),
+      roleIds.sort())
+  })
+})
+
 test('同一个工具调用重提时返回原文而不重复运行角色', async t => {
   const { roots, story, runtime, characterId, scope } = await fixture(t)
   const run = await runtime(new ScriptedAdapter(['导演回复']))
@@ -132,6 +160,7 @@ test('取消传给角色并留下明确的调用结果', { timeout: 8000 }, asyn
     }
   }
   const { roots, story, runtime, characterId } = await fixture(t)
+  const disposed = t.mock.method(AgentManager.prototype, 'dispose')
   const run = await runtime(new DirectorAdapter([{ characterId, task }]), new WaitingRole())
   await story(async scene => {
     const stop = new AbortController()
@@ -140,6 +169,7 @@ test('取消传给角色并留下明确的调用结果', { timeout: 8000 }, asyn
     stop.abort(new Error('停止本场'))
     await stopped
     assert.equal((await run.inspect(scene)).status, 'cancelled')
+    assert.equal(disposed.mock.calls.filter(call => call.arguments[0].startsWith('scene-character-')).length, 1)
     const view = await (await openSceneExecution(roots, scene)).inspect()
     assert.deepEqual(view.operationResults[0]?.outcome, { status: 'rejected', reason: '角色调用已取消' })
   })

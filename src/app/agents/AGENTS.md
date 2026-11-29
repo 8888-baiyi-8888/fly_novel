@@ -3,7 +3,7 @@
 ## 仓库结构
 
 - `character-creator.ts`：角色创建 Agent 的独立应用装配与生命周期入口。
-- `character.ts`：角色 Agent 装配、场景内自然语言互动与实例释放。
+- `character.ts`：角色 Agent 装配、按场复用角色会话及自然语言互动。
 - `discussion-subagent.ts`：局部讨论专用 Agent 的只读装配与生命周期。
 - `discussion-tools.ts`：绑定讨论目标的读取和候选工具。
 - `director.ts`：导演 Agent 的基础应用创建入口。

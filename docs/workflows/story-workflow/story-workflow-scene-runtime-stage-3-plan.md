@@ -20,7 +20,7 @@
 1. **应用装配。** [场景导演装配](../../../src/app/agents/scene-director.ts)从 Scene Runtime 接收已领取的场景及导演 Session。可信配置提供本场角色候选、档案版本、各自获准的本场信息和角色模型。应用为有候选的导演实例注册工具。
 2. **工具转发。** [工具定义](../../../src/tools/call-scene-character.ts)通过[Tools 调用上下文](../../../src/agents/plugins/tools/contracts.ts)核对会话及工具调用，把请求和取消信号交给[场景角色互动](../../../src/story-workflow/scene/scene-character-interaction.ts)。请求 ID 由场景、导演 Session、Turn、Step 和 Tool Call ID 派生。
 3. **授权、记录和分派。** 场景角色互动从授权候选中核对角色 ID 与当前档案版本，经 [`submitChange()`](../../../src/story-workflow/scene/scene-execution.ts) 保存意图并运行角色。Scene Execution 保留回复原文或程序产生的失败结果。
-4. **角色运行。** [应用角色装配](../../../src/app/agents/character.ts)复用角色 Preset。每次调用启动独立实例，把自己的档案、获准场景信息和互动任务传入角色，完成后释放实例。导演接收自然语言原文。跨调用保持角色会话随第四阶段接入。
+4. **角色运行。** [应用角色装配](../../../src/app/agents/character.ts)复用角色 Preset，把自己的档案、获准场景信息和互动任务传入角色。导演接收自然语言原文。角色实例的复用与释放见[第四阶段角色生命周期](story-workflow-scene-runtime-stage-4-plan.md#角色生命周期)。
 
 ## 失败与重复调用
 

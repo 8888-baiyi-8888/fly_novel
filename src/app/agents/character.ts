@@ -4,6 +4,7 @@ import type { LlmAdapter } from '@fly-novel/llm'
 import { registerAll } from '@fly-novel/util'
 import { loadConfiguredAdapter } from '../call-llm.js'
 import type { ToolDefinition } from '@fly-novel/tools'
+import type { SceneCharacterTurn } from '../../story-workflow/index.js'
 
 /** 角色 Agent 自身需要注册的工具。 */
 const characterTools: readonly ToolDefinition[] = []
@@ -14,19 +15,24 @@ export interface SceneCharacterModel {
   readonly adapter: LlmAdapter
 }
 
-/** 为场景装配角色执行入口，每次调用复用角色 Preset 并返回 Agent 的原始文本。 */
+/** 绑定单场角色响应。角色实例由本场 Agent Manager 持有并在场景退出时释放。 */
 export function bindSceneCharacter(framework: Awaited<ReturnType<typeof bootstrapAgents>>, model: SceneCharacterModel) {
   const presetId = 'scene-character'
   framework.presets.register({ ...characterAgentPreset, id: presetId,
     plugins: characterAgentPreset.plugins.filter(plugin => plugin.pluginId !== 'mock-memory' && plugin.pluginId !== 'character-example-memory') })
 
-  return async (input: { name: string; profile: string; context?: string; task: string }, signal: AbortSignal) => {
+  const roles = new Map<string, Agent>()
+  return async (input: SceneCharacterTurn, signal: AbortSignal) => {
     signal.throwIfAborted()
-    const id = `scene-character-${randomUUID()}`
-    const character = await framework.manager.create({ id, presetId, pluginConfigs: {
-      'agent-loop-runtime': { provider: model.provider, model: model.model },
-      llm: { adapters: [{ providers: [model.provider], adapter: model.adapter }] },
-    } })
+    let role = roles.get(input.characterId)
+    if (!role) {
+      role = await framework.manager.create({ id: `scene-character-${randomUUID()}`, presetId, pluginConfigs: {
+        'agent-loop-runtime': { provider: model.provider, model: model.model },
+        llm: { adapters: [{ providers: [model.provider], adapter: model.adapter }] },
+      } })
+      roles.set(input.characterId, role)
+    }
+    const character = role
     const cancel = () => character.cancel()
     signal.addEventListener('abort', cancel, { once: true })
     try {
@@ -40,9 +46,13 @@ export function bindSceneCharacter(framework: Awaited<ReturnType<typeof bootstra
       const result = await character.run({ prompt })
       signal.throwIfAborted()
       return result.content
+    } catch (error) {
+      roles.delete(input.characterId)
+      try { await framework.manager.dispose(character.info.identity.id) }
+      catch (cleanup) { throw new AggregateError([error, cleanup], '角色运行及实例清理失败') }
+      throw error
     } finally {
       signal.removeEventListener('abort', cancel)
-      await framework.manager.dispose(id)
     }
   }
 }
