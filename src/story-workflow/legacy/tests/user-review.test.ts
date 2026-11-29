@@ -4,7 +4,7 @@ import { execFileSync } from 'node:child_process'
 import { join } from 'node:path'
 import { test } from 'node:test'
 import { createReviewSnapshot, reviewDigest, reviewPolicySchema, storyReviewSchema } from '../story/user-review.js'
-import { continueStoryTree, createStoryPlan, inspectStoryProgress, readStory, readStoryReview, refreshStoryReview, runStoryTree, settleStoryReview, submitStoryReview, type StoryTreeOptions } from '../../app/story-workflow.js'
+import { continueStoryTree, createStoryPlan, inspectStoryProgress, readStory, readStoryReview, refreshStoryReview, runStoryTree, settleStoryReview, submitStoryReview, type StoryTreeOptions } from '../../../app/story-workflow.js'
 import { achieved, advance, leaf, ScriptedAdapter, setup, simulation, task } from './fixtures.js'
 import type { CurrentConvoyEvidence } from '../world/world-progress.js'
 
@@ -94,7 +94,7 @@ test('新进程读取到期审阅并结算，继续采用已保存的推荐顺�
       const receipt = await story.settleStoryReview({ ...options, now: () => 113 }, runId, Number(batch), view.review)
       process.stdout.write(JSON.stringify(receipt))
     })().catch(error => { console.error(error); process.exitCode = 1 })
-  `, join(__dirname, '../../app/story-workflow.js'), JSON.stringify(baseOptions), plan.id, String(pending.batch)], { encoding: 'utf8' }))
+  `, join(__dirname, '../../../app/story-workflow.js'), JSON.stringify(baseOptions), plan.id, String(pending.batch)], { encoding: 'utf8' }))
   assert.equal(receipt.source, 'timeout')
   assert.equal(receipt.choice.optionId, 'rules')
   assert.equal(receipt.deadline, 110)

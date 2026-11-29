@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto'
 import { test } from 'node:test'
 import { AgentInstance } from '@fly-novel/agents'
 import { type GenerateOptions } from '@fly-novel/llm'
-import { runStoryTree, type StoryTreeOptions } from '../../app/story-workflow.js'
+import { runStoryTree, type StoryTreeOptions } from '../../../app/story-workflow.js'
 import { CollaborationStore } from '../storage/store.js'
 import { ScriptedAdapter, achieved, advance, leaf, report, setup, simulation, task } from './fixtures.js'
 

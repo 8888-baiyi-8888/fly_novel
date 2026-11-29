@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto'
 import { readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { test } from 'node:test'
-import { continueStoryTree, createNextStoryPlan, createStoryScene, inspectStoryProgress, listStoryScenes, readStory, readStoryPlan, readStoryRoundResult, readStoryScene, runStoryTree, type StoryTreeOptions } from '../../app/story-workflow.js'
+import { continueStoryTree, createNextStoryPlan, createStoryScene, inspectStoryProgress, listStoryScenes, readStory, readStoryPlan, readStoryRoundResult, readStoryScene, runStoryTree, type StoryTreeOptions } from '../../../app/story-workflow.js'
 import { ScriptedAdapter, achieved, advance, leaf, setup, simulation, task } from './fixtures.js'
 
 test('曲水城从初步规划追溯两个场景，跨批继续后重读整轮及下一轮结果', async t => {

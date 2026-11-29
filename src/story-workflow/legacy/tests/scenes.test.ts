@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { readdir, readFile, rename, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { test } from 'node:test'
-import { continueStoryTree, createStoryScene, listStoryScenes, readStory, readStoryScene, runStoryTree } from '../../app/story-workflow.js'
+import { continueStoryTree, createStoryScene, listStoryScenes, readStory, readStoryScene, runStoryTree } from '../../../app/story-workflow.js'
 import { ScriptedAdapter, achieved, leaf, setup, simulation } from './fixtures.js'
 
 test('场景设置归属同一个直接演绎故事，重读时按顺序返回', async t => {

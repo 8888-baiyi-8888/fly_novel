@@ -1,6 +1,6 @@
 # 故事级工作流业务模块
 
-应用从 `index.ts` 使用业务契约。统一运行见 `run/story-run-workflow.ts`，父子推进、暂停与模拟见 `story/`，场景互动与结算见 `scene/`。记录集中在 `storage/`。世界资料、事件、状态与排期归 `world/`，交接稿归 `reading/`。目录职责见 [AGENTS.md](AGENTS.md)。
+应用从 `index.ts` 使用业务契约。正式运行的故事树、逐回合场景和相关记录服务集中在 [`legacy/`](legacy/)，现有正式入口继续使用这些实现。独立 Scene Runtime 位于 [`scene/`](scene/)。目录职责见 [AGENTS.md](AGENTS.md)。
 
 当前模块管理单轮初步事件规划：调用方提供任务、已知事实和发展方向，导演返回事件初步安排或无可推进事件及原因。程序生成独立运行 ID 与事件 ID；计划不代表事件已发生，也不更新世界状态。导演和模型由[应用入口](../app/story-workflow.ts)装配。
 
@@ -88,7 +88,7 @@
 
 ### 曲水城整轮验证
 
-在仓库根目录执行 `pnpm run build:tests`，再执行 `node --test .test-dist/story-workflow/tests/round.test.js`。该用例用固定模型替身和模拟器运行三批，并在下一轮验证无场景回报的兼容路径。运行使用临时记录目录，测试完成后清理。见[曲水城整轮用例](tests/round.test.ts)。
+在仓库根目录执行 `pnpm run build:tests`，再执行 `node --test .test-dist/story-workflow/legacy/tests/round.test.js`。该用例用固定模型替身和模拟器运行三批，并在下一轮验证无场景回报的兼容路径。运行使用临时记录目录，测试完成后清理。见[曲水城整轮用例](legacy/tests/round.test.ts)。
 
 从规划 ID 调用 `readStoryPlan` 重读初步计划，并用 `readStory` 获取根故事和下级身份。以规划 ID 和目标最小故事 ID 调用 `readStory` 读取回报，再根据 `sceneIds` 使用 `readStoryScene` 重读处境、准备和原始模拟经过。轮次暂停时用 `inspectStoryProgress` 找到批次和下一项，整轮结束后用 `readStoryRoundResult` 获取根回报及评估。
 

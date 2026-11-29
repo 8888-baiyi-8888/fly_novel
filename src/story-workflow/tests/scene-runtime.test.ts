@@ -5,7 +5,7 @@ import { test, type TestContext } from 'node:test'
 import { LlmAdapter, type GenerateOptions, type StreamChunk } from '@fly-novel/llm'
 import { openSceneRuntime, runStoryTree } from '../../app/story-workflow.js'
 import { createStoryScene, readStoryScene, type SceneRuntimeTask } from '../index.js'
-import { achieved, leaf, ScriptedAdapter, setup, simulation } from './fixtures.js'
+import { achieved, leaf, ScriptedAdapter, setup, simulation } from '../legacy/tests/fixtures.js'
 
 async function fixture(t: TestContext, adapter: LlmAdapter) {
   const { baseOptions, plan } = await setup(t, ['商队夜间抵达'])

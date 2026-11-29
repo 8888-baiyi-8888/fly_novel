@@ -8,7 +8,7 @@
 
 | 环节 | 可复用基础 | 第五阶段补齐 |
 | --- | --- | --- |
-| 场景与资料证据 | [场景设置、读取和模拟入口](../../../src/story-workflow/README.md#保存和读取场景设置)已有运行、故事和场景身份。[世界证据读取](../../../src/story-workflow/scene/story-map-scene.ts#L211)可追踪第四阶段的世界、交付、地图及提案。 | 在场景设置保存后、角色执行前建立参与核对点。可信应用选取可感知的片段，角色只收到选定材料。 |
+| 场景与资料证据 | [场景设置、读取和模拟入口](../../../src/story-workflow/README.md#保存和读取场景设置)已有运行、故事和场景身份。[世界证据读取](../../../src/story-workflow/legacy/scene/story-map-scene.ts#L211)可追踪第四阶段的世界、交付、地图及提案。 | 在场景设置保存后、角色执行前建立参与核对点。可信应用选取可感知的片段，角色只收到选定材料。 |
 | 人物身份与档案 | [人物存储](../../../src/agents/plugins/character/store.ts#L149)按 ID 读取当前档案及正文摘要。现有[角色委派](../../../src/tools/subagent-character/delegate-character.ts)能把 `characterId` 传入子 Agent 参数。 | 校验世界、人物身份及档案版本，保留授权的档案片段和来源。当前预设不会根据参数自动读取档案，名称和角色实例 ID 各自只用于展示和实例管理。 |
 | 角色实例与提示词 | [角色预设](../../../src/agents/character/preset.ts)提供 Agent Loop、角色提示词和 Session，还含示例记忆。[AgentFactory](../../../src/agents/runtime/agent-factory.ts#L25)按预设及配置装配插件。[Agent Loop](../../../src/agents/plugins/loop/agent-loop-runtime.ts#L69)支持同一实例执行多轮。 | 由应用按角色选择预设、插件、适配器和授权。保留角色职责提示词，去掉示例记忆。每个角色的实例和会话在当前子故事内独立复用。 |
 | 认知与业务记录 | [角色 Agent 设计](../../modules/agents/character-agent.md)提供设定、场景感知、记忆和反应的长期契约。 | 先固定单场景、单次反应所需材料与来源。参与记录独立于 Session。跨轮传播、记忆形成、多轮互动、行动裁决及世界状态更新由对应后续阶段设计。 |
@@ -46,7 +46,7 @@
 | --- | --- |
 | 角色创建与委派 | `createCharacterAgent` 使用本机适配器，调用者销毁实例。`delegate_character` 以 `characterId` 参数启动新实例并等待释放。角色提示词使用明确提供的材料，当前不读档案。角色预设含示例记忆，故事装配需移除。用 `AgentManager` 可持有子故事内的实例，Agent Loop 能串行继续自身的内存 Session。见[角色创建](../../../src/app/agents/character.ts)、[角色委派](../../../src/tools/subagent-character/delegate-character.ts)和[角色预设](../../../src/agents/character/preset.ts)。 |
 | 人物档案 | 调用方从经过校验的世界配置选择人物负责人，档案读取由该负责人的 `CharacterStore` 按正式 ID 执行。`readVersioned` 返回当前资料和原文 SHA-256，候选不进入当前视图。档案格式 1 自身无世界 ID，应用需要用负责人真实根与世界配置绑定。借用的存储由原所有者关闭。见[人物存储](../../../src/agents/plugins/character/store.ts#L39)。 |
-| 场景 | 可信模拟器在直接演绎时取得运行和故事身份，场景设置保存后可按运行、故事和场景 ID 重读。只有处境和准备文本及可选地图证据，未包含参与名单和逐角色授权。接入点位于场景保存之后、结果结算之前。见[场景入口](../../../src/story-workflow/scene/scenes.ts)及[模拟职责](../../../src/story-workflow/story/simulation.ts)。 |
+| 场景 | 可信模拟器在直接演绎时取得运行和故事身份，场景设置保存后可按运行、故事和场景 ID 重读。只有处境和准备文本及可选地图证据，未包含参与名单和逐角色授权。接入点位于场景保存之后、结果结算之前。见[场景入口](../../../src/story-workflow/legacy/scene/scenes.ts)及[模拟职责](../../../src/story-workflow/legacy/story/simulation.ts)。 |
 | 固定资料 | 第四阶段集成用例可重建闭门交付、曲水城位置、商队已抵达的固定事件、城门地图缺口和临时等候点的采纳证据。第五阶段需另建有固定身份的守卫与领队档案、逐角色位置与知悉依据、货物风险及传闻条目。提示词白名单见[曲水城的验收资料](#曲水城的验收资料)。见[第四阶段集成用例](../../../src/world-init/tests/initialization-delivery-e2e.test.ts)。 |
 
 ### 2. 绑定参与请求与角色身份
@@ -68,7 +68,7 @@
 - **输入与动作。** 首次调用按可信角色配置装配，后续同角色调用复用当前子故事持有的实例。每次传入核准输入及取消信号，使用调用级超时。模型返回有类型的发言、行动尝试、等待或不参与。若输出内心活动，使用独立的私有字段，向其他角色和公共场景投影时移除。
 - **交付及验收。** 用固定替身验证守卫连续两次调用只装配一次，第二次模型请求带有守卫第一轮的私有测试标记，领队的模型请求没有该标记，反向同样验证。核对两人各自的插件配置和会话。权限收紧后，检查新会话的模型请求及资料来源已移除撤回内容。验证失败后的会话隔离，以及退出和取消时的清理。区分不参与、等待、无效输出、模型失败、超时与取消。模型工具权限按每个角色的可信配置核对，行动尝试保留待判断。
 
-`openStoryCharacterRuntime` 按角色惰性装配并持有实例，每轮重核认知授权。固定替身核对同一角色连续请求的历史、撤回资料后的新会话及对方私有内容隔离。见[角色运行器](../../../src/story-workflow/agents/story-character-runtime.ts)。
+`openStoryCharacterRuntime` 按角色惰性装配并持有实例，每轮重核认知授权。固定替身核对同一角色连续请求的历史、撤回资料后的新会话及对方私有内容隔离。见[角色运行器](../../../src/story-workflow/legacy/agents/story-character-runtime.ts)。
 
 ### 5. 保存参与尝试并接回场景准备
 
@@ -89,5 +89,5 @@
 `pnpm run build`、`pnpm run typecheck`、`pnpm exec tsc -p tsconfig.test.json` 通过。正式构建入口可加载 `bindStoryCharacters`、`selectStoryCharacters` 和 `openStoryCharacterRuntime`。以下命令通过 47 项相关测试。验收未调用真实模型。
 
 ```powershell
-node --test ".test-dist/story-workflow/tests/*.test.js" .test-dist/world-init/tests/initialization-delivery-e2e.test.js .test-dist/agents/tests/character-store.test.js .test-dist/agents/tests/character-system-prompt.test.js
+node --test ".test-dist/story-workflow/legacy/tests/*.test.js" .test-dist/world-init/tests/initialization-delivery-e2e.test.js .test-dist/agents/tests/character-store.test.js .test-dist/agents/tests/character-system-prompt.test.js
 ```

@@ -34,7 +34,7 @@
 
 ### 1. 核查审阅位置和原有暂停语义
 
-- **输入与动作。** 沿[应用入口](../../../src/app/story-workflow.ts)、[多层推进](../../../src/story-workflow/story/workflow.ts)和[暂停恢复](../../../src/story-workflow/story/progress.ts)检查根故事与嵌套父故事的拆分保存、子项推进前检查和暂停独占消费。对照[世界初始化的用户决定入口](../../../src/app/world-initialization-workflow.ts)盘点可复用的可信动作与版本绑定原则。
+- **输入与动作。** 沿[应用入口](../../../src/app/story-workflow.ts)、[多层推进](../../../src/story-workflow/legacy/story/workflow.ts)和[暂停恢复](../../../src/story-workflow/legacy/story/progress.ts)检查根故事与嵌套父故事的拆分保存、子项推进前检查和暂停独占消费。对照[世界初始化的用户决定入口](../../../src/app/world-initialization-workflow.ts)盘点可复用的可信动作与版本绑定原则。
 - **交付及验收。** 只读列出插入点、读取和写入责任。明确审阅等待与批量演绎暂停的区别、原有计划和回报的兼容读取方式，以及首次进入与继续入口的归属校验。
 
 ### 2. 定义审阅配置、选项和版本化记录

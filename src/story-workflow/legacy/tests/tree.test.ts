@@ -4,7 +4,7 @@ import { mkdir, readdir, readFile, rename, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { test } from 'node:test'
 import { AgentFactory, AgentInstance } from '@fly-novel/agents'
-import { createStoryPlan, readStory, runStoryTree } from '../../app/story-workflow.js'
+import { createStoryPlan, readStory, runStoryTree } from '../../../app/story-workflow.js'
 import { CollaborationStore } from '../storage/store.js'
 import { ScriptedAdapter, achieved, advance, createTestDirectory, leaf, report, setup, simulation, task } from './fixtures.js'
 

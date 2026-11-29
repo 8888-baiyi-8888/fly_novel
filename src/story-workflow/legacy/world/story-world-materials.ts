@@ -1,8 +1,8 @@
 import { createHash } from 'node:crypto'
-import type { InitializationDelivery } from '../../world-init/recovery/delivery.js'
-import { parseDiscussionTarget, type DiscussionTarget } from '../../world-init/discussion/service.js'
-import { validateWorldWorkspaceConfigs, type WorldWorkspaceConfig } from '../../world-init/workspace/config.js'
-import { CatalogService } from '../../world-init/workspace/catalog/service.js'
+import type { InitializationDelivery } from '../../../world-init/recovery/delivery.js'
+import { parseDiscussionTarget, type DiscussionTarget } from '../../../world-init/discussion/service.js'
+import { validateWorldWorkspaceConfigs, type WorldWorkspaceConfig } from '../../../world-init/workspace/config.js'
+import { CatalogService } from '../../../world-init/workspace/catalog/service.js'
 import { planInputSchema, type PlanInput, type StoryWorldContext } from '../story/types.js'
 
 /** 使用可信应用选定的交付与目标范围。初始化应用句柄由调用方持有和关闭。 */

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { mkdir, readdir, readFile, rename, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { test } from 'node:test'
-import { continueStoryTree, createStoryScene, inspectStoryProgress, readStory, runStoryTree } from '../../app/story-workflow.js'
+import { continueStoryTree, createStoryScene, inspectStoryProgress, readStory, runStoryTree } from '../../../app/story-workflow.js'
 import { ScriptedAdapter, achieved, advance, leaf, setup, simulation, task } from './fixtures.js'
 
 test('默认演绎五个最小故事，继续时使用新数量且不重复演绎', async t => {

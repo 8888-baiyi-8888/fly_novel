@@ -38,14 +38,14 @@
 
 | 项目 | 来源、生效入口和默认值 | 第三阶段复用与缺口 |
 | --- | --- | --- |
-| 规划目录 | 可信调用方创建并提供现有真实绝对目录，规划入口用 `root`，运行及继续入口用 `planRoot`。`PlanStore` 按 `<规划 ID>.json` 写读。无默认目录。 | 复用目录和规划 ID，继续及查询时传回原目录。见[存储实现](../../../src/story-workflow/storage/store.ts)。 |
-| 运行记录目录 | 调用方创建并提供 `collaborationRoot`，无默认目录。`CollaborationStore` 在此写读故事、回报、模拟经过和批次等记录。 | 复用同一记录根。已有整轮结果读取。单事件协作的 `readStorySimulation` 与多层推进的 `readStoryStep(..., 'simulation')` 读取不同记录。第三阶段补齐按故事读取层级及按场景追溯结果的路径。见[应用入口](../../../src/app/story-workflow.ts)和[工作流实现](../../../src/story-workflow/story/workflow.ts)。 |
-| 受保护目录 | 调用方显式提供 `protectedRoots`，每一项须为现有真实绝对目录。存储拒绝记录根与受保护根相同或互为祖先。调试入口首次规划时把协作根加入保护列表，运行和继续时传入空的额外保护列表，由业务入口核对两套记录根的隔离。 | 复用校验。接入世界或持久化 Session 时，由可信调用方提供所有需要隔离的根。当前故事入口未装配导演 Session 持久化。见[调试入口](../../../src/app/story-workflow-debug.ts)和[存储实现](../../../src/story-workflow/storage/store.ts)。 |
-| 批次继续 | `continueStoryTree` 使用原规划根、原协作根、规划 ID 和上次返回的 `batch`。重读时核对规划摘要、暂停身份、父子关系、安排、决定和已保存的结果，然后独占创建 `continued` 标记并进入下一批。 | 复用正常暂停的核查和独占消费。调试命令只在进程内自动接续，每次启动都会创建新目录。消费后失败的批次保留记录供核查。见[进度核查](../../../src/story-workflow/story/progress.ts)。 |
-| 每批演绎数量 | 运行和继续各自读取 `options.limit`，省略时为 5，要求正安全整数。真实调试固定为 1。整轮固定替身测试首批传 1、第二批传 2、第三批省略。直接演绎的最小子故事在回报保存并重读后计数，拆分、取消、提前终止的演绎和父故事评估均不占名额。 | 复用按最小子故事计数的规则，同一故事包含多个场景时仍只计一次。见[工作流实现](../../../src/story-workflow/story/workflow.ts)和[整轮测试](../../../src/story-workflow/tests/round.test.ts)。 |
-| 模型和凭据 | 应用入口要求 `provider`、`model` 和 `adapter`。调试命令第一个位置参数选供应商，默认 `deepseek`，也可传 `qwen`。模型和凭据来自[本机配置](../../../src/config/README.md)，调试命令未接入加载器的模型覆盖参数。固定替身测试传入 `test`、`test` 和 `ScriptedAdapter`。 | 两种入口均可复用。离线核查确认本机 DeepSeek 和 Qwen 的凭据引用均能解析、解密，且可创建适配器。未验证远端鉴权与模型响应。见[配置加载器](../../../src/app/call-llm.ts)和[测试夹具](../../../src/story-workflow/tests/fixtures.ts)。 |
-| 模拟器 | 调用方必传 `simulate`。调试入口提供曲水城合成经过，并在首个最小子故事里汇报积水。整轮测试注入固定结果与提前汇报，使用系统临时目录，结束后由夹具清理。 | 复用模拟注入点和提前汇报。第三阶段需新增独立场景的设置、经过、结果及其与回报的关联。见[模拟执行](../../../src/story-workflow/story/simulation.ts)和[整轮测试](../../../src/story-workflow/tests/round.test.ts)。 |
-| 取消与超时 | 应用入口接收可选 `AbortSignal`，故事层无默认时限。真实调试合并 Ctrl+C 与超时信号，第二个位置参数设置分钟数，默认 10，允许 1 至 60 的整数。规划、各批及下一轮共用该信号。整轮固定替身测试未传信号，取消由专项测试覆盖。 | 复用取消链路。进度读取需用保存的记录区分正常暂停、部分写入及完成。见[调试入口](../../../src/app/story-workflow-debug.ts)和[进度测试](../../../src/story-workflow/tests/progress.test.ts)。 |
+| 规划目录 | 可信调用方创建并提供现有真实绝对目录，规划入口用 `root`，运行及继续入口用 `planRoot`。`PlanStore` 按 `<规划 ID>.json` 写读。无默认目录。 | 复用目录和规划 ID，继续及查询时传回原目录。见[存储实现](../../../src/story-workflow/legacy/storage/store.ts)。 |
+| 运行记录目录 | 调用方创建并提供 `collaborationRoot`，无默认目录。`CollaborationStore` 在此写读故事、回报、模拟经过和批次等记录。 | 复用同一记录根。已有整轮结果读取。单事件协作的 `readStorySimulation` 与多层推进的 `readStoryStep(..., 'simulation')` 读取不同记录。第三阶段补齐按故事读取层级及按场景追溯结果的路径。见[应用入口](../../../src/app/story-workflow.ts)和[工作流实现](../../../src/story-workflow/legacy/story/workflow.ts)。 |
+| 受保护目录 | 调用方显式提供 `protectedRoots`，每一项须为现有真实绝对目录。存储拒绝记录根与受保护根相同或互为祖先。调试入口首次规划时把协作根加入保护列表，运行和继续时传入空的额外保护列表，由业务入口核对两套记录根的隔离。 | 复用校验。接入世界或持久化 Session 时，由可信调用方提供所有需要隔离的根。当前故事入口未装配导演 Session 持久化。见[调试入口](../../../src/app/story-workflow-debug.ts)和[存储实现](../../../src/story-workflow/legacy/storage/store.ts)。 |
+| 批次继续 | `continueStoryTree` 使用原规划根、原协作根、规划 ID 和上次返回的 `batch`。重读时核对规划摘要、暂停身份、父子关系、安排、决定和已保存的结果，然后独占创建 `continued` 标记并进入下一批。 | 复用正常暂停的核查和独占消费。调试命令只在进程内自动接续，每次启动都会创建新目录。消费后失败的批次保留记录供核查。见[进度核查](../../../src/story-workflow/legacy/story/progress.ts)。 |
+| 每批演绎数量 | 运行和继续各自读取 `options.limit`，省略时为 5，要求正安全整数。真实调试固定为 1。整轮固定替身测试首批传 1、第二批传 2、第三批省略。直接演绎的最小子故事在回报保存并重读后计数，拆分、取消、提前终止的演绎和父故事评估均不占名额。 | 复用按最小子故事计数的规则，同一故事包含多个场景时仍只计一次。见[工作流实现](../../../src/story-workflow/legacy/story/workflow.ts)和[整轮测试](../../../src/story-workflow/legacy/tests/round.test.ts)。 |
+| 模型和凭据 | 应用入口要求 `provider`、`model` 和 `adapter`。调试命令第一个位置参数选供应商，默认 `deepseek`，也可传 `qwen`。模型和凭据来自[本机配置](../../../src/config/README.md)，调试命令未接入加载器的模型覆盖参数。固定替身测试传入 `test`、`test` 和 `ScriptedAdapter`。 | 两种入口均可复用。离线核查确认本机 DeepSeek 和 Qwen 的凭据引用均能解析、解密，且可创建适配器。未验证远端鉴权与模型响应。见[配置加载器](../../../src/app/call-llm.ts)和[测试夹具](../../../src/story-workflow/legacy/tests/fixtures.ts)。 |
+| 模拟器 | 调用方必传 `simulate`。调试入口提供曲水城合成经过，并在首个最小子故事里汇报积水。整轮测试注入固定结果与提前汇报，使用系统临时目录，结束后由夹具清理。 | 复用模拟注入点和提前汇报。第三阶段需新增独立场景的设置、经过、结果及其与回报的关联。见[模拟执行](../../../src/story-workflow/legacy/story/simulation.ts)和[整轮测试](../../../src/story-workflow/legacy/tests/round.test.ts)。 |
+| 取消与超时 | 应用入口接收可选 `AbortSignal`，故事层无默认时限。真实调试合并 Ctrl+C 与超时信号，第二个位置参数设置分钟数，默认 10，允许 1 至 60 的整数。规划、各批及下一轮共用该信号。整轮固定替身测试未传信号，取消由专项测试覆盖。 | 复用取消链路。进度读取需用保存的记录区分正常暂停、部分写入及完成。见[调试入口](../../../src/app/story-workflow-debug.ts)和[进度测试](../../../src/story-workflow/legacy/tests/progress.test.ts)。 |
 
 **曲水城调试实例。** 调试入口在当前工作目录下创建 `tmp/story-workflow-debug-*`，打印目录，并建立 `plans` 与 `collaborations`。本机样例 `tmp/story-workflow-debug-oR1uMH` 的规划 ID 为 `7047c5b7-3b43-45f0-aabb-8299f49d161f`。初步规划位于 `plans/<规划 ID>.json`，第一批暂停位于 `collaborations/<规划 ID>.1.paused.story.json`。调试循环传回同一对目录、原规划 ID 和暂停批次启动下一批。该样例的第 1、2 批均有对应的暂停和消费标记，目录中有补充安排，根故事结果文件缺失。
 
@@ -61,7 +61,7 @@
 
 #### 现有记录清单
 
-以下为多层推进路径。文件名中的 `P` 是规划 ID，也是运行 ID，`S` 是故事 ID，`B` 是批次编号，`N` 是提前汇报 ID。规划文件在 `plans/`，其余在 `collaborations/`。JSON 记录使用 `formatVersion: 1`，继续标记为空文件。文件由存储独占创建，跨文件写入可能只完成一部分。见[记录类型](../../../src/story-workflow/story/types.ts)和[存储实现](../../../src/story-workflow/storage/store.ts)。
+以下为多层推进路径。文件名中的 `P` 是规划 ID，也是运行 ID，`S` 是故事 ID，`B` 是批次编号，`N` 是提前汇报 ID。规划文件在 `plans/`，其余在 `collaborations/`。JSON 记录使用 `formatVersion: 1`，继续标记为空文件。文件由存储独占创建，跨文件写入可能只完成一部分。见[记录类型](../../../src/story-workflow/legacy/story/types.ts)和[存储实现](../../../src/story-workflow/legacy/storage/store.ts)。
 
 | 文件 | 写入时机和身份 | 现有读取入口与证据 |
 | --- | --- | --- |
@@ -83,7 +83,7 @@
 
 #### 曲水城版本 1 样例
 
-使用固定替身运行[整轮测试](../../../src/story-workflow/tests/round.test.ts)，在夹具清理前复制原始文件，并从副本重读两份暂停快照和第一轮结果。样例保存在本机 `artifacts/story-workflow-v1-Odzpbo/`，由 Git 忽略，供本地兼容验证使用。副本包含 2 份规划和 47 个协作目录文件。第一轮规划 ID 为 `0c1c2d19-4aaf-4603-82f0-16fa91209cdc`，根故事 ID 为 `e48799e2-7ebc-453b-9fca-a1f0d9fddfc5`。
+使用固定替身运行[整轮测试](../../../src/story-workflow/legacy/tests/round.test.ts)，在夹具清理前复制原始文件，并从副本重读两份暂停快照和第一轮结果。样例保存在本机 `artifacts/story-workflow-v1-Odzpbo/`，由 Git 忽略，供本地兼容验证使用。副本包含 2 份规划和 47 个协作目录文件。第一轮规划 ID 为 `0c1c2d19-4aaf-4603-82f0-16fa91209cdc`，根故事 ID 为 `e48799e2-7ebc-453b-9fca-a1f0d9fddfc5`。
 
 - 第 1 批结束后，栈顶为「商队夜间抵达」，本层已处理「查验身份」，下一项为「交涉入城」。根层虽已指向「处理货物」，仍需先结算当前下级。
 - 第 2 批完成「交涉入城」和补充的「协商临时仓位」，结算「商队夜间抵达」。暂停快照只剩根层，下一项为「处理货物」。
@@ -109,7 +109,7 @@ DeepSeek Harness 的持久化接口按 Session 保存和重读 Agent 交互事�
 
 **完成标准。** 重开存储后能找到两个场景并按同一顺序读取。跨运行或错误故事的关联、重复身份或顺序冲突得到明确错误，已有记录保留。已保存设置的场景显示为待演绎。
 
-**场景设置入口。** 调用方为「商队夜间抵达」分别保存「城门交涉」与「城外安置」的处境和导演准备信息，再按故事重读两份待演绎设置。每份设置使用单独的版本 1 文件，由程序按运行、故事和顺序生成身份。见[应用接口和存储行为](../../../src/story-workflow/README.md#保存和读取场景设置)及[曲水城测试](../../../src/story-workflow/tests/scenes.test.ts)。
+**场景设置入口。** 调用方为「商队夜间抵达」分别保存「城门交涉」与「城外安置」的处境和导演准备信息，再按故事重读两份待演绎设置。每份设置使用单独的版本 1 文件，由程序按运行、故事和顺序生成身份。见[应用接口和存储行为](../../../src/story-workflow/README.md#保存和读取场景设置)及[曲水城测试](../../../src/story-workflow/legacy/tests/scenes.test.ts)。
 
 ### 5. 保存场景经过和结果，关联子故事回报
 
@@ -119,7 +119,7 @@ DeepSeek Harness 的持久化接口按 Session 保存和重读 Agent 交互事�
 
 **完成标准。** 重新读取回报时能追到两个场景的原始记录，并明确这些结果是模拟。验证场景结果不可被重复写入覆盖、引用其他故事的场景会被拒绝，以及有设置但无结果或有场景结果但无故事回报时均可正确核查。
 
-**模拟结果与回报引用。** 曲水城固定替身用例保存「城门交涉」及「城外安置」的模拟结果，再从已保存的子故事回报重读两份原始经过。设置、结果与回报分别落盘，回报失败后可单独核查场景。见[结果契约与版本规则](../../../src/story-workflow/README.md#保存模拟结果并形成故事回报)及[曲水城测试](../../../src/story-workflow/tests/scenes.test.ts)。
+**模拟结果与回报引用。** 曲水城固定替身用例保存「城门交涉」及「城外安置」的模拟结果，再从已保存的子故事回报重读两份原始经过。设置、结果与回报分别落盘，回报失败后可单独核查场景。见[结果契约与版本规则](../../../src/story-workflow/README.md#保存模拟结果并形成故事回报)及[曲水城测试](../../../src/story-workflow/legacy/tests/scenes.test.ts)。
 
 ### 6. 从保存的证据核查运行进度
 
@@ -129,7 +129,7 @@ DeepSeek Harness 的持久化接口按 Session 保存和重读 Agent 交互事�
 
 **完成标准。** 正常暂停可继续，已确认的演绎不重复执行。缺失证据或写入结果不确定时能指出待核查的位置，不自动重放。模拟完成数量仍按最小子故事计算，一个故事包含多个场景也只计一次。Session 有记录而业务结果缺失时，核查结果仍为未完成或待核查。
 
-**进度核查入口。** `inspectStoryProgress` 只读核对当前故事、场景、回报及最新暂停。曲水城用例区分设置后中断、结果已保存但回报失败、可继续的暂停和整轮完成。即使一个父故事已经结算，其后代的场景证据缺失时仍拒绝消费暂停。见[核查与继续契约](../../../src/story-workflow/README.md#核查运行进度)及[进度测试](../../../src/story-workflow/tests/progress.test.ts)。
+**进度核查入口。** `inspectStoryProgress` 只读核对当前故事、场景、回报及最新暂停。曲水城用例区分设置后中断、结果已保存但回报失败、可继续的暂停和整轮完成。即使一个父故事已经结算，其后代的场景证据缺失时仍拒绝消费暂停。见[核查与继续契约](../../../src/story-workflow/README.md#核查运行进度)及[进度测试](../../../src/story-workflow/legacy/tests/progress.test.ts)。
 
 ### 7. 验证从故事到场景和整轮结果的完整读取
 
@@ -139,8 +139,8 @@ DeepSeek Harness 的持久化接口按 Session 保存和重读 Agent 交互事�
 
 **完成标准。** 用一组运行 ID 和故事 ID 能查到初步计划、层级、场景设置与经过、回报、暂停或整轮结果。聚焦验证覆盖旧格式、未知版本、损坏、冲突、部分写入、取消和重复继续。报告实际跑过的命令与结果。固定替身用于验证流程和存储，真实模型若另行运行，应单独报告观察范围。
 
-**整轮验证。** [曲水城用例](../../../src/story-workflow/tests/round.test.ts)从固定初步规划推进「商队夜间抵达」，在最小子故事「查验身份」保存城门交涉与城外安置的设置和模拟经过。第一批重读场景引用并核查下一项「交涉入城」，第二批继续交涉及补充故事，第三批处理货物并重读整轮回报。该用例检查损坏与未知版本的暂停文件、并发重复继续及无场景的旧格式回报。场景冲突、部分写入和取消由同模块的聚焦测试覆盖。启动与查询示例见[曲水城整轮验证](../../../src/story-workflow/README.md#曲水城整轮验证)。
+**整轮验证。** [曲水城用例](../../../src/story-workflow/legacy/tests/round.test.ts)从固定初步规划推进「商队夜间抵达」，在最小子故事「查验身份」保存城门交涉与城外安置的设置和模拟经过。第一批重读场景引用并核查下一项「交涉入城」，第二批继续交涉及补充故事，第三批处理货物并重读整轮回报。该用例检查损坏与未知版本的暂停文件、并发重复继续及无场景的旧格式回报。场景冲突、部分写入和取消由同模块的聚焦测试覆盖。启动与查询示例见[曲水城整轮验证](../../../src/story-workflow/README.md#曲水城整轮验证)。
 
 **本机样例。** 含场景记录的固定替身副本保存在 `artifacts/story-workflow-scenes-MdcoIR/`，由 Git 忽略。规划 ID 为 `ff92c2b7-54f6-4c5c-b36a-564e742943c0`，带场景回报的最小故事 ID 为 `e4c27c66-6930-4a4d-8780-65d740afec77`。两份历史暂停已消费，可从归档读取，整轮核查确认为完成，共 4 个最小故事。第 2 步保留的版本 1 样例继续用于兼容验证。
 
-**验证结果。** `pnpm run build:tests` 和 `node --test .test-dist/story-workflow/tests/*.test.js` 通过，故事工作流共 36 项测试。`pnpm run build` 通过，使用构建产物的应用入口重读版本 1 样例及含场景样例。验证使用固定替身，未发起真实模型请求。
+**验证结果。** `pnpm run build:tests` 和 `node --test .test-dist/story-workflow/legacy/tests/*.test.js` 通过，故事工作流共 36 项测试。`pnpm run build` 通过，使用构建产物的应用入口重读版本 1 样例及含场景样例。验证使用固定替身，未发起真实模型请求。

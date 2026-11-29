@@ -6,8 +6,8 @@ import { dirname, join, resolve } from 'node:path'
 import { test, type TestContext } from 'node:test'
 import { FsVersion } from '@fly-novel/fs'
 import { CharacterStore } from '@fly-novel/character'
-import { openStoryRunWorkflow, type StoryRunWorkflowOptions } from '../../app/story-run-workflow.js'
-import { inspectStoryProgress, listStoryScenes, openStoryEvents, readStory } from '../../app/story-workflow.js'
+import { openStoryRunWorkflow, type StoryRunWorkflowOptions } from '../../../app/story-run-workflow.js'
+import { inspectStoryProgress, listStoryScenes, openStoryEvents, readStory } from '../../../app/story-workflow.js'
 import type { CharacterResponse } from '../scene/character-participation.js'
 import { achieved, advance, createTestDirectory, ScriptedAdapter, task, report } from './fixtures.js'
 
@@ -443,7 +443,7 @@ test('子导演拒绝未结算行动收尾，恢复后为同一个子故事自�
 })
 
 test('曲水城正式样例跨进程保留审阅、角色响应和已应用状态', { timeout: 30000 }, async t => {
-  const entry = join(__dirname, '../../app/story-run-example.js')
+  const entry = join(__dirname, '../../../app/story-run-example.js')
   function subprocess(args: string[], code = 0) {
     const result = spawnSync(process.execPath, args, { encoding: 'utf8', timeout: 10000 })
     if (result.error) throw result.error

@@ -44,7 +44,7 @@
 
 ### 1. 核查既有启动、记录与恢复位置
 
-- **输入与动作。** 沿[故事应用入口](../../../src/app/story-workflow.ts)、[批次恢复](../../../src/story-workflow/story/progress.ts)、[世界排期](../../../src/story-workflow/world/story-world-schedule.ts)、[现有调试入口](../../../src/app/story-workflow-debug.ts)和[初始化交付契约](../word-initialization/world-initialization-stage-9-contract.md)追踪业务读取、领取、写入和释放。区分可直接复用的暂停、审阅和结算入口，与尚缺稳定保存点的运行步骤。
+- **输入与动作。** 沿[故事应用入口](../../../src/app/story-workflow.ts)、[批次恢复](../../../src/story-workflow/legacy/story/progress.ts)、[世界排期](../../../src/story-workflow/legacy/world/story-world-schedule.ts)、[现有调试入口](../../../src/app/story-workflow-debug.ts)和[初始化交付契约](../word-initialization/world-initialization-stage-9-contract.md)追踪业务读取、领取、写入和释放。区分可直接复用的暂停、审阅和结算入口，与尚缺稳定保存点的运行步骤。
 - **交付及验收。** 只读形成接入点和恢复矩阵。逐项记下权威记录、所需授权、重开后能定位的身份、允许的下一动作及必须停住的条件。确定固定替身和故障注入点。
 
 ### 2. 建立可信装配和版本化运行身份

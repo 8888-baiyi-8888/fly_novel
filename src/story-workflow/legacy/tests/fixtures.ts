@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import type { TestContext } from 'node:test'
 import { LlmAdapter, type GenerateOptions, type StreamChunk } from '@fly-novel/llm'
-import { createStoryPlan } from '../../app/story-workflow.js'
+import { createStoryPlan } from '../../../app/story-workflow.js'
 
 export class ScriptedAdapter extends LlmAdapter {
   readonly requests: GenerateOptions[] = []

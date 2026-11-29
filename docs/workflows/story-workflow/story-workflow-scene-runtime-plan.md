@@ -112,7 +112,7 @@ Story Workflow 使用现有 Agent 基础设施装配、发现和调用专业能�
 
 角色演绎沿用 Story Workflow 的角色运行器。第五阶段在场景工具中接入该运行器，场景内的角色授权、互动任务和业务记录由 Story Workflow 管理。世界构建先沿用角色创建 Agent 的独立会话和持续委派入口，第六阶段接入场景业务工具。只有现有接口无法满足接入需求时，才在 `src/story-workflow/` 内补充相应的业务能力。
 
-现有测试已验证 [Provider 注册和查询](../../../src/agents/tests/subagent-registry.test.ts)、[工具调用、结果返回和资源释放](../../../src/agents/tests/tool-subagent.test.ts)、[角色委派与会话隔离](../../../src/tools/tests/character-delegation.test.ts)、[角色创建的独立会话恢复](../../../src/app/tests/persistent-character-creator.test.ts)以及[故事角色编排和恢复](../../../src/story-workflow/tests/run-workflow.test.ts)。场景导演和这些入口的正式接线由对应阶段验证。
+现有测试已验证 [Provider 注册和查询](../../../src/agents/tests/subagent-registry.test.ts)、[工具调用、结果返回和资源释放](../../../src/agents/tests/tool-subagent.test.ts)、[角色委派与会话隔离](../../../src/tools/tests/character-delegation.test.ts)、[角色创建的独立会话恢复](../../../src/app/tests/persistent-character-creator.test.ts)以及[故事角色编排和恢复](../../../src/story-workflow/legacy/tests/run-workflow.test.ts)。场景导演和这些入口的正式接线由对应阶段验证。
 
 ### 第三阶段：Scene Runtime 基础运行框架
 

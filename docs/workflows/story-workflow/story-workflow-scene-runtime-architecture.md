@@ -4,15 +4,15 @@
 
 ## 正式运行路径
 
-应用通过 [openStoryRunWorkflow](../../../src/app/story-run-workflow.ts) 装配模型和故事导演工厂。[统一运行服务](../../../src/story-workflow/run/story-run-workflow.ts) 绑定初始化交付、保存运行意图并为规划预留身份。`diagnose` 只读核查业务证据，`advance` 核对诊断版本后进入 `runStoryTree`。运行入口的 `runId` 与规划的 `planId` 是两个身份，故事树和场景记录使用后者作为业务运行标识。
+应用通过 [openStoryRunWorkflow](../../../src/app/story-run-workflow.ts) 装配模型和故事导演工厂。[统一运行服务](../../../src/story-workflow/legacy/run/story-run-workflow.ts) 绑定初始化交付、保存运行意图并为规划预留身份。`diagnose` 只读核查业务证据，`advance` 核对诊断版本后进入 `runStoryTree`。运行入口的 `runId` 与规划的 `planId` 是两个身份，故事树和场景记录使用后者作为业务运行标识。
 
-[故事树](../../../src/story-workflow/story/workflow.ts) 创建根故事，根据导演决定分配任务、递归拆分或进入直接演绎。程序管理父子关系、用户审阅、批次暂停、同级推进及完成位置。直接演绎经过 [StorySimulationInput](../../../src/story-workflow/story/simulation.ts) 接入场景执行，携带故事任务、准备信息和可选地图需求，并提供场景结果保存、提前汇报和直接上级裁决回调。演绎返回后，故事树核对场景及世界证据，形成子故事回报、上级回执和父故事评估。评估可以继续、调整、补充或终止故事。
+[故事树](../../../src/story-workflow/legacy/story/workflow.ts) 创建根故事，根据导演决定分配任务、递归拆分或进入直接演绎。程序管理父子关系、用户审阅、批次暂停、同级推进及完成位置。直接演绎经过 [StorySimulationInput](../../../src/story-workflow/legacy/story/simulation.ts) 接入场景执行，携带故事任务、准备信息和可选地图需求，并提供场景结果保存、提前汇报和直接上级裁决回调。演绎返回后，故事树核对场景及世界证据，形成子故事回报、上级回执和父故事评估。评估可以继续、调整、补充或终止故事。
 
-[故事导演装配](../../../src/app/agents/story-director.ts) 通过 `bootstrapAgents` 和 `AgentManager.create` 创建隔离的 `director-agent` 实例。角色参数用于生成不同实例 ID，具体故事职责来自每次调用的提示词。该 Preset 使用 Agent Loop 和内存 Session。旧单事件协作在一次作用域内持有父子导演，树形路径的模型判断按调用创建并释放实例。正式恢复通过运行记录中的结构化输出及输入摘要重用已保存决定。[场景中的子导演调用](../../../src/story-workflow/agents/child-director.ts) 每次重新创建作用域，执行一次 `run`，传播取消并在退出时释放。两者都使用现有 Harness，但场景还没有贯穿演绎的导演实例和 Session。
+[故事导演装配](../../../src/app/agents/story-director.ts) 通过 `bootstrapAgents` 和 `AgentManager.create` 创建隔离的 `director-agent` 实例。角色参数用于生成不同实例 ID，具体故事职责来自每次调用的提示词。该 Preset 使用 Agent Loop 和内存 Session。旧单事件协作在一次作用域内持有父子导演，树形路径的模型判断按调用创建并释放实例。正式恢复通过运行记录中的结构化输出及输入摘要重用已保存决定。[场景中的子导演调用](../../../src/story-workflow/legacy/agents/child-director.ts) 每次重新创建作用域，执行一次 `run`，传播取消并在退出时释放。两者都使用现有 Harness，但场景还没有贯穿演绎的导演实例和 Session。
 
-[场景编排](../../../src/story-workflow/scene/story-run-scene.ts) 重读或保存场景设置。首场可按任务先核查地图缺口、收取提案和核对采纳依据。启用世界排期时，由排期服务领取场景执行权。应用按已授权候选和档案版本绑定角色，临时子导演选择首位角色，程序保存参与意图后启动角色。[互动循环](../../../src/story-workflow/scene/run-interaction.ts) 将已保存回应形成事件，判断行动、感知和下一位回应者，领取下一回合并调用角色。互动结束后，场景编排按已保存的轨迹核查收尾。启用续场时，临时子导演可给出下一场的目标、处境和准备信息，程序保存该决定并逐场运行。
+[场景编排](../../../src/story-workflow/legacy/scene/story-run-scene.ts) 重读或保存场景设置。首场可按任务先核查地图缺口、收取提案和核对采纳依据。启用世界排期时，由排期服务领取场景执行权。应用按已授权候选和档案版本绑定角色，临时子导演选择首位角色，程序保存参与意图后启动角色。[互动循环](../../../src/story-workflow/legacy/scene/run-interaction.ts) 将已保存回应形成事件，判断行动、感知和下一位回应者，领取下一回合并调用角色。互动结束后，场景编排按已保存的轨迹核查收尾。启用续场时，临时子导演可给出下一场的目标、处境和准备信息，程序保存该决定并逐场运行。
 
-场景保存结果后，可信业务服务采用场景事件，按条件应用商队状态，核对回执并保存完成标记。排期结算还核对证据、交接角色位置、获准经历及共享状态版本。场景事件依赖带互动摘要的版本 2 场景结果，重读时按原始互动与行动记录重新派生并核对。运行诊断直接读取参与领取、结果与最后一次派发，子故事阅读稿从场景设置、对白和行动结算生成。新记录接入时须同步调整这些读路径及世界证据核对，确保故事报告采用同一份业务事实。见[事件采用](../../../src/story-workflow/world/story-event.ts)、[世界排期](../../../src/story-workflow/world/story-world-schedule.ts)、[场景记录存储](../../../src/story-workflow/storage/store.ts)及[子故事阅读稿](../../../src/story-workflow/reading/substory-document.ts)。
+场景保存结果后，可信业务服务采用场景事件，按条件应用商队状态，核对回执并保存完成标记。排期结算还核对证据、交接角色位置、获准经历及共享状态版本。场景事件依赖带互动摘要的版本 2 场景结果，重读时按原始互动与行动记录重新派生并核对。运行诊断直接读取参与领取、结果与最后一次派发，子故事阅读稿从场景设置、对白和行动结算生成。新记录接入时须同步调整这些读路径及世界证据核对，确保故事报告采用同一份业务事实。见[事件采用](../../../src/story-workflow/legacy/world/story-event.ts)、[世界排期](../../../src/story-workflow/legacy/world/story-world-schedule.ts)、[场景记录存储](../../../src/story-workflow/legacy/storage/store.ts)及[子故事阅读稿](../../../src/story-workflow/legacy/reading/substory-document.ts)。
 
 ## 职责对应
 
@@ -21,12 +21,12 @@
 | 初始化交付绑定、运行意图、诊断、审阅、批次与故事树推进 | Story Workflow 保留这些职责。场景执行通过直接演绎边界接入。运行诊断读取 Scene Runtime 提供的只读证据，显式继续时委托其恢复。 |
 | 初步事件、父子任务、递归拆分、提前汇报、发展和评估 | 故事导演继续做故事级判断。Story Workflow 负责传递任务、保存决定和执行直接上级的裁决。场景导演可提出上级介入请求，由故事级边界转交。 |
 | 初始设置、地图依据、首位角色、后续派发、感知、场内转折 | Scene Runtime 管理单场任务、授权、记录和运行资源。独立场景导演用自己的 Preset、提示词与 Session 在 Agent Loop 中选择对象、发出任务、根据回应推进或请求控制动作。可信工具执行参数、权限与业务状态校验。 |
-| 行动尝试、规则检查、确定结果、可观察效果与逐角色感知 | 复用[互动服务](../../../src/story-workflow/scene/story-scene-interaction.ts)中的查证、规则判断和观察授权语义。场景导演可组织判断，Scene Runtime 只将已验证结算提交为事实。感知可见范围由角色及当前授权决定，行动结果与每位角色获知的信息分别记录。原首回合和固定下一位程序循环随正式接线替换。 |
+| 行动尝试、规则检查、确定结果、可观察效果与逐角色感知 | 复用[互动服务](../../../src/story-workflow/legacy/scene/story-scene-interaction.ts)中的查证、规则判断和观察授权语义。场景导演可组织判断，Scene Runtime 只将已验证结算提交为事实。感知可见范围由角色及当前授权决定，行动结果与每位角色获知的信息分别记录。原首回合和固定下一位程序循环随正式接线替换。 |
 | 场景结果、未决事项、下一场方向 | 场景导演请求单场结束并交回经核验的结果、未决事项和依据。Scene Runtime 负责结算和恢复该场。需要承接同一子故事时，由 Story Workflow 依据故事导演对已结算结果的判断调度下一场，沿用有效排期与交接证据。 |
 | 角色实例、提示词、授权和回应 | 复用角色 Preset、提示词、档案及认知授权校验、单角色执行保护和回应校验。角色互动任务由场景导演提供。把直接注入的资料改接到角色自己的按需读取工具，按实际交付的资料记录来源和版本。每个角色独立维护 Session，恢复时重新核对授权，避免沿用已撤销资料的会话历史。 |
 | 世界实体查询、创建、一致性和保存 | 第一项接入现有角色创建 Agent。其应用装配已有独立 JSONL Session、受控资料和人物工具。Scene Runtime 用业务工具传递需求并记录调用和结果。专业 Agent 在自身权限内查证和保存，具体效果以业务回执核实。现有地图缺口核查及采纳继续由可信业务机制负责，新增地图和组织能力按计划推进。 |
 
-[角色运行器](../../../src/story-workflow/agents/story-character-runtime.ts)在正式路径中随单场创建和释放，同一角色在该作用域拥有独立内存 Session。它将[已授权资料](../../../src/story-workflow/scene/story-character-participation.ts)整批注入提示，配置单步运行并拒绝通用工具、文件和 Session 持久化服务。现有来源版本因此能证明本次提示中交付的资料，后续的按需读取则需要单独记录实际返回给角色的内容。[角色创建入口](../../../src/app/agents/character-creator.ts)提供独立的创建和恢复装配，可通过已有持续身份委派验证其 Session 连续性。
+[角色运行器](../../../src/story-workflow/legacy/agents/story-character-runtime.ts)在正式路径中随单场创建和释放，同一角色在该作用域拥有独立内存 Session。它将[已授权资料](../../../src/story-workflow/legacy/scene/story-character-participation.ts)整批注入提示，配置单步运行并拒绝通用工具、文件和 Session 持久化服务。现有来源版本因此能证明本次提示中交付的资料，后续的按需读取则需要单独记录实际返回给角色的内容。[角色创建入口](../../../src/app/agents/character-creator.ts)提供独立的创建和恢复装配，可通过已有持续身份委派验证其 Session 连续性。
 
 ## 基础设施复用
 

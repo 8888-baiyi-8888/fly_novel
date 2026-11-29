@@ -3,7 +3,7 @@ import { readdir, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { test } from 'node:test'
 import { AgentFactory, AgentInstance } from '@fly-novel/agents'
-import { readStoryCollaboration, readStorySimulation, readStorySiblingDecision, runStoryCollaboration, runStorySiblings } from '../../app/story-workflow.js'
+import { readStoryCollaboration, readStorySimulation, readStorySiblingDecision, runStoryCollaboration, runStorySiblings } from '../../../app/story-workflow.js'
 import { ScriptedAdapter, report, setup, simulation, task } from './fixtures.js'
 
 test('独立父子导演完成任务交付、模拟回报和父导演接收', async t => {

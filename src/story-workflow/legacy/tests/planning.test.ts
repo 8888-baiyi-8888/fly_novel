@@ -3,8 +3,8 @@ import { readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { test } from 'node:test'
 import { AgentInstance } from '@fly-novel/agents'
-import { LlmAdapter, type GenerateOptions, type StreamChunk } from '@fly-novel/llm'
-import { createStoryPlan, readStoryPlan } from '../../app/story-workflow.js'
+import { LlmAdapter, LlmError, type GenerateOptions, type StreamChunk } from '@fly-novel/llm'
+import { createStoryPlan, readStoryPlan } from '../../../app/story-workflow.js'
 import { PlanStore } from '../storage/store.js'
 import { createTestDirectory, ScriptedAdapter } from './fixtures.js'
 
@@ -57,7 +57,13 @@ test('模型失败传播并释放导演，记录目录隔离失败时不调用�
   }
   const disposal = t.mock.method(AgentInstance.prototype, 'dispose')
   const options = { root, protectedRoots: [], provider: 'test', model: 'test', adapter: new FailingAdapter() }
-  await assert.rejects(createStoryPlan(options, input), /模型不可用/)
+  await assert.rejects(createStoryPlan(options, input), error => {
+    assert.ok(error instanceof LlmError)
+    assert.equal(error.code, 'PROVIDER_ERROR')
+    assert.ok(error.cause instanceof LlmError)
+    assert.match(error.cause.message, /模型不可用/)
+    return true
+  })
   assert.equal(disposal.mock.callCount(), 1)
   const fixed = new ScriptedAdapter(['{"kind":"planned","events":["交涉"]}'])
   await assert.rejects(createStoryPlan({ ...options, protectedRoots: [root], adapter: fixed }, input), /重叠/)

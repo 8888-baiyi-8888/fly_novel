@@ -58,23 +58,23 @@
 
 `createStoryPlan` 由可信调用方提供现有隔离记录目录、全部受保护目录、模型适配器以及任务、事实和发展方向；它调用导演，校验并保存初步事件或无可推进事件的原因。`readStoryPlan` 按运行 ID 重读，记录格式及失败处理见[故事模块说明](../story-workflow/README.md)。输入由调用方提供，不自动读取世界资料；模型调用可能产生费用，规划不会执行事件。
 
-`bindStoryWorld` 借用已打开的初始化应用，绑定校验过的世界、交付 ID 和可读目标。`readDelivery(targets)` 校验同世界审阅身份和所选正文摘要，返回历史正文、来源版本、范围说明和获准目标的暂留候选摘要。缺失正文、越权、交付未覆盖和损坏会明确报错。外层调用方负责关闭初始化应用。见[故事资料入口](../story-workflow/world/story-world-materials.ts)。
+`bindStoryWorld` 借用已打开的初始化应用，绑定校验过的世界、交付 ID 和可读目标。`readDelivery(targets)` 校验同世界审阅身份和所选正文摘要，返回历史正文、来源版本、范围说明和获准目标的暂留候选摘要。缺失正文、越权、交付未覆盖和损坏会明确报错。外层调用方负责关闭初始化应用。见[故事资料入口](../story-workflow/legacy/world/story-world-materials.ts)。
 
 `prepareStoryWorldInput` 在规划前读取调用方选定的交付目标、当前目录路径与 revision，以及带来源和版本的固定局势。函数自行关闭目录绑定和服务，遇到版本漂移拒绝形成输入。保存和继续规则见[世界绑定规划](../story-workflow/README.md#世界绑定规划)。
 
-世界绑定故事的子导演可以返回 `mapNeed`。可信模拟器在创建场景前调用 `inspectStoryMapScene`，将需求与计划和直接演绎决定核对，按明确授权的城市与层面读取地图。核查记录由 `readStoryMapCheck` 按故事和核查 ID 重读。地图存储由调用方持有，范围外地点的正文不进入核查结果。见[场景地图入口](../story-workflow/scene/story-map-scene.ts)。
+世界绑定故事的子导演可以返回 `mapNeed`。可信模拟器在创建场景前调用 `inspectStoryMapScene`，将需求与计划和直接演绎决定核对，按明确授权的城市与层面读取地图。核查记录由 `readStoryMapCheck` 按故事和核查 ID 重读。地图存储由调用方持有，范围外地点的正文不进入核查结果。见[场景地图入口](../story-workflow/legacy/scene/story-map-scene.ts)。
 
-`requestStoryMapProposal` 重查缺口来源版本后启动一次临时地图 Agent。只把授权城市和已核实城门的正文传给 Agent，模型无地图、目录或文件工具。调用方提供模型、超时和取消信号。`readStoryMapProposal` 重读结果。只有占用而没有结果时报告 `pending`，保留核查线索。见[地图提案入口](../story-workflow/scene/story-map-scene.ts)。
+`requestStoryMapProposal` 重查缺口来源版本后启动一次临时地图 Agent。只把授权城市和已核实城门的正文传给 Agent，模型无地图、目录或文件工具。调用方提供模型、超时和取消信号。`readStoryMapProposal` 重读结果。只有占用而没有结果时报告 `pending`，保留核查线索。见[地图提案入口](../story-workflow/legacy/scene/story-map-scene.ts)。
 
-`createStorySceneWithMap` 重读核查并验证交付与地图版本。现有资料充分时直接创建场景。需要提案时，调用方通过可信审阅检查适用条件及与闭门规则等约束的冲突，并须明确采纳。已保存场景可追溯核查和提案，普通 `createStoryScene` 会拒绝绕过已登记的地图需求。见[场景资料入口](../story-workflow/scene/story-map-scene.ts)。
+`createStorySceneWithMap` 重读核查并验证交付与地图版本。现有资料充分时直接创建场景。需要提案时，调用方通过可信审阅检查适用条件及与闭门规则等约束的冲突，并须明确采纳。已保存场景可追溯核查和提案，普通 `createStoryScene` 会拒绝绕过已登记的地图需求。见[场景资料入口](../story-workflow/legacy/scene/story-map-scene.ts)。
 
 `readStorySceneWorldEvidence` 按运行、故事和场景 ID 重读历史规划来源、核查和采纳记录，使用故事记录目录即可。未结算的地图需求由 `inspectStoryProgress` 标为待核查，处理中断沿用故事工作流现有的继续限制。见[第四阶段验收](../../docs/workflows/story-workflow/story-workflow-stage-4-world-materials-plan.md#固定替身验证)。
 
-`bindStoryCharacters` 绑定直接演绎子故事、选定世界人物根和可信候选。调用方持有人物存储。`selectStoryCharacters` 使用当前待演绎场景和调用方选定的候选子集调用子导演，只提供候选身份、名字和到场依据。应用检查选中身份、场景和档案版本后分配参与请求 ID。见[参与绑定](../story-workflow/scene/story-character-participation.ts)。
+`bindStoryCharacters` 绑定直接演绎子故事、选定世界人物根和可信候选。调用方持有人物存储。`selectStoryCharacters` 使用当前待演绎场景和调用方选定的候选子集调用子导演，只提供候选身份、名字和到场依据。应用检查选中身份、场景和档案版本后分配参与请求 ID。见[参与绑定](../story-workflow/legacy/scene/story-character-participation.ts)。
 
 绑定的 `prepare` 接受同一实例签发的参与请求和可信应用提供的逐角色认知授权。持久来源校验授权角色、场景、版本和文本片段，固定资料保留其明确来源和版本。角色认知输入使用这些片段与认知类别。导演原始邀请不作为角色可见材料。
 
-`openStoryCharacterRuntime` 在子故事内按角色惰性装配实例并持有内存 Session。调用方提供每个角色的可信插件配置和版本，配置变化时更新版本。响应前重新检查认知，历史来源的授权不能确认时重新装配并开启新会话。`respond` 返回结构化结果，调用方在子故事退出前等待 `close()`。见[角色运行器](../story-workflow/agents/story-character-runtime.ts)。
+`openStoryCharacterRuntime` 在子故事内按角色惰性装配实例并持有内存 Session。调用方提供每个角色的可信插件配置和版本，配置变化时更新版本。响应前重新检查认知，历史来源的授权不能确认时重新装配并开启新会话。`respond` 返回结构化结果，调用方在子故事退出前等待 `close()`。见[角色运行器](../story-workflow/legacy/agents/story-character-runtime.ts)。
 
 `respond` 启动前独占保存参与请求，重复提交相同请求只重读结果。场景使用绑定的 `list(sceneId)` 读取获准角色的参与状态及响应，包含发言渠道和目标受话者。是否被其他角色感知由后续场景处理决定。`readPrivate` 需要调用方在绑定时明确授予角色权限，才能读取认知片段、原邀请与私有响应。见[记录格式](../story-workflow/README.md#角色参与记录)。
 
