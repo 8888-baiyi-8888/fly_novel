@@ -59,7 +59,7 @@
 
 ### 5. Agent 能力调度层
 
-作为通用基础设施，为不同工作流和 Agent 提供统一的专业能力注册、发现与调用机制。
+Story Workflow 使用现有 Agent 基础设施装配、发现和调用专业能力。场景专用的业务绑定归属 Scene Runtime。
 
 包含：
 
@@ -96,21 +96,23 @@
 
 ### 第二阶段：Agent 能力调度层
 
-**目标：** 建立统一的专业 Agent 能力注册、发现和调用机制，为不同层级的导演及其他工作流提供可复用的 Agent 协作能力。
+**目标：** 为 Story Workflow 确定专业 Agent 的注册、发现、调用和释放路径，并验证现有机制能否满足需求。
 
 开发内容：
 
 1. 梳理现有 Agent Factory、Agent Manager 和插件注册机制。
-2. 确定专业 Agent 能力注册规范。
-3. 建立 Agent 能力发现机制。
-4. 建立统一的 Agent 调用入口。
-5. 建立调用参数和执行结果规范。
-6. 建立 Agent 实例生命周期管理。
+2. 复用现有 Preset、插件及 Tools 注册机制，由可信装配绑定目标 Agent 和可用工具。
+3. 使用 Tools 目录发现模型可调用的能力，按需使用 SubAgent 服务查询已装配的 Provider。
+4. 沿用现有委派入口和故事角色运行器，明确各自的接入位置。
+5. 由所属业务工具沿用或补充参数和结果校验。
+6. 复用 Manager、委派句柄和角色运行器管理实例、取消和释放。
 7. 使用模拟专业 Agent 验证调用链路。
 
 阶段结果：
 
-不同模块可以通过统一入口调用专业 Agent，不需要直接依赖其内部实现。
+角色演绎沿用 Story Workflow 的角色运行器。第五阶段在场景工具中接入该运行器，场景内的角色授权、互动任务和业务记录由 Story Workflow 管理。世界构建先沿用角色创建 Agent 的独立会话和持续委派入口，第六阶段接入场景业务工具。只有现有接口无法满足接入需求时，才在 `src/story-workflow/` 内补充相应的业务能力。
+
+现有测试已验证 [Provider 注册和查询](../../../src/agents/tests/subagent-registry.test.ts)、[工具调用、结果返回和资源释放](../../../src/agents/tests/tool-subagent.test.ts)、[角色委派与会话隔离](../../../src/tools/tests/character-delegation.test.ts)、[角色创建的独立会话恢复](../../../src/app/tests/persistent-character-creator.test.ts)以及[故事角色编排和恢复](../../../src/story-workflow/tests/run-workflow.test.ts)。场景导演和这些入口的正式接线由对应阶段验证。
 
 ### 第三阶段：Scene Runtime 基础运行框架
 

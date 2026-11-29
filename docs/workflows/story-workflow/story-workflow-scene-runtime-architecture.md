@@ -32,7 +32,7 @@
 
 | 现有基础设施 | 后续接入方式 |
 | --- | --- |
-| [AgentFactory](../../../src/agents/runtime/agent-factory.ts)、[AgentManager](../../../src/agents/runtime/agent-manager.ts)、Preset 与插件注册 | Factory 装配隔离实例，Manager 负责实例 ID、创建占用和清理。能力调度新增可信能力的注册、发现、参数与结果契约及分发，实例仍由现有装配管理。Preset 和插件目录服务于装配，业务能力的可见性和调用范围由可信绑定决定。 |
+| [AgentFactory](../../../src/agents/runtime/agent-factory.ts)、[AgentManager](../../../src/agents/runtime/agent-manager.ts)、Preset 与插件注册 | Factory 装配隔离实例，Manager 负责实例 ID、创建占用和清理。沿用现有注册机制和委派入口，业务能力的可见性和调用范围由可信装配绑定。场景专用参数、结果与授权由所属业务工具处理。 |
 | [Agent Loop](../../../src/agents/plugins/loop/README.md) 与 [Tools](../../../src/agents/plugins/tools/README.md) | 一个 Turn 可以完成多次模型 Step。Tools 提供定义、校验、执行、取消与结果回送。场景专用工具由可信代码注册，使用显式授权的工作目录。场景终态以受控操作和业务证据判定，模型最终文本、步数上限和取消分别由运行层处理。 |
 | [Session 持久化](../../../src/agents/plugins/session-persistence/README.md)与[持续子 Agent Provider](../../../src/agents/plugins/subagent/subagent-persistent-in-process/README.md) | 使用现有新建和恢复入口维护独立上下文。持续 Provider 已支持可信绑定、取消和释放，适合包装已有专业 Agent。它的进程内占用及 Session 检查点不能证明跨进程业务提交。业务结果仍经场景记录和专业服务回执核对。 |
 
