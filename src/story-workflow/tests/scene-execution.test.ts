@@ -4,8 +4,9 @@ import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { test, type TestContext } from 'node:test'
 import { runStoryTree } from '../../app/story-workflow.js'
-import { createStoryScene, openSceneExecution, openSceneRuntime } from '../index.js'
+import { createStoryScene, openSceneExecution, openSceneRuntime, readStoryScene } from '../index.js'
 import { openStoryRunRecords } from '../legacy/run/run-records.js'
+import { CollaborationStore } from '../legacy/storage/store.js'
 import { achieved, leaf, ScriptedAdapter, setup, simulation } from '../legacy/tests/fixtures.js'
 import { bindSceneExecutionRecords, sideGateRequestSchema } from '../scene/scene-execution-records.js'
 
@@ -44,6 +45,97 @@ test('已领取场景可只读查询开场，未领取场景与错误归属被�
     assert.deepEqual(await readdir(sessionRoot), [])
     return simulation
   }), /场景尚未结算/)
+})
+
+test('变更尚未返回时，结束请求立即指出需要补齐的操作；完成后可正常结算', { timeout: 5000 }, async t => {
+  const { runtime, story, baseOptions } = await fixture(t)
+  await story(async ({ runId, storyId }) => {
+    const { sceneId } = await createStoryScene(baseOptions, runId, storyId, { order: 1, situation: '侧门关闭', preparation: '核对城门' })
+    const task = { runId, storyId, sceneId }
+    await runtime.run(task)
+    let enter!: () => void
+    let release!: () => void
+    const entered = new Promise<void>(resolve => { enter = resolve })
+    const gate = new Promise<void>(resolve => { release = resolve })
+    const execution = await openSceneExecution(baseOptions, task, {
+      allowSettlement: true,
+      confirmSideGate: async () => {
+        enter()
+        await gate
+        return { status: 'confirmed', basis: '守卫确认' }
+      },
+    })
+    const readOnly = await openSceneExecution(baseOptions, task)
+    const change = { requestId: randomUUID(), operation: 'open-side-gate', decision: '打开侧门', evidenceRef: '守卫回执' } as const
+    const end = { requestId: randomUUID(), unresolved: ['是否准许商队入城'] }
+    await assert.rejects(readOnly.requestEnd(end), /无权/)
+    const running = execution.submitChange(change)
+    try {
+      await entered
+      assert.deepEqual(await execution.requestEnd(end), { status: 'needs-completion', reason: 'change-result-missing', requestId: change.requestId })
+      assert.equal((await readStoryScene(baseOptions, runId, storyId, sceneId)).status, 'pending')
+    } finally { release() }
+    await running
+    await assert.rejects(execution.requestEnd({ requestId: change.requestId }), /变更请求已使用/)
+    const settlement = await execution.requestEnd(end)
+    assert.equal(settlement.status, 'settled')
+    assert.deepEqual(settlement.result.simulation.changes, ['侧门已打开'])
+    assert.deepEqual(settlement.result.simulation.unresolved, end.unresolved)
+    assert.equal((await readOnly.inspect()).status, 'completed')
+    await assert.rejects(execution.submitChange({ ...change, requestId: randomUUID() }), /已有结果/)
+    await assert.rejects(execution.requestEnd({ ...end, unresolved: [] }), /不同的结算请求/)
+    return simulation
+  })
+})
+
+test('结算领取先阻止新变更，发布结果后丢失回执可重开核对', { timeout: 5000 }, async t => {
+  const { runtime, story, baseOptions } = await fixture(t)
+  await story(async ({ runId, storyId }) => {
+    const { sceneId } = await createStoryScene(baseOptions, runId, storyId, { order: 1, situation: '侧门关闭', preparation: '核对城门' })
+    const task = { runId, storyId, sceneId }
+    await runtime.run(task)
+    const options = {
+      allowSettlement: true,
+      confirmSideGate: async () => { throw new Error('结算占用后不应核对新变更') },
+    }
+    const execution = await openSceneExecution(baseOptions, task, options)
+    const alternate = await openSceneExecution(baseOptions, task, options)
+    const save = CollaborationStore.prototype.saveSceneResult
+    const end = { requestId: randomUUID() }
+    let enter!: () => void
+    let release!: () => void
+    const entered = new Promise<void>(resolve => { enter = resolve })
+    const gate = new Promise<void>(resolve => { release = resolve })
+    const write = t.mock.method(CollaborationStore.prototype, 'saveSceneResult', async function (
+      this: CollaborationStore, ...args: Parameters<typeof save>
+    ) {
+      enter()
+      await gate
+      await save.apply(this, args)
+      throw new Error('测试模拟结果写入后回执丢失')
+    })
+    const interrupted = assert.rejects(execution.requestEnd(end), /回执丢失/)
+    try {
+      await entered
+      assert.deepEqual(await alternate.requestEnd(end), {
+        status: 'pending-verification', reason: 'settlement-result-missing', requestId: end.requestId,
+      })
+      assert.equal((await alternate.inspect()).pendingSettlement, end.requestId)
+      await assert.rejects(alternate.submitChange({
+        requestId: randomUUID(), operation: 'open-side-gate', decision: '打开侧门', evidenceRef: '守卫回执',
+      }), /结算已领取/)
+    } finally { release() }
+    try {
+      await interrupted
+      const reopened = await openSceneExecution(baseOptions, task, options)
+      const result = await reopened.requestEnd(end)
+      assert.equal(result.status, 'settled')
+      assert.deepEqual(result.result, (await reopened.inspect()).result)
+      assert.deepEqual(await alternate.requestEnd(end), result)
+      assert.equal(write.mock.callCount(), 1)
+    } finally { write.mock.restore() }
+    return simulation
+  })
 })
 
 test('独立入口竞争同一记录序号，重开时核对请求、身份及版本', async t => {

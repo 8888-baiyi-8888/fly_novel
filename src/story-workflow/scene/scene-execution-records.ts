@@ -1,6 +1,7 @@
 import { readdir } from 'node:fs/promises'
 import { z } from 'zod'
 import { runDigest, storyRunDigestSchema, type openStoryRunRecords } from '../legacy/run/run-records.js'
+import { sceneResultInputSchema } from '../legacy/story/types.js'
 import type { SceneRuntimeTask } from './scene-runtime.js'
 
 const text = z.string().trim().min(1).max(2000)
@@ -11,12 +12,17 @@ export const sideGateOutcomeSchema = z.discriminatedUnion('status', [
   z.object({ status: z.literal('confirmed'), basis: text }).strict(),
   z.object({ status: z.literal('rejected'), reason: text }).strict(),
 ])
+export const endRequestSchema = z.object({
+  requestId: z.string().uuid(), unresolved: z.array(text).max(32).default([]),
+}).strict()
 
 const eventSchema = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('change-request'), request: sideGateRequestSchema }).strict(),
   z.object({ kind: z.literal('change-outcome'), requestId: z.string().uuid(), outcome: sideGateOutcomeSchema }).strict(),
+  z.object({ kind: z.literal('settlement-request'), request: endRequestSchema, result: sceneResultInputSchema }).strict(),
+  z.object({ kind: z.literal('settlement-outcome'), requestId: z.string().uuid(), resultDigest: storyRunDigestSchema }).strict(),
 ])
-type ExecutionEvent = z.infer<typeof eventSchema>
+export type ExecutionEvent = z.infer<typeof eventSchema>
 type Identity = SceneRuntimeTask & { readonly sessionId: string }
 
 const recordSchema = z.object({

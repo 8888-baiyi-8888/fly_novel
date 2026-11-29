@@ -438,8 +438,8 @@ export class CollaborationStore {
     })
   }
 
-  private async publishReviewFile(path: string, content: string): Promise<boolean> {
-    const temporary = join(this.root, `.review-${randomUUID()}.tmp`)
+  private async publishRecordFile(path: string, content: string): Promise<boolean> {
+    const temporary = join(this.root, `.record-${randomUUID()}.tmp`)
     await writeFile(temporary, content, { flag: 'wx', encoding: 'utf8' })
     try {
       await link(temporary, path)
@@ -481,7 +481,7 @@ export class CollaborationStore {
   async publishReviewDecision(review: StoryReview, draft: StoryReviewDecision): Promise<StoryReviewDecision> {
     const decision = storyReviewDecisionSchema.parse(draft)
     verifyReviewDecision(review, decision)
-    if (await this.publishReviewFile(this.reviewDecisionPath(review), `${JSON.stringify(decision)}\n`)) return decision
+    if (await this.publishRecordFile(this.reviewDecisionPath(review), `${JSON.stringify(decision)}\n`)) return decision
     const saved = await this.readReviewDecision(review)
     if (!saved) throw new Error('审阅决定发布结果不明')
     return saved
@@ -520,7 +520,7 @@ export class CollaborationStore {
   async publishReviewTransition(review: StoryReview, transition: ReviewTransition): Promise<boolean> {
     const content = `${JSON.stringify(reviewTransitionSchema.parse(transition))}\n`
     if (Buffer.byteLength(content) > 1024 * 1024) throw new Error('审阅处理记录超过大小限制')
-    return this.publishReviewFile(this.reviewTransitionPath(review), content)
+    return this.publishRecordFile(this.reviewTransitionPath(review), content)
   }
 
   async readAdoptedStoryReview(runId: string, node: StoryNode, planHash: string, original: StoryProgress['frames'][number]['children']) {
@@ -578,7 +578,7 @@ export class CollaborationStore {
     const { value, content } = this.encodeStoryProgress(progress)
     if (value.review) {
       const path = join(this.root, `${value.runId}.${value.batch}.${value.review.parentStoryId}.review-paused.story.json`)
-      if (!await this.publishReviewFile(path, content) && this.encodeStoryProgress(await this.readStoryProgress(value.runId, value.batch)).content !== content) throw new Error('审阅批次已存在')
+      if (!await this.publishRecordFile(path, content) && this.encodeStoryProgress(await this.readStoryProgress(value.runId, value.batch)).content !== content) throw new Error('审阅批次已存在')
     } else {
       await writeFile(this.progressPath(value.runId, value.batch, 'paused'), content, { flag: 'wx', encoding: 'utf8' })
     }
@@ -808,14 +808,13 @@ export class CollaborationStore {
       const record = sceneResultRecordSchema.parse({ ...input, runId, storyId, sceneId, ...(interaction ? { formatVersion: 2, interaction } : { formatVersion: 1 }) })
       const content = `${JSON.stringify(record, null, 2)}\n`
       if (Buffer.byteLength(content) > 1024 * 1024) throw new Error('场景结果超过大小限制')
+      let published: boolean
       try {
-        await writeFile(join(this.root, `${sceneId}.result.scene.json`), content, { flag: 'wx', encoding: 'utf8' })
+        published = await this.publishRecordFile(join(this.root, `${sceneId}.result.scene.json`), content)
       } catch (error) {
-        if (error instanceof Error && 'code' in error && error.code === 'EEXIST') {
-          throw new Error(`场景结果已存在：${sceneId}`, { cause: error })
-        }
         throw new Error(`场景结果保存失败或结果不明，请核查场景 ${sceneId}`, { cause: error })
       }
+      if (!published) throw new Error(`场景结果已存在：${sceneId}`)
       if (record.status !== 'unresolved') await this.publishSubstoryDocument(runId, storyId)
       return record
     })

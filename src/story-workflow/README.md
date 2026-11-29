@@ -32,6 +32,8 @@
 
 提供只读的 `confirmSideGate` 时，`submitChange()` 可提交本场的开侧门决定与证据引用。服务以稳定请求 ID 保存调用意图，核对后记录实际确认或拒绝。同一请求重读已有结果，内容冲突时拒绝。只有意图时返回对应的待核查请求 ID。记录保存在故事协作目录，并关联原导演 Session。
 
+启用 `allowSettlement` 时，`requestEnd({ requestId, unresolved? })` 可显式结算。服务从已确认的变化生成结果，并保留请求中的剧情未决事项。如果一个已提交的变更尚缺结果，调用立即返回 `needs-completion` 和该变更请求 ID。已有结算结果且只缺执行回执时，相同请求核对已有结果并补齐回执。只有结算请求而结果缺失时，返回对应的待核查请求 ID。
+
 ### 保存模拟结果并形成故事回报
 
 多层推进将当前 `runId` 和 `storyId` 提供给可信模拟器，供它调用 `createStoryScene` 保存设置，再使用当前调用的 `recordSceneResult(sceneId, { status, simulation })` 保存结果。模拟器应等待每次写入，`simulation` 使用已有的模拟经过格式，包含摘要、变化、未解决事项和依据。只有当前子故事已保存设置的场景可独占写入 `<sceneId>.result.scene.json`。结果文件使用版本 1，保存后由场景查询返回原始记录及状态。状态 `completed` 表示正常结束，`terminated` 表示提前终止且已结算截至终止的经过，`unresolved` 表示结果未决且需要核查。每个场景只写一次，结果保存后可继续处理同一故事的其他场景。

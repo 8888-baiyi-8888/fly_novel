@@ -1,43 +1,82 @@
 import { isDeepStrictEqual } from 'node:util'
 import type { z } from 'zod'
-import { openStoryRunRecords } from '../legacy/run/run-records.js'
-import { bindSceneExecutionRecords, sideGateOutcomeSchema, sideGateRequestSchema } from './scene-execution-records.js'
+import { openStoryRunRecords, runDigest } from '../legacy/run/run-records.js'
+import type { SceneResultInput, SceneResultRecord } from '../legacy/story/types.js'
+import { bindSceneExecutionRecords, endRequestSchema, sideGateOutcomeSchema, sideGateRequestSchema, type ExecutionEvent } from './scene-execution-records.js'
 import { loadSceneContext, readSceneRuntimeClaim, type SceneRuntimeTask } from './scene-runtime.js'
 
 type Roots = Parameters<typeof loadSceneContext>[0]
 export type SceneChangeRequest = z.input<typeof sideGateRequestSchema>
+export type SceneEndRequest = z.input<typeof endRequestSchema>
 type SceneChangeOutcome = z.output<typeof sideGateOutcomeSchema>
 type ExecutionRecords = ReturnType<typeof bindSceneExecutionRecords>
+type SettlementRequest = Extract<ExecutionEvent, { kind: 'settlement-request' }>
 
 export interface SceneExecutionOptions {
   /** 核对本场的开门证据。只读检查，执行器负责保存场景变化。 */
   readonly confirmSideGate?: (scene: SceneRuntimeTask, evidenceRef: string) => Promise<SceneChangeOutcome>
+  readonly allowSettlement?: boolean
 }
 
 async function readExecutionState(records: ExecutionRecords) {
   const entries = await records.read()
   const changes = new Map<string, { request: SceneChangeRequest; outcome?: SceneChangeOutcome }>()
   let pending: string | undefined
+  let settlement: SettlementRequest | undefined
+  let resultDigest: string | undefined
   for (const { event } of entries) {
     if (event.kind === 'change-request') {
       const { request } = event
-      if (pending || changes.has(request.requestId)) throw new Error('场景变更请求顺序无效')
+      if (settlement || pending || changes.has(request.requestId)) throw new Error('场景变更请求顺序无效')
       changes.set(request.requestId, { request })
       pending = request.requestId
-    } else {
+    } else if (event.kind === 'change-outcome') {
       const change = changes.get(event.requestId)
       if (!change || pending !== event.requestId) throw new Error('场景变更结果缺少对应请求')
       change.outcome = event.outcome
       pending = undefined
+    } else if (event.kind === 'settlement-request') {
+      if (pending || settlement || changes.has(event.request.requestId)) throw new Error('场景结算请求顺序无效')
+      settlement = event
+    } else {
+      if (!settlement || resultDigest || settlement.request.requestId !== event.requestId) throw new Error('场景结算结果缺少对应请求')
+      resultDigest = event.resultDigest
     }
   }
   const confirmed = [...changes.values()].flatMap(({ request, outcome }) =>
     outcome?.status === 'confirmed' ? [{ request, basis: outcome.basis }] : [])
-  return { changes, confirmed, pending, last: entries.at(-1) }
+  if (settlement && !isDeepStrictEqual(settlement.result, buildResult(confirmed, settlement.request))) {
+    throw new Error('场景结算请求与已确认变化不匹配')
+  }
+  return { changes, confirmed, pending, settlement, resultDigest, last: entries.at(-1) }
 }
 
-/** 绑定已领取的单场。提供确认函数时允许提交本场开门请求。 */
-export async function openSceneExecution(roots: Roots, scope: SceneRuntimeTask, { confirmSideGate }: SceneExecutionOptions = {}) {
+function buildResult(
+  confirmed: readonly { request: SceneChangeRequest }[],
+  request: SettlementRequest['request'],
+): SceneResultInput {
+  return {
+    status: 'completed',
+    simulation: {
+      kind: 'simulation',
+      summary: confirmed.length ? '守卫已打开侧门。' : '本场没有已确认的场景变更。',
+      changes: confirmed.map(() => '侧门已打开'),
+      unresolved: request.unresolved,
+      evidence: confirmed.length ? `场景变更请求 ${confirmed.map(change => change.request.requestId).join('、')}` : '本场结束请求',
+    },
+  }
+}
+
+function verifySettlement(state: Awaited<ReturnType<typeof readExecutionState>>, result: SceneResultRecord | undefined) {
+  if (state.resultDigest && (!result || runDigest(result) !== state.resultDigest)) throw new Error('场景结果与结算回执不匹配')
+  if (state.settlement && result && (result.formatVersion !== 1 ||
+    !isDeepStrictEqual({ status: result.status, simulation: result.simulation }, state.settlement.result))) {
+    throw new Error('场景结果与结算请求不匹配')
+  }
+}
+
+/** 绑定已领取的单场，只授予可信调用方显式开启的写操作。 */
+export async function openSceneExecution(roots: Roots, scope: SceneRuntimeTask, { confirmSideGate, allowSettlement }: SceneExecutionOptions = {}) {
   const { runId, storyId, sceneId } = scope
   const scene = { runId, storyId, sceneId }
   const storyRoots = { ...roots, protectedRoots: [...roots.protectedRoots] }
@@ -58,8 +97,10 @@ export async function openSceneExecution(roots: Roots, scope: SceneRuntimeTask, 
       const current = await load(sessionId)
       const state = await readExecutionState(executionRecords)
       const result = await current.store.readSceneResult(current.setup)
+      verifySettlement(state, result)
       return { setup: current.setup, sessionId, status: result?.status ?? 'pending' as const, result,
-        confirmedChanges: state.confirmed, pendingChange: state.pending }
+        confirmedChanges: state.confirmed, pendingChange: state.pending,
+        pendingSettlement: result ? undefined : state.settlement?.request.requestId }
     },
     async submitChange(input: SceneChangeRequest) {
       if (!confirmSideGate) throw new Error('调用方无权提交场景变更')
@@ -72,7 +113,9 @@ export async function openSceneExecution(roots: Roots, scope: SceneRuntimeTask, 
           if (!isDeepStrictEqual(existing.request, request)) throw new Error('场景变更请求 ID 已绑定不同内容')
           return existing.outcome ?? { status: 'pending-verification' as const, requestId: request.requestId }
         }
+        if (state.settlement?.request.requestId === request.requestId) throw new Error('场景结算请求已使用此 ID')
         if (await current.store.readSceneResult(current.setup)) throw new Error('场景已有结果，不能提交变更')
+        if (state.settlement) throw new Error('场景结算已领取，不能提交变更')
         if (state.pending) return { status: 'pending-verification' as const, requestId: state.pending }
         if (state.confirmed.length) throw new Error('本场侧门已确认打开')
         if (await executionRecords.publish(state.last, { kind: 'change-request', request })) break
@@ -83,6 +126,34 @@ export async function openSceneExecution(roots: Roots, scope: SceneRuntimeTask, 
         throw new Error('场景变更结果发布冲突')
       }
       return outcome
+    },
+    async requestEnd(input: SceneEndRequest) {
+      if (!allowSettlement) throw new Error('调用方无权请求场景结算')
+      const request = endRequestSchema.parse(input)
+      let wroteResult = false
+      for (;;) {
+        const current = await load(sessionId)
+        const state = await readExecutionState(executionRecords)
+        const result = await current.store.readSceneResult(current.setup)
+        verifySettlement(state, result)
+        if (state.settlement) {
+          if (!isDeepStrictEqual(state.settlement.request, request)) throw new Error('场景已接受不同的结算请求')
+          if (!result) return { status: 'pending-verification' as const, reason: 'settlement-result-missing' as const, requestId: request.requestId }
+          if (!state.resultDigest) {
+            if (!wroteResult) await current.store.syncSubstoryDocument(runId, storyId)
+            if (!await executionRecords.publish(state.last, { kind: 'settlement-outcome', requestId: request.requestId, resultDigest: runDigest(result) })) continue
+          }
+          return { status: 'settled' as const, result }
+        }
+        if (state.changes.has(request.requestId)) throw new Error('场景变更请求已使用此 ID')
+        if (result) throw new Error('场景已有结果，不能重复结算')
+        if (state.pending) return { status: 'needs-completion' as const, reason: 'change-result-missing' as const, requestId: state.pending }
+        const candidate = buildResult(state.confirmed, request)
+        if (await executionRecords.publish(state.last, { kind: 'settlement-request', request, result: candidate })) {
+          await current.store.saveSceneResult(runId, storyId, sceneId, candidate)
+          wroteResult = true
+        }
+      }
     },
   })
 }
