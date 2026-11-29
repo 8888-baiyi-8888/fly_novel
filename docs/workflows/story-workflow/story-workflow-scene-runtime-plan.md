@@ -112,7 +112,7 @@ flowchart TD
     R --> K
     K --> I
 
-    I -->|"请求结束场景"| S["Scene Runtime 结算"]
+    H -->|"本场结束后"| S["Scene Runtime 结算"]
     S --> T["返回场景结果"]
     T --> E
     E --> C
@@ -161,19 +161,20 @@ flowchart TD
 
 ### 第三阶段：Scene Tools
 
-**交付：** 场景导演的业务工具接入现有 Agent Loop。
+**交付：** 在场景导演的 Agent Loop 中接入一个角色调用工具。
 
-- 在场景导演实例的 Tools 目录显式注册该场可用的查询、操作和控制能力。校验场景身份、权限和业务状态，调用 Scene Execution，并将经校验的结果回送导演。
-- 从查询场景、提交受控操作和请求结束的最小链路开始。角色交互与世界构建工具在所属阶段接入。等待和上级介入的控制请求与管理、故事执行边界联调。
-- 应用负责给场景导演装配工具和运行所需配置，场景业务工具及授权归 Story Workflow。工具的拆分和参数以实际用例为准。
+- 应用在场景导演实例中注册绑定当前场景的角色调用工具。导演提供角色身份和互动任务，工具通过 Scene Execution 提交请求。Scene Execution 记录调用并分派给[现有角色参与服务 `bindStoryCharacters`](../../../src/story-workflow/legacy/scene/story-character-participation.ts)。参与服务核对本场角色授权、保存参与记录，并通过[角色运行器](../../../src/story-workflow/legacy/agents/story-character-runtime.ts)调用角色 Agent。执行结果经 Scene Execution 记录后由工具返回导演。
+- 本场开场与任务随导演运行上下文提供。收场由运行流程调用 Scene Execution 结算，结束判定随生命周期设计确定。世界构建委派在第五阶段接入。
 
-**验收：** 模拟导演在同一 Agent Loop 中连续调用工具，根据上一次结果选择下一步。无效参数、越权和执行失败按既有 Tools 契约返回。调用与结果可在业务记录中核对。
+**验收：** 模拟导演通过角色调用工具发起互动，收到角色回应并据此决定下一步。无效参数、越权和执行失败按既有 Tools 契约返回。调用与结果可在业务记录中核对。
+
+工具参数、接线责任和实施步骤见 [Scene Tools 第三阶段详细开发计划](story-workflow-scene-runtime-stage-3-plan.md)。
 
 ### 第四阶段：角色 Agent 模块
 
-**交付：** 场景导演可以邀请角色、派发互动任务并获得角色回应。
+**交付：** 在角色调用链路上完善角色授权、认知、会话隔离和角色行动结果的处理。
 
-- 场景导演通过角色调用工具向 Scene Execution 提交角色互动请求。Scene Execution 记录调用并分派给[现有角色参与服务 `bindStoryCharacters`](../../../src/story-workflow/legacy/scene/story-character-participation.ts)。参与服务核对本场角色授权、保存参与记录，并通过[角色运行器](../../../src/story-workflow/legacy/agents/story-character-runtime.ts)调用角色 Agent 的独立 Session。执行结果经 Scene Execution 记录后由工具返回导演。
+- 沿用第三阶段的角色调用链路与角色自身的 Preset、系统提示词和独立 Session，验证同一角色的连续互动和不同角色之间的会话隔离。
 - 让角色通过授权工具按需读取自己的档案、所见所闻及获准经历，保存实际返回给该角色的资料和版本。资料授权变化时重新核对可用上下文。
 - 按 Scene Execution 契约分别保存角色回应与行动尝试、经规则核验的实际结果，以及逐角色的所见所闻。保留世界写入的可信授权边界。
 
