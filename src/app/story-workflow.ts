@@ -1,12 +1,12 @@
 import {
-  childDirector, createNextStoryPlan as createNextPlan, createStoryPlan as createPlan, openSceneRuntime as openRuntime,
+  childDirector, createNextStoryPlan as createNextPlan, createStoryPlan as createPlan, openSceneRuntime as openRuntime, openSceneRuntimeManager as openRuntimeManager,
   runStoryCollaboration as runCollaboration, runStorySiblings as runSiblings, runStoryTree as runTree,
   runStorySceneInteraction as runInteraction, type PlanInput, type SceneWorldRuleJudge,
   type StoryCharacterScope, type StorySceneInteraction, type StoryTreeOptions,
-  type StoryPlanningOptions, type StoryCollaborationOptions,
+  type StoryPlanningOptions, type StoryCollaborationOptions, type SceneRuntimeManagerOptions,
 } from '../story-workflow/index.js'
-import { bindSceneDirector, type SceneDirectorConfig } from './agents/scene-director.js'
-import { openStoryDirectors } from './agents/story-director.js'
+import { bindSceneContinuation, bindSceneDirector, bindSceneDirectorInspection, type SceneDirectorConfig } from './agents/scene-director.js'
+import { openStoryDirectors, type StoryDirectorOutputOptions } from './agents/story-director.js'
 
 export {
   type StoryTreeOptions,
@@ -74,6 +74,14 @@ export function openSceneRuntime(roots: Parameters<typeof openRuntime>[0], confi
   return openRuntime(roots, { sessionRoot: config.sessionRoot, runDirector: bindSceneDirector(config, roots) })
 }
 
+/** 为新的最小子故事场景入口绑定导演、会话恢复和续场计划。 */
+export function openSceneRuntimeManager(roots: Parameters<typeof openRuntimeManager>[0], config: SceneDirectorConfig,
+  options: Pick<SceneRuntimeManagerOptions, 'checkPermit' | 'withScenePermit' | 'unresolved' | 'saveSetup'> = {}) {
+  const binding = { ...config }
+  return openRuntimeManager(roots, { ...options, sessionRoot: binding.sessionRoot,
+    ...bindSceneDirectorInspection(binding, roots), runDirector: bindSceneDirector(binding, roots), planNext: bindSceneContinuation(binding, roots) })
+}
+
 function chooseWithChildDirector(options: DirectorModel, signal?: AbortSignal) {
   return childDirector(openStoryDirectors(options), signal)
 }
@@ -100,7 +108,7 @@ export function runStorySceneInteraction(interaction: StorySceneInteraction,
   return runInteraction(interaction, { ...options, choose: chooseWithChildDirector(options.director, signal) }, signal)
 }
 
-export function createStoryPlan(options: StoryPlanningOptions, input: PlanInput, signal?: AbortSignal) {
+export function createStoryPlan(options: StoryPlanningOptions & StoryDirectorOutputOptions, input: PlanInput, signal?: AbortSignal) {
   return createPlan(options, openStoryDirectors(options), input, signal)
 }
 export function runStoryCollaboration(options: StoryCollaborationOptions, planId: string, eventId: string, signal?: AbortSignal) {
@@ -113,12 +121,12 @@ export function runStorySiblings(options: StoryCollaborationOptions, planId: str
 }
 
 /** 逐层推进一轮故事，演绎仍由调用方提供模拟器。 */
-export function runStoryTree(options: StoryTreeOptions, planId: string, signal?: AbortSignal) {
+export function runStoryTree(options: StoryTreeOptions & StoryDirectorOutputOptions, planId: string, signal?: AbortSignal) {
   return runTree(options, openStoryDirectors(options), planId, signal)
 }
 
 /** 从上次返回的暂停批次继续。本次可重新指定演绎数量。 */
-export function continueStoryTree(options: StoryTreeOptions, planId: string, batch: number, signal?: AbortSignal) {
+export function continueStoryTree(options: StoryTreeOptions & StoryDirectorOutputOptions, planId: string, batch: number, signal?: AbortSignal) {
   return runTree(options, openStoryDirectors(options), planId, signal, batch)
 }
 /** 上一轮结束后，用更新的输入开启新一轮规划。 */

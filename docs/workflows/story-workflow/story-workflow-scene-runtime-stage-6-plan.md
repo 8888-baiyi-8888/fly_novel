@@ -65,3 +65,5 @@ Scene Runtime Manager 协调单场启动、恢复、取消、自动结算和跨�
 5. **完成两场交接联调。** 用固定模型替身和真实本地记录验证第一场结算后自动进入第二场，重开能复用已保存的下一场设置。核对新场景使用新 Session、角色位置和经历符合许可、上层能重读各场结算。
 
 实现后运行 `pnpm run build:tests`，再执行新增的 Manager 测试及现有[场景 Runtime](../../../src/story-workflow/tests/scene-runtime.test.ts)、[Scene Execution](../../../src/story-workflow/tests/scene-execution.test.ts)、[场景工具](../../../src/story-workflow/tests/scene-tools.test.ts)、[中断 Turn](../../../src/agents/tests/agent-loop-interrupted.test.ts)和[工具恢复](../../../src/agents/tests/agent-loop-tool-recovery.test.ts)的聚焦用例。跨进程用例使用独立 Node 进程和真实记录目录。最后运行 `git diff --check`。
+
+固定的两场回归单独验证前一场角色信息确实进入下一场。[真实模型验收](../../../src/story-workflow/tests/scene-runtime-manager-real.manual.ts)读取指定的现有角色档案，故事导演分派任务，场景导演自主决定场数。验收核对实际场景结算和子故事回报。`pnpm run test:scene-runtime -- <角色库目录> [角色名称] [供应商]` 一并运行两类验证。

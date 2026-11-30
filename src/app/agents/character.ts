@@ -5,6 +5,7 @@ import { registerAll } from '@fly-novel/util'
 import { loadConfiguredAdapter } from '../call-llm.js'
 import type { ToolDefinition } from '@fly-novel/tools'
 import type { SceneCharacterRuntime } from '../../story-workflow/index.js'
+import { observeAgentOutput, type AgentOutputListener } from './agent-output.js'
 
 /** 角色 Agent 自身需要注册的工具。 */
 const characterTools: readonly ToolDefinition[] = []
@@ -16,7 +17,8 @@ export interface SceneCharacterModel {
 }
 
 /** 绑定单场角色响应。角色实例由本场 Agent Manager 持有并在场景退出时释放。 */
-export function bindSceneCharacter(framework: Awaited<ReturnType<typeof bootstrapAgents>>, model: SceneCharacterModel): SceneCharacterRuntime {
+export function bindSceneCharacter(framework: Awaited<ReturnType<typeof bootstrapAgents>>, model: SceneCharacterModel,
+  onAgentOutput?: AgentOutputListener): SceneCharacterRuntime {
   const presetId = 'scene-character'
   framework.presets.register({ ...characterAgentPreset, id: presetId,
     plugins: characterAgentPreset.plugins.filter(plugin => plugin.pluginId !== 'mock-memory' && plugin.pluginId !== 'character-example-memory') })
@@ -38,7 +40,10 @@ export function bindSceneCharacter(framework: Awaited<ReturnType<typeof bootstra
       'character-system-prompt': { name: input.name, profile: input.profile } satisfies CharacterSystemPromptConfig,
       llm: { adapters: [{ providers: [model.provider], adapter: model.adapter }] },
     } })
-    if (!existing) roles.set(input.characterId, character)
+    if (!existing) {
+      roles.set(input.characterId, character)
+      observeAgentOutput(character, input.name, onAgentOutput)
+    }
     const cancel = () => character.cancel()
     signal.addEventListener('abort', cancel, { once: true })
     try {

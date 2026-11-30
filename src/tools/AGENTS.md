@@ -7,6 +7,8 @@
 - `catalog/`：世界工作区资料目录专用工具实现。
 - `filesystem/`：文件系统相关工具。
 - `index.ts`：模块入口和导出。
+- `plan-scene-continuation.ts`：场景导演计划阶段提交剩余安排和下一场设置。
+- `request-scene-assistance.ts`：把导演的协助请求转给本次故事绑定的上级 Agent。
 - `skill/`：Skill 加载工具及其文件系统提供方。
 - `subagent-character/`：角色专用工具实现。
 - `subagent-history/`：历史 Agent 的专用委派工具。

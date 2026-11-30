@@ -107,6 +107,24 @@ export async function openSceneExecution(roots: Roots, scope: SceneRuntimeTask, 
         pendingChange: state.pending,
         pendingSettlement: result ? undefined : state.settlement?.request.requestId }
     },
+    /** 由持有场景执行权的 Manager 核对并续写已冻结的结算。 */
+    async recoverSettlement(signal?: AbortSignal) {
+      if (!allowSettlement) throw new Error('调用方无权请求场景结算')
+      for (;;) {
+        const current = await load(sessionId)
+        const state = await readExecutionState(executionRecords)
+        const result = await current.store.readSceneResult(current.setup)
+        verifySettlement(state, result)
+        if (!state.settlement || state.resultDigest) return result
+        if (!result) {
+          signal?.throwIfAborted()
+          await current.store.saveSceneResult(runId, storyId, sceneId, state.settlement.result)
+          continue
+        }
+        await current.store.syncSubstoryDocument(runId, storyId)
+        if (await executionRecords.publish(state.last, { kind: 'settlement-outcome', requestId: state.settlement.request.requestId, resultDigest: runDigest(result) })) return result
+      }
+    },
     async submitChange(input: SceneChangeRequest) {
       const request = changeRequestSchema.parse(input)
       const execute = handlers.get(request.operation)
@@ -132,7 +150,7 @@ export async function openSceneExecution(roots: Roots, scope: SceneRuntimeTask, 
         return outcome
       }
     },
-    async requestEnd(input: SceneEndRequest) {
+    async requestEnd(input: SceneEndRequest, signal?: AbortSignal) {
       if (!allowSettlement) throw new Error('调用方无权请求场景结算')
       const request = endRequestSchema.parse(input)
       let wroteResult = false
@@ -154,7 +172,9 @@ export async function openSceneExecution(roots: Roots, scope: SceneRuntimeTask, 
         if (result) throw new Error('场景已有结果，不能重复结算')
         if (state.pending) return { status: 'needs-completion' as const, reason: 'change-result-missing' as const, requestId: state.pending }
         const candidate = buildResult(state.confirmed, request)
+        signal?.throwIfAborted()
         if (await executionRecords.publish(state.last, { kind: 'settlement-request', request, result: candidate })) {
+          signal?.throwIfAborted()
           await current.store.saveSceneResult(runId, storyId, sceneId, candidate)
           wroteResult = true
         }

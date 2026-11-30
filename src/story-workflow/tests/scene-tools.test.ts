@@ -83,6 +83,7 @@ test('场景导演用已有委派工具请求角色创建，并收到独立子�
   const delegation = 'delegate_character_creator'
   const assignment = '创建一位能在北门清晨登记货物的抄写员。'
   const suggestion = '已创建抄写员的待确认设定。'
+  const outputs: Array<[string, string]> = []
   const director = new DirectorAdapter([{ task: assignment }], undefined, delegation)
   const child = new class extends LlmAdapter {
     readonly requests: GenerateOptions[] = []
@@ -101,6 +102,7 @@ test('场景导演用已有委派工具请求角色创建，并收到独立子�
   }()
   const run = await openSceneRuntime(roots, {
     provider: 'test', model: 'director', adapter: director, sessionRoot,
+    onAgentOutput: (agentName, output) => outputs.push([agentName, output]),
     worldSubagents: {
       'character-creator': { sessionMode: 'create', async create({ sessionMode, initial }) {
         const agent = await createCharacterCreator({
@@ -116,6 +118,8 @@ test('场景导演用已有委派工具请求角色创建，并收到独立子�
     assert.deepEqual(director.requests[0]?.tools?.map(tool => tool.name), [delegation])
     assert.equal(toolResult(director.requests[1]).isError, false)
     assert.deepEqual(toolResult(director.requests[1]).content, [{ type: 'text', text: suggestion }])
+    assert.deepEqual(outputs[0], ['角色创建 Agent', suggestion])
+    assert.equal(outputs[1]?.[0], '场景导演（演绎）')
     const childMessages = JSON.stringify(child.requests[0]?.messages.filter(message => message.role === 'user'))
     assert.ok(childMessages.includes(assignment))
     assert.doesNotMatch(childMessages, /导演专用准备信息/)

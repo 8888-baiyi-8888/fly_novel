@@ -24,7 +24,21 @@
 
 无领取记录时，`inspect(task)` 先检查场景结果，再检查角色参与记录。任意已保存的场景结果（含 `unresolved`）对应 `{ status: 'blocked', reason: 'scene-result' }`，已有角色参与对应 `{ status: 'blocked', reason: 'character-participation' }`，其余有效场景返回 `{ status: 'ready' }`。查询只读。启动时重新执行同样的检查，只有成功独占发布领取记录的一方才会创建导演 Session。
 
-该入口供独立场景验证和后续业务工具接入。从正式故事运行切换场景执行方及恢复已领取场景由[后续阶段](../../docs/workflows/story-workflow/story-workflow-scene-runtime-plan.md)完成。示例见[故事树启动独立场景的测试](tests/scene-runtime.test.ts)。
+该入口供独立场景验证和业务工具接入。连续续场和恢复使用下文的 Scene Runtime Manager。示例见[故事树启动独立场景的测试](tests/scene-runtime.test.ts)。
+
+### 连续场景运行与恢复
+
+应用通过 [`openSceneRuntimeManager(roots, config, options?)`](../app/story-workflow.ts) 装配导演，并调用 `run({ runId, storyId }, signal?)` 演绎一个直接演绎的最小子故事。`inspect({ runId, storyId, sceneId })` 只读检查已保存的场景。演绎 Turn 正常返回后程序自动结算，导演在单独的计划 Turn 根据前场结算、导演叙述和已保存的角色原话更新剩余列表与下一场设置。程序保存续场安排并立即启动下一场。规划完成时运行返回各场结果。故事层负责按最小子故事计数和暂停。
+
+取消或异常退出后，以同样的故事身份调用 `run`。Manager 复用已保存的场景设置、结算及会话，从首个未结算场景继续。执行权由故事协作目录独占发布，异常接手使用同一机器与进程命名空间内的进程退出证据。无法确认原进程退出或导演及会话清理失败时返回阻塞诊断。已开始的世界工具缺少 Session 结果时，配置中的 `recoverWorldTool` 须按原 Session、Turn、Step 和调用 ID 只读核对业务回执，原请求无法核对时保留现场。
+
+可选的 `requestAssistance` 为导演装配上级协助工具。`checkPermit` 提供只读排期核查，`withScenePermit` 可将演绎和结算作为一项排期任务执行，并可核对重入时已结算但回执缺失的任务。角色收到各自获准的排期经历。地图类场景可用 `saveSetup` 接入已有的带证据场景保存入口，已保存的剧情未决事项可通过 `unresolved` 提供给结算。[Manager 联调](tests/scene-runtime-manager.test.ts)
+
+从仓库根目录运行 `pnpm run test:scene-runtime -- <角色库目录> [角色名称] [供应商]` 验证本阶段的自动回归和真实模型演绎。单独验收正常演绎时使用 `pnpm run test:scene-runtime-real -- <角色库目录> [角色名称] [供应商]`。角色库目录为已有的 `world/characters`，库中只有一个角色时可省略角色名称，供应商默认为 DeepSeek。
+
+真实模型验收从指定角色的现有档案出发，由故事导演规划、分派任务，场景导演自行决定安排几场以及何时结束。测试限定验收一个已完成的最小子故事，核对导演实际安排的场景结算、角色回复、独立会话、子故事回报和档案版本。固定的两场交接由自动回归另行验证。模型请求会携带所用角色档案及演绎上下文。测试记录写到临时目录，整条流程限时 10 分钟，单次请求超时沿用本机模型配置。[真实模型验收](tests/scene-runtime-manager-real.manual.ts) · [Manager 自动测试](tests/scene-runtime-manager.test.ts)
+
+验收运行时，终端按 `[Agent 名称] 正文` 显示故事导演、场景导演和角色 Agent 的输出。角色使用档案姓名，有获准的世界构建委派时也显示对应 Agent 返回的正文。计划轮只显示工具核验通过的场景安排，首场尚未结算时计划工具会拒绝空列表。[Agent 输出监听](../app/agents/agent-output.ts) · [计划工具](../tools/plan-scene-continuation.ts)
 
 ### 场景导演调用角色
 

@@ -13,8 +13,8 @@ export type SceneRuntimeTask = Pick<SceneSetupRecord, 'runId' | 'storyId' | 'sce
 export interface SceneRuntimeOptions {
   /** 现有真实目录，须与业务记录和受保护资料目录隔离。 */
   readonly sessionRoot: string
-  /** 可信应用启动并释放该 Session 对应的导演实例，运行失败通过拒绝传播。 */
-  readonly runDirector: (sessionId: string, prompt: string, signal: AbortSignal | undefined, scene: Readonly<SceneRuntimeTask>) => Promise<void>
+  /** 可信应用启动并释放导演实例。Manager 恢复时复用传入的 Session ID，运行失败通过拒绝传播。 */
+  readonly runDirector: (sessionId: string, prompt: string, signal: AbortSignal | undefined, scene: Readonly<SceneRuntimeTask>, resume?: boolean) => Promise<void>
 }
 
 const contextSchema = z.object({ setup: sceneSetupRecordSchema, task: taskSchema }).strict()
@@ -33,6 +33,11 @@ export async function loadSceneContext(roots: Roots, { runId, storyId, sceneId }
 }
 
 const key = (sceneId: string, step: 'start' | 'end') => `scene-runtime.${sceneId}.${step}`
+
+/** 独占发布单场首次领取。 */
+export function claimSceneRuntime(records: Awaited<ReturnType<typeof openStoryRunRecords>>, context: z.infer<typeof contextSchema>, sessionId: string) {
+  return records.publish(context.setup.runId, key(context.setup.sceneId, 'start'), startSchema, { sessionId, context })
+}
 
 /** 重读领取与退出，校验它们与当前场景上下文的关联。 */
 export async function readSceneRuntimeClaim(
@@ -85,7 +90,7 @@ export async function openSceneRuntime(roots: Roots, { sessionRoot, runDirector 
       const sessionId = `scene-director-${randomUUID()}`
       const prompt = `组织本场演绎。场景设置与故事任务：${JSON.stringify(context)}`
       signal?.throwIfAborted()
-      await records.save(runId, key(sceneId, 'start'), startSchema, { sessionId, context })
+      if (!await claimSceneRuntime(records, context, sessionId)) throw new Error('场景运行任务已领取或同一运行步骤已保存不同内容')
       try {
         await runDirector(sessionId, prompt, signal, { runId, storyId: context.setup.storyId, sceneId })
       } catch (error) {

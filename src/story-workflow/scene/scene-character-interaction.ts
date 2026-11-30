@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto'
+import { currentScheduledScene } from '../legacy/world/story-schedule-context.js'
 import type { CharacterStore } from '@fly-novel/character'
 import { LlmError } from '@fly-novel/llm'
 import { z } from 'zod'
@@ -14,6 +15,12 @@ const candidateSchema = z.object({
 const inputSchema = z.object({
   characterId: z.string().uuid(), task: z.string().trim().min(1).max(2000), context: z.string().trim().min(1).optional(),
 }).strict()
+
+export function sceneCharacterRequestId(scene: SceneRuntimeTask, sessionId: string, position: { turn: number; step: number; callId: string }) {
+  const key = JSON.stringify([scene.runId, scene.storyId, scene.sceneId, sessionId, position.turn, position.step, position.callId])
+  const hash = createHash('sha256').update(key).digest('hex')
+  return `${hash.slice(0, 8)}-${hash.slice(8, 12)}-8${hash.slice(13, 16)}-8${hash.slice(17, 20)}-${hash.slice(20, 32)}`
+}
 
 export type SceneCharacterCandidate = z.input<typeof candidateSchema>
 export const sceneCharacterOperation = 'call_scene_character'
@@ -76,7 +83,7 @@ export async function bindSceneCharacters(
   }))
   return {
     sessionId, candidates: visibleCandidates,
-    async call(input: z.input<typeof inputSchema>, position: { turn: number; step: number; callId: string }, signal: AbortSignal) {
+    async call(input: unknown, position: { turn: number; step: number; callId: string }, signal: AbortSignal) {
       const { characterId, task, context } = inputSchema.parse(input)
       signal.throwIfAborted()
       const nextScope = await refreshScope()
@@ -90,14 +97,16 @@ export async function bindSceneCharacters(
       scope = nextScope
       roster = nextRoster
       const { candidate, document } = await readCandidate(characterId)
-      const key = JSON.stringify([scene.runId, scene.storyId, scene.sceneId, sessionId, position.turn, position.step, position.callId])
-      const hash = createHash('sha256').update(key).digest('hex')
+      const permit = currentScheduledScene()
+      permit?.assertCharacter(characterId, scene.sceneId, scene.runId, scene.storyId)
+      const experiences = permit ? (await permit.experiences(characterId)).map(grant => grant.content) : []
+      const delivered = [...(context ? [context] : []), ...experiences].join('\n') || undefined
       // 同一导演会话位置派生同一 UUIDv8，供 Scene Execution 去重。
-      const requestId = `${hash.slice(0, 8)}-${hash.slice(8, 12)}-8${hash.slice(13, 16)}-8${hash.slice(17, 20)}-${hash.slice(20, 32)}`
+      const requestId = sceneCharacterRequestId(scene, sessionId, position)
       const execution = await openSceneExecution(roots, scene, { operations: new Map([[sceneCharacterOperation, async () => {
         try {
           signal.throwIfAborted()
-          const reply = await runtime.respond({ characterId, name: document.metadata.name, profile: document.body, context, task }, signal)
+          const reply = await runtime.respond({ characterId, name: document.metadata.name, profile: document.body, context: delivered, task }, signal)
           if (!reply.text.trim()) return { status: 'rejected', reason: '角色没有返回文本' }
           return { status: 'completed', result: reply.text, changes: [],
             evidenceRefs: [`session:${reply.sessionId}:event:${reply.inputSequence}`] }
@@ -112,7 +121,7 @@ export async function bindSceneCharacters(
         requestId, operation: sceneCharacterOperation, decision: task,
         input: { characterId, profileVersion: candidate.version,
           ...(candidate.knowledgeRevision ? { knowledgeRevision: candidate.knowledgeRevision } : {}),
-          ...(context ? { contextDigest: createHash('sha256').update(context).digest('hex') } : {}) },
+          ...(delivered ? { contextDigest: createHash('sha256').update(delivered).digest('hex') } : {}) },
       })
       if (outcome.status === 'pending-verification') throw new Error(`角色请求结果待核查：${outcome.requestId}`)
       if (outcome.status === 'rejected') throw new Error(outcome.reason)
