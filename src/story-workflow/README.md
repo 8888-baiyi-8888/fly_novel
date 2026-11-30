@@ -40,6 +40,10 @@
 
 验收运行时，终端按 `[Agent 名称] 正文` 显示故事导演、场景导演和角色 Agent 的输出。角色使用档案姓名，有获准的世界构建委派时也显示对应 Agent 返回的正文。计划轮只显示工具核验通过的场景安排，首场尚未结算时计划工具会拒绝空列表。[Agent 输出监听](../app/agents/agent-output.ts) · [计划工具](../tools/plan-scene-continuation.ts)
 
+### 故事执行
+
+应用通过 [`bindStoryScenes`](../app/story-workflow.ts) 绑定故事树分派的直接演绎任务，根据其背景、目标、约束和可选地图需求提供场景导演、角色及排期配置。分派前核对任务与已保存的故事节点、上级决定和进度。地图需求须绑定核对后的场景保存入口。
+
 ### 场景导演调用角色
 
 应用通过 `SceneDirectorConfig.characters(scene)` 提供角色存储、获准候选和角色模型。导演通过 [`call_scene_character`](../tools/call-scene-character.ts) 提交角色 ID、任务及可选的本轮新信息。[角色提示词插件](../agents/character/plugins/system-prompt/plugin.ts)使用应用传入的档案，本轮新信息随任务进入角色对话。角色用自然语言回应，工具将原文交给导演，Scene Execution 记录请求、档案版本、信息摘要和结果。成功结果关联角色 JSONL Session 中的本轮消息。

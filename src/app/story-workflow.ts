@@ -1,9 +1,9 @@
 import {
-  childDirector, createNextStoryPlan as createNextPlan, createStoryPlan as createPlan, openSceneRuntime as openRuntime, openSceneRuntimeManager as openRuntimeManager,
+  bindStorySceneExecution, childDirector, createNextStoryPlan as createNextPlan, createStoryPlan as createPlan, openSceneRuntime as openRuntime, openSceneRuntimeManager as openRuntimeManager,
   runStoryCollaboration as runCollaboration, runStorySiblings as runSiblings, runStoryTree as runTree,
   runStorySceneInteraction as runInteraction, type PlanInput, type SceneWorldRuleJudge,
   type StoryCharacterScope, type StorySceneInteraction, type StoryTreeOptions,
-  type StoryPlanningOptions, type StoryCollaborationOptions, type SceneRuntimeManagerOptions,
+  type StoryPlanningOptions, type StoryCollaborationOptions, type SceneRuntimeManagerOptions, type OpenStoryScenes,
 } from '../story-workflow/index.js'
 import { bindSceneContinuation, bindSceneDirector, bindSceneDirectorInspection, type SceneDirectorConfig } from './agents/scene-director.js'
 import { openStoryDirectors, type StoryDirectorOutputOptions } from './agents/story-director.js'
@@ -80,6 +80,20 @@ export function openSceneRuntimeManager(roots: Parameters<typeof openRuntimeMana
   const binding = { ...config }
   return openRuntimeManager(roots, { ...options, sessionRoot: binding.sessionRoot,
     ...bindSceneDirectorInspection(binding, roots), runDirector: bindSceneDirector(binding, roots), planNext: bindSceneContinuation(binding, roots) })
+}
+
+export type StorySceneManagerOptions = Parameters<typeof openSceneRuntimeManager>[2]
+export type ConfigureStoryScenes = (input: Parameters<OpenStoryScenes>[0], signal: AbortSignal) =>
+  { director: SceneDirectorConfig; options?: StorySceneManagerOptions } |
+  Promise<{ director: SceneDirectorConfig; options?: StorySceneManagerOptions }>
+
+/** 以故事树的直接演绎任务装配场景导演与地图、角色和排期授权。 */
+export function bindStoryScenes(roots: Parameters<typeof openRuntimeManager>[0], configure: ConfigureStoryScenes) {
+  return bindStorySceneExecution(roots, async (input, signal) => {
+    const { director, options } = await configure(input, signal)
+    if (input.mapNeed && !options?.saveSetup) throw new Error('子故事的地图需求尚未绑定核对与场景保存入口')
+    return openSceneRuntimeManager(roots, director, options)
+  })
 }
 
 function chooseWithChildDirector(options: DirectorModel, signal?: AbortSignal) {
