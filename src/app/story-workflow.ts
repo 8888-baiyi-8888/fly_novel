@@ -5,7 +5,7 @@ import {
   type StoryCharacterScope, type StorySceneInteraction, type StoryTreeOptions,
   type StoryPlanningOptions, type StoryCollaborationOptions, type SceneRuntimeManagerOptions, type OpenStoryScenes,
 } from '../story-workflow/index.js'
-import { bindSceneContinuation, bindSceneDirector, bindSceneDirectorInspection, type SceneDirectorConfig } from './agents/scene-director.js'
+import { bindSceneContinuation, bindSceneDirector, bindSceneDirectorInspection, readSceneDirectorNarration, type SceneDirectorConfig } from './agents/scene-director.js'
 import { openStoryDirectors, type StoryDirectorOutputOptions } from './agents/story-director.js'
 
 export {
@@ -92,7 +92,8 @@ export function bindStoryScenes(roots: Parameters<typeof openRuntimeManager>[0],
   return bindStorySceneExecution(roots, async (input, signal) => {
     const { director, options } = await configure(input, signal)
     if (input.mapNeed && !options?.saveSetup) throw new Error('子故事的地图需求尚未绑定核对与场景保存入口')
-    return openSceneRuntimeManager(roots, director, options)
+    const manager = await openSceneRuntimeManager(roots, director, options)
+    return { run: manager.run, readNarration: sessionId => readSceneDirectorNarration(director, sessionId) }
   })
 }
 

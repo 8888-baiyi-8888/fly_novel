@@ -44,6 +44,8 @@
 
 应用通过 [`bindStoryScenes`](../app/story-workflow.ts) 绑定故事树分派的直接演绎任务，根据其背景、目标、约束和可选地图需求提供场景导演、角色及排期配置。分派前核对任务与已保存的故事节点、上级决定和进度。地图需求须绑定核对后的场景保存入口。
 
+绑定返回的 `simulate` 可用于故事树的演绎回调。它重读每一场结算，从场景结果生成摘要、变化和未决事项，同时向故事导演提供带出处的角色回复和导演叙述。
+
 ### 场景导演调用角色
 
 应用通过 `SceneDirectorConfig.characters(scene)` 提供角色存储、获准候选和角色模型。导演通过 [`call_scene_character`](../tools/call-scene-character.ts) 提交角色 ID、任务及可选的本轮新信息。[角色提示词插件](../agents/character/plugins/system-prompt/plugin.ts)使用应用传入的档案，本轮新信息随任务进入角色对话。角色用自然语言回应，工具将原文交给导演，Scene Execution 记录请求、档案版本、信息摘要和结果。成功结果关联角色 JSONL Session 中的本轮消息。

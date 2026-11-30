@@ -86,12 +86,13 @@ test('正常演绎两场北门交接，守卫答复经第一场传给第二场�
     const storyRouting = { provider: 'test', model: 'story-fixture' }
     const steps = leaf('完成北门交接')
     steps[1] = JSON.stringify({ background, goal, constraints: [] })
+    const storyDirector = new ScriptedAdapter([...steps, achieved])
     const outputs: Array<[string, string]> = []
     const trace = await verifySceneRuntimeScenario(t, { store, characterIds: [guardId, clerkId], goal, background,
       onAgentOutput: (name, output) => outputs.push([name, output]),
       story: {
         planning: { ...storyRouting, adapter: new ScriptedAdapter(['{"kind":"planned","events":["北门交接"]}']) },
-        running: { ...storyRouting, adapter: new ScriptedAdapter([...steps, achieved]) },
+        running: { ...storyRouting, adapter: storyDirector },
       },
       director: { provider: 'test', model: 'director', adapter: director },
       character: { provider: 'test', model: 'character', adapter: character },
@@ -103,6 +104,10 @@ test('正常演绎两场北门交接，守卫答复经第一场传给第二场�
     assert.ok(second?.setting.includes(marker), '第二场设置应承接第一场角色答复')
     assert.ok(second.role?.input.includes(marker), '第二场角色应收到交接内容')
     assert.ok(second.role.reply.includes(marker))
+    const report = JSON.stringify(storyDirector.requests[3]?.messages)
+    assert.ok(report.includes(`当次交接号：${marker}`))
+    assert.ok(report.includes(`已核对登记：${marker}`))
+    assert.ok(report.includes('本场角色互动已结束'))
     assert.equal(outputs[0]?.[0], '故事导演')
     assert.deepEqual(outputs.filter(([name]) => name !== '故事导演'), [
       ['场景导演（安排）', '守卫交接\n登记核验\n商队在北门询问守卫\n从守卫取得交接号'],

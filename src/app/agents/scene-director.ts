@@ -92,6 +92,15 @@ async function readDirectorHistory(config: SceneDirectorConfig, sessionId: strin
   } finally { await backend.dispose() }
 }
 
+/** 读取已保存的最后一条导演叙述，作为故事回报的演绎材料。 */
+export async function readSceneDirectorNarration(config: SceneDirectorConfig, sessionId: string) {
+  const history = await readDirectorHistory(config, sessionId)
+  const message = history && [...history.events].reverse().find(event => event.type === 'assistant/message')
+  if (message?.type === 'assistant/message') {
+    return message.data.message.content.flatMap(block => block.type === 'text' ? [block.text] : []).join('\n') || undefined
+  }
+}
+
 /** 只读检查导演最新 Turn，持久化后端由应用装配。 */
 export function bindSceneDirectorInspection(config: SceneDirectorConfig, roots: Parameters<typeof bindSceneCharacters>[0]):
 Pick<SceneRuntimeManagerOptions, 'inspectDirector' | 'inspectRecovery'> {
@@ -121,12 +130,8 @@ export function bindSceneContinuation(config: SceneDirectorConfig, roots: Parame
     })
     let recap = ''
     if (previous && context.directorSessionId) {
-      const history = await readDirectorHistory(config, context.directorSessionId)
-      const message = history && [...history.events].reverse().find(event => event.type === 'assistant/message')
-      if (message && message.type === 'assistant/message') {
-        const narration = message.data.message.content.flatMap(block => block.type === 'text' ? [block.text] : []).join('\n')
-        if (narration) recap += `\n前场导演叙述（业务事实以结算为准）：${narration}`
-      }
+      const narration = await readSceneDirectorNarration(config, context.directorSessionId)
+      if (narration) recap += `\n前场导演叙述（业务事实以结算为准）：${narration}`
       const execution = await openSceneExecution(roots, previous)
       const { operationResults } = await execution.inspect()
       const replies = operationResults.flatMap(({ request, outcome }) =>

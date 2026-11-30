@@ -8,7 +8,7 @@ import { CharacterStore } from '@fly-novel/character'
 import type { AgentOutputListener } from '../../app/agents/agent-output.js'
 import type { SceneCharacterModel } from '../../app/agents/character.js'
 import { loadConfiguredAdapter } from '../../app/call-llm.js'
-import { createStoryPlan, openSceneRuntimeManager, readStory, runStoryTree } from '../../app/story-workflow.js'
+import { bindStoryScenes, createStoryPlan, readStory, runStoryTree } from '../../app/story-workflow.js'
 import { listStoryScenes, openSceneExecution, sceneCharacterOperation } from '../index.js'
 import { createTestDirectory } from '../legacy/tests/fixtures.js'
 
@@ -48,18 +48,17 @@ export async function verifySceneRuntimeScenario(t: TestContext, options: {
 
   const plan = await createStoryPlan({ ...story.planning, onAgentOutput, root: planRoot, protectedRoots: [collaborationRoot, characterRoot] },
     { task: goal, facts: [background], directions: [] }, t.signal)
-  const manager = await openSceneRuntimeManager(roots, { ...director, sessionRoot, onAgentOutput,
+  const execution = bindStoryScenes(roots, () => ({ director: { ...director, sessionRoot, onAgentOutput,
     characters: async () => ({ store, candidates, model: character }),
-  })
+  } }))
   const trace: Array<{ setting: string; role?: { characterId: string; input: string; reply: string } }> = []
   let playedStoryId: string | undefined
   const round = await runStoryTree({ ...roots, ...story.running, onAgentOutput, limit: 1,
-    async simulate({ runId, storyId }, signal) {
-      const completed = await manager.run({ runId, storyId }, signal)
-      assert.equal(completed.status, 'completed')
+    async simulate(input, signal) {
+      const { runId, storyId } = input
+      const simulation = await execution.simulate(input, signal)
       const scenes = await listStoryScenes(roots, runId, storyId)
       assert.ok(scenes.length > 0, '直接演绎的子故事应至少结算一场')
-      assert.deepEqual(scenes.map(scene => scene.sceneId), completed.results.map(scene => scene.sceneId))
       const sessions = new Set<string>()
       for (const scene of scenes) {
         assert.equal(scene.status, 'completed')
@@ -83,8 +82,7 @@ export async function verifySceneRuntimeScenario(t: TestContext, options: {
       assert.equal(sessions.size, scenes.length, '每场使用独立导演会话')
       playedStoryId = storyId
       t.diagnostic(`导演安排并结算了 ${scenes.length} 场，已核对角色回复和场景结果`)
-      return { kind: 'simulation', summary: '场景演绎完成', changes: completed.results.flatMap(result => result.simulation.changes),
-        unresolved: completed.results.flatMap(result => result.simulation.unresolved), evidence: completed.results.map(result => result.sceneId).join('、') }
+      return simulation
     },
   }, plan.id, t.signal)
   assert.ok(round.kind === 'result' || round.kind === 'paused')
