@@ -34,6 +34,12 @@
 
 工具每次执行前通过 `characters(scene)` 重新核对角色授权。移除候选会释放其 Agent 并拒绝后续调用。可信应用撤回曾交付的本场信息时，更新该候选的可选 `knowledgeRevision`，并只在后续任务中交付当前获准的信息。授权标记或档案版本发生变化时，仅重建受影响角色的会话。原会话仍可用于核对已有操作记录，新会话从当前档案和本轮任务开始。
 
+### 场景导演委派世界构建
+
+应用调用 [`openSceneRuntime(roots, config)`](../app/story-workflow.ts) 时，可通过 `config.worldSubagents` 绑定当前世界的专用 Agent。配置键使用现有 Preset ID，可选 `character-creator`、`world-basics`、`map-agent`、`organization-agent`、`history-agent`、`initial-situation-agent`、`world-development-agent` 和 `world-specific-agent`。每项配置提供 `sessionMode` 和 `create({ sessionMode, initial })`。创建回调调用对应的[应用装配入口](../app/agents/AGENTS.md)，返回子 Agent 及其释放方法。身份、世界目录、模型和 Session 由应用绑定。
+
+场景导演只看到已配置的委派工具。导演在工具参数中提供任务和必要背景，工具通过现有 `persistent` Provider 运行子 Agent，并将返回文本交给导演。后续委派可恢复子 Agent 的独立会话。资料写入、待审状态和确认由对应专业 Agent 的现有业务入口管理。[场景工具联调](tests/scene-tools.test.ts)
+
 ### 独立场景执行
 
 可信调用方使用 `openSceneExecution(roots, { runId, storyId, sceneId })` 绑定由 Scene Runtime 领取的场景。`inspect()` 只读返回开场设置、导演 Session ID、已记录的操作结果、待核查的请求和当前场景结算。未领取或身份核对失败时拒绝打开。

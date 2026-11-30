@@ -8,6 +8,7 @@ import { CharacterStore } from '@fly-novel/character'
 import { LlmAdapter, type GenerateOptions, type StreamChunk, type ToolCallId } from '@fly-novel/llm'
 import { Session } from '@fly-novel/session'
 import { ToolsService } from '@fly-novel/tools'
+import { createCharacterCreator } from '../../app/agents/character-creator.js'
 import { openSceneRuntime, runStoryTree } from '../../app/story-workflow.js'
 import { createSceneCharacterTool } from '../../tools/index.js'
 import { bindSceneCharacters, createStoryScene, openSceneExecution, sceneCharacterOperation as name, type SceneCharacterCandidate } from '../index.js'
@@ -22,14 +23,15 @@ const callId = 'role-call' as ToolCallId
 
 class DirectorAdapter extends LlmAdapter {
   readonly requests: GenerateOptions[] = []
-  constructor(private readonly calls: readonly object[], private readonly beforeCall?: (step: number) => void | Promise<void>) { super() }
+  constructor(private readonly calls: readonly object[], private readonly beforeCall?: (step: number) => void | Promise<void>,
+    private readonly toolName: string = name) { super() }
 
   override async *stream(options: GenerateOptions): AsyncIterable<StreamChunk> {
     const call = this.calls[this.requests.length]
     if (call) await this.beforeCall?.(this.requests.length)
     this.requests.push(options)
     if (call) {
-      yield { type: 'block-end', index: 0, block: { type: 'tool-call', id: callId, name, arguments: JSON.stringify(call) } }
+      yield { type: 'block-end', index: 0, block: { type: 'tool-call', id: callId, name: this.toolName, arguments: JSON.stringify(call) } }
       yield { type: 'finish', reason: { kind: 'tool-calls' } }
     } else {
       yield { type: 'block-end', index: 0, block: { type: 'text', text: '继续安排城外等候。' } }
@@ -72,6 +74,58 @@ function toolResult(request: GenerateOptions | undefined) {
   assert.equal(result?.type, 'tool-result')
   return result
 }
+
+test('场景导演用已有委派工具请求角色创建，并收到独立子会话的结果', async t => {
+  const { roots, story, sessionRoot } = await fixture(t)
+  const readRoot = join(roots.planRoot, '..', 'world')
+  const characterRoot = join(readRoot, 'characters')
+  await mkdir(characterRoot, { recursive: true })
+  const delegation = 'delegate_character_creator'
+  const assignment = '创建一位能在北门清晨登记货物的抄写员。'
+  const suggestion = '已创建抄写员的待确认设定。'
+  const director = new DirectorAdapter([{ task: assignment }], undefined, delegation)
+  const child = new class extends LlmAdapter {
+    readonly requests: GenerateOptions[] = []
+    override async *stream(options: GenerateOptions): AsyncIterable<StreamChunk> {
+      this.requests.push(options)
+      if (this.requests.length === 1) {
+        yield { type: 'block-end', index: 0, block: { type: 'tool-call', id: 'create' as ToolCallId, name: 'character_create',
+          arguments: JSON.stringify({ character: { name: '阿砚', summary: '北门抄写员', categories: {}, body: '清晨负责登记货物。' } }) } }
+        yield { type: 'finish', reason: { kind: 'tool-calls' } }
+        return
+      }
+      assert.equal(toolResult(options).isError, false)
+      yield { type: 'block-end', index: 0, block: { type: 'text', text: suggestion } }
+      yield { type: 'finish', reason: { kind: 'stop' } }
+    }
+  }()
+  const run = await openSceneRuntime(roots, {
+    provider: 'test', model: 'director', adapter: director, sessionRoot,
+    worldSubagents: {
+      'character-creator': { sessionMode: 'create', async create({ sessionMode, initial }) {
+        const agent = await createCharacterCreator({
+          worldId: 'test-world', agentId: 'scene-creator', sessionId: 'creator', sessionRoot, sessionMode,
+          readRoot, characterRoot, initializeCharacters: initial, provider: 'test', model: 'creator', adapter: child, defaultCharacterCount: 1,
+        })
+        return { agent, dispose: () => agent.dispose() }
+      } },
+    },
+  })
+  await story(async scene => {
+    assert.equal((await run.run(scene)).status, 'returned')
+    assert.deepEqual(director.requests[0]?.tools?.map(tool => tool.name), [delegation])
+    assert.equal(toolResult(director.requests[1]).isError, false)
+    assert.deepEqual(toolResult(director.requests[1]).content, [{ type: 'text', text: suggestion }])
+    const childMessages = JSON.stringify(child.requests[0]?.messages.filter(message => message.role === 'user'))
+    assert.ok(childMessages.includes(assignment))
+    assert.doesNotMatch(childMessages, /导演专用准备信息/)
+    const characters = await CharacterStore.open(characterRoot)
+    try {
+      const [created] = await characters.query({ name: '阿砚' })
+      assert.equal(created?.contentStatus, 'suggested')
+    } finally { await characters.close() }
+  })
+})
 
 test('场景导演通过角色工具收到自然语言原文，非法和越权请求不会运行角色', async t => {
   const { roots, story, runtime, sessionRoot, characterId, deniedId, scope } = await fixture(t)
