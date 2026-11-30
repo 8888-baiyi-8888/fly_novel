@@ -1,5 +1,7 @@
 # 第七阶段 Story Execution 详细开发计划
 
+应用接线入口为 [`openStoryExecution`](../../../src/app/story-workflow.ts)。[验收入口](../../../src/story-workflow/tests/scene-runtime-manager-real.manual.ts) 从已保存的规划推进故事，重读上级回执，并按故事记录中的场景顺序核对结算和角色回复。
+
 Story Execution 把故事导演的决定落实到故事树。最小子故事进入直接演绎时，Story Execution 将任务和授权交给 Scene Runtime Manager，接收可核对的场景结算，交回原故事节点。回报和父故事评估使用这些结果继续推进。阶段范围见[总体计划](story-workflow-scene-runtime-plan.md#第七阶段story-execution)。
 
 ## 职责与复用入口

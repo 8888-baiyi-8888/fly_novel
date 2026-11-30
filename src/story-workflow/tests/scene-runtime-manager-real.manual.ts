@@ -8,7 +8,7 @@ import { CharacterStore } from '@fly-novel/character'
 import type { AgentOutputListener } from '../../app/agents/agent-output.js'
 import type { SceneCharacterModel } from '../../app/agents/character.js'
 import { loadConfiguredAdapter } from '../../app/call-llm.js'
-import { bindStoryScenes, createStoryPlan, readStory, runStoryTree } from '../../app/story-workflow.js'
+import { createStoryPlan, openStoryExecution, readStory } from '../../app/story-workflow.js'
 import { listStoryScenes, openSceneExecution, sceneCharacterOperation } from '../index.js'
 import { createTestDirectory } from '../legacy/tests/fixtures.js'
 
@@ -48,47 +48,47 @@ export async function verifySceneRuntimeScenario(t: TestContext, options: {
 
   const plan = await createStoryPlan({ ...story.planning, onAgentOutput, root: planRoot, protectedRoots: [collaborationRoot, characterRoot] },
     { task: goal, facts: [background], directions: [] }, t.signal)
-  const execution = bindStoryScenes(roots, () => ({ director: { ...director, sessionRoot, onAgentOutput,
-    characters: async () => ({ store, candidates, model: character }),
-  } }))
-  const trace: Array<{ setting: string; role?: { characterId: string; input: string; reply: string } }> = []
-  let playedStoryId: string | undefined
-  const round = await runStoryTree({ ...roots, ...story.running, onAgentOutput, limit: 1,
-    async simulate(input, signal) {
-      const { runId, storyId } = input
-      const simulation = await execution.simulate(input, signal)
-      const scenes = await listStoryScenes(roots, runId, storyId)
-      assert.ok(scenes.length > 0, '直接演绎的子故事应至少结算一场')
-      const sessions = new Set<string>()
-      for (const scene of scenes) {
-        assert.equal(scene.status, 'completed')
-        const view = await (await openSceneExecution(roots, { runId, storyId, sceneId: scene.sceneId })).inspect()
-        sessions.add(view.sessionId)
-        const entry: (typeof trace)[number] = { setting: `${scene.situation}\n${scene.preparation}` }
-        for (const { request, outcome } of view.operationResults) {
-          if (request.operation !== sceneCharacterOperation || outcome.status !== 'completed') continue
-          assert.ok(typeof request.input === 'object' && request.input !== null && 'characterId' in request.input)
-          const { characterId } = request.input
-          assert.ok(typeof characterId === 'string' && characterIds.includes(characterId), '回复应来自获准角色')
-          assert.ok(typeof outcome.result === 'string' && outcome.result.trim(), '角色应实际回复')
-          const evidence = /^session:(scene-character-[^:]+):event:(\d+)$/.exec(outcome.evidenceRefs[0] ?? '')
-          assert.ok(evidence, '角色工具应保存交给角色的会话消息引用')
-          const input = await readRoleInput(sessionRoot, evidence[1]!, Number(evidence[2]))
-          entry.role ??= { characterId, input, reply: outcome.result }
-        }
-        trace.push(entry)
-      }
-      assert.ok(trace.some(entry => entry.role), '子故事应有已保存的角色回复')
-      assert.equal(sessions.size, scenes.length, '每场使用独立导演会话')
-      playedStoryId = storyId
-      t.diagnostic(`导演安排并结算了 ${scenes.length} 场，已核对角色回复和场景结果`)
-      return simulation
+  const execution = await openStoryExecution({ ...roots, ...story.running, onAgentOutput, limit: 1 }, plan.id, () => ({
+    director: {
+      ...director, sessionRoot, onAgentOutput,
+      characters: async () => ({ store, candidates, model: character }),
     },
-  }, plan.id, t.signal)
-  assert.ok(round.kind === 'result' || round.kind === 'paused')
-  assert.equal(round.completedCount, 1)
-  assert.ok(playedStoryId)
-  assert.ok((await readStory(roots, plan.id, playedStoryId)).result, '已演绎子故事应留有回报')
+  }))
+  const progress = await execution.advance(t.signal)
+  assert.ok(progress.status === 'completed' || progress.status === 'paused', `故事推进状态：${progress.status}`)
+  assert.equal(progress.completedCount, 1)
+  const played = progress.confirmed.find(entry => entry.counted)?.result
+  assert.ok(played && 'sceneIds' in played, '已演绎子故事应留有场景回报')
+  assert.ok(played.receipt.trim(), '直接上级应留有接收回执')
+  const { runId, storyId } = played
+  assert.equal(runId, plan.id)
+  assert.deepEqual((await readStory(roots, runId, storyId)).result, played)
+  const scenes = await listStoryScenes(roots, runId, storyId)
+  assert.ok(scenes.length > 0, '直接演绎的子故事应至少结算一场')
+  assert.deepEqual(scenes.map(scene => scene.sceneId), played.sceneIds)
+  const trace: Array<{ setting: string; role?: { characterId: string; input: string; reply: string } }> = []
+  const sessions = new Set<string>()
+  for (const scene of scenes) {
+    assert.equal(scene.status, 'completed')
+    const view = await (await openSceneExecution(roots, { runId, storyId, sceneId: scene.sceneId })).inspect()
+    sessions.add(view.sessionId)
+    const entry: (typeof trace)[number] = { setting: `${scene.situation}\n${scene.preparation}` }
+    for (const { request, outcome } of view.operationResults) {
+      if (request.operation !== sceneCharacterOperation || outcome.status !== 'completed') continue
+      assert.ok(typeof request.input === 'object' && request.input !== null && 'characterId' in request.input)
+      const { characterId } = request.input
+      assert.ok(typeof characterId === 'string' && characterIds.includes(characterId), '回复应来自获准角色')
+      assert.ok(typeof outcome.result === 'string' && outcome.result.trim(), '角色应实际回复')
+      const evidence = /^session:(scene-character-[^:]+):event:(\d+)$/.exec(outcome.evidenceRefs[0] ?? '')
+      assert.ok(evidence, '角色工具应保存交给角色的会话消息引用')
+      const input = await readRoleInput(sessionRoot, evidence[1]!, Number(evidence[2]))
+      entry.role ??= { characterId, input, reply: outcome.result }
+    }
+    trace.push(entry)
+  }
+  assert.ok(trace.some(entry => entry.role), '子故事应有已保存的角色回复')
+  assert.equal(sessions.size, scenes.length, '每场使用独立导演会话')
+  t.diagnostic(`导演安排并结算了 ${scenes.length} 场，已核对角色回复、场景结果和上级接收回执`)
   for (const candidate of candidates) assert.equal((await store.readVersioned(candidate.characterId)).version, candidate.version)
   return trace
 }

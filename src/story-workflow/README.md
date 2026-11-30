@@ -50,6 +50,8 @@
 
 应用用 [`openStoryExecution`](../app/story-workflow.ts) 绑定已保存的规划和场景配置，通过 `inspect()` 核对进度，`advance(signal?)` 推进或恢复。执行权、批次起点和已核验的导演输出存入故事协作目录。中断批次沿用原数量，正常暂停后的下一批采用本次装配的数量。
 
+正常演绎验收从该应用入口启动，重读已完成子故事的回报和直接上级回执，并按回报中的场景顺序核对结算、各场导演会话及角色回复。沿用上文的真实模型命令。仅运行 Story Execution 自动回归时，先运行 `pnpm run build:tests`，再运行 `node --test .test-dist/story-workflow/tests/story-execution.test.js .test-dist/story-workflow/tests/scene-runtime-manager.test.js`。
+
 ### 场景导演调用角色
 
 应用通过 `SceneDirectorConfig.characters(scene)` 提供角色存储、获准候选和角色模型。导演通过 [`call_scene_character`](../tools/call-scene-character.ts) 提交角色 ID、任务及可选的本轮新信息。[角色提示词插件](../agents/character/plugins/system-prompt/plugin.ts)使用应用传入的档案，本轮新信息随任务进入角色对话。角色用自然语言回应，工具将原文交给导演，Scene Execution 记录请求、档案版本、信息摘要和结果。成功结果关联角色 JSONL Session 中的本轮消息。

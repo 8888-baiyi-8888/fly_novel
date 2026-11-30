@@ -11,7 +11,7 @@
 - `story-tree-execution.ts`：故事树执行权、批次及中断恢复入口。
 - `story-decision-output.ts`：读取并保存已核验的故事导演决定。
 - `run-owner.ts`：故事和场景的本地执行者身份及退出判断。
-- `tests/`：场景运行、执行、角色工具与连续场景恢复测试。`scene-runtime-manager-real.manual.ts` 使用现有角色库验收导演自主安排场景。
+- `tests/`：场景运行、角色工具、故事推进和中断恢复测试。`scene-runtime-manager-real.manual.ts` 通过应用入口使用现有角色库，核对场景结算与上级回执。
 - `README.md`：模块职责、文件格式和使用约定。
 
 生产代码通过公开契约接收应用装配的能力。存储内部类和记录格式供业务实现和测试使用。
