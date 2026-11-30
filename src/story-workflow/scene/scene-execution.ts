@@ -59,7 +59,7 @@ function buildResult(
 ): SceneResultInput {
   const changes = confirmed.flatMap(({ outcome }) => outcome.changes)
   return {
-    status: 'completed',
+    status: request.terminated ? 'terminated' : 'completed',
     simulation: {
       kind: 'simulation',
       summary: changes.length ? `本场已确认 ${changes.length} 项变化。` : '本场没有已确认的场景变更。',

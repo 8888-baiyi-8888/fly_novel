@@ -6,6 +6,7 @@ import { createPersistentAgentCreator, createPersistentAgentRouter, type Persist
 import { bindSceneCharacters, openSceneExecution, sceneCharacterOperation, SceneRecoveryBlocked, SceneRuntimeCleanupError,
   type SceneCharacterScope, type SceneRuntimeManagerOptions, type SceneRuntimeOptions, type SceneRuntimeTask } from '../../story-workflow/index.js'
 import { inspectSceneToolRecovery, recoverSceneToolCalls, type SceneToolCall } from '../../story-workflow/scene/scene-tool-recovery.js'
+import type { StoryNoticeDecision } from '../../story-workflow/legacy/story/types.js'
 import {
   createCharacterCreatorDelegationTool, createHistoryDelegationTool, createInitialSituationDelegationTool,
   createOrganizationDelegationTool, createSceneCharacterTool, createWorldDevelopmentDelegationTool, createWorldSpecificDelegationTool,
@@ -43,7 +44,7 @@ export interface SceneDirectorConfig {
   /** 已开始且没有 Session 结果的世界调用，仅接受可归属到原调用的业务回执。 */
   readonly recoverWorldTool?: (scene: Readonly<SceneRuntimeTask>, call: Readonly<SceneToolCall>) => Promise<{ text: string; isError: boolean } | undefined>
   /** 可信应用绑定上级 Agent，场景导演自行决定是否请求协助。 */
-  readonly requestAssistance?: (scene: Readonly<SceneRuntimeTask>, task: string, signal: AbortSignal) => Promise<string>
+  readonly requestAssistance?: (scene: Readonly<SceneRuntimeTask>, task: string, signal: AbortSignal) => Promise<string | StoryNoticeDecision>
 }
 
 /** 绑定模型、Session 目录及获准委派，返回每次启动并释放一个场景导演实例的函数。 */
@@ -187,7 +188,12 @@ async function runSceneDirector(config: SceneDirectorConfig, roots: Parameters<t
     if (planning) director.context.tools.register(planning)
     else observeAgentOutput(director, '场景导演（演绎）', config.onAgentOutput)
     const requestAssistance = config.requestAssistance
-    if (scene && requestAssistance) director.context.tools.register(createSceneAssistanceTool((task, signal) => requestAssistance(scene, task, signal)))
+    if (scene && requestAssistance) director.context.tools.register(createSceneAssistanceTool(async (task, signal) => {
+      const response = await requestAssistance(scene, task, signal)
+      if (typeof response === 'string') return response
+      if (response.action === 'terminate') director.cancel()
+      return JSON.stringify(response)
+    }))
     for (const tool of delegation?.tools ?? []) director.context.tools.register(tool(director.context.subagents, director.info.identity.id))
     const characters = scene && await config.characters?.(scene)
     let interaction: Awaited<ReturnType<typeof bindSceneCharacters>> | undefined

@@ -30,6 +30,7 @@ export interface SceneContinuationContext extends StoryTask {
   readonly remaining: readonly string[]
   readonly results: readonly SceneResultRecord[]
   readonly directorSessionId?: string
+  readonly adjustments?: readonly { reason: string; direction: string }[]
 }
 
 export interface SceneRuntimeManagerOptions extends SceneRuntimeOptions {
@@ -45,6 +46,10 @@ export interface SceneRuntimeManagerOptions extends SceneRuntimeOptions {
   readonly withScenePermit?: (scene: Readonly<SceneRuntimeTask>, run: (signal?: AbortSignal) => Promise<SceneResultRecord>, signal?: AbortSignal) => Promise<SceneResultRecord>
   /** 读取业务侧已保存的剧情未决事项。 */
   readonly unresolved?: (scene: Readonly<SceneRuntimeTask>) => Promise<NonNullable<SceneEndRequest['unresolved']>>
+  /** 读取故事侧已经保存且决定终止当前场景的上级裁决。 */
+  readonly isTerminated?: (scene: Readonly<SceneRuntimeTask>) => Promise<boolean>
+  /** 读取上级 Agent 已保存的调整，供同一子故事的场景导演采用。 */
+  readonly readAdjustments?: () => readonly { reason: string; direction: string }[]
   /** 需要带地图证据的故事使用其已授权的场景创建服务。 */
   readonly saveSetup?: (story: Readonly<StoryTask>, input: SceneSetupInput) => Promise<unknown>
 }
@@ -66,7 +71,7 @@ function ownerStatus(owner: z.infer<typeof ownerSchema>): 'running' | 'exited' |
 
 /** 管理一个最小子故事的连续场景。读入口从不改变业务文件或 Session。 */
 export async function openSceneRuntimeManager(roots: Roots, options: SceneRuntimeManagerOptions) {
-  const { sessionRoot, runDirector, inspectDirector, inspectRecovery, planNext, checkPermit, withScenePermit, unresolved, saveSetup } = options
+  const { sessionRoot, runDirector, inspectDirector, inspectRecovery, planNext, checkPermit, withScenePermit, unresolved, isTerminated, readAdjustments, saveSetup } = options
   const storyRoots = { ...roots, protectedRoots: [...roots.protectedRoots] }
   await PlanStore.open(sessionRoot, [storyRoots.planRoot, storyRoots.collaborationRoot, ...storyRoots.protectedRoots])
   const records = await openStoryRunRecords(storyRoots.collaborationRoot, [storyRoots.planRoot, ...storyRoots.protectedRoots, sessionRoot])
@@ -153,21 +158,28 @@ export async function openSceneRuntimeManager(roots: Roots, options: SceneRuntim
     const stage = await inspectDirector(sessionId, scene)
     const returned = await records.read(runId, returnedKey(sceneId), sessionSchema)
     if (returned && returned.sessionId !== sessionId) throw new Error('导演退出记录与场景会话不匹配')
-    if (!returned && stage !== 'returned') {
+    if (!await isTerminated?.(scene) && !returned && stage !== 'returned') {
       signal?.throwIfAborted()
       const prompt = stage === 'missing'
         ? `只演绎当前场景。以本场处境和准备内容为本轮任务范围。结束时写出本场获得的结果，供结算后的计划轮安排下一场。场景设置与故事任务：${JSON.stringify(loaded.context)}`
         : '继续当前场景。以已有对话和已保存的工具结果为准，完成本场演绎。结束时写出本场获得的结果，供结算后的计划轮安排下一场。'
-      await runDirector(sessionId, prompt, signal, scene, stage === 'incomplete')
-      await records.save(runId, returnedKey(sceneId), sessionSchema, { sessionId })
+      const adjustments = readAdjustments?.()
+      const guidance = adjustments?.length ? `\n已保存的上级调整：${JSON.stringify(adjustments)}` : ''
+      try {
+        await runDirector(sessionId, prompt + guidance, signal, scene, stage === 'incomplete')
+        await records.save(runId, returnedKey(sceneId), sessionSchema, { sessionId })
+      } catch (error) {
+        if (signal?.aborted || !(error instanceof LlmError) || error.code !== 'ABORTED' || !await isTerminated?.(scene)) throw error
+      }
     }
+    const terminated = await isTerminated?.(scene)
     const { pendingChange } = await execution.inspect()
     if (pendingChange) throw new SceneRecoveryBlocked(pendingChange, '场景操作结果需要按原请求核查')
     signal?.throwIfAborted()
     const input = await records.read(runId, `scene-manager.${sceneId}.settlement`, settlementSchema) ??
       await records.save(runId, `scene-manager.${sceneId}.settlement`, settlementSchema, { unresolved: await unresolved?.(scene) ?? [] })
     signal?.throwIfAborted()
-    const result = await execution.requestEnd({ requestId: sessionId.slice('scene-director-'.length), ...input }, signal)
+    const result = await execution.requestEnd({ requestId: sessionId.slice('scene-director-'.length), ...input, ...(terminated ? { terminated: true } : {}) }, signal)
     if (result.status !== 'settled') throw new SceneRecoveryBlocked(result.requestId, result.reason)
     return result.result
   }
@@ -201,8 +213,9 @@ export async function openSceneRuntimeManager(roots: Roots, options: SceneRuntim
           if (!handoff && !existing) {
             const last = results.at(-1)
             const director = last && await records.read(runId, managedKey(last.sceneId), sessionSchema)
+            const adjustments = readAdjustments?.()
             const context = { runId, storyId, task: story.node.task, preparation: story.decision.preparation,
-              remaining, results: [...results], directorSessionId: director?.sessionId }
+              remaining, results: [...results], directorSessionId: director?.sessionId, ...(adjustments?.length ? { adjustments } : {}) }
             const plan = sceneContinuationSchema.parse(await planNext(context, signal))
             signal?.throwIfAborted()
             if (!plan.next && !results.length) throw new Error('场景导演必须为直接演绎的故事安排首场')
@@ -251,11 +264,14 @@ export async function openSceneRuntimeManager(roots: Roots, options: SceneRuntim
               if (!persisted || runDigest(persisted) !== runDigest(result)) throw new Error('排期返回的结算与本场记录不匹配')
               await records.save(runId, receiptKey, permitReceiptSchema, { resultDigest: runDigest(persisted) })
               results.push(persisted)
+              if (persisted.status === 'terminated') return { status: 'completed' as const, results }
               continue
             }
             if (!saved || receipt.resultDigest !== runDigest(saved)) throw new Error('排期结算回执与本场记录不匹配')
           }
-          results.push(await continueScene())
+          const result = await continueScene()
+          results.push(result)
+          if (result.status === 'terminated') return { status: 'completed' as const, results }
         }
       } catch (error) {
         if (error instanceof SceneRecoveryBlocked) return blocked(error.reference, error.message)

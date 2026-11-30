@@ -1,12 +1,13 @@
 import { isDeepStrictEqual } from 'node:util'
 import { openStoryRunRecords } from './legacy/run/run-records.js'
 import { openStory, readOutcome } from './legacy/story/story-query.js'
-import type { StorySimulationInput } from './legacy/story/simulation.js'
+import type { StorySimulationInput } from './story-simulation.js'
 import { simulationSchema } from './legacy/story/types.js'
 import { sceneCharacterOperation } from './scene/scene-character-interaction.js'
 import { openSceneExecution } from './scene/scene-execution.js'
 import { readSceneRuntimeClaim } from './scene/scene-runtime.js'
 import type { openSceneRuntimeManager } from './scene/scene-runtime-manager.js'
+import { bindStoryAssistance } from './story-assistance.js'
 
 type Roots = Parameters<typeof openStory>[0]
 type SceneRunner = Pick<Awaited<ReturnType<typeof openSceneRuntimeManager>>, 'run'> & {
@@ -14,14 +15,15 @@ type SceneRunner = Pick<Awaited<ReturnType<typeof openSceneRuntimeManager>>, 'ru
 }
 
 /** 可信应用根据已核对的子故事任务装配场景执行。 */
-export type OpenStoryScenes = (input: Readonly<Omit<StorySimulationInput, 'recordSceneResult'>>, signal: AbortSignal) => Promise<SceneRunner>
+export type OpenStoryScenes = (input: Readonly<Omit<StorySimulationInput, 'recordSceneResult' | 'reportEarly'> &
+  Awaited<ReturnType<typeof bindStoryAssistance>>>, signal: AbortSignal) => Promise<SceneRunner>
 
 /** 把已有故事树分派的直接演绎任务交给 Scene Runtime Manager。 */
 export function bindStorySceneExecution(roots: Roots, openScenes: OpenStoryScenes) {
   const storyRoots = { ...roots, protectedRoots: [...roots.protectedRoots] }
   async function dispatch(input: StorySimulationInput, signal: AbortSignal) {
     signal.throwIfAborted()
-    const { runId, storyId, task, preparation, mapNeed, reportEarly } = input
+    const { runId, storyId, task, preparation, mapNeed } = input
     const { store, node, parent, decision } = await openStory(storyRoots, runId, storyId)
     if (!parent || decision?.kind !== 'direct') throw new Error('只有获准直接演绎的子故事可分派场景')
     if (!isDeepStrictEqual(task, node.task) || preparation !== decision.preparation ||
@@ -30,11 +32,13 @@ export function bindStorySceneExecution(roots: Roots, openScenes: OpenStoryScene
     }
     if (await readOutcome(store, node, decision)) throw new Error('子故事已有回报，不能再次分派场景')
     signal.throwIfAborted()
-    const runner = await openScenes({ runId, storyId, task: node.task, preparation, mapNeed, reportEarly }, signal)
+    const records = await openStoryRunRecords(storyRoots.collaborationRoot, [storyRoots.planRoot, ...storyRoots.protectedRoots])
+    const assistance = await bindStoryAssistance(records, store, input, signal)
+    const runner = await openScenes({ runId, storyId, task: node.task, preparation, mapNeed, ...assistance }, signal)
     signal.throwIfAborted()
     const outcome = await runner.run({ runId, storyId }, signal)
     signal.throwIfAborted()
-    return { outcome, runner, store }
+    return { outcome, runner, store, records }
   }
   return Object.freeze({
     async run(input: StorySimulationInput, signal: AbortSignal) {
@@ -43,13 +47,12 @@ export function bindStorySceneExecution(roots: Roots, openScenes: OpenStoryScene
     /** 重读已结算场景，生成故事树可保存的实际演绎依据。 */
     async simulate(input: StorySimulationInput, signal: AbortSignal) {
       const { runId, storyId, task } = input
-      const { outcome, runner, store } = await dispatch(input, signal)
+      const { outcome, runner, store, records } = await dispatch(input, signal)
       if (outcome.status === 'running') throw new Error(`子故事已有执行者：${storyId}`)
       if (outcome.status === 'blocked') throw new Error(`场景尚未获准：${outcome.scene.sceneId}，${outcome.reason}`)
       if (outcome.status === 'needs-verification') throw new Error(`场景执行待核查：${outcome.reference}，${outcome.reason}`)
       const results = await store.readSettledScenes(runId, storyId)
       if (!results.length || !isDeepStrictEqual(results, outcome.results)) throw new Error(`场景执行结果与已保存结算不一致：${storyId}`)
-      const records = await openStoryRunRecords(storyRoots.collaborationRoot, [storyRoots.planRoot, ...storyRoots.protectedRoots])
       const evidence = []
       for (const result of results) {
         signal.throwIfAborted()

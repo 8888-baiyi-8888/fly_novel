@@ -16,6 +16,7 @@ export const changeOutcomeSchema = z.discriminatedUnion('status', [
 ])
 export const endRequestSchema = z.object({
   requestId: z.string().uuid(), unresolved: z.array(text).max(32).default([]),
+  terminated: z.literal(true).optional(),
 }).strict()
 
 const eventSchema = z.discriminatedUnion('kind', [

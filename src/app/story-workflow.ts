@@ -76,7 +76,7 @@ export function openSceneRuntime(roots: Parameters<typeof openRuntime>[0], confi
 
 /** 为新的最小子故事场景入口绑定导演、会话恢复和续场计划。 */
 export function openSceneRuntimeManager(roots: Parameters<typeof openRuntimeManager>[0], config: SceneDirectorConfig,
-  options: Pick<SceneRuntimeManagerOptions, 'checkPermit' | 'withScenePermit' | 'unresolved' | 'saveSetup'> = {}) {
+  options: Pick<SceneRuntimeManagerOptions, 'checkPermit' | 'withScenePermit' | 'unresolved' | 'isTerminated' | 'readAdjustments' | 'saveSetup'> = {}) {
   const binding = { ...config }
   return openRuntimeManager(roots, { ...options, sessionRoot: binding.sessionRoot,
     ...bindSceneDirectorInspection(binding, roots), runDirector: bindSceneDirector(binding, roots), planNext: bindSceneContinuation(binding, roots) })
@@ -92,7 +92,8 @@ export function bindStoryScenes(roots: Parameters<typeof openRuntimeManager>[0],
   return bindStorySceneExecution(roots, async (input, signal) => {
     const { director, options } = await configure(input, signal)
     if (input.mapNeed && !options?.saveSetup) throw new Error('子故事的地图需求尚未绑定核对与场景保存入口')
-    const manager = await openSceneRuntimeManager(roots, director, options)
+    const manager = await openSceneRuntimeManager(roots, { ...director, requestAssistance: input.requestAssistance },
+      { ...options, isTerminated: input.isTerminated, readAdjustments: input.readAdjustments })
     return { run: manager.run, readNarration: sessionId => readSceneDirectorNarration(director, sessionId) }
   })
 }

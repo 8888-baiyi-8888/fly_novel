@@ -1,9 +1,12 @@
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { test } from 'node:test'
-import { runStoryTree } from '../../app/story-workflow.js'
-import { bindStorySceneExecution, createStoryScene, listStoryScenes } from '../index.js'
-import { achieved, leaf, ScriptedAdapter, setup, simulation } from '../legacy/tests/fixtures.js'
+import { mkdir, readdir } from 'node:fs/promises'
+import { join } from 'node:path'
+import { LlmAdapter, type GenerateOptions, type StreamChunk, type ToolCallId } from '@fly-novel/llm'
+import { bindStoryScenes, runStoryTree } from '../../app/story-workflow.js'
+import { bindStorySceneExecution, createStoryScene, listStoryScenes, readStory } from '../index.js'
+import { achieved, leaf, report, ScriptedAdapter, setup, simulation } from '../legacy/tests/fixtures.js'
 
 test('仅分派已保存且获准直接演绎的子故事，保留场景执行状态', async t => {
   const { baseOptions: roots, plan } = await setup(t, ['北门交涉'])
@@ -64,4 +67,57 @@ test('回报输入从持久化结算重建，并拒绝与实际场景不符的�
       return result
     },
   }, plan.id)
+})
+
+test('场景向直接上级求助，复用相同裁决并按终止决定收尾', async t => {
+  for (const action of ['continue', 'adjust', 'terminate'] as const) {
+    await t.test(action, async subtest => {
+      const { baseOptions: roots, plan } = await setup(subtest, ['北门交涉'])
+      const sessionRoot = join(roots.planRoot, '..', 'sessions')
+      await mkdir(sessionRoot)
+      const decision = { action, reason: '按上级判断处理', ...(action === 'adjust' ? { direction: '先讨论滩地界址' } : {}) }
+      const story = new ScriptedAdapter([...leaf('北门交涉').slice(0, 3), report, JSON.stringify(decision), report, '已接收', achieved])
+      let requests = 0
+      let plans = 0
+      const scene = new class extends LlmAdapter {
+        override async *stream(options: GenerateOptions): AsyncIterable<StreamChunk> {
+          const planning = options.tools?.some(tool => tool.name === 'plan_scene_continuation')
+          const results = options.messages.filter(message => message.source.kind === 'tool')
+          let call: { name: string; args: object } | undefined
+          if (planning && !results.length) {
+            plans++
+            if (plans > 1 && decision.direction) assert.ok(JSON.stringify(options.messages).includes(decision.direction))
+            call = { name: 'plan_scene_continuation', args: plans === 1
+              ? { remaining: ['议事'], situation: '北门议事', preparation: '听取上级意见' } : { remaining: [] } }
+          } else if (!planning) {
+            if (results.length) assert.ok(JSON.stringify(results).includes(decision.direction ?? decision.reason))
+            if (requests < 2) {
+              requests++
+              call = { name: 'request_scene_assistance', args: { task: '当前任务应怎样推进？' } }
+            }
+          }
+          if (call) {
+            yield { type: 'block-end', index: 0, block: { type: 'tool-call', id: `call-${plans}-${requests}` as ToolCallId,
+              name: call.name, arguments: JSON.stringify(call.args) } }
+            yield { type: 'finish', reason: { kind: 'tool-calls' } }
+            return
+          }
+          yield { type: 'block-end', index: 0, block: { type: 'text', text: '本轮结束' } }
+          yield { type: 'finish', reason: { kind: 'stop' } }
+        }
+      }()
+      const execution = bindStoryScenes(roots, () => ({ director: { provider: 'test', model: 'scene', adapter: scene, sessionRoot } }))
+      const result = await runStoryTree({ ...roots, adapter: story, simulate: execution.simulate }, plan.id)
+      const stopped = action === 'terminate'
+      assert.equal(result.completedCount, stopped ? 0 : 1)
+      assert.equal(requests, stopped ? 1 : 2)
+      assert.equal(plans, stopped ? 1 : 2)
+      assert.equal(story.requests.length, 8)
+      const { children } = await readStory(roots, plan.id)
+      const scenes = await listStoryScenes(roots, plan.id, children[0]!.id)
+      assert.deepEqual(scenes.map(entry => entry.status), [stopped ? 'terminated' : 'completed'])
+      const intents = (await readdir(roots.collaborationRoot)).filter(name => name.includes('.story-assistance.'))
+      assert.equal(intents.length, 1)
+    })
+  }
 })
