@@ -222,6 +222,8 @@ flowchart TD
 
 **验收：** 在受控联调中，一个直接演绎故事可启动场景、取得可读结算，并根据实际结果进入评估或续场。父子汇报、批次和审阅行为通过相关回归。
 
+故事任务分派、场景结果回收、上级协助、恢复和分步验收见 [Story Execution 第七阶段详细开发计划](story-workflow-scene-runtime-stage-7-plan.md)。
+
 ### 第八阶段：Story Tools
 
 **交付：** 故事导演通过业务工具调用 Story Execution。
