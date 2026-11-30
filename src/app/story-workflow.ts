@@ -4,6 +4,7 @@ import {
   runStorySceneInteraction as runInteraction, type PlanInput, type SceneWorldRuleJudge,
   type StoryCharacterScope, type StorySceneInteraction, type StoryTreeOptions,
   type StoryPlanningOptions, type StoryCollaborationOptions, type SceneRuntimeManagerOptions, type OpenStoryScenes,
+  openStoryTreeExecution,
 } from '../story-workflow/index.js'
 import { bindSceneContinuation, bindSceneDirector, bindSceneDirectorInspection, readSceneDirectorNarration, type SceneDirectorConfig } from './agents/scene-director.js'
 import { openStoryDirectors, type StoryDirectorOutputOptions } from './agents/story-director.js'
@@ -96,6 +97,13 @@ export function bindStoryScenes(roots: Parameters<typeof openRuntimeManager>[0],
       { ...options, isTerminated: input.isTerminated, readAdjustments: input.readAdjustments })
     return { run: manager.run, readNarration: sessionId => readSceneDirectorNarration(director, sessionId) }
   })
+}
+
+/** 装配可恢复的故事树和实际场景执行。规划仍从 createStoryPlan 开始。 */
+export function openStoryExecution(options: Omit<StoryTreeOptions, 'simulate'> & StoryDirectorOutputOptions, planId: string,
+  configure: ConfigureStoryScenes) {
+  const { simulate } = bindStoryScenes(options, configure)
+  return openStoryTreeExecution({ ...options, simulate }, openStoryDirectors(options), planId)
 }
 
 function chooseWithChildDirector(options: DirectorModel, signal?: AbortSignal) {

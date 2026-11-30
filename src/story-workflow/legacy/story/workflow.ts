@@ -1,7 +1,7 @@
 import { createHash, randomUUID } from 'node:crypto'
 import { isDeepStrictEqual } from 'node:util'
 import { z } from 'zod'
-import type { StoryProgress } from './types.js'
+import type { StoryNoticeDecision, StoryProgress } from './types.js'
 import { inspectStoryBranch, inspectStoryProgress, restoreStoryProgress } from './progress.js'
 import { simulateStory, type StorySimulationInput } from './simulation.js'
 import type { Agent } from '@fly-novel/agents'
@@ -265,6 +265,10 @@ export interface ManagedStoryTree {
   rootStoryId: string
   recover: boolean
   output<T>(key: string, input: unknown, schema: z.ZodType<T>, generate: () => Promise<T>): Promise<T>
+  /** 恢复已保存回报输入时供模型重读的上级裁决。 */
+  readDecisions?(node: StoryNode): Promise<StoryNoticeDecision[]>
+  /** 当前中断批次中已保存的完成项。 */
+  readonly completedSinceBatch?: ReadonlySet<string>
 }
 
 export async function runStoryTree(options: StoryTreeOptions, openDirectors: OpenDirectors, planId: string, signal?: AbortSignal, resumeBatch?: number, managed?: ManagedStoryTree): Promise<StoryTreeResult> {
@@ -451,14 +455,7 @@ export async function runStoryTree(options: StoryTreeOptions, openDirectors: Ope
       await store.saveStoryProgress({ formatVersion: 4, runId: planId, batch, planHash, frames, worldObjectives: objectives, reviewPolicy, review })
       return { kind: 'review', runId: planId, storyId: frames[0]!.node.storyId, batch, completedCount, review }
     }
-    if (completedCount === limit) {
-      signal?.throwIfAborted()
-      const formatVersion = reviewPolicy ? 4 : storyProgressVersion(frames)
-      await store.saveStoryProgress({ formatVersion, runId: planId, batch, planHash, frames, reviewPolicy, ...(formatVersion >= 3 && objectives ? { worldObjectives: objectives } : {}) })
-      return { kind: 'paused', runId: planId, storyId: frames[0]!.node.storyId, batch, completedCount }
-    }
     const child = nextChild
-    frame.index++
     const savedNode = recovering ? await readIfPresent(store.readStoryNode(planId, child.id)) : undefined
     const savedSplit = savedNode ? await readIfPresent(store.readStoryStep(planId, child.id, 'decision')) : undefined
     if (recovering && (!savedChoice || savedChoice.decision === 'cancel') && savedNode) throw new Error('恢复的子故事缺少有效父决定')
@@ -466,14 +463,24 @@ export async function runStoryTree(options: StoryTreeOptions, openDirectors: Ope
     if (savedSplit?.kind === 'decision' && savedNode) {
       const completed = await readOutcome(store, savedNode, savedSplit.value)
       if (completed && savedChoice) {
-        if ((await inspectStoryBranch(store, savedNode, planHash)).point) throw new Error('已保存子回报的结算证据不完整')
+        const inspection = await inspectStoryBranch(store, savedNode, planHash)
+        if (inspection.point) throw new Error('已保存子回报的结算证据不完整')
         const evaluation = await readIfPresent(store.readStoryStep(planId, child.id, 'assessment'))
         frame.decisions.push({ description: child.description, decision: savedChoice.decision, reason: savedChoice.reason })
         frame.results.push(evaluation?.kind === 'assessment' ? { ...completed, assessment: evaluation.value } : completed)
+        completedCount += inspection.confirmed.filter(item => item.counted && managed?.completedSinceBatch?.has(item.result.storyId)).length
+        frame.index++
         continue
       }
       if (await readIfPresent(store.readStoryStep(planId, child.id, 'result'))) throw new Error('发现已有回报但无法核对结束位置')
     }
+    if (completedCount === limit) {
+      signal?.throwIfAborted()
+      const formatVersion = reviewPolicy ? 4 : storyProgressVersion(frames)
+      await store.saveStoryProgress({ formatVersion, runId: planId, batch, planHash, frames, reviewPolicy, ...(formatVersion >= 3 && objectives ? { worldObjectives: objectives } : {}) })
+      return { kind: 'paused', runId: planId, storyId: frames[0]!.node.storyId, batch, completedCount }
+    }
+    frame.index++
     if (recovering && savedChoice?.decision !== 'cancel') {
       if (!savedChoice && await store.hasStoryRecords(planId, child.id)) throw new Error('尚无父决定的子故事已出现业务写入')
       for (const later of frame.children.slice(frame.index)) if (await store.hasStoryRecords(planId, later.id)) throw new Error('待恢复子项之后已有推进记录')
@@ -527,8 +534,10 @@ export async function runStoryTree(options: StoryTreeOptions, openDirectors: Ope
     }
     const savedSimulation = recovering ? await readIfPresent(store.readStoryStep(planId, node.storyId, 'simulation')) : undefined
     const savedTermination = recovering ? await readIfPresent(store.readStoryStep(planId, node.storyId, 'assessment')) : undefined
+    const recordedDecisions = savedSimulation?.kind === 'simulation' ? await managed?.readDecisions?.(node) ?? [] : []
     const { simulation, decisions, termination } = savedSimulation?.kind === 'simulation'
-      ? { simulation: savedSimulation.value, decisions: [], termination: savedTermination?.kind === 'assessment' ? savedTermination.value : undefined }
+      ? { simulation: savedSimulation.value, decisions: recordedDecisions, termination: savedTermination?.kind === 'assessment'
+        ? savedTermination.value : recordedDecisions.find(decision => decision.action === 'terminate') }
       : await simulateStory(node, frame.node, decision.preparation, { store, options, call, signal,
         ...(mapNeed ? { mapNeed } : {}) })
     signal?.throwIfAborted()

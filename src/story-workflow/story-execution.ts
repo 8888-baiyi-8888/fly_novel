@@ -33,7 +33,7 @@ export function bindStorySceneExecution(roots: Roots, openScenes: OpenStoryScene
     if (await readOutcome(store, node, decision)) throw new Error('子故事已有回报，不能再次分派场景')
     signal.throwIfAborted()
     const records = await openStoryRunRecords(storyRoots.collaborationRoot, [storyRoots.planRoot, ...storyRoots.protectedRoots])
-    const assistance = await bindStoryAssistance(records, store, input, signal)
+    const assistance = await bindStoryAssistance(records, store, input, parent.storyId, signal)
     const runner = await openScenes({ runId, storyId, task: node.task, preparation, mapNeed, ...assistance }, signal)
     signal.throwIfAborted()
     const outcome = await runner.run({ runId, storyId }, signal)

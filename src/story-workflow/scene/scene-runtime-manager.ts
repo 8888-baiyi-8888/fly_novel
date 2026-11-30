@@ -1,5 +1,4 @@
 import { randomUUID } from 'node:crypto'
-import { hostname } from 'node:os'
 import { LlmError } from '@fly-novel/llm'
 import { z } from 'zod'
 import { openStoryRunRecords, runDigest } from '../legacy/run/run-records.js'
@@ -8,11 +7,11 @@ import { openStory } from '../legacy/story/story-query.js'
 import { sceneSetupInputSchema, type SceneResultRecord, type SceneSetupInput } from '../legacy/story/types.js'
 import { openSceneExecution, type SceneEndRequest } from './scene-execution.js'
 import { claimSceneRuntime, loadSceneContext, readSceneRuntimeClaim, type SceneRuntimeOptions, type SceneRuntimeTask } from './scene-runtime.js'
+import { currentRunOwner, readRunOwner, runOwnerSchema } from '../run-owner.js'
 
 type Roots = Parameters<typeof openStory>[0]
 type StoryTask = Pick<SceneRuntimeTask, 'runId' | 'storyId'>
 type SceneProgress = 'cancelled' | 'failed'
-const ownerSchema = z.object({ host: z.string().min(1), pid: z.number().int().positive() }).strict()
 const exitSchema = z.object({ sceneId: z.string().min(1).optional(), status: z.enum(['cancelled', 'failed', 'released', 'cleanup-unknown']) }).strict()
 const sessionSchema = z.object({ sessionId: z.string().regex(/^scene-director-[0-9a-f-]{36}$/) }).strict()
 const settlementSchema = z.object({ unresolved: z.array(z.string().trim().min(1).max(2000)).max(32) }).strict()
@@ -61,14 +60,6 @@ export class SceneRecoveryBlocked extends Error {
 /** 应用无法确认导演及其会话已经释放。 */
 export class SceneRuntimeCleanupError extends AggregateError {}
 
-function ownerStatus(owner: z.infer<typeof ownerSchema>): 'running' | 'exited' | 'unknown' {
-  if (owner.host !== hostname()) return 'unknown'
-  try { process.kill(owner.pid, 0); return 'running' } catch (error) {
-    if (error instanceof Error && 'code' in error && error.code === 'ESRCH') return 'exited'
-    return 'unknown'
-  }
-}
-
 /** 管理一个最小子故事的连续场景。读入口从不改变业务文件或 Session。 */
 export async function openSceneRuntimeManager(roots: Roots, options: SceneRuntimeManagerOptions) {
   const { sessionRoot, runDirector, inspectDirector, inspectRecovery, planNext, checkPermit, withScenePermit, unresolved, isTerminated, readAdjustments, saveSetup } = options
@@ -80,14 +71,14 @@ export async function openSceneRuntimeManager(roots: Roots, options: SceneRuntim
     let lastExit: SceneProgress | undefined
     for (let number = 1; ; number++) {
       const key = `scene-manager.${storyId}.attempt.${number}`
-      const owner = await records.read(runId, key, ownerSchema)
+      const owner = await records.read(runId, key, runOwnerSchema)
       if (!owner) return { key, lastExit, status: 'available' as const }
       const exit = await records.read(runId, `${key}.exit`, exitSchema)
       if (exit) {
-        if (exit.status === 'cleanup-unknown' && ownerStatus(owner) !== 'exited') return { key, lastExit, status: 'unknown' as const }
+        if (exit.status === 'cleanup-unknown' && readRunOwner(owner) !== 'exited') return { key, lastExit, status: 'unknown' as const }
         if (exit.sceneId === sceneId && (exit.status === 'cancelled' || exit.status === 'failed')) lastExit = exit.status
       } else {
-        const status = ownerStatus(owner)
+        const status = readRunOwner(owner)
         if (status !== 'exited') return { key, lastExit, status }
       }
     }
@@ -194,7 +185,7 @@ export async function openSceneRuntimeManager(roots: Roots, options: SceneRuntim
       const { key, status } = await readOwnership(task)
       if (status === 'running') return { status } as const
       if (status === 'unknown') return blocked(key, '无法确认原执行者已经退出')
-      if (!await records.publish(runId, key, ownerSchema, { host: hostname(), pid: process.pid })) return { status: 'running' as const }
+      if (!await records.publish(runId, key, runOwnerSchema, currentRunOwner())) return { status: 'running' as const }
       let sceneId: string | undefined
       let exit: z.infer<typeof exitSchema>['status'] = 'released'
       let failure: { error: unknown } | undefined

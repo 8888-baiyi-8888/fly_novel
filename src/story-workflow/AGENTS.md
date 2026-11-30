@@ -8,6 +8,9 @@
 - `story-execution.ts`：核对故事树的直接演绎任务并分派场景。
 - `story-assistance.ts`：保存场景向直接上级发起的请求，重读已保存裁决。
 - `story-simulation.ts`：故事树的直接演绎生命周期与上级裁决。
+- `story-tree-execution.ts`：故事树执行权、批次及中断恢复入口。
+- `story-decision-output.ts`：读取并保存已核验的故事导演决定。
+- `run-owner.ts`：故事和场景的本地执行者身份及退出判断。
 - `tests/`：场景运行、执行、角色工具与连续场景恢复测试。`scene-runtime-manager-real.manual.ts` 使用现有角色库验收导演自主安排场景。
 - `README.md`：模块职责、文件格式和使用约定。
 

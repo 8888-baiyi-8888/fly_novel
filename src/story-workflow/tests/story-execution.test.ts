@@ -5,7 +5,8 @@ import { mkdir, readdir } from 'node:fs/promises'
 import { join } from 'node:path'
 import { LlmAdapter, type GenerateOptions, type StreamChunk, type ToolCallId } from '@fly-novel/llm'
 import { bindStoryScenes, runStoryTree } from '../../app/story-workflow.js'
-import { bindStorySceneExecution, createStoryScene, listStoryScenes, readStory } from '../index.js'
+import { openStoryDirectors } from '../../app/agents/story-director.js'
+import { bindStorySceneExecution, createStoryScene, listStoryScenes, openStoryTreeExecution, readStory } from '../index.js'
 import { achieved, leaf, report, ScriptedAdapter, setup, simulation } from '../legacy/tests/fixtures.js'
 
 test('仅分派已保存且获准直接演绎的子故事，保留场景执行状态', async t => {
@@ -76,7 +77,9 @@ test('场景向直接上级求助，复用相同裁决并按终止决定收尾',
       const sessionRoot = join(roots.planRoot, '..', 'sessions')
       await mkdir(sessionRoot)
       const decision = { action, reason: '按上级判断处理', ...(action === 'adjust' ? { direction: '先讨论滩地界址' } : {}) }
-      const story = new ScriptedAdapter([...leaf('北门交涉').slice(0, 3), report, JSON.stringify(decision), report, '已接收', achieved])
+      const responses = [...leaf('北门交涉').slice(0, 3), report, JSON.stringify(decision), report, '已接收', achieved]
+      const stopped = action === 'terminate'
+      const story = new ScriptedAdapter(stopped ? responses.slice(0, 5) : responses)
       let requests = 0
       let plans = 0
       const scene = new class extends LlmAdapter {
@@ -107,12 +110,21 @@ test('场景向直接上级求助，复用相同裁决并按终止决定收尾',
         }
       }()
       const execution = bindStoryScenes(roots, () => ({ director: { provider: 'test', model: 'scene', adapter: scene, sessionRoot } }))
-      const result = await runStoryTree({ ...roots, adapter: story, simulate: execution.simulate }, plan.id)
-      const stopped = action === 'terminate'
+      const open = (adapter: ScriptedAdapter) => {
+        const options = { ...roots, adapter, simulate: execution.simulate }
+        return openStoryTreeExecution(options, openStoryDirectors(options), plan.id)
+      }
+      const resume = stopped ? new ScriptedAdapter(responses.slice(5)) : story
+      if (stopped) {
+        await assert.rejects((await open(story)).advance(), /子导演回报/)
+        assert.equal(story.requests.length, 6)
+      }
+      const result = await (await open(resume)).advance()
+      assert.equal(result.status, 'completed')
       assert.equal(result.completedCount, stopped ? 0 : 1)
       assert.equal(requests, stopped ? 1 : 2)
       assert.equal(plans, stopped ? 1 : 2)
-      assert.equal(story.requests.length, 8)
+      assert.equal(resume.requests.length, stopped ? 3 : 8)
       const { children } = await readStory(roots, plan.id)
       const scenes = await listStoryScenes(roots, plan.id, children[0]!.id)
       assert.deepEqual(scenes.map(entry => entry.status), [stopped ? 'terminated' : 'completed'])
@@ -120,4 +132,92 @@ test('场景向直接上级求助，复用相同裁决并按终止决定收尾',
       assert.equal(intents.length, 1)
     })
   }
+})
+
+test('结算后中断只补未完成的子故事回报、接收或父级评估', async t => {
+  const steps = [...leaf('北门交涉'), achieved]
+  for (const checkpoint of [3, 4, 5]) {
+    await t.test(`已完成 ${checkpoint} 个故事导演请求`, async subtest => {
+      const { baseOptions: roots, plan } = await setup(subtest, ['北门交涉'])
+      let simulations = 0
+      const simulate: Parameters<typeof runStoryTree>[0]['simulate'] = async input => {
+        simulations++
+        const scene = await createStoryScene(roots, input.runId, input.storyId, { order: 1, situation: '北门', preparation: '核对' })
+        await input.recordSceneResult(scene.sceneId, { status: 'completed', simulation })
+        return simulation
+      }
+      const open = (responses: string[]) => {
+        const director = new ScriptedAdapter(responses)
+        const options = { ...roots, adapter: director, simulate }
+        return { execution: openStoryTreeExecution(options, openStoryDirectors(options), plan.id), director }
+      }
+      const first = await open(steps.slice(0, checkpoint)).execution
+      const boundary = { 3: /子导演回报/, 4: /上级接收回执/, 5: /父导演评估/ }[checkpoint]
+      assert.ok(boundary)
+      await assert.rejects(first.advance(), boundary)
+      assert.equal((await first.inspect()).status, 'needs-review')
+      const retry = open(steps.slice(checkpoint))
+      const finished = await (await retry.execution).advance()
+      assert.equal(finished.status, 'completed')
+      assert.equal(finished.completedCount, 1)
+      assert.equal(simulations, 1)
+      assert.equal(retry.director.requests.length, steps.length - checkpoint)
+      if (checkpoint === 4) assert.match(JSON.stringify(retry.director.requests[0]?.messages), /接收下级故事回报/)
+    })
+  }
+})
+
+test('中断的同一批保留计数，下一批可以指定新的数量', async t => {
+  const tasks = ['甲', '乙', '丙', '丁']
+  const { baseOptions: roots, plan } = await setup(t, tasks)
+  let interrupted = true
+  const visits: string[] = []
+  const simulate: Parameters<typeof runStoryTree>[0]['simulate'] = async input => {
+    visits.push(input.preparation)
+    if (input.preparation === '乙' && interrupted) throw new Error('演绎中断')
+    return simulation
+  }
+  const open = (limit: number, responses: string[]) => {
+    const options = { ...roots, limit, adapter: new ScriptedAdapter(responses), simulate }
+    return openStoryTreeExecution(options, openStoryDirectors(options), plan.id)
+  }
+  const first = await open(2, [...leaf('甲'), ...leaf('乙').slice(0, 3)])
+  await assert.rejects(first.advance(), /演绎中断/)
+  interrupted = false
+  const resumed = await (await open(1, [report, '收到乙'])).advance()
+  assert.equal(resumed.status, 'paused')
+  assert.equal(resumed.completedCount, 2)
+  assert.deepEqual(visits, ['甲', '乙', '乙'])
+  const next = await (await open(1, leaf('丙'))).advance()
+  assert.equal(next.status, 'paused')
+  assert.equal(next.completedCount, 3)
+  assert.deepEqual(visits, ['甲', '乙', '乙', '丙'])
+})
+
+test('同一规划的两个执行入口只有一个进入故事树演绎', async t => {
+  const { baseOptions: roots, plan } = await setup(t, ['北门交涉'])
+  let enter!: () => void
+  let release!: () => void
+  const entered = new Promise<void>(resolve => { enter = resolve })
+  const released = new Promise<void>(resolve => { release = resolve })
+  let count = 0
+  const options = { ...roots, adapter: new ScriptedAdapter([...leaf('北门交涉'), achieved]),
+    async simulate() {
+      count++
+      enter()
+      await released
+      return simulation
+    },
+  }
+  const first = await openStoryTreeExecution(options, openStoryDirectors(options), plan.id)
+  const second = await openStoryTreeExecution(options, openStoryDirectors(options), plan.id)
+  assert.equal((await first.inspect()).status, 'not-started')
+  const active = first.advance()
+  try {
+    await Promise.race([entered, active])
+    await assert.rejects(second.advance(), /故事已有执行者/)
+  } finally { release() }
+  assert.equal((await active).status, 'completed')
+  assert.equal((await second.advance()).status, 'completed')
+  assert.equal(count, 1)
 })

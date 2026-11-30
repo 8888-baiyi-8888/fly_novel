@@ -1,0 +1,98 @@
+import { randomUUID } from 'node:crypto'
+import { z } from 'zod'
+import { openStoryRunRecords, runDigest } from './legacy/run/run-records.js'
+import { CollaborationStore } from './legacy/storage/store.js'
+import { inspectStoryProgress } from './legacy/story/progress.js'
+import { runStoryTree, type OpenDirectors, type StoryTreeOptions } from './legacy/story/workflow.js'
+import { currentRunOwner, readRunOwner, runOwnerSchema } from './run-owner.js'
+import { readStoryAssistance } from './story-assistance.js'
+import { bindStoryDecisionOutput } from './story-decision-output.js'
+
+const uuid = z.string().uuid()
+const rootSchema = z.object({ planId: uuid, rootStoryId: uuid }).strict()
+const batchSchema = z.object({ limit: z.number().int().positive(), baseline: z.array(uuid) }).strict()
+const releaseSchema = z.literal(true)
+
+/** 打开阶段七的受管故事树入口，复用现有批次、结果和回报。 */
+export async function openStoryTreeExecution(options: StoryTreeOptions, directors: OpenDirectors, planId: string) {
+  uuid.parse(planId)
+  z.number().int().positive().parse(options.limit ?? 5)
+  // 独立的记录身份，避免只读故事查询把执行权记录当作已建立的故事节点。
+  const hash = runDigest(['story-execution', planId])
+  const executionId = `${hash.slice(0, 8)}-${hash.slice(8, 12)}-8${hash.slice(13, 16)}-8${hash.slice(17, 20)}-${hash.slice(20, 32)}`
+  const roots = { planRoot: options.planRoot, collaborationRoot: options.collaborationRoot, protectedRoots: [...options.protectedRoots] }
+  const settings = { ...options, ...roots }
+  const records = await openStoryRunRecords(roots.collaborationRoot, [roots.planRoot, ...roots.protectedRoots])
+  const store = await CollaborationStore.open(roots.collaborationRoot, roots.planRoot, roots.protectedRoots)
+  const inspect = () => inspectStoryProgress(roots, planId)
+
+  async function acquire(signal?: AbortSignal) {
+    for (let attempt = 1; ; attempt++) {
+      const key = `story-execution.attempt.${attempt}`
+      const saved = await records.read(executionId, key, runOwnerSchema)
+      if (saved) {
+        if (await records.read(executionId, `${key}.release`, releaseSchema)) continue
+        const status = readRunOwner(saved)
+        if (status === 'exited') continue
+        throw new Error(status === 'running' ? '故事已有执行者' : '原故事执行者退出状态待核查')
+      }
+      signal?.throwIfAborted()
+      if (!await records.publish(executionId, key, runOwnerSchema, currentRunOwner())) throw new Error('故事已有执行者')
+      return () => records.save(executionId, `${key}.release`, releaseSchema, true)
+    }
+  }
+
+  return Object.freeze({
+    inspect,
+    /** 继续原任务。一个中断批次沿用此前保存的数量。 */
+    async advance(signal?: AbortSignal) {
+      signal?.throwIfAborted()
+      const release = await acquire(signal)
+      let failure: { error: unknown } | undefined
+      try {
+        const state = await inspect()
+        if (state.status === 'completed' || state.status === 'awaiting-review' || state.status === 'review-cancelled') return state
+        let root = await records.read(executionId, 'story-execution.root', rootSchema)
+        if (!root) {
+          if (state.status !== 'not-started') throw new Error('本轮已由其他故事入口启动')
+          root = await records.save(executionId, 'story-execution.root', rootSchema, { planId, rootStoryId: randomUUID() })
+        }
+        if (root.planId !== planId) throw new Error('故事执行与原规划不匹配')
+        if (state.status !== 'not-started' && state.rootStoryId && state.rootStoryId !== root.rootStoryId) throw new Error('已有故事根与执行记录不匹配')
+        const latest = state.status === 'not-started' ? undefined : state.batch
+        const resumeBatch = state.status === 'paused' || state.status === 'review-ready' ? state.batch : undefined
+        const confirmed = state.status === 'not-started' ? [] : state.confirmed.filter(item => item.counted).map(item => item.result.storyId)
+        const batchKey = `story-execution.batch.${(latest ?? 0) + 1}`
+        const recover = state.status === 'needs-review'
+        let batch = await records.read(executionId, batchKey, batchSchema)
+        if (!batch) {
+          if (recover) throw new Error('中断批次缺少故事执行记录')
+          batch = await records.save(executionId, batchKey, batchSchema, { limit: settings.limit ?? 5, baseline: confirmed })
+        }
+        const baseline = new Set(batch.baseline)
+        if (baseline.size !== batch.baseline.length || batch.baseline.some(id => !confirmed.includes(id))) throw new Error('已保存的批次起点无法核对')
+        const completedSinceBatch = new Set(confirmed.filter(id => !baseline.has(id)))
+        if (completedSinceBatch.size > batch.limit) throw new Error('中断批次已经超出保存的数量')
+        const output = bindStoryDecisionOutput(records, executionId, planId, signal)
+        await runStoryTree({ ...settings, limit: batch.limit }, directors, planId, signal, resumeBatch, {
+          rootStoryId: root.rootStoryId, recover, completedSinceBatch,
+          output: (key, input, schema, generate) => output(`story-execution.model.${key}`, input, schema, generate),
+          async readDecisions(node) {
+            if (!node.parentStoryId) throw new Error('场景协助缺少直接上级')
+            return (await readStoryAssistance(records, store, { ...node, parentStoryId: node.parentStoryId })).map(entry => entry.decision)
+          },
+        })
+        return await inspect()
+      } catch (error) {
+        failure = { error }
+        throw error
+      } finally {
+        try { await release() }
+        catch (error) {
+          if (failure) throw new AggregateError([failure.error, error], '故事执行和释放记录均失败')
+          throw error
+        }
+      }
+    },
+  })
+}

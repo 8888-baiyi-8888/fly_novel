@@ -2,7 +2,8 @@ import { randomUUID } from 'node:crypto'
 import { isDeepStrictEqual } from 'node:util'
 import { z } from 'zod'
 import { PlanStore, CollaborationStore } from '../storage/store.js'
-import { openStoryRunRecords, runDigest, storyRunDigestSchema, storyRunManifestSchema, storyRunIdSchema, type StoryRunManifest } from './run-records.js'
+import { openStoryRunRecords, runDigest, storyRunManifestSchema, storyRunIdSchema, type StoryRunManifest } from './run-records.js'
+import { bindStoryDecisionOutput } from '../../story-decision-output.js'
 import { createStoryPlan, readStoryRoundResult, runStoryTree, type ManagedStoryTree, type OpenDirectors, type StoryPlanningOptions, type StoryTreeOptions } from '../story/workflow.js'
 import { readIfPresent } from '../story/story-query.js'
 import { prepareStoryWorldInput, type bindStoryWorld } from '../world/story-world-materials.js'
@@ -184,18 +185,7 @@ export async function openStoryRunWorkflow(options: StoryRunWorkflowOptions, ope
   }
   function managed(saved: StoryRunManifest, recover: boolean, signal: AbortSignal): ManagedStoryTree {
     return { rootStoryId: saved.rootStoryId, recover,
-      async output<T>(key: string, input: unknown, schema: z.ZodType<T>, generate: () => Promise<T>) {
-        const format = z.object({ input: storyRunDigestSchema, value: schema }).strict()
-        const digest = runDigest({ planId: saved.planId, input })
-        const output = await records.read(saved.runId, key, format)
-        if (output) {
-          if (output.input !== digest) throw new Error('保存的导演依据已变化')
-          return output.value
-        }
-        const value = await generate()
-        signal.throwIfAborted()
-        return (await records.save(saved.runId, key, format, format.parse({ input: digest, value }))).value
-      } }
+      output: bindStoryDecisionOutput(records, saved.runId, saved.planId, signal) }
   }
   function start(runId: string, selection: MaterialSelection, signal?: AbortSignal, previousRunId?: string) {
     const request = structuredClone(selection)

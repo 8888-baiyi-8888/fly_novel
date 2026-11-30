@@ -10,23 +10,15 @@ import type { SceneRuntimeTask } from './scene/scene-runtime.js'
 import type { StorySimulationInput } from './story-simulation.js'
 
 const intentSchema = storyNoticeInputSchema.extend({ sceneId: z.string().min(1), order: z.number().int().positive() }).strict()
+type Records = Awaited<ReturnType<typeof openStoryRunRecords>>
 
-/** 保存可重读的上级求助请求，旧裁决仍由故事树登记为本次演绎的决定。 */
-export async function bindStoryAssistance(records: Awaited<ReturnType<typeof openStoryRunRecords>>,
-  store: CollaborationStore, { runId, storyId, reportEarly }: StorySimulationInput, signal: AbortSignal,
+/** 按原请求顺序核对场景、汇报和裁决。 */
+export async function readStoryAssistance(records: Records, store: CollaborationStore,
+  { runId, storyId, parentStoryId }: { runId: string; storyId: string; parentStoryId: string },
 ) {
   const prefix = `story-assistance.${storyId}.`
   const filePrefix = `${runId}.${prefix}`
   const suffix = '.run.json'
-  const readDecision = (id: string) => readIfPresent(store.readStoryNotice(runId, storyId, id, 'decision'))
-  let terminalScene: string | undefined
-  let pending: string | undefined
-  const adjustments: Array<Extract<StoryNoticeDecision, { action: 'adjust' }>> = []
-  const accept = (decision: StoryNoticeDecision, sceneId: string) => {
-    if (decision.action === 'adjust') adjustments.push(decision)
-    if (decision.action === 'terminate') terminalScene = sceneId
-    return decision
-  }
   const intents: Array<z.infer<typeof intentSchema>> = []
   for (const file of await readdir(records.root)) {
     if (!file.startsWith(filePrefix) || !file.endsWith(suffix)) continue
@@ -36,10 +28,36 @@ export async function bindStoryAssistance(records: Awaited<ReturnType<typeof ope
     intents.push(intent)
   }
   intents.sort((a, b) => a.order - b.order)
+  const entries: Array<{ intent: z.infer<typeof intentSchema>; decision: StoryNoticeDecision }> = []
   for (const [index, intent] of intents.entries()) {
-    if (intent.order !== index + 1 || terminalScene) throw new Error('上级协助记录顺序不匹配')
+    if (intent.order !== index + 1 || entries.at(-1)?.decision.action === 'terminate') throw new Error('上级协助记录顺序不匹配')
     await store.readSceneSetup(runId, storyId, intent.sceneId)
-    if ((await readDecision(intent.id))?.kind !== 'decision') throw new SceneRecoveryBlocked(intent.id, '上级协助结果待核查')
+    const report = await readIfPresent(store.readStoryNotice(runId, storyId, intent.id, 'report'))
+    const decision = await readIfPresent(store.readStoryNotice(runId, storyId, intent.id, 'decision'))
+    if (report?.kind !== 'report' || decision?.kind !== 'decision') throw new SceneRecoveryBlocked(intent.id, '上级协助结果待核查')
+    if (report.parentStoryId !== parentStoryId || decision.parentStoryId !== parentStoryId) throw new Error('上级协助分派与直接上级不匹配')
+    entries.push({ intent, decision: decision.value })
+  }
+  return entries
+}
+
+/** 保存可重读的上级求助请求，旧裁决仍由故事树登记为本次演绎的决定。 */
+export async function bindStoryAssistance(records: Records, store: CollaborationStore,
+  { runId, storyId, reportEarly }: StorySimulationInput, parentStoryId: string, signal: AbortSignal,
+) {
+  const prefix = `story-assistance.${storyId}.`
+  const readDecision = (id: string) => readIfPresent(store.readStoryNotice(runId, storyId, id, 'decision'))
+  let terminalScene: string | undefined
+  let pending: string | undefined
+  const adjustments: Array<Extract<StoryNoticeDecision, { action: 'adjust' }>> = []
+  const accept = (decision: StoryNoticeDecision, sceneId: string) => {
+    if (decision.action === 'adjust') adjustments.push(decision)
+    if (decision.action === 'terminate') terminalScene = sceneId
+    return decision
+  }
+  const saved = await readStoryAssistance(records, store, { runId, storyId, parentStoryId })
+  let order = saved.length
+  for (const { intent } of saved) {
     const decision = await reportEarly({ id: intent.id, situation: intent.situation }, 'recorded')
     accept(decision, intent.sceneId)
   }
@@ -60,10 +78,10 @@ export async function bindStoryAssistance(records: Awaited<ReturnType<typeof ope
         return reportEarly({ id, situation: existing.situation }, 'recorded')
       }
       if (pending || terminalScene) throw new Error('当前故事不能提交新的上级协助请求')
-      const intent = intentSchema.parse({ id, situation, sceneId: scene.sceneId, order: intents.length + 1 })
+      const intent = intentSchema.parse({ id, situation, sceneId: scene.sceneId, order: order + 1 })
       pending = id
       if (!await records.publish(runId, key, intentSchema, intent)) throw new SceneRecoveryBlocked(id, '上级协助已被另一调用方领取')
-      intents.push(intent)
+      order++
       const decision = await reportEarly({ id, situation: intent.situation })
       pending = undefined
       return accept(decision, scene.sceneId)
