@@ -8,4 +8,5 @@ export { openStoryTreeExecution } from './story-workflow-manager/story-tree-exec
 export { createStoryPlan, type StoryPlanningOptions } from './story-execution/story-planning.js'
 export type { StoryTreeOptions } from './story-execution/story-progression.js'
 export type { OpenDirectors } from './story-runtime/story-director-runtime.js'
+export { runStoryDecision, type StoryDecisionTask } from './story-runtime/story-task-runtime.js'
 export type { PlanInput, StoryNoticeDecision } from './records/story-record-formats.js'

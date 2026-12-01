@@ -1,7 +1,7 @@
 import {
   bindStorySceneExecution, createStoryPlan as createPlan, openSceneRuntime as openRuntime,
-  openSceneRuntimeManager as openRuntimeManager, openStoryTreeExecution,
-  type OpenStoryScenes, type PlanInput, type SceneRuntimeManagerOptions, type StoryPlanningOptions, type StoryTreeOptions,
+  openSceneRuntimeManager as openRuntimeManager, openStoryTreeExecution, runStoryDecision as runDecision,
+  type OpenStoryScenes, type PlanInput, type SceneRuntimeManagerOptions, type StoryDecisionTask, type StoryPlanningOptions, type StoryTreeOptions,
 } from '../story-workflow/index.js'
 import { bindSceneContinuation, bindSceneDirector, bindSceneDirectorInspection, readSceneDirectorNarration, type SceneDirectorConfig } from './agents/scene-director.js'
 import { openStoryDirectors, type StoryDirectorOutputOptions } from './agents/story-director.js'
@@ -39,6 +39,13 @@ export function openStoryExecution(options: Omit<StoryTreeOptions, 'simulate'> &
   configure: ConfigureStoryScenes) {
   const { simulate } = bindStoryScenes(options, configure)
   return openStoryTreeExecution({ ...options, simulate }, openStoryDirectors(options), planId)
+}
+
+/** 为已分派的子故事装配导演，核对并执行它的演绎决定。 */
+export function runStoryDecision(options: Parameters<typeof runDecision>[0] &
+  Pick<StoryPlanningOptions, 'provider' | 'model' | 'adapter'> & StoryDirectorOutputOptions,
+  task: StoryDecisionTask, signal?: AbortSignal) {
+  return runDecision(options, task, scope => openStoryDirectors(options, scope), signal)
 }
 
 /** 装配故事导演，生成并保存初步规划。 */
