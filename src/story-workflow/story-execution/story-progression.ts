@@ -24,6 +24,7 @@ export interface StoryTreeOptions extends StoryRoots {
 }
 
 export interface ManagedStoryTree {
+  readonly review?: (node: StoryNode, signal?: AbortSignal) => Promise<{ status: 'pending' } | { status: 'cancelled'; reviewId: string } | undefined>
   rootStoryId: string
   recover: boolean
   output<T>(key: string, input: unknown, schema: z.ZodType<T>, generate: () => Promise<T>): Promise<T>
@@ -123,6 +124,18 @@ export async function advanceStoryTree(options: StoryTreeOptions, openDirectors:
     const nextChild = frame.children[frame.index]
     const savedChoice = recovering && nextChild ? await readChildChoice(store, frame.node, nextChild) : undefined
     const savedAssessment = recovering ? await readIfPresent(store.readStoryStep(planId, frame.node.storyId, 'assessment')) : undefined
+    if (frame.index === 0 && nextChild && !savedAssessment && managed.review) {
+      const review = await managed.review(frame.node, signal)
+      if (review?.status === 'pending') return
+      if (review?.status === 'cancelled') {
+        const reason = '用户取消父故事安排'
+        await closeFrame(frame, { status: 'terminated', reason, report: {
+          summary: reason, changes: [], unresolved: [frame.node.task.goal], evidence: review.reviewId,
+        } })
+        if (!frames.length) return
+        continue
+      }
+    }
     if (!nextChild || (savedAssessment?.kind === 'assessment' && savedAssessment.value.status === 'terminated' && !savedChoice)) {
       if (savedAssessment?.kind === 'assessment') {
         for (const child of frame.children.slice(frame.index)) if (await store.hasStoryRecords(planId, child.id)) throw new Error('已终止父故事仍有未核对的子项记录')

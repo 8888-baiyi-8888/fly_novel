@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto'
+import { isDeepStrictEqual } from 'node:util'
 import { LlmError } from '@fly-novel/llm'
 import { z } from 'zod'
 import { openStoryRunRecords, runDigest } from '../run/run-records.js'
@@ -9,6 +10,9 @@ import type { OpenDirectors } from '../story-runtime/story-director-runtime.js'
 import { currentRunOwner, readRunOwner, runOwnerSchema } from '../run/run-owner.js'
 import { readStoryAssistance } from '../story-execution/story-assistance.js'
 import { bindStoryDecisionOutput } from '../story-execution/story-decision-output.js'
+import { openStory } from '../story-execution/story-query.js'
+import { reviewChoiceSchema, storyReviewPolicySchema, type StoryReviewChoice, type StoryReviewOptions } from '../records/story-review.js'
+import { reviewStoryArrangement, saveReviewChoice } from './story-review-execution.js'
 
 const uuid = z.string().uuid()
 const rootSchema = z.object({ planId: uuid, rootStoryId: uuid }).strict()
@@ -18,7 +22,7 @@ const runtimeSchema = z.literal('story-runtime')
 const sessionSchema = z.string().min(1)
 
 async function prepareStoryTreeExecution(options: StoryTreeOptions, directors: OpenDirectors, planId: string,
-  runtime?: StoryTreeRuntime) {
+  runtime?: StoryTreeRuntime, review?: StoryReviewOptions) {
   uuid.parse(planId)
   z.number().int().positive().parse(options.limit ?? 5)
   // 独立的记录身份，避免只读故事查询把执行权记录当作已建立的故事节点。
@@ -29,7 +33,20 @@ async function prepareStoryTreeExecution(options: StoryTreeOptions, directors: O
   const settings = { ...options, ...roots }
   const records = await openStoryRunRecords(roots.collaborationRoot, [roots.planRoot, ...roots.protectedRoots])
   const store = await CollaborationStore.open(roots.collaborationRoot, roots.planRoot, roots.protectedRoots)
-  const inspect = () => inspectStoryProgress(roots, planId)
+  const reviewOptions = review && { ...review, policy: storyReviewPolicySchema.parse(review.policy) }
+  const inspectProgress = () => inspectStoryProgress(roots, planId)
+  const readReview = async (storyId: string) => (await openStory(roots, planId, storyId)).review
+  async function inspect() {
+    const state = await inspectProgress()
+    if (state.status === 'needs-review' && state.current && 'next' in state && state.next) {
+      // 审阅决定可与只读诊断并发，整个快照仅表示本次观察。
+      const pending = await readReview(state.current.storyId)
+      if (pending && !pending.decision) {
+        return { ...state, status: 'awaiting-review' as const, reason: '等待用户审阅父故事安排', review: pending.review }
+      }
+    }
+    return state
+  }
 
   async function acquire(signal?: AbortSignal) {
     for (let attempt = 1; ; attempt++) {
@@ -47,15 +64,38 @@ async function prepareStoryTreeExecution(options: StoryTreeOptions, directors: O
     }
   }
 
+  async function withOwnership<T>(signal: AbortSignal | undefined, operation: () => Promise<T>): Promise<T> {
+    signal?.throwIfAborted()
+    const release = await acquire(signal)
+    let failure: { error: unknown } | undefined
+    try {
+      signal?.throwIfAborted()
+      return await operation()
+    } catch (error) {
+      failure = { error }
+      throw error
+    } finally {
+      try { await release() }
+      catch (error) {
+        if (failure) throw new AggregateError([failure.error, error], '故事执行和释放记录均失败')
+        throw error
+      }
+    }
+  }
+
   return Object.freeze({
     inspect,
+    readReview,
+    decideReview(storyId: string, reviewId: string, choice: StoryReviewChoice | undefined, signal: AbortSignal) {
+      return withOwnership(signal, async () => {
+        const { node } = await openStory(roots, planId, storyId)
+        return saveReviewChoice(store, node, reviewId, choice, signal)
+      })
+    },
     /** 继续原任务。一个中断批次沿用此前保存的数量。 */
-    async advance(signal?: AbortSignal) {
-      signal?.throwIfAborted()
-      const release = await acquire(signal)
-      let failure: { error: unknown } | undefined
-      try {
-        const state = await inspect()
+    advance(signal?: AbortSignal) {
+      return withOwnership(signal, async () => {
+        const state = await inspectProgress()
         if (state.status === 'needs-review' && state.recordInvalid) throw new Error(`故事记录格式待核查：${state.reason}`)
         let root = await records.read(executionId, 'story-execution.root', rootSchema)
         const mode = await records.read(executionId, 'story-execution.runtime', runtimeSchema)
@@ -66,10 +106,17 @@ async function prepareStoryTreeExecution(options: StoryTreeOptions, directors: O
             ? `现有故事缺少可核对的运行归属：${state.reason}` : '现有故事缺少可核对的运行归属')
         }
         const activeRuntime = mode || !root ? runtime : undefined
+        const reviewKey = 'story-execution.review-policy'
+        const savedReview = await records.read(executionId, reviewKey, storyReviewPolicySchema)
+        if (state.status === 'completed') return state
+        if (savedReview && !isDeepStrictEqual(savedReview, reviewOptions?.policy)) throw new Error('故事运行须使用原审阅设置继续')
+        if (reviewOptions && !savedReview) {
+          if (root || !activeRuntime) throw new Error('审阅须在新故事运行开始前配置')
+          await records.save(executionId, reviewKey, storyReviewPolicySchema, reviewOptions.policy)
+        }
         if (activeRuntime && !mode) {
           await records.save(executionId, 'story-execution.runtime', runtimeSchema, 'story-runtime')
         }
-        if (state.status === 'completed') return state
         if (activeRuntime) {
           const key = 'story-execution.session-root'
           const savedRoot = await records.read(executionId, key, sessionSchema)
@@ -100,6 +147,7 @@ async function prepareStoryTreeExecution(options: StoryTreeOptions, directors: O
         const output = bindStoryDecisionOutput(records, executionId, planId, signal)
         const runtimeIssue = await advanceStoryTree({ ...settings, limit: batch.limit }, directors, planId, signal, resumeBatch, {
           rootStoryId: root.rootStoryId, recover, completedSinceBatch, runtime: activeRuntime,
+          review: reviewOptions && ((node, activeSignal) => reviewStoryArrangement(store, node, reviewOptions, activeSignal)),
           output: (key, input, schema, generate) => output(`story-execution.model.${key}`, input, schema, generate),
           async readDecisions(node) {
             if (!node.parentStoryId) throw new Error('场景协助缺少直接上级')
@@ -108,16 +156,7 @@ async function prepareStoryTreeExecution(options: StoryTreeOptions, directors: O
         })
         const progress = await inspect()
         return runtimeIssue ? { ...progress, runtimeIssue } : progress
-      } catch (error) {
-        failure = { error }
-        throw error
-      } finally {
-        try { await release() }
-        catch (error) {
-          if (failure) throw new AggregateError([failure.error, error], '故事执行和释放记录均失败')
-          throw error
-        }
-      }
+      })
     },
   })
 }
@@ -127,24 +166,41 @@ type StoryTreeExecution = Awaited<ReturnType<typeof prepareStoryTreeExecution>>
 /** 管理一个规划的本地运行生命周期，跨进程推进沿用持久执行权。 */
 export class StoryWorkflowManager {
   readonly #lifetime = new AbortController()
-  #active?: ReturnType<StoryTreeExecution['advance']>
+  #active?: Promise<unknown>
   #closing?: Promise<void>
 
   private constructor(readonly planId: string, private readonly execution: StoryTreeExecution) {}
 
-  static async open(options: StoryTreeOptions, directors: OpenDirectors, planId: string, runtime?: StoryTreeRuntime) {
-    return new StoryWorkflowManager(planId, await prepareStoryTreeExecution(options, directors, planId, runtime))
+  static async open(options: StoryTreeOptions, directors: OpenDirectors, planId: string, runtime?: StoryTreeRuntime, review?: StoryReviewOptions) {
+    return new StoryWorkflowManager(planId, await prepareStoryTreeExecution(options, directors, planId, runtime, review))
   }
 
   /** 只读诊断，关闭后仍可检查已保存的结果。 */
   inspect() { return this.execution.inspect() }
 
+  /** 只读重读给定父故事的审阅与决定。 */
+  inspectReview(storyId: string) { return this.execution.readReview(storyId) }
+
+  /** 由可信应用提交用户看到的审阅版本和选择。 */
+  decideReview(storyId: string, reviewId: string, choice: StoryReviewChoice) {
+    return this.#run(signal => this.execution.decideReview(storyId, reviewId, reviewChoiceSchema.parse(choice), signal))
+  }
+
+  /** 显式结算到期的限时审阅。 */
+  settleReview(storyId: string, reviewId: string) {
+    return this.#run(signal => this.execution.decideReview(storyId, reviewId, undefined, signal))
+  }
+
   /** 从原保存点推进，调用方取消或管理器关闭都会取消本次操作。 */
   advance(signal?: AbortSignal): ReturnType<StoryTreeExecution['advance']> {
+    return this.#run(activeSignal => this.execution.advance(activeSignal), signal)
+  }
+
+  #run<T>(run: (signal: AbortSignal) => Promise<T>, signal?: AbortSignal): Promise<T> {
     if (this.#lifetime.signal.aborted) return Promise.reject(new Error('故事运行管理器已关闭'))
     if (this.#active) return Promise.reject(new Error('故事已有执行者'))
     const activeSignal = signal ? AbortSignal.any([signal, this.#lifetime.signal]) : this.#lifetime.signal
-    const operation = Promise.resolve().then(() => this.execution.advance(activeSignal)).finally(() => { this.#active = undefined })
+    const operation = Promise.resolve().then(() => run(activeSignal)).finally(() => { this.#active = undefined })
     this.#active = operation
     return operation
   }

@@ -86,6 +86,12 @@
 
 导演达到步数上限时重读业务记录，并在该次任务结果中返回 `director.reason = 'max-steps'`。已核对的提交可继续推进，缺少提交时保持待核查。取消和其他运行失败按异常传播。回报引用或评估与回报冲突时，核查原因包含受影响的故事标识。
 
+### 用户审阅
+
+首次打开一个新故事时，可在 `openStoryExecution` 的选项中设置 `review.policy` 为 `{ mode: 'wait' }` 或 `{ mode: 'timed', timeoutMs }`。省略配置时直接推进。审阅启用后，根故事和嵌套父故事会在保存初步拆分后、处理首个子项前返回 `awaiting-review`。可信调用方可通过 `review.alternatives` 提供同一批子项的合法替代顺序，原顺序是限时审阅的推荐项。
+
+`inspect()` 返回当前等待的审阅，`inspectReview(storyId)` 只读查看指定父故事的记录和决定。可信应用用 `decideReview(storyId, reviewId, choice)` 提交 `{ kind: 'accept', optionId }` 或 `{ kind: 'cancel' }`。达到截止时间后可调用 `settleReview(storyId, reviewId)` 选用保存的推荐项。决定写入后调用 `advance()` 继续。取消生成该父故事的终止结果。重新打开暂停的运行时沿用原审阅策略、记录和期限。
+
 ### 故事导演会话恢复
 
 为受控入口或独立故事任务配置 `storySessionRoot` 启用 JSONL 持久化。目录须预先创建，并与规划、协作记录及受保护资料目录隔离。持久规划还需提供可信调用方分配的 UUID `planningTaskId`，重试沿用同一任务 ID 和输入。已有规划通过预留的规划身份重读。省略持久化配置的新任务使用内存会话。上级协助和回执的辅助调用使用独立导演作用域，恢复依据其既有业务记录。

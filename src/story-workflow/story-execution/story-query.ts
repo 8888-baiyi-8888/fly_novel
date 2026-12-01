@@ -1,6 +1,7 @@
 import { isDeepStrictEqual } from 'node:util'
 import { CollaborationStore, PlanStore } from '../records/story-store.js'
 import type { PlanRecord, StoryNode, StoryStep } from '../records/story-record-formats.js'
+import { readStoryReview } from '../records/story-review.js'
 
 export interface StoryRoots {
   planRoot: string
@@ -26,7 +27,12 @@ export async function readArrangement(store: CollaborationStore, node: StoryNode
   const step = await readIfPresent(store.readStoryStep(runId, storyId, 'decision'))
   const supplement = await readIfPresent(store.readStoryStep(runId, storyId, 'supplement'))
   const decision = step?.kind === 'decision' ? step.value : undefined
-  const children: Arrangement[] = decision?.kind === 'split' ? [...decision.children] : []
+  const review = decision?.kind === 'split' ? await readStoryReview(store, node, decision.children) : undefined
+  const choice = review?.decision?.choice
+  const adopted = choice?.kind === 'accept' ? review?.review.options.find(option => option.id === choice.optionId) : undefined
+  const children: Arrangement[] = decision?.kind === 'split'
+    ? adopted ? adopted.order.map(childId => decision.children.find(child => child.id === childId)!) : [...decision.children]
+    : []
   if (supplement?.kind === 'supplement') {
     if (decision?.kind !== 'split') throw new Error(`补充安排缺少对应拆分：${storyId}`)
     const { id, description } = supplement.value
@@ -35,7 +41,7 @@ export async function readArrangement(store: CollaborationStore, node: StoryNode
   if (new Set(children.map(child => child.id)).size !== children.length || children.some(child => child.id === storyId)) {
     throw new Error(`子故事安排身份不匹配：${storyId}`)
   }
-  return { decision, children, supplement: supplement?.kind === 'supplement' ? supplement.value : undefined }
+  return { decision, children, review, supplement: supplement?.kind === 'supplement' ? supplement.value : undefined }
 }
 
 export async function readOutcome(store: CollaborationStore, node: StoryNode, decision: Decision | undefined) {
@@ -136,8 +142,8 @@ export async function openStory(
     current = upper
   }
 
-  const { decision, children } = node === root ? rootArrangement : await readArrangement(store, node)
-  return { store, plan, node, parent, siblingIndex, decision, children }
+  const { decision, children, review } = node === root ? rootArrangement : await readArrangement(store, node)
+  return { store, plan, node, parent, siblingIndex, decision, children, review }
 }
 
 /**

@@ -1,6 +1,8 @@
 import { link, lstat, readdir, readFile, realpath, unlink, writeFile } from 'node:fs/promises'
 import { randomUUID } from 'node:crypto'
 import { buildSubstoryDocument, publishStoryReading } from './substory-document.js'
+import { readRunFile, publishRunFile, isMissingStoryFile } from '../run/run-file.js'
+import { reviewDecisionSchema, reviewRecordSchema, type StoryReviewRecord, type StoryReviewDecision } from './story-review.js'
 import { isAbsolute, join, relative, resolve, sep } from 'node:path'
 import { z } from 'zod'
 import { storyNoticeSchema, storyProgressSchema, type StoryNotice, type StoryProgress } from './story-record-formats.js'
@@ -75,6 +77,31 @@ export class CollaborationStore {
   }
   private progressPath(runId: string, batch: number, kind: 'paused' | 'continued'): string {
     return join(this.root, `${uuid.parse(runId)}.${z.number().int().positive().parse(batch)}.${kind}.story.json`)
+  }
+
+  private reviewFilename(runId: string, storyId: string, kind: 'review' | 'review-decision') {
+    return `${uuid.parse(runId)}.${uuid.parse(storyId)}.${kind}.story.json`
+  }
+
+  private async readReviewFile<T extends { runId: string; storyId: string }>(runId: string, storyId: string,
+    kind: 'review' | 'review-decision', schema: z.ZodType<T>) {
+    try {
+      const record = await readRunFile(this.root, this.reviewFilename(runId, storyId, kind), schema)
+      if (record.runId !== runId || record.storyId !== storyId) throw new Error('故事审阅记录归属不匹配')
+      return record
+    } catch (error) {
+      if (isMissingStoryFile(error)) return undefined
+      throw error
+    }
+  }
+
+  readReview(runId: string, storyId: string) { return this.readReviewFile(runId, storyId, 'review', reviewRecordSchema) }
+  readReviewDecision(runId: string, storyId: string) { return this.readReviewFile(runId, storyId, 'review-decision', reviewDecisionSchema) }
+  saveReview(review: StoryReviewRecord) {
+    return publishRunFile(this.root, this.reviewFilename(review.runId, review.storyId, 'review'), reviewRecordSchema.parse(review))
+  }
+  saveReviewDecision(decision: StoryReviewDecision) {
+    return publishRunFile(this.root, this.reviewFilename(decision.runId, decision.storyId, 'review-decision'), reviewDecisionSchema.parse(decision))
   }
 
   private async publishRecordFile(path: string, content: string): Promise<boolean> {

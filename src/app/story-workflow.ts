@@ -2,7 +2,7 @@ import {
   bindStorySceneExecution, openSceneRuntime as openRuntime,
   openSceneRuntimeManager as openRuntimeManager, openStoryTreeExecution, runDirectStory as runDirect, runStoryDecision as runDecision,
   runStoryAssessment, runStoryPlanning as runPlanning,
-  type OpenStoryScenes, type PlanInput, type SceneRuntimeManagerOptions, type StoryDecisionTask, type StoryTreeOptions,
+  type OpenStoryScenes, type PlanInput, type SceneRuntimeManagerOptions, type StoryDecisionTask, type StoryReviewOptions, type StoryTreeOptions,
 } from '../story-workflow/index.js'
 import { bindSceneContinuation, bindSceneDirector, bindSceneDirectorInspection, readSceneDirectorNarration, type SceneDirectorConfig } from './agents/scene-director.js'
 import { openStoryDirectors, storySessionStorage, type StoryDirectorOutputOptions } from './agents/story-director.js'
@@ -68,7 +68,7 @@ export function runStoryPlanning(options: StoryRuntimeOptions & { readonly plann
 }
 
 /** 打开正式故事入口，按各规划已保存的执行方式推进。 */
-export function openStoryExecution(options: StoryRuntimeOptions & Pick<StoryTreeOptions, 'limit'>,
+export function openStoryExecution(options: StoryRuntimeOptions & Pick<StoryTreeOptions, 'limit'> & { readonly review?: StoryReviewOptions },
   planId: string, configure: ConfigureStoryScenes) {
   const { simulate } = bindStoryScenes(options, configure)
   const { open, storage } = bindStoryDirectors(options)
@@ -77,7 +77,7 @@ export function openStoryExecution(options: StoryRuntimeOptions & Pick<StoryTree
     decide: (task, signal) => runDecision(options, task, open, signal, storage),
     perform: (task, signal) => runDirect(options, task, open, simulate, signal, storage),
     assess: (task, signal) => runStoryAssessment(options, task, open, signal, storage),
-  })
+  }, options.review)
 }
 
 /** 阶段验收入口与正式入口使用同一装配。 */

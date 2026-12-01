@@ -5,6 +5,7 @@ export { openSceneExecution, type SceneChangeOutcome, type SceneChangeRequest, t
 export { openSceneRuntime, type SceneRuntimeOptions, type SceneRuntimeTask } from './scene-runtime/scene-runtime.js'
 export { bindStorySceneExecution, type OpenStoryScenes } from './story-execution/story-execution.js'
 export { openStoryTreeExecution, StoryWorkflowManager } from './story-workflow-manager/story-tree-execution.js'
+export type { StoryReviewChoice, StoryReviewOptions } from './records/story-review.js'
 export { createStoryPlan, type StoryPlanningOptions } from './story-execution/story-planning.js'
 export type { StoryTreeOptions } from './story-execution/story-progression.js'
 export type { OpenDirectors } from './story-runtime/story-director-runtime.js'
