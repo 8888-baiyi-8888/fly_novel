@@ -4,14 +4,130 @@ import { test } from 'node:test'
 import { mkdir, readdir } from 'node:fs/promises'
 import { join } from 'node:path'
 import { LlmAdapter, type GenerateOptions, type StreamChunk, type ToolCallId } from '@fly-novel/llm'
+import type { ToolDefinition } from '@fly-novel/tools'
 import { bindStoryScenes } from '../../app/story-workflow.js'
 import { openStoryDirectors } from '../../app/agents/story-director.js'
 import { bindStorySceneExecution } from '../story-execution/story-execution.js'
 import { createRunStoryScenesTool } from '../story-execution/tools/run-story-scenes.js'
+import { createStoryAssessmentTool, createStoryDecisionTool, createStoryPlanTool, createStoryReportTool } from '../story-execution/tools/story-decision-tools.js'
 import { createStoryScene, listStoryScenes } from '../scene-execution/story-scenes.js'
 import { openStoryTreeExecution } from '../story-workflow-manager/story-tree-execution.js'
 import { readStory } from '../story-execution/story-query.js'
+import { CollaborationStore, PlanStore } from '../records/story-store.js'
+import { planRecordSchema } from '../records/story-record-formats.js'
 import { advanceStory, achieved, leaf, report, ScriptedAdapter, setup, simulation } from './story-fixtures.js'
+
+async function callStoryTool(roots: { provider: string; model: string; collaborationRoot: string }, tool: ToolDefinition,
+  ...proposals: unknown[]) {
+  const adapter = new class extends LlmAdapter {
+    override async *stream(options: GenerateOptions): AsyncIterable<StreamChunk> {
+      assert.deepEqual(options.tools?.map(schema => schema.name), [tool.name])
+      const results = options.messages.flatMap(message => message.content.filter(block => block.type === 'tool-result'))
+      if (results.length < proposals.length) {
+        yield { type: 'block-end', index: 0, block: { type: 'tool-call', id: `proposal-${results.length}` as ToolCallId,
+          name: tool.name, arguments: JSON.stringify({ proposal: proposals[results.length] }) } }
+        yield { type: 'finish', reason: { kind: 'tool-calls' } }
+        return
+      }
+      const outcomes = results.map(result => ({ isError: result.isError, text: result.content[0]?.type === 'text' ? result.content[0].text : '' }))
+      yield { type: 'block-end', index: 0, block: { type: 'text', text: JSON.stringify(outcomes) } }
+      yield { type: 'finish', reason: { kind: 'stop' } }
+    }
+  }()
+  const scope = await openStoryDirectors({ ...roots, adapter }, { workingDirectory: roots.collaborationRoot, tools: [tool] })()
+  try {
+    const agent = await scope.create('director')
+    const output = (await agent.run({ prompt: '提交当前故事任务的决定。' })).content
+    assert.ok(output)
+    return JSON.parse(output) as Array<{ isError: boolean; text: string }>
+  } finally {
+    await scope.dispose()
+  }
+}
+
+test('故事工具由导演工厂注册，并按当前任务校验和保存决定', async t => {
+  const { baseOptions: roots, plan: fixture } = await setup(t)
+  const planTool = createStoryPlanTool({ root: roots.planRoot, protectedRoots: [roots.collaborationRoot] }, fixture.input)
+  const [badPlan, planned, duplicatePlan] = await callStoryTool(roots, planTool,
+    { kind: 'planned', events: [] }, { kind: 'planned', events: ['北门交涉', '查找来路'] }, { kind: 'no_events', reason: '结束' })
+  assert.equal(badPlan?.isError, true)
+  assert.equal(planned?.isError, false)
+  assert.match(duplicatePlan?.text ?? '', /已经提交/)
+  const plan = planRecordSchema.parse(JSON.parse(planned.text))
+  assert.deepEqual(await (await PlanStore.open(roots.planRoot, [roots.collaborationRoot])).read(plan.id), plan)
+  assert.equal(plan.outcome.kind, 'planned')
+  const [first, second] = plan.outcome.events
+  assert.ok(first && second)
+  const store = await CollaborationStore.open(roots.collaborationRoot, roots.planRoot, roots.protectedRoots)
+  const rootId = randomUUID()
+  const runId = plan.id
+  await store.startSiblings(runId, rootId)
+  await store.saveStoryNode({ formatVersion: 1, runId, storyId: rootId, parentStoryId: null, description: plan.input.task,
+    task: { goal: plan.input.task, background: JSON.stringify({ facts: plan.input.facts, directions: plan.input.directions }), constraints: [] } })
+  await store.saveStoryStep({ formatVersion: 1, runId, storyId: rootId, kind: 'decision', value: { kind: 'split', children: plan.outcome.events } })
+  for (const event of [first, second]) {
+    await store.saveStoryChoice({ formatVersion: 1, runId, parentStoryId: rootId, childStoryId: event.id, description: event.description,
+      decision: 'continue', reason: '推进本轮任务' })
+    await store.saveStoryNode({ formatVersion: 1, runId, storyId: event.id, parentStoryId: rootId, description: event.description,
+      task: { background: '商队抵达', goal: event.description, constraints: [] } })
+  }
+  const direct = { runId, storyId: first.id }
+  const parent = { runId, storyId: second.id }
+  const directProposal = { kind: 'direct', preparation: '与守卫讨论' }
+  const [crossStory, accepted] = await callStoryTool(roots, createStoryDecisionTool(roots, direct),
+    { ...directProposal, storyId: second.id }, directProposal)
+  assert.equal(crossStory?.isError, true)
+  assert.equal(accepted?.isError, false)
+  assert.deepEqual((await readStory(roots, runId, first.id)).decision, directProposal)
+  const [split] = await callStoryTool(roots, createStoryDecisionTool(roots, parent), { kind: 'split', children: ['核对出入记录'] })
+  assert.equal(split?.isError, false)
+  const [child] = (await readStory(roots, runId, second.id)).children
+  assert.equal(child?.description, '核对出入记录')
+
+  const { kind: _kind, ...reportProposal } = simulation
+  let receipts = 0
+  const reportTool = createStoryReportTool(roots, direct, async (node, upper, submitted) => {
+    assert.equal(node.storyId, first.id)
+    assert.equal(upper.storyId, rootId)
+    assert.deepEqual(submitted, reportProposal)
+    receipts++
+    return '直属上级已接收'
+  })
+  const [prematureReport] = await callStoryTool(roots, reportTool, reportProposal)
+  assert.match(prematureReport?.text ?? '', /尚未保存演绎结果/)
+  assert.equal(receipts, 0)
+  const scene = await createStoryScene(roots, runId, first.id, { order: 1, situation: '北门', preparation: '与守卫讨论' })
+  await store.saveSceneResult(runId, first.id, scene.sceneId, { status: 'completed', simulation })
+  await store.saveStoryStep({ formatVersion: 1, ...direct, kind: 'simulation', value: simulation })
+  const [reported, repeatedReport] = await callStoryTool(roots, reportTool, reportProposal, reportProposal)
+  assert.equal(reported?.isError, false)
+  assert.match(repeatedReport?.text ?? '', /已有回报/)
+  assert.equal(receipts, 1)
+  const result = (await readStory(roots, runId, first.id)).result
+  assert.equal(result?.receipt, '直属上级已接收')
+  assert.deepEqual(result?.formatVersion === 2 && result.sceneIds, [scene.sceneId])
+
+  const assessmentTool = createStoryAssessmentTool(roots, parent)
+  const assessment = JSON.parse(achieved)
+  const [pending] = await callStoryTool(roots, assessmentTool, assessment)
+  assert.match(pending?.text ?? '', /子项均已完成或取消/)
+  assert.ok(child)
+  await store.saveStoryChoice({ formatVersion: 1, runId, parentStoryId: second.id, childStoryId: child.id, description: child.description,
+    decision: 'cancel', reason: '记录已由上级提供' })
+  const supplement = { status: 'supplement', reason: '还需确认商队身份', description: '复查商队账册' }
+  const [supplemented, waiting] = await callStoryTool(roots, assessmentTool, supplement, assessment)
+  assert.equal(supplemented?.isError, false)
+  assert.match(waiting?.text ?? '', /子项均已完成或取消/)
+  const extra = (await readStory(roots, runId, second.id)).children.find(item => item.description === supplement.description)
+  assert.ok(extra)
+  await store.saveStoryChoice({ formatVersion: 1, runId, parentStoryId: second.id, childStoryId: extra.id, description: extra.description,
+    decision: 'cancel', reason: '上级确认账册已经核实' })
+  const [duplicateSupplement, assessed] = await callStoryTool(roots, assessmentTool, supplement, assessment)
+  assert.match(duplicateSupplement?.text ?? '', /最多补充一个/)
+  assert.equal(assessed?.isError, false)
+  assert.deepEqual(await store.readStoryStep(runId, second.id, 'assessment'),
+    { formatVersion: 1, ...parent, kind: 'assessment', value: assessment })
+})
 
 test('仅分派已保存且获准直接演绎的子故事，保留场景执行状态', async t => {
   const { baseOptions: roots, plan } = await setup(t, ['北门交涉'])

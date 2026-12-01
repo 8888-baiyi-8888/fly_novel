@@ -52,7 +52,17 @@
 
 应用用 [`openStoryExecution`](../app/story-workflow.ts) 绑定已保存的规划和场景配置，通过 `inspect()` 核对进度，`advance(signal?)` 推进或恢复。执行权、批次起点和已核验的导演输出存入故事协作目录。中断批次沿用原数量，正常暂停后的下一批采用本次装配的数量。
 
-[`run_story_scenes`](story-execution/tools/run-story-scenes.ts) 接受空对象，调用方在注册前绑定当前演绎任务。工具返回 Story Execution 重读并核对的摘要、变化、未决事项及场景证据。[故事导演装配](../app/agents/story-director.ts)在创建实例时注册调用方提供的工具。[故事执行测试](tests/story-execution.test.ts)通过该入口验证工具调用。
+[故事导演装配](../app/agents/story-director.ts)在创建实例时注册调用方提供的工具。调用方绑定当前任务，提交故事树决定前须持有该树的执行权。[故事执行测试](tests/story-execution.test.ts)通过该入口验证工具调用。
+
+| 工具 | 保存或返回的结果 |
+| --- | --- |
+| `submit_story_plan` | 保存初步事件列表或无事件的理由，由程序分配规划与事件身份。 |
+| `submit_story_decision` | 保存当前子故事的拆分安排或直接演绎决定。 |
+| `run_story_scenes` | 根据当前演绎任务返回重读并核对的摘要、变化、未决事项和场景证据。 |
+| `submit_story_report` | 保存子故事回报，由程序关联已结算场景，并通过可信调用方取得直属上级回执。 |
+| `submit_story_assessment` | 保存父故事评估或一项补充安排，要求已安排的子项均已完成或取消。 |
+
+提交类工具以 `proposal` 接收结构化决定。`run_story_scenes` 接受空对象。工具定义见 [Story Tools 目录说明](story-execution/tools/AGENTS.md)。
 
 正常演绎验收从该应用入口启动，重读已完成子故事的回报和直接上级回执，并按回报中的场景顺序核对结算、各场导演会话及角色回复。沿用上文的真实模型命令。仅运行 Story Execution 自动回归时，先运行 `pnpm run build:tests`，再运行 `node --test .test-dist/story-workflow/tests/story-execution.test.js .test-dist/story-workflow/tests/scene-runtime-manager.test.js`。
 

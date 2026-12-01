@@ -5,6 +5,7 @@
 - `story-planning.ts`：核验输入、请求导演规划并保存初步安排。
 - `story-progression.ts`：父子故事决定、推进、按量暂停和回报。
 - `story-execution.ts`：核对直接演绎任务，调用场景管理器并汇总结算。
+- `story-decisions.ts`：核对并保存演绎决定、子故事回报、父故事评估及补充安排。
 - `story-simulation.ts`：直接演绎生命周期与上级裁决。
 - `story-assistance.ts`：场景上级协助请求与裁决重读。
 - `story-decision-output.ts`：按输入摘要保存与重用已核验的导演决定。

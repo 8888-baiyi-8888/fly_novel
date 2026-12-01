@@ -1,10 +1,10 @@
-import { randomUUID } from 'node:crypto'
 import { isDeepStrictEqual } from 'node:util'
 import { runDigest } from '../run/run-records.js'
 import { z } from 'zod'
 import type { StoryNoticeDecision, StoryProgress } from '../records/story-record-formats.js'
 import { inspectStoryBranch, restoreStoryProgress } from './story-progress.js'
 import { simulateStory, type StorySimulationInput } from './story-simulation.js'
+import { saveStoryAssessment, saveStoryDecision, saveStoryReport, saveStorySupplement } from './story-decisions.js'
 import { reportSchema, storyAdvanceSchema, storyCompletionSchema, storyDecisionSchema, storyProgressVersion, taskSchema, type Simulation, type StoryNode, type StoryStep } from '../records/story-record-formats.js'
 import { CollaborationStore, PlanStore } from '../records/story-store.js'
 import { readArrangement, readChildChoice, readIfPresent, readOutcome, type StoryRoots } from './story-query.js'
@@ -97,15 +97,10 @@ export async function advanceStoryTree(options: StoryTreeOptions, openDirectors:
   const finish = async (node: StoryNode, report: Result['value'], assessment?: Assessment, sceneIds?: string[]): Promise<Result> => {
     const parent = node.parentStoryId === null ? null : await store.readStoryNode(planId, node.parentStoryId)
     const receipt = parent === null ? '根故事回报已记录' : await ask(`receipt.${node.storyId}`, z.string().min(1), `你是直接上级导演，请接收下级故事回报并简述进展，不编造已发生的事实：${JSON.stringify({ parent, node, report, assessment })}`, false)
-    const fields = { runId: planId, storyId: node.storyId, kind: 'result' as const, value: report, receipt }
-    const value: Result = sceneIds?.length ? { ...fields, formatVersion: 2, sceneIds } : { ...fields, formatVersion: 1 }
-    await store.saveStoryStep(value)
-    const saved = await store.readStoryStep(planId, node.storyId, 'result')
-    if (saved.kind !== 'result') throw new Error('故事结果类型不匹配')
-    return saved
+    return saveStoryReport(store, node, report, receipt, sceneIds)
   }
   const closeFrame = async (frame: Frame, assessment: Assessment, saved = false) => {
-    if (!saved) await store.saveStoryStep({ formatVersion: 1, runId: planId, storyId: frame.node.storyId, kind: 'assessment', value: assessment })
+    if (!saved) await saveStoryAssessment(store, frame.node, assessment)
     const result = await finish(frame.node, assessment.report, assessment)
     frames.pop()
     frames.at(-1)?.results.push({ ...result, assessment })
@@ -135,8 +130,7 @@ export async function advanceStoryTree(options: StoryTreeOptions, openDirectors:
         true, `上一份评估未通过核查。根据已确认的事实、目标证据和补充机会重新判断，仅返回规定格式。${supplementRule}`)
       if (assessment.status === 'supplement') {
         if (frame.supplement) throw new Error(`父故事最多补充一个子故事，请核查故事 ${frame.node.storyId}`)
-        const supplement = { id: randomUUID(), description: assessment.description, reason: assessment.reason }
-        await store.saveStoryStep({ formatVersion: 1, runId: planId, storyId: frame.node.storyId, kind: 'supplement', value: supplement })
+        const { value: supplement } = await saveStorySupplement(store, frame.node, assessment)
         frame.supplement = supplement
         frame.children = [...frame.children, { id: supplement.id, description: supplement.description }]
         continue
@@ -198,12 +192,11 @@ export async function advanceStoryTree(options: StoryTreeOptions, openDirectors:
     const decision = existingDirect ??
       await ask(`split.${child.id}`, storyDecisionSchema, `你是子导演，判断当前故事能否直接进行模拟演绎。需要拆分时返回 JSON：{"kind":"split","children":["子故事描述"]}；适合直接演绎时返回 JSON：{"kind":"direct","preparation":"模拟处境"}。任务：${JSON.stringify(node)}`)
     if (decision.kind === 'split') {
-      const children = decision.children.map(description => ({ id: randomUUID(), description }))
-      await store.saveStoryStep({ formatVersion: 1, runId: planId, storyId: node.storyId, kind: 'decision', value: { kind: 'split', children } })
-      frames.push({ node, children, index: 0, results: [], decisions: [] })
+      await saveStoryDecision(store, node, decision)
+      frames.push(await openFrame(node))
       continue
     }
-    if (!existingDirect) await store.saveStoryStep({ formatVersion: 1, runId: planId, storyId: node.storyId, kind: 'decision', value: decision })
+    if (!existingDirect) await saveStoryDecision(store, node, decision)
     const savedSimulation = recovering ? await readIfPresent(store.readStoryStep(planId, node.storyId, 'simulation')) : undefined
     const savedTermination = recovering ? await readIfPresent(store.readStoryStep(planId, node.storyId, 'assessment')) : undefined
     const recordedDecisions = savedSimulation?.kind === 'simulation' ? await managed.readDecisions(node) : []
@@ -220,7 +213,7 @@ export async function advanceStoryTree(options: StoryTreeOptions, openDirectors:
       await ask(`report.${node.storyId}`, reportSchema, `你是子导演，根据任务和已发生的经过形成最终回报，并考虑提前汇报后的决定。只有已核对状态代表实际写入。只返回 JSON：${reportFormat}。${JSON.stringify({ node, simulation, decisions, ...(scenes.length ? { scenes } : {}) })}`)
     if (termination) {
       const assessment: Assessment = { status: 'terminated', reason: termination.reason, report }
-      if (!savedTermination) await store.saveStoryStep({ formatVersion: 1, runId: planId, storyId: node.storyId, kind: 'assessment', value: assessment })
+      if (!savedTermination) await saveStoryAssessment(store, node, assessment)
       frame.results.push({ ...await finish(node, report, assessment, sceneIds), assessment })
     } else {
       frame.results.push(await finish(node, report, undefined, sceneIds))

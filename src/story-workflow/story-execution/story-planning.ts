@@ -13,6 +13,24 @@ export interface StoryPlanningOptions {
   adapter: LlmAdapter
 }
 
+/** 绑定一次规划任务，保存导演通过工具提交的安排。 */
+export function bindStoryPlanSubmission(options: Pick<StoryPlanningOptions, 'root' | 'protectedRoots'>, input: PlanInput) {
+  const data = planInputSchema.parse(input)
+  const { root } = options
+  const protectedRoots = [...options.protectedRoots]
+  let submission: Promise<PlanRecord> | undefined
+  return async (proposal: unknown, signal: AbortSignal) => {
+    signal.throwIfAborted()
+    if (submission) throw new Error('本次规划已经提交，请核查原结果')
+    const record = createPlanRecord(data, proposal)
+    const store = await PlanStore.open(root, protectedRoots)
+    signal.throwIfAborted()
+    if (submission) throw new Error('本次规划已经提交，请核查原结果')
+    submission = store.save(record).then(() => store.read(record.id))
+    return submission
+  }
+}
+
 /** 调用导演生成并保存初步计划；失败时不将模型回复当作已保存的业务结果。 */
 export async function createStoryPlan(options: StoryPlanningOptions, openDirectors: OpenDirectors, input: PlanInput, signal?: AbortSignal): Promise<PlanRecord> {
   const data = planInputSchema.parse(input)
