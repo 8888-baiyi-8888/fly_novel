@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { randomUUID } from 'node:crypto'
 import { mkdir, realpath } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
 import { test, type TestContext } from 'node:test'
@@ -42,23 +43,24 @@ export async function verifySceneRuntimeScenario(t: TestContext, options: {
   const planRoot = join(root, 'plans')
   const collaborationRoot = join(root, 'stories')
   const sessionRoot = join(root, 'sessions')
+  const storySessionRoot = join(root, 'story-sessions')
   const characterRoot = store.rootDirectory
-  await Promise.all([planRoot, collaborationRoot, sessionRoot].map(path => mkdir(path)))
+  await Promise.all([planRoot, collaborationRoot, sessionRoot, storySessionRoot].map(path => mkdir(path)))
   const roots = { planRoot, collaborationRoot, protectedRoots: [characterRoot] }
   const candidates = await Promise.all([...new Set(characterIds)].map(async characterId => ({
     characterId, version: (await store.readVersioned(characterId)).version, presence: '本次演绎授权角色',
   })))
 
-  const planning = { ...story.planning, onAgentOutput, root: planRoot, protectedRoots: [collaborationRoot, characterRoot] }
+  const planning = { ...roots, ...story.planning, onAgentOutput, storySessionRoot, planningTaskId: randomUUID() }
   const plan = await createStoryPlan(planning,
     { task: goal, facts: [background], directions: [] }, t.signal)
-  const execution = await openStoryExecution({ ...roots, ...story.running, onAgentOutput, limit: 1 }, plan.id, () => ({
+  const execution = await openStoryExecution({ ...roots, ...story.running, onAgentOutput, storySessionRoot, limit: 1 }, plan.id, () => ({
     director: {
       ...director, sessionRoot, onAgentOutput,
       characters: async () => ({ store, candidates, model: character }),
     },
   }))
-  const progress = await execution.advance(t.signal)
+  const progress = await execution.advance(t.signal).finally(() => execution.close())
   assert.ok(progress.status === 'completed' || progress.status === 'paused', `故事推进状态：${progress.status}`)
   assert.equal(progress.completedCount, 1)
   const played = progress.confirmed.find(entry => entry.counted)?.result

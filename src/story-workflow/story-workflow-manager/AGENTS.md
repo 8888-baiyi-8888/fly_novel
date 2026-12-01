@@ -2,4 +2,4 @@
 
 ## 仓库结构
 
-- `story-tree-execution.ts`：取得故事执行权，核对入口归属、批次和恢复位置，再调度 Story Execution。
+- `story-tree-execution.ts`：`StoryWorkflowManager` 管理单个规划的推进、取消和关闭，并依据执行权、入口归属和批次调度 Story Execution。

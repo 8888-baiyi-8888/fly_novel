@@ -19,6 +19,7 @@ import { openSceneExecution } from '../scene-execution/scene-execution.js'
 import { createStoryScene, listStoryScenes } from '../scene-execution/story-scenes.js'
 import { sceneCharacterOperation } from '../scene-execution/scene-character-interaction.js'
 import { runDirectStory as runDirect, runStoryDecision as runDecision } from '../story-runtime/story-task-runtime.js'
+import { openStoryTreeExecution, StoryWorkflowManager } from '../story-workflow-manager/story-tree-execution.js'
 import { bindStoryTaskSession, withStoryTaskSession } from '../story-runtime/story-task-session.js'
 import { ScriptedAdapter, setup, simulation } from './story-fixtures.js'
 
@@ -546,7 +547,7 @@ test('受控故事树通过工具规划、拆分和评估，接续补充故事�
   const store = await CollaborationStore.open(roots.collaborationRoot, roots.planRoot, roots.protectedRoots)
   assert.deepEqual((await store.readStoryStep(runId, first.id, 'assessment')).value, { ...finalAssessment, status: 'terminated', reason })
   assert.deepEqual(await execution.advance(), outcome)
-  await assert.rejects((await openStoryExecution(options, runId, configure)).advance(), /已绑定 Story Runtime/)
+  assert.deepEqual(await (await openStoryExecution(options, runId, configure)).advance(), outcome)
 })
 
 test('受控运行入口沿用已启动故事的执行方式', async t => {
@@ -554,7 +555,8 @@ test('受控运行入口沿用已启动故事的执行方式', async t => {
   const adapter = new ScriptedAdapter([])
   const options = { ...baseOptions, adapter }
   const configure = () => { throw new Error('本测试不应分派场景') }
-  const existing = await openStoryExecution(options, plan.id, configure)
+  const existing = await openStoryTreeExecution({ ...options, simulate: bindStoryScenes(options, configure).simulate },
+    openStoryDirectors(options), plan.id)
   await assert.rejects(existing.advance(), /父导演推进决定/)
   assert.equal((await existing.inspect()).status, 'needs-review')
   const { kind: _kind, ...report } = simulation
@@ -567,6 +569,98 @@ test('受控运行入口沿用已启动故事的执行方式', async t => {
   assert.equal(continuation.requests.length, 2)
   assert.ok(continuation.requests.every(request => !request.tools?.length))
   assert.equal(adapter.requests.length, 1)
+})
+
+test('正式管理器关闭时取消场景并释放执行权，重开后继续同一场景', { timeout: 12000 }, async t => {
+  const { baseOptions: roots, plan, eventId } = await setup(t, ['北门交涉'])
+  const storySessionRoot = join(roots.planRoot, '..', 'story-sessions')
+  const sceneSessionRoot = join(roots.planRoot, '..', 'scene-sessions')
+  await Promise.all([mkdir(storySessionRoot), mkdir(sceneSessionRoot)])
+  const sceneStarted = new EventEmitter()
+  const started = once(sceneStarted, 'started')
+  let sceneRuns = 0
+  let plans = 0
+  const sceneAdapter = new class extends LlmAdapter {
+    override async *stream(options: GenerateOptions): AsyncIterable<StreamChunk> {
+      const planning = options.tools?.some(tool => tool.name === 'plan_scene_continuation')
+      if (planning && !options.messages.some(message => message.source.kind === 'tool')) {
+        yield toolCall('plan_scene_continuation', plans++ ? { remaining: [] } :
+          { remaining: ['北门'], situation: '核查北门', preparation: '记录守卫回应' }, 'plan')
+        yield { type: 'finish', reason: { kind: 'tool-calls' } }
+        return
+      }
+      if (!planning && sceneRuns++ === 0) {
+        const { signal } = options
+        assert.ok(signal)
+        sceneStarted.emit('started')
+        await new Promise<void>((_, reject) => {
+          if (signal.aborted) reject(signal.reason)
+          else signal.addEventListener('abort', () => reject(signal.reason), { once: true })
+        })
+      }
+      yield { type: 'block-end', index: 0, block: { type: 'text', text: '本轮完成' } }
+      yield { type: 'finish', reason: { kind: 'stop' } }
+    }
+  }()
+  const { kind: _kind, ...report } = simulation
+  const unscoped = new ScriptedAdapter([
+    '{"decision":"continue","reason":"需要核查"}',
+    '{"background":"商队抵达","goal":"核查北门","constraints":[]}',
+    '直属上级已接收',
+  ])
+  const adapter = new class extends LlmAdapter {
+    override async *stream(options: GenerateOptions): AsyncIterable<StreamChunk> {
+      const name = options.tools?.[0]?.name
+      if (!name) { yield* unscoped.stream(options); return }
+      const messages = JSON.stringify(options.messages)
+      const results = options.messages.some(message => message.source.kind === 'tool')
+      let call: StreamChunk | undefined
+      if (!results && name === 'submit_story_decision') {
+        call = toolCall(name, { proposal: { kind: 'direct', preparation: '核查北门' } }, 'decision')
+      } else if (!results && name === 'run_story_scenes') {
+        call = toolCall(name, {}, 'original-scenes')
+      } else if (name === 'run_story_scenes' && !messages.includes('after-resume-report')) {
+        assert.match(messages, /按原调用核对并恢复/)
+        call = toolCall('submit_story_report', { proposal: report }, 'after-resume-report')
+      } else if (!results && name === 'submit_story_assessment') {
+        call = toolCall(name, { proposal: { status: 'achieved', reason: '完成核查', report } }, 'assessment')
+      }
+      if (call) {
+        yield call
+        yield { type: 'finish', reason: { kind: 'tool-calls' } }
+        return
+      }
+      yield { type: 'block-end', index: 0, block: { type: 'text', text: '已提交' } }
+      yield { type: 'finish', reason: { kind: 'stop' } }
+    }
+  }()
+  const open = () => openStoryExecution({ ...roots, adapter, storySessionRoot }, plan.id,
+    () => ({ director: { ...roots, adapter: sceneAdapter, sessionRoot: sceneSessionRoot } }))
+  const manager = await open()
+  assert.ok(manager instanceof StoryWorkflowManager)
+  assert.equal(manager.planId, plan.id)
+  const active = manager.advance(t.signal)
+  const cancelled = assert.rejects(active, error => error instanceof Error && /取消|关闭/.test(error.message))
+  const activeResult = active.then(() => assert.fail('场景未暂停'), error => { throw error })
+  await Promise.race([started, activeResult])
+  const [original] = await listStoryScenes(roots, plan.id, eventId)
+  assert.ok(original)
+  const closing = manager.close()
+  assert.equal(manager.close(), closing)
+  await assert.rejects(manager.advance(), /管理器已关闭/)
+  await closing
+  await cancelled
+  assert.equal((await manager.inspect()).status, 'needs-review')
+  const resumed = await open()
+  try {
+    const result = await resumed.advance(t.signal)
+    assert.equal(result.status, 'completed')
+    assert.equal(result.completedCount, 1)
+    const settled = await listStoryScenes(roots, plan.id, eventId)
+    assert.deepEqual(settled.map(scene => [scene.sceneId, scene.status]), [[original.sceneId, 'completed']])
+    assert.equal(sceneRuns, 2)
+    assert.equal(plans, 2)
+  } finally { await resumed.close() }
 })
 
 test('旧审阅暂停和没有场景设置的旧领取保留为只读诊断', async t => {

@@ -15,7 +15,7 @@ import { openSceneRuntimeManager } from '../scene-runtime-manager/scene-runtime-
 import { sceneCharacterOperation, sceneCharacterRequestId } from '../scene-execution/scene-character-interaction.js'
 import { type SceneRuntimeTask } from '../scene-runtime/scene-runtime.js'
 import { openStoryRunRecords } from '../run/run-records.js'
-import { advanceStory, achieved, createTestDirectory, leaf, ScriptedAdapter, setup, simulation } from './story-fixtures.js'
+import { advanceStory, achieved, createTestDirectory, leaf, report as reportText, ScriptedAdapter, setup, simulation } from './story-fixtures.js'
 import { bindSceneExecutionRecords } from '../scene-execution/scene-execution-records.js'
 import { inspectSceneToolRecovery, recoverSceneToolCalls } from '../scene-runtime-manager/scene-tool-recovery.js'
 import { verifySceneRuntimeScenario } from './scene-runtime-manager-real.manual.js'
@@ -31,8 +31,8 @@ async function fixture(t: TestContext) {
   return { roots, sessionRoot, story }
 }
 
-function tool(name: string, args: object): StreamChunk {
-  return { type: 'block-end', index: 0, block: { type: 'tool-call', id: 'call' as ToolCallId, name, arguments: JSON.stringify(args) } }
+function tool(name: string, args: object, id = 'call'): StreamChunk {
+  return { type: 'block-end', index: 0, block: { type: 'tool-call', id: id as ToolCallId, name, arguments: JSON.stringify(args) } }
 }
 
 test('正常演绎两场北门交接，守卫答复经第一场传给第二场书记员', async t => {
@@ -89,13 +89,39 @@ test('正常演绎两场北门交接，守卫答复经第一场传给第二场�
     const storyRouting = { provider: 'test', model: 'story-fixture' }
     const steps = leaf('完成北门交接')
     steps[1] = JSON.stringify({ background, goal, constraints: [] })
-    const storyDirector = new ScriptedAdapter([...steps, achieved])
+    const storyDirector = new ScriptedAdapter([steps[0]!, steps[1]!, steps[4]!])
+    let reportEvidence = ''
+    const storyTools = new class extends LlmAdapter {
+      override async *stream(options: GenerateOptions): AsyncIterable<StreamChunk> {
+        const name = options.tools?.[0]?.name
+        if (!name) { yield* storyDirector.stream(options); return }
+        const results = options.messages.flatMap(message => message.content.filter(block => block.type === 'tool-result'))
+        assert.ok(results.every(result => !result.isError), JSON.stringify(results))
+        if (!results.length || (name === 'run_story_scenes' && results.length === 1)) {
+          if (name === 'run_story_scenes' && results.length === 1) {
+            reportEvidence = JSON.stringify(results[0]?.content)
+            yield tool('submit_story_report', { proposal: JSON.parse(reportText) }, 'report')
+          } else {
+            const proposals: Record<string, unknown> = {
+              submit_story_plan: { kind: 'planned', events: ['北门交接'] },
+              submit_story_decision: JSON.parse(steps[2]!),
+              submit_story_assessment: JSON.parse(achieved),
+            }
+            yield tool(name, name === 'run_story_scenes' ? {} : { proposal: proposals[name] })
+          }
+          yield { type: 'finish', reason: { kind: 'tool-calls' } }
+          return
+        }
+        yield { type: 'block-end', index: 0, block: { type: 'text', text: '提交成功' } }
+        yield { type: 'finish', reason: { kind: 'stop' } }
+      }
+    }()
     const outputs: Array<[string, string]> = []
     const trace = await verifySceneRuntimeScenario(t, { store, characterIds: [guardId, clerkId], goal, background,
       onAgentOutput: (name, output) => outputs.push([name, output]),
       story: {
-        planning: { ...storyRouting, adapter: new ScriptedAdapter(['{"kind":"planned","events":["北门交接"]}']) },
-        running: { ...storyRouting, adapter: storyDirector },
+        planning: { ...storyRouting, adapter: storyTools },
+        running: { ...storyRouting, adapter: storyTools },
       },
       director: { provider: 'test', model: 'director', adapter: director },
       character: { provider: 'test', model: 'character', adapter: character },
@@ -107,12 +133,11 @@ test('正常演绎两场北门交接，守卫答复经第一场传给第二场�
     assert.ok(second?.setting.includes(marker), '第二场设置应承接第一场角色答复')
     assert.ok(second.role?.input.includes(marker), '第二场角色应收到交接内容')
     assert.ok(second.role.reply.includes(marker))
-    const report = JSON.stringify(storyDirector.requests[3]?.messages)
-    assert.ok(report.includes(`当次交接号：${marker}`))
-    assert.ok(report.includes(`已核对登记：${marker}`))
-    assert.ok(report.includes('本场角色互动已结束'))
+    assert.ok(reportEvidence.includes(`当次交接号：${marker}`))
+    assert.ok(reportEvidence.includes(`已核对登记：${marker}`))
+    assert.ok(reportEvidence.includes('本场角色互动已结束'))
     assert.equal(outputs[0]?.[0], '故事导演')
-    assert.deepEqual(outputs.filter(([name]) => name !== '故事导演'), [
+    assert.deepEqual(outputs.filter(([name]) => !name.endsWith('故事导演')), [
       ['场景导演（安排）', '守卫交接\n登记核验\n商队在北门询问守卫\n从守卫取得交接号'],
       ['北门守卫', `当次交接号：${marker}`],
       ['场景导演（演绎）', '本场角色互动已结束'],

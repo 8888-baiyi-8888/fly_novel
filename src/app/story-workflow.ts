@@ -1,8 +1,8 @@
 import {
-  bindStorySceneExecution, createStoryPlan as createPlan, openSceneRuntime as openRuntime,
+  bindStorySceneExecution, openSceneRuntime as openRuntime,
   openSceneRuntimeManager as openRuntimeManager, openStoryTreeExecution, runDirectStory as runDirect, runStoryDecision as runDecision,
   runStoryAssessment, runStoryPlanning as runPlanning,
-  type OpenStoryScenes, type PlanInput, type SceneRuntimeManagerOptions, type StoryDecisionTask, type StoryPlanningOptions, type StoryTreeOptions,
+  type OpenStoryScenes, type PlanInput, type SceneRuntimeManagerOptions, type StoryDecisionTask, type StoryTreeOptions,
 } from '../story-workflow/index.js'
 import { bindSceneContinuation, bindSceneDirector, bindSceneDirectorInspection, readSceneDirectorNarration, type SceneDirectorConfig } from './agents/scene-director.js'
 import { openStoryDirectors, storySessionStorage, type StoryDirectorOutputOptions } from './agents/story-director.js'
@@ -44,13 +44,6 @@ export function bindStoryScenes(roots: Parameters<typeof openRuntimeManager>[0],
   })
 }
 
-/** 装配可恢复的故事树和实际场景执行。规划仍从 createStoryPlan 开始。 */
-export function openStoryExecution(options: Omit<StoryTreeOptions, 'simulate'> & StoryDirectorOutputOptions, planId: string,
-  configure: ConfigureStoryScenes) {
-  const { simulate } = bindStoryScenes(options, configure)
-  return openStoryTreeExecution({ ...options, simulate }, openStoryDirectors(options), planId)
-}
-
 /** 为已分派的子故事装配导演，核对并执行它的演绎决定。 */
 export function runStoryDecision(options: StoryRuntimeOptions,
   task: StoryDecisionTask, signal?: AbortSignal) {
@@ -74,8 +67,8 @@ export function runStoryPlanning(options: StoryRuntimeOptions & { readonly plann
   return runPlanning(options, input, open, signal, storage && taskId !== undefined ? { storage, taskId } : undefined)
 }
 
-/** 打开受控的 Story Runtime 故事树入口，复用既有执行权、批次和进度。 */
-export function openStoryRuntimeExecution(options: StoryRuntimeOptions & Pick<StoryTreeOptions, 'limit'>,
+/** 打开正式故事入口，按各规划已保存的执行方式推进。 */
+export function openStoryExecution(options: StoryRuntimeOptions & Pick<StoryTreeOptions, 'limit'>,
   planId: string, configure: ConfigureStoryScenes) {
   const { simulate } = bindStoryScenes(options, configure)
   const { open, storage } = bindStoryDirectors(options)
@@ -87,7 +80,12 @@ export function openStoryRuntimeExecution(options: StoryRuntimeOptions & Pick<St
   })
 }
 
-/** 装配故事导演，生成并保存初步规划。 */
-export function createStoryPlan(options: StoryPlanningOptions & StoryDirectorOutputOptions, input: PlanInput, signal?: AbortSignal) {
-  return createPlan(options, openStoryDirectors(options), input, signal)
+/** 阶段验收入口与正式入口使用同一装配。 */
+export const openStoryRuntimeExecution = openStoryExecution
+
+/** 通过规划工具保存初步规划。缺少有效提交时拒绝调用。 */
+export async function createStoryPlan(options: Parameters<typeof runStoryPlanning>[0], input: PlanInput, signal?: AbortSignal) {
+  const result = await runStoryPlanning(options, input, signal)
+  if (result.status !== 'completed') throw new Error('故事导演没有提交可核对的规划', { cause: result })
+  return result.plan
 }
