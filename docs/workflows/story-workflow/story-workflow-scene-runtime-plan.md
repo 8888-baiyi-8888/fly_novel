@@ -253,6 +253,8 @@ flowchart TD
 
 **验收：** 故事导演可在一轮 Agent Loop 内按故事任务调用工具，收到场景结果后形成后续决定。两级导演和专业 Agent 的会话各自独立，故事和场景结果均可通过业务证据重读。
 
+导演任务、同轮工具调用、完成证据、会话恢复及分步验收见 [Story Runtime 第九阶段详细开发计划](story-workflow-scene-runtime-stage-9-plan.md)。
+
 ### 第十阶段：Story Workflow Manager
 
 **交付：** 将 Story Runtime 与 Scene Runtime 正式接入现有故事运行入口。
