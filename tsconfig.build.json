@@ -10,7 +10,6 @@
     "**/dist",
     ".test-dist",
     "src/*/tests/**",
-    "src/story-workflow/legacy/**",
     "src/llm",
     "src/harness",
     "src/util",

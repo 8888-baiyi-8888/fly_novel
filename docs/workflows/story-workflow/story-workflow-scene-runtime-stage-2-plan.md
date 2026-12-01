@@ -1,5 +1,7 @@
 # 第二阶段：Scene Execution 详细开发计划
 
+历史文件可通过 `git show 54b352d:<路径>` 查阅。现行入口见[故事工作流说明](../../../src/story-workflow/README.md)。
+
 本阶段交付绑定到单场的业务服务。可信调用方可以查询开场、提交一项受控变更、请求结算，并在重新打开后从本地业务记录读回状态。实现范围见[总体计划](story-workflow-scene-runtime-plan.md#第二阶段scene-execution)。
 
 ## 职责与实现位置
@@ -7,8 +9,8 @@
 | 对象 | 位置与职责 |
 | --- | --- |
 | Scene Execution | [scene-execution.ts](../../../src/story-workflow/scene-execution/scene-execution.ts) 绑定场景身份和获准操作，校验业务状态、确认依据及请求，决定何时保存变更或结算。 |
-| Scene Execution 记录 | [scene-execution-records.ts](../../../src/story-workflow/scene-execution/scene-execution-records.ts) 负责本地读写，归 Scene Execution 模块。它定义记录格式、核对身份和前序摘要、按顺序读取并独占发布。底层复用[版本化运行步骤记录](../../../src/story-workflow/legacy/run/run-records.ts)。 |
-| 开场与结算存储 | 复用 [CollaborationStore](../../../src/story-workflow/legacy/storage/store.ts) 的场景设置及结果读写。现有[场景查询](../../../src/story-workflow/legacy/scene/scenes.ts)仍可读取结算。 |
+| Scene Execution 记录 | [scene-execution-records.ts](../../../src/story-workflow/scene-execution/scene-execution-records.ts) 负责本地读写，归 Scene Execution 模块。它定义记录格式、核对身份和前序摘要、按顺序读取并独占发布。底层复用版本化运行步骤记录（`54b352d:src/story-workflow/legacy/run/run-records.ts`）。 |
+| 开场与结算存储 | 复用 CollaborationStore（`54b352d:src/story-workflow/legacy/storage/store.ts`） 的场景设置及结果读写。现有场景查询（`54b352d:src/story-workflow/legacy/scene/scenes.ts`）仍可读取结算。 |
 | Scene Runtime | 提供[已保存的领取和 Session 关联](../../../src/story-workflow/scene-runtime/scene-runtime.ts)。业务结算由 Scene Execution 响应显式结束请求处理。 |
 
 第二阶段用固定数据和可信调用方验证服务。场景导演从第三阶段起通过角色调用工具提交角色互动请求。LLM 由 Agent Loop 调用。世界构建、暂停恢复和正式入口切换随各自阶段接入。
@@ -28,7 +30,7 @@
 - 新记录保存在场景所在的 `collaborationRoot`，沿用运行步骤记录的外层格式。记录保存场景身份，通过领取关联到导演 Session，并区分请求、实际结果及结算引用。结果绑定请求内容和确认证据；会话仍由现有 JSONL Session 存储提供。
 - 优先复用现有版本化、独占发布机制。场景内按单一有序记录流仲裁变更与结算。发布下一条记录前核对上一条及当前状态，遇到竞争时重读并校验赢家记录。结算占用该场景的写入位置后，再按已核对的记录保存结果，避免并发变更落在结算依据之外。
 - 同一请求 ID 和相同内容重读原结果。同一 ID 携带不同内容时拒绝。仅存意图且效果无法确认时，保留待核查状态。若场景结果已保存而结算回执缺失，按该次结算所绑定的证据核对已有结果。无法核对时保留现场待核查。
-- 在写入新场景结果前检查现有结果。旧场景及其结果继续由现有读取入口解释。场景执行内容按当前结构严格校验，拒绝旧格式、身份冲突和无效引用，并保留原文件。结算结果沿用现有格式。实现时核对场景查询、阅读稿和事件采用的读取条件；世界状态仍通过[事件采用](../../../src/story-workflow/legacy/world/story-event.ts)及对应授权入口处理。
+- 在写入新场景结果前检查现有结果。旧场景及其结果继续由现有读取入口解释。场景执行内容按当前结构严格校验，拒绝旧格式、身份冲突和无效引用，并保留原文件。结算结果沿用现有格式。实现时核对场景查询、阅读稿和事件采用的读取条件；世界状态仍通过事件采用（`54b352d:src/story-workflow/legacy/world/story-event.ts`）及对应授权入口处理。
 
 ## 场景变更与结算规则
 
@@ -49,4 +51,4 @@
 - 固定样例可重读开场，保存一项经确认的场景变更，并从新入口和现有场景查询读到一致的结算。
 - 导演决定、实际变化及剧情未决事项能逐项区分，并能追溯到该场景和导演 Session。
 - 相同请求可重读，冲突请求、越权、记录格式错误和证据不足均有明确结果。并发变更与结算只采用有效证据。中断时，已提交记录保留且可核查。
-- 从仓库根目录运行 `pnpm run build:tests`，再用 `node --test` 执行 `.test-dist/story-workflow/tests/scene-execution.test.js`、`.test-dist/story-workflow/tests/scene-runtime.test.js`、`.test-dist/story-workflow/legacy/tests/scenes.test.js`、`.test-dist/story-workflow/legacy/tests/run-workflow.test.js` 和 `.test-dist/story-workflow/legacy/tests/user-review.test.js`，最后运行 `git diff --check`。
+- 历史验收从仓库根目录运行 `pnpm run build:tests`，再用 `node --test` 执行 `.test-dist/story-workflow/tests/scene-execution.test.js`、`.test-dist/story-workflow/tests/scene-runtime.test.js`、`.test-dist/story-workflow/legacy/tests/scenes.test.js`、`.test-dist/story-workflow/legacy/tests/run-workflow.test.js` 和 `.test-dist/story-workflow/legacy/tests/user-review.test.js`，最后运行 `git diff --check`。

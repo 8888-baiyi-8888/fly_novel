@@ -1,6 +1,6 @@
 # 故事级工作流业务模块
 
-[公共入口](index.ts)导出现行规划、故事执行和场景能力。[应用入口](../app/story-workflow.ts)负责可信装配。旧工作流源码和回归测试存放在只读 [`legacy/`](legacy/) 归档。现行业务记录继续校验已有版本和证据。目录职责见 [AGENTS.md](AGENTS.md)。
+[公共入口](index.ts)导出现行规划、故事执行和场景能力。[应用入口](../app/story-workflow.ts)负责可信装配。现行业务记录继续校验已有版本和证据。目录职责见 [AGENTS.md](AGENTS.md)。
 
 故事入口由 [Story Workflow Manager](story-workflow-manager/AGENTS.md)管理执行权和批次，[Story Runtime](story-runtime/AGENTS.md)负责导演调用，[Story Execution](story-execution/AGENTS.md)核对决定、分派场景并形成回报。场景由 [Scene Runtime Manager](scene-runtime-manager/AGENTS.md)编排和恢复，[Scene Runtime](scene-runtime/AGENTS.md)负责单场领取和运行，[Scene Execution](scene-execution/AGENTS.md)处理操作和结算。导演侧的工具位于 [Scene Tools](../tools/scene/AGENTS.md)。
 

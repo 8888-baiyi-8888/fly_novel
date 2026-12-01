@@ -1,5 +1,7 @@
 # 第七阶段 Story Execution 详细开发计划
 
+历史文件可通过 `git show 54b352d:<路径>` 查阅。现行入口见[故事工作流说明](../../../src/story-workflow/README.md)。
+
 应用接线入口为 [`openStoryExecution`](../../../src/app/story-workflow.ts)。[验收入口](../../../src/story-workflow/tests/scene-runtime-manager-real.manual.ts) 从已保存的规划推进故事，重读上级回执，并按故事记录中的场景顺序核对结算和角色回复。
 
 Story Execution 把故事导演的决定落实到故事树。最小子故事进入直接演绎时，Story Execution 将任务和授权交给 Scene Runtime Manager，接收可核对的场景结算，交回原故事节点。回报和父故事评估使用这些结果继续推进。阶段范围见[总体计划](story-workflow-scene-runtime-plan.md#第七阶段story-execution)。
@@ -11,7 +13,7 @@ Story Execution 把故事导演的决定落实到故事树。最小子故事进�
 | 故事导演 | 判断故事如何拆分、某个子故事能否直接演绎、已经完成的结果是否满足目标。需要上级协助时，由直接上级 Agent 判断继续、调整或终止。 |
 | Story Execution | 核对故事身份、父子关系、权限和进度，执行已接受的故事决定。分派直接演绎，重读场景结果，交回带依据的故事回报输入，并沿用故事层的批次推进。 |
 | [Scene Runtime Manager](../../../src/story-workflow/scene-runtime-manager/scene-runtime-manager.ts) | 组织最小子故事内部的场景运行与恢复，交回已经结算的场景。场景导演根据实际结果自己安排场数并决定何时收束。 |
-| [现有故事树](../../../src/story-workflow/legacy/story/workflow.ts)及[模拟边界](../../../src/story-workflow/legacy/story/simulation.ts) | 复用已保存的规划、子节点、拆分与推进决定、上级裁决、模拟回报、评估和批次协议。新业务逻辑放在 `src/story-workflow/`，应用装配放在 `src/app/`。 |
+| 现有故事树（`54b352d:src/story-workflow/legacy/story/workflow.ts`）及模拟边界（`54b352d:src/story-workflow/legacy/story/simulation.ts`） | 复用已保存的规划、子节点、拆分与推进决定、上级裁决、模拟回报、评估和批次协议。新业务逻辑放在 `src/story-workflow/`，应用装配放在 `src/app/`。 |
 
 本阶段通过可信程序入口接入场景。故事导演的现有模型调用沿用故事树的装配入口。第八阶段将已验证的业务操作注册成 Story Tools，第九阶段装配故事导演的长生命周期运行，第十阶段切换正式运行入口。
 
@@ -51,4 +53,4 @@ Scene Runtime Manager 返回 `completed` 时才消费本次完整结算。`runni
 4. **验证恢复和批次边界。** 覆盖场景结算后、故事回报前中断，以及子故事回报保存后、父级评估前中断。再运行只补缺失步骤。使用含多场的子故事核对每批按子故事计数，达到默认数量时在下一子故事前暂停，继续时可指定本批数量。
 5. **完成正常路径联调。** 从已有角色档案和实际故事目标进入可信应用入口，真实故事导演分派任务，场景导演自行决定场数。核对角色发言、已结算场景、实际汇报输入及上级回报。保留固定输入测试单场和多场回报，以及故障和权限分支。
 
-实现后运行 `pnpm run build:tests`。聚焦回归覆盖[故事树](../../../src/story-workflow/legacy/tests/tree.test.ts)、[场景回报](../../../src/story-workflow/legacy/tests/scenes.test.ts)、[提前汇报](../../../src/story-workflow/legacy/tests/early-report.test.ts)、[进度](../../../src/story-workflow/legacy/tests/progress.test.ts)和[场景运行管理器](../../../src/story-workflow/tests/scene-runtime-manager.test.ts)。真实模型联调沿用[角色库验收入口](../../../src/story-workflow/tests/scene-runtime-manager-real.manual.ts)，按需增加第七阶段的断言。最后运行 `git diff --check`。
+实现后运行 `pnpm run build:tests`。聚焦回归覆盖故事树（`54b352d:src/story-workflow/legacy/tests/tree.test.ts`）、场景回报（`54b352d:src/story-workflow/legacy/tests/scenes.test.ts`）、提前汇报（`54b352d:src/story-workflow/legacy/tests/early-report.test.ts`）、进度（`54b352d:src/story-workflow/legacy/tests/progress.test.ts`）和[场景运行管理器](../../../src/story-workflow/tests/scene-runtime-manager.test.ts)。真实模型联调沿用[角色库验收入口](../../../src/story-workflow/tests/scene-runtime-manager-real.manual.ts)，按需增加第七阶段的断言。最后运行 `git diff --check`。

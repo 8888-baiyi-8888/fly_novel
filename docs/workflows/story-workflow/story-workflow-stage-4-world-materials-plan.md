@@ -1,5 +1,7 @@
 # 故事级工作流第四阶段：世界资料接入与按需补充
 
+历史文件可通过 `git show 54b352d:<路径>` 查阅。现行入口见[故事工作流说明](../../../src/story-workflow/README.md)。
+
 本文细化[总体开发计划](story-workflow-development-plan.md)的第四阶段，业务约定见[故事级工作流](story-workflow.md)。按[学习型开发要求](../../development-plan.md#学习型开发要求)逐步推进。每步先用曲水城示例核对输入、输出和拒绝条件，再确定所需接口、实现及验证。完成当前步骤后按用户指示继续。
 
 ## 当前基础与阶段目标
@@ -47,9 +49,9 @@
 
 #### 故事资料接入位置
 
-- **初步规划前。** `createStoryPlan` 校验调用方提供的 `task`、`facts`、`directions`，整体传给导演并随规划保存。应用可在调用前读取并核对世界资料。现有规划输入为文本，尚无世界、来源版本和授权范围的可重读凭据。见[规划入口](../../../src/app/story-workflow.ts#L97)和[规划实现](../../../src/story-workflow/legacy/story/workflow.ts#L33)。
-- **父子导演调用。** 单事件协作给父导演完整规划输入、当前事件，以及可选的兄弟结果和决定，子导演收到父导演生成的 `background`、`goal`、`constraints`。多层运行将事实和方向放进根任务 `background`，父导演根据父节点、当前子项和既有回报与决定生成子任务，子导演收到该子节点。依赖世界资料的决定需要保留应用核过的来源，嵌入任务文字后无法仅凭现有字段重建依据。见[单事件协作](../../../src/story-workflow/legacy/story/workflow.ts#L94)和[多层推进](../../../src/story-workflow/legacy/story/workflow.ts#L270)。
-- **创建场景前。** 多层子导演返回 `direct.preparation` 后，可信模拟器得到 `runId`、`storyId`、任务、准备信息、提前汇报及场景结果写入回调。整轮测试通过模拟器提交 `order`、`situation`、`preparation`。城门和等候点核查可在直接演绎决定之后、`createStoryScene` 之前进行。场景设置版本 1 尚无资料引用和缺口字段。见[模拟器调用](../../../src/story-workflow/legacy/story/simulation.ts#L81)、[场景设置](../../../src/story-workflow/legacy/scene/scenes.ts#L25)和[整轮测试](../../../src/story-workflow/legacy/tests/round.test.ts#L13)。
+- **初步规划前。** `createStoryPlan` 校验调用方提供的 `task`、`facts`、`directions`，整体传给导演并随规划保存。应用可在调用前读取并核对世界资料。现有规划输入为文本，尚无世界、来源版本和授权范围的可重读凭据。见[规划入口](../../../src/app/story-workflow.ts#L97)和规划实现（`54b352d:src/story-workflow/legacy/story/workflow.ts` 第 33 行）。
+- **父子导演调用。** 单事件协作给父导演完整规划输入、当前事件，以及可选的兄弟结果和决定，子导演收到父导演生成的 `background`、`goal`、`constraints`。多层运行将事实和方向放进根任务 `background`，父导演根据父节点、当前子项和既有回报与决定生成子任务，子导演收到该子节点。依赖世界资料的决定需要保留应用核过的来源，嵌入任务文字后无法仅凭现有字段重建依据。见单事件协作（`54b352d:src/story-workflow/legacy/story/workflow.ts` 第 94 行）和多层推进（`54b352d:src/story-workflow/legacy/story/workflow.ts` 第 270 行）。
+- **创建场景前。** 多层子导演返回 `direct.preparation` 后，可信模拟器得到 `runId`、`storyId`、任务、准备信息、提前汇报及场景结果写入回调。整轮测试通过模拟器提交 `order`、`situation`、`preparation`。城门和等候点核查可在直接演绎决定之后、`createStoryScene` 之前进行。场景设置版本 1 尚无资料引用和缺口字段。见模拟器调用（`54b352d:src/story-workflow/legacy/story/simulation.ts` 第 81 行）、场景设置（`54b352d:src/story-workflow/legacy/scene/scenes.ts` 第 25 行）和整轮测试（`54b352d:src/story-workflow/legacy/tests/round.test.ts` 第 13 行）。
 
 #### 曲水城最小验收输入
 
@@ -59,9 +61,9 @@
 | --- | --- |
 | 世界、交付及可读范围 | 可信调用方提供校验过的世界配置、交付 ID 与业务根，将本轮范围限定为曲水城、城门规则、一个发展方向及入城场景所需空间资料。 |
 | 夜间闭门规则 | 完整交付选中了主 Agent 总览 `main/world-plan-52b82f11-dd47-4ab8-86cd-68e4ef7189d8.md`，来源 SHA-256 以 `6be3b26d6cf7` 开头。正文写明城门夜间关闭，紧急医疗运输可申请通行。 |
-| 商贸发展方向 | 「城防与商贸可能趋紧」来自[故事固定输入](../../../src/story-workflow/legacy/tests/fixtures.ts#L31)，对应核查提交 `c873f33`，现有交付缺少这条方向。现有交付可另用 `development` 的宏观蓝图 `babca068-ba7c-481a-9795-8956924c90aa` 核验「码头航道恢复」，正文格式 1，来源 SHA-256 以 `00bb2ff771c3` 开头，标为近至中景的未来方向。 |
-| 当前局势与任务 | 处理城防与商贸矛盾、处理入城请求可沿用[故事固定输入](../../../src/story-workflow/legacy/tests/fixtures.ts#L26)。现有「商队夜间抵达」仅见于脚本规划和场景处境。若验收采用「商队已经抵达」，需另提供带来源、版本、地点和时点的可信固定局势或事件。 |
-| 城门位置及等候点缺口 | 曲水城地点 ID 为 `b3d3aa6c-3fc1-45f4-8dba-ff148980a91a`，格式 1，交付与当前登记正文 SHA-256 均以 `1fda533fa799` 开头，目录 revision 为 `c2747d59-bcee-4d1e-acd9-aefede836941`。当前地图快照只有 1 个地点、0 条连通，行政层子地点查询完整返回空，城市 `frameBox` 为 `null`。城市级高地概述未标明城门位置或车队可用的等候点。可用[整轮夹具](../../../src/story-workflow/legacy/tests/round.test.ts#L13)的「核对高地是否可以临时停放货车」表达需要，夹具里的高地等候结果仍属于模拟。 |
+| 商贸发展方向 | 「城防与商贸可能趋紧」来自故事固定输入（`54b352d:src/story-workflow/legacy/tests/fixtures.ts` 第 31 行），对应核查提交 `c873f33`，现有交付缺少这条方向。现有交付可另用 `development` 的宏观蓝图 `babca068-ba7c-481a-9795-8956924c90aa` 核验「码头航道恢复」，正文格式 1，来源 SHA-256 以 `00bb2ff771c3` 开头，标为近至中景的未来方向。 |
+| 当前局势与任务 | 处理城防与商贸矛盾、处理入城请求可沿用故事固定输入（`54b352d:src/story-workflow/legacy/tests/fixtures.ts` 第 26 行）。现有「商队夜间抵达」仅见于脚本规划和场景处境。若验收采用「商队已经抵达」，需另提供带来源、版本、地点和时点的可信固定局势或事件。 |
+| 城门位置及等候点缺口 | 曲水城地点 ID 为 `b3d3aa6c-3fc1-45f4-8dba-ff148980a91a`，格式 1，交付与当前登记正文 SHA-256 均以 `1fda533fa799` 开头，目录 revision 为 `c2747d59-bcee-4d1e-acd9-aefede836941`。当前地图快照只有 1 个地点、0 条连通，行政层子地点查询完整返回空，城市 `frameBox` 为 `null`。城市级高地概述未标明城门位置或车队可用的等候点。可用整轮夹具（`54b352d:src/story-workflow/legacy/tests/round.test.ts` 第 13 行）的「核对高地是否可以临时停放货车」表达需要，夹具里的高地等候结果仍属于模拟。 |
 
 #### 读取结果的判定
 
@@ -81,7 +83,7 @@
 
 **完成标准。** 重开后能重读同一交付及所选内容。拒绝同名异世界、错误交付 ID、无权、未知版本和损坏。缺少交付的旧工作区保留现状并明确报告缺失，第三阶段的固定输入路径仍可使用。
 
-`bindStoryWorld` 借用初始化应用的交付读取函数，完整比对世界配置并固定交付 ID 和目标白名单。读取时沿用交付格式校验，再核对嵌套审阅身份与所选正文摘要。应用保留清理责任，故事绑定不额外占用目录或持有后端。见[故事资料入口](../../../src/story-workflow/legacy/world/story-world-materials.ts)及[固定替身重开测试](../../../src/world-init/tests/initialization-delivery-e2e.test.ts)。
+`bindStoryWorld` 借用初始化应用的交付读取函数，完整比对世界配置并固定交付 ID 和目标白名单。读取时沿用交付格式校验，再核对嵌套审阅身份与所选正文摘要。应用保留清理责任，故事绑定不额外占用目录或持有后端。见故事资料入口（`54b352d:src/story-workflow/legacy/world/story-world-materials.ts`）及[固定替身重开测试](../../../src/world-init/tests/initialization-delivery-e2e.test.ts)。
 
 ### 3. 接入当前资料并形成导演输入
 
@@ -91,7 +93,7 @@
 
 **完成标准。** 导演能区分夜间闭门规则、商贸趋紧方向和已发生事件。把规划里「商队预计夜间抵达」误作事实的输入可被发现。测试覆盖范围之外、授权拒绝、目录或正文读取失败、来源变化，以及确实没有相关记录或存在明确留白。
 
-`prepareStoryWorldInput` 在可信应用边界选择分类并固定正文和摘要。目录来源按指定 revision 校验且要求正文处于 `current`。世界绑定规划使用格式 2，父子导演及继续使用同一份快照。见[应用说明](../../../src/app/README.md)及[规划格式](../../../src/story-workflow/README.md#世界绑定规划)。
+`prepareStoryWorldInput` 在可信应用边界选择分类并固定正文和摘要。目录来源按指定 revision 校验且要求正文处于 `current`。世界绑定规划使用格式 2，父子导演及继续使用同一份快照。见[应用说明](../../../src/app/README.md)及规划格式（`54b352d:src/story-workflow/README.md` 的「世界绑定规划」一节）。
 
 ### 4. 在选择或组织当前场景时发现资料缺口
 
@@ -101,7 +103,7 @@
 
 **完成标准。** 资料充分时继续组织场景，无需调用地图 Agent。确认缺少等候点时给出具体补充请求。无权、索引不完整和读取失败都有可区分的结果，并保持当前场景待处理。
 
-子导演可在世界绑定的直接演绎决定附上 `mapNeed`。可信模拟器在场景创建前使用 `inspectStoryMapScene` 核对城市、地图层面和范围，保存按运行及故事重读的核查记录。核查失败可查到所停位置。见[场景地图入口](../../../src/story-workflow/legacy/scene/story-map-scene.ts)。
+子导演可在世界绑定的直接演绎决定附上 `mapNeed`。可信模拟器在场景创建前使用 `inspectStoryMapScene` 核对城市、地图层面和范围，保存按运行及故事重读的核查记录。核查失败可查到所停位置。见场景地图入口（`54b352d:src/story-workflow/legacy/scene/story-map-scene.ts`）。
 
 ### 5. 通过可信装配委派一次地图补充
 
@@ -111,7 +113,7 @@
 
 **完成标准。** 成功提案可独立重读。超时、取消、拒绝或内容无效时保留可核查状态，不产出可用于场景的有效资料。测试确认 Agent 只获得授权范围内的数据，也无法通过该调用改写世界正文。
 
-`requestStoryMapProposal` 在重查版本后独占取得核查 ID 的提案尝试。地图 Agent 接收应用读出的获准正文，使用临时会话与空工具集。提案正文和失败结果可按同一核查 ID 重读，遗留占用显示为 `pending`。见[委派及释放入口](../../../src/story-workflow/legacy/scene/story-map-scene.ts)。
+`requestStoryMapProposal` 在重查版本后独占取得核查 ID 的提案尝试。地图 Agent 接收应用读出的获准正文，使用临时会话与空工具集。提案正文和失败结果可按同一核查 ID 重读，遗留占用显示为 `pending`。见委派及释放入口（`54b352d:src/story-workflow/legacy/scene/story-map-scene.ts`）。
 
 ### 6. 核对补充结果并接回场景准备
 
@@ -121,7 +123,7 @@
 
 **完成标准。** 采用的等候点能在场景记录追溯到原提案和依据。验证落在错误地点、来源版本变化、与现有设定冲突、补充仍不充分及调用方未采用的情况。世界正文和既有交付仍能按原版本重读。
 
-`createStorySceneWithMap` 重查地图与交付来源，并由可信审阅者结合本轮材料判断提案是否可用。版本 2 场景保存核查、提案摘要和采纳决定。未采纳及依据变化时保留已保存核查和提案，场景继续待处理。重复调用可先用同一核查 ID 重读提案，已有尝试不能重新执行。见[场景资料入口](../../../src/story-workflow/legacy/scene/story-map-scene.ts)。
+`createStorySceneWithMap` 重查地图与交付来源，并由可信审阅者结合本轮材料判断提案是否可用。版本 2 场景保存核查、提案摘要和采纳决定。未采纳及依据变化时保留已保存核查和提案，场景继续待处理。重复调用可先用同一核查 ID 重读提案，已有尝试不能重新执行。见场景资料入口（`54b352d:src/story-workflow/legacy/scene/story-map-scene.ts`）。
 
 ### 7. 验证曲水城从交付到场景的完整读取
 
@@ -138,6 +140,8 @@
 参照[项目的 DeepSeek Harness 对照记录](../../modules/agents/tool-subagent-development-plan.md)，两条路径都由可信装配选择预设，前台等待结果并释放实例，取消由调用方传入。阶段四由应用根据已保存的地图缺口触发，地图 Agent 只接收选定正文且工具集为空。应用将输出校验为结构化提案，通过核查 ID 和采纳记录保存业务证据。项目对照记录中的通用委派则通过父 Agent 工具触发，工具执行结果交回父 Loop。
 
 **实际验证。** `pnpm run typecheck`、`pnpm run build` 和 `pnpm exec tsc -p tsconfig.test.json` 均通过。相关测试通过 77 项，包含地图证据损坏时停在待核查、恢复原记录后从下一批继续并重读整轮结果。正式构建通过 `node -` 读取本机既有交付并核对规则正文摘要。未发起真实模型请求。
+
+以下命令记录历史版本的验收过程。
 
 ```powershell
 node --test ".test-dist/story-workflow/legacy/tests/*.test.js" .test-dist/world-init/tests/initialization-delivery-e2e.test.js .test-dist/world-init/tests/catalog-service.test.js .test-dist/agents/tests/map-store.test.js .test-dist/agents/tests/map-query.test.js

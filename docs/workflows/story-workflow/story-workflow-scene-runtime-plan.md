@@ -140,9 +140,9 @@ flowchart TD
 
 | 对象 | 已有能力及复用入口 |
 | --- | --- |
-| Story Workflow Manager、Story Execution | 正式入口已有运行身份、诊断、继续和世界排期。故事树已有父子规划、批次、审阅、提前汇报、裁决及评估。保存和读取规则见[正式运行服务](../../../src/story-workflow/legacy/run/story-run-workflow.ts)、[故事树](../../../src/story-workflow/legacy/story/workflow.ts)及[迁移边界](story-workflow-scene-runtime-architecture.md)。 |
+| Story Workflow Manager、Story Execution | 应用入口可建立规划、核对进度并推进或恢复故事。故事执行处理父子决定、场景分派、批次、提前汇报及评估。见[故事执行](../../../src/story-workflow/README.md#故事执行)。 |
 | Story Director Agent、Scene Director Agent | 两种导演均已可装配。场景导演已有专用 Preset 和提示词，应用负责实例与模型、Session 的装配。场景和故事的业务逻辑各自留在所属运行层。见[故事导演装配](../../../src/app/agents/story-director.ts)、[场景导演 Preset](../../../src/agents/scene-director/preset.ts)和[场景导演装配](../../../src/app/agents/scene-director.ts)。 |
-| Scene Runtime | 已能从直接演绎回调启动已保存的场景，记录开场、领取、退出和 Session 关联，支持取消和重复启动保护。正式入口仍走旧场景编排。见[现有运行入口](../../../src/story-workflow/scene-runtime/scene-runtime.ts)和[独立场景运行测试](../../../src/story-workflow/tests/scene-runtime.test.ts)。 |
+| Scene Runtime | 可从直接演绎回调启动已保存的场景，记录开场、领取、退出和 Session 关联，支持取消和重复启动保护。见[现有运行入口](../../../src/story-workflow/scene-runtime/scene-runtime.ts)和[独立场景运行测试](../../../src/story-workflow/tests/scene-runtime.test.ts)。 |
 | Agent 能力调度层 | 复用现有 Harness 的 Factory、Manager、Preset 和插件装配。模型通过所属 Tools 目录发现能力，Tools 已提供参数校验、分发、结果回送和异常处理。一次性或持续委派使用现有 SubAgent。复用链路已有测试覆盖，场景专用绑定随角色和世界构建接入。见[Tools](../../../src/agents/plugins/tools/README.md)、[Agent Loop](../../../src/agents/plugins/loop/README.md)、[工具委派测试](../../../src/agents/tests/tool-subagent.test.ts)和[持续角色创建测试](../../../src/app/tests/persistent-character-creator.test.ts)。 |
 
 ### 第一阶段：Scene Runtime
@@ -162,7 +162,7 @@ flowchart TD
 
 **交付：** 场景业务操作、业务记录及结算入口，对应图中的 Scene Execution 和 Scene Runtime 结算。
 
-- 从已保存的开场设置读取场景。按场景身份和获准范围提供查询，校验并提交场景变更。核查并沿用[现有场景记录](../../../src/story-workflow/legacy/storage/store.ts)、[互动证据](../../../src/story-workflow/legacy/scene/story-scene-interaction.ts)和[事件采用](../../../src/story-workflow/legacy/world/story-event.ts)的业务语义。
+- 从已保存的开场设置读取场景。按场景身份和获准范围提供查询，校验并提交场景变更。读写契约见[独立场景执行](../../../src/story-workflow/README.md#独立场景执行)。
 - 保存导演决定、场景变更、调用意图、执行结果及证据引用。会产生业务效果的调用先记录身份与意图，再执行并保存结果。角色和世界构建阶段负责补齐各自的领域记录。
 - 接收结束请求，根据已确认的事实和未决事项形成可重读的场景结算结果。记录与 Session 可互相追溯；场景结果通过业务记录重建。重要状态应用沿用现有证据与授权入口。核对结果格式、读取方和旧记录处理策略。
 
@@ -228,7 +228,7 @@ flowchart TD
 
 - 沿用故事树中规划、拆分、评估、推进和父子裁决的执行语义。校验当前故事、授权、进度及证据后保存决定。
 - 将故事任务、初始条件、地图需求及许可交给场景侧。将结算事实、场景证据和未决事项关联到原故事任务，为续场、发展与上级汇报提供输入。
-- 场景导演请求协助时复用[提前汇报与上级裁决](../../../src/story-workflow/legacy/story/simulation.ts)，在本次运行内按上级 Agent 的决定处理继续、调整或终止。
+- 场景导演可通过[上级协助](../../../src/story-workflow/story-execution/story-assistance.ts)请求裁决，在本次运行内按上级 Agent 的决定继续、调整或终止。
 - 故事层负责[最小子故事的批次暂停](story-workflow-scene-runtime-stage-6-plan.md#子故事批次)，复用现有批次计数和继续机制。
 
 **验收：** 在受控联调中，一个直接演绎故事可启动场景、取得可读结算，并根据实际结果进入评估或续场。父子汇报、批次和审阅行为通过相关回归。

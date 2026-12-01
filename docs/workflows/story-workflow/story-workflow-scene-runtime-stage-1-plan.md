@@ -1,5 +1,7 @@
 # 第一阶段：Scene Runtime 详细开发计划
 
+历史文件可通过 `git show 54b352d:<路径>` 查阅。现行入口见[故事工作流说明](../../../src/story-workflow/README.md)。
+
 本计划细化[总体计划中的 Scene Runtime](story-workflow-scene-runtime-plan.md#第一阶段scene-runtime)。交付目标是让调用方能从已保存证据判断场景能否启动，并验证多个入口争抢同一场景时只有一个场景导演开始工作。
 
 ## 现有基础与实施范围
@@ -7,8 +9,8 @@
 | 对象 | 已有能力 | 本阶段工作 |
 | --- | --- | --- |
 | [Scene Runtime](../../../src/story-workflow/scene-runtime/scene-runtime.ts) | 从直接演绎回调接收场景身份，读取开场和任务，保存领取与退出，支持取消及只读查询。 | 统一启动前检查与查询结论，验证并发领取。 |
-| [故事与场景存储](../../../src/story-workflow/legacy/storage/store.ts) | 校验故事和场景归属，读取场景结果及角色参与。 | 沿用现有读入口识别旧演绎证据。 |
-| [运行步骤记录](../../../src/story-workflow/legacy/run/run-records.ts) | 使用版本化记录和文件独占发布保存启动与退出。 | 保留现有记录格式和独占发布作为唯一的领取提交点。 |
+| 故事与场景存储（`54b352d:src/story-workflow/legacy/storage/store.ts`） | 校验故事和场景归属，读取场景结果及角色参与。 | 沿用现有读入口识别旧演绎证据。 |
+| 运行步骤记录（`54b352d:src/story-workflow/legacy/run/run-records.ts`） | 使用版本化记录和文件独占发布保存启动与退出。 | 保留现有记录格式和独占发布作为唯一的领取提交点。 |
 | [场景导演装配](../../../src/app/agents/scene-director.ts) | 按专用 Preset 创建导演，用独立 JSONL Session 运行并在退出时释放。 | 沿用现有装配，通过集成测试验证只成功启动一次。 |
 
 本阶段范围限定为独立 Scene Runtime。场景操作和业务结算归 Scene Execution，工具接入归 Scene Tools，已领取任务的暂停和恢复归 Scene Runtime Manager。正式入口仍通过旧编排执行。新旧执行机制之间的独占约束在正式切换阶段验证。
@@ -51,6 +53,8 @@
 ## 验证与完成条件
 
 在仓库根目录执行聚焦检查。
+
+以下命令记录历史版本的验收过程。
 
 ```powershell
 pnpm run build:tests
