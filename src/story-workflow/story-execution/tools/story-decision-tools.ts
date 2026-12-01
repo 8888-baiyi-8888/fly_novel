@@ -1,6 +1,6 @@
 import { defineTool, type ParameterSchemaSpec, type ValueSchemaSpec } from '@fly-novel/tools'
 import { submitStoryAssessment, submitStoryDecision, submitStoryReport } from '../story-decisions.js'
-import { bindStoryPlanSubmission } from '../story-planning.js'
+import type { bindStoryPlanSubmission } from '../story-planning.js'
 
 const text = { type: 'string', required: true } as const
 const texts = { type: 'array', items: { type: 'string' }, required: true } as const
@@ -28,11 +28,11 @@ function submissionTool(name: string, description: string, input: ValueSchemaSpe
   return { ...tool, parameters: { ...tool.parameters, additionalProperties: false } }
 }
 
-export function createStoryPlanTool(...scope: Parameters<typeof bindStoryPlanSubmission>) {
+export function createStoryPlanTool(submit: ReturnType<typeof bindStoryPlanSubmission>) {
   return submissionTool('submit_story_plan', '为当前规划任务提交初步事件，或说明没有可推进事件的原因。', {
     required: true,
     oneOf: [variant('kind', 'planned', { events: texts }), variant('kind', 'no_events', { reason: text })],
-  }, bindStoryPlanSubmission(...scope))
+  }, submit)
 }
 
 export function createStoryDecisionTool(roots: Parameters<typeof submitStoryDecision>[0], target: Parameters<typeof submitStoryDecision>[1]) {

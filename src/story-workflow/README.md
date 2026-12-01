@@ -74,6 +74,12 @@
 
 重复调用优先重读已保存的决定、模拟输入或回报。故事导演使用独立内存会话，场景和角色沿用各自的会话装配。持久化故事会话及从调用检查点恢复见[第九阶段计划](../../docs/workflows/story-workflow/story-workflow-scene-runtime-stage-9-plan.md)。执行 `pnpm run build:tests` 后，运行 `node --test .test-dist/story-workflow/tests/story-runtime.test.js` 验证同轮工具调用、业务结果和资源释放。
 
+### 受控故事运行
+
+用[应用入口](../app/story-workflow.ts)的 `runStoryPlanning(options, input, signal?)` 让导演通过工具保存初步规划。结果为 `completed` 时返回规划记录。规划有事件时，用 `openStoryRuntimeExecution(options, planId, configure)` 打开受管运行，再调用 `inspect()` 或 `advance(signal?)`。Story Execution 沿用故事树的任务分派、批次及证据核查，调用 Story Runtime 提交演绎决定、启动场景并回报、执行父级评估。父级补充安排进入同一故事树继续推进。上级终止时保存实际场景、裁决和回报，终止的子故事不计入已完成演绎数。
+
+受控入口首次推进时保存入口归属。已经开始的规划使用原运行入口继续。正式入口的切换见[第十阶段](../../docs/workflows/story-workflow/story-workflow-scene-runtime-plan.md#第十阶段story-workflow-manager)。
+
 ### 场景导演调用角色
 
 应用通过 `SceneDirectorConfig.characters(scene)` 提供角色存储、获准候选和角色模型。导演通过 [`call_scene_character`](../tools/scene/call-scene-character.ts) 提交角色 ID、任务及可选的本轮新信息。[角色提示词插件](../agents/character/plugins/system-prompt/plugin.ts)使用应用传入的档案，本轮新信息随任务进入角色对话。角色用自然语言回应，工具将原文交给导演，Scene Execution 记录请求、档案版本、信息摘要和结果。成功结果关联角色 JSONL Session 中的本轮消息。

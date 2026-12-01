@@ -1,6 +1,7 @@
 import {
   bindStorySceneExecution, createStoryPlan as createPlan, openSceneRuntime as openRuntime,
   openSceneRuntimeManager as openRuntimeManager, openStoryTreeExecution, runDirectStory as runDirect, runStoryDecision as runDecision,
+  runStoryAssessment, runStoryPlanning as runPlanning,
   type OpenStoryScenes, type PlanInput, type SceneRuntimeManagerOptions, type StoryDecisionTask, type StoryPlanningOptions, type StoryTreeOptions,
 } from '../story-workflow/index.js'
 import { bindSceneContinuation, bindSceneDirector, bindSceneDirectorInspection, readSceneDirectorNarration, type SceneDirectorConfig } from './agents/scene-director.js'
@@ -54,6 +55,25 @@ export function runDirectStory(options: Parameters<typeof runDirect>[0] &
   task: StoryDecisionTask, configure: ConfigureStoryScenes, signal?: AbortSignal) {
   const { simulate } = bindStoryScenes(options, configure)
   return runDirect(options, task, scope => openStoryDirectors(options, scope), simulate, signal)
+}
+
+type StoryRuntimeOptions = Omit<StoryTreeOptions, 'simulate' | 'limit'> & StoryDirectorOutputOptions
+
+/** 通过规划工具创建已保存的初步规划。 */
+export function runStoryPlanning(options: StoryRuntimeOptions, input: PlanInput, signal?: AbortSignal) {
+  return runPlanning(options, input, scope => openStoryDirectors(options, scope), signal)
+}
+
+/** 打开受控的 Story Runtime 故事树入口，复用既有执行权、批次和进度。 */
+export function openStoryRuntimeExecution(options: StoryRuntimeOptions & Pick<StoryTreeOptions, 'limit'>,
+  planId: string, configure: ConfigureStoryScenes) {
+  const { simulate } = bindStoryScenes(options, configure)
+  const openDirectors: Parameters<typeof runDecision>[2] = scope => openStoryDirectors(options, scope)
+  return openStoryTreeExecution({ ...options, simulate }, openDirectors(), planId, {
+    decide: (task, signal) => runDecision(options, task, openDirectors, signal),
+    perform: (task, signal) => runDirect(options, task, openDirectors, simulate, signal),
+    assess: (task, signal) => runStoryAssessment(options, task, openDirectors, signal),
+  })
 }
 
 /** 装配故事导演，生成并保存初步规划。 */

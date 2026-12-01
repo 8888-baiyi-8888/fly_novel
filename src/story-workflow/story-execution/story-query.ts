@@ -62,7 +62,7 @@ export async function readChildChoice(store: CollaborationStore, parent: StoryNo
   return choice
 }
 
-async function readChildProgress(store: CollaborationStore, parent: StoryNode, child: Arrangement) {
+export async function readChildProgress(store: CollaborationStore, parent: StoryNode, child: Arrangement) {
   const choice = await readChildChoice(store, parent, child)
   const node = await readIfPresent(store.readStoryNode(parent.runId, child.id))
   if (!node) {

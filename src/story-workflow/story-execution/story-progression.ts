@@ -9,6 +9,7 @@ import { reportSchema, storyAdvanceSchema, storyCompletionSchema, storyDecisionS
 import { CollaborationStore, PlanStore } from '../records/story-store.js'
 import { readArrangement, readChildChoice, readIfPresent, readOutcome, type StoryRoots } from './story-query.js'
 import { runStoryDirector, type OpenDirectors } from '../story-runtime/story-director-runtime.js'
+import type { runDirectStory, runStoryAssessment, runStoryDecision, StoryDecisionTask } from '../story-runtime/story-task-runtime.js'
 import { parseStoryModelJson, requestStoryOutput } from '../story-runtime/story-model-output.js'
 import type { LlmAdapter } from '@fly-novel/llm'
 
@@ -30,6 +31,14 @@ export interface ManagedStoryTree {
   readDecisions(node: StoryNode): Promise<StoryNoticeDecision[]>
   /** 当前中断批次中已保存的完成项。 */
   readonly completedSinceBatch: ReadonlySet<string>
+  readonly runtime?: StoryTreeRuntime
+}
+
+/** 受管入口持有本轮执行权，并在该范围内委托 Story Runtime 推进任务。 */
+export interface StoryTreeRuntime {
+  decide(task: StoryDecisionTask, signal?: AbortSignal): ReturnType<typeof runStoryDecision>
+  perform(task: StoryDecisionTask, signal?: AbortSignal): ReturnType<typeof runDirectStory>
+  assess(task: StoryDecisionTask, signal?: AbortSignal): ReturnType<typeof runStoryAssessment>
 }
 
 /** 逐层推进故事，达到本次数量时保存暂停位置；传入批次继续已有暂停。 */
@@ -120,6 +129,18 @@ export async function advanceStoryTree(options: StoryTreeOptions, openDirectors:
         if (!frames.length) return
         continue
       }
+      if (managed.runtime) {
+        const outcome = await managed.runtime.assess(frame.node, signal)
+        if (outcome.status === 'needs-verification') return
+        if (outcome.status === 'supplemented') {
+          frame.supplement = outcome.supplement
+          frame.children = [...frame.children, { id: outcome.supplement.id, description: outcome.supplement.description }]
+          continue
+        }
+        await closeFrame(frame, outcome.assessment, true)
+        if (!frames.length) return
+        continue
+      }
       const supplementRule = frame.supplement
         ? '已经安排过补充故事，禁止再补充。'
         : '仅在目标未达成且补充有意义时，可以返回 {"status":"supplement","reason":"尚未达成的原因","description":"一个补充故事"}。'
@@ -141,7 +162,7 @@ export async function advanceStoryTree(options: StoryTreeOptions, openDirectors:
     }
     const child = nextChild
     const savedNode = recovering ? await readIfPresent(store.readStoryNode(planId, child.id)) : undefined
-    const savedSplit = savedNode ? await readIfPresent(store.readStoryStep(planId, child.id, 'decision')) : undefined
+    let savedSplit = savedNode ? await readIfPresent(store.readStoryStep(planId, child.id, 'decision')) : undefined
     if (recovering && (!savedChoice || savedChoice.decision === 'cancel') && savedNode) throw new Error('恢复的子故事缺少有效父决定')
     if (savedNode && (savedNode.parentStoryId !== frame.node.storyId || savedNode.description !== child.description)) throw new Error('恢复的子故事不匹配父安排')
     if (savedSplit?.kind === 'decision' && savedNode) {
@@ -184,6 +205,11 @@ export async function advanceStoryTree(options: StoryTreeOptions, openDirectors:
     const task = savedNode?.task ?? await ask(`task.${child.id}`, taskSchema, `你是父导演，制定当前子故事任务，不指定角色行动。只返回 JSON：{"background":"背景","goal":"目标","constraints":["约束"]}。${JSON.stringify({ ...context, choice })}`)
     const node: StoryNode = { formatVersion: 1, runId: planId, storyId: child.id, parentStoryId: frame.node.storyId, description: child.description, task }
     if (!savedNode) await store.saveStoryNode(node)
+    if (managed.runtime && !savedSplit) {
+      const outcome = await managed.runtime.decide(node, signal)
+      if (outcome.status === 'needs-verification') return
+      savedSplit = await store.readStoryStep(planId, node.storyId, 'decision')
+    }
     if (savedSplit?.kind === 'decision' && savedSplit.value.kind === 'split') {
       frames.push(await openFrame(node))
       continue
@@ -197,6 +223,18 @@ export async function advanceStoryTree(options: StoryTreeOptions, openDirectors:
       continue
     }
     if (!existingDirect) await saveStoryDecision(store, node, decision)
+    if (managed.runtime) {
+      const outcome = await managed.runtime.perform(node, signal)
+      if (outcome.status === 'needs-verification') return
+      const evaluation = await readIfPresent(store.readStoryStep(planId, node.storyId, 'assessment'))
+      if (evaluation?.kind === 'assessment') {
+        frame.results.push({ ...outcome.result, assessment: evaluation.value })
+      } else {
+        frame.results.push(outcome.result)
+        completedCount++
+      }
+      continue
+    }
     const savedSimulation = recovering ? await readIfPresent(store.readStoryStep(planId, node.storyId, 'simulation')) : undefined
     const savedTermination = recovering ? await readIfPresent(store.readStoryStep(planId, node.storyId, 'assessment')) : undefined
     const recordedDecisions = savedSimulation?.kind === 'simulation' ? await managed.readDecisions(node) : []

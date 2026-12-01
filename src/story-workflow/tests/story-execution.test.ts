@@ -8,6 +8,7 @@ import type { ToolDefinition } from '@fly-novel/tools'
 import { bindStoryScenes } from '../../app/story-workflow.js'
 import { openStoryDirectors } from '../../app/agents/story-director.js'
 import { bindStorySceneExecution } from '../story-execution/story-execution.js'
+import { bindStoryPlanSubmission } from '../story-execution/story-planning.js'
 import { createRunStoryScenesTool } from '../story-execution/tools/run-story-scenes.js'
 import { createStoryAssessmentTool, createStoryDecisionTool, createStoryPlanTool, createStoryReportTool } from '../story-execution/tools/story-decision-tools.js'
 import { createStoryScene, listStoryScenes } from '../scene-execution/story-scenes.js'
@@ -47,7 +48,7 @@ async function callStoryTool(roots: { provider: string; model: string; collabora
 
 test('故事工具由导演工厂注册，并按当前任务校验和保存决定', async t => {
   const { baseOptions: roots, plan: fixture } = await setup(t)
-  const planTool = createStoryPlanTool({ root: roots.planRoot, protectedRoots: [roots.collaborationRoot] }, fixture.input)
+  const planTool = createStoryPlanTool(bindStoryPlanSubmission({ root: roots.planRoot, protectedRoots: [roots.collaborationRoot] }, fixture.input))
   const [badPlan, planned, duplicatePlan] = await callStoryTool(roots, planTool,
     { kind: 'planned', events: [] }, { kind: 'planned', events: ['北门交涉', '查找来路'] }, { kind: 'no_events', reason: '结束' })
   assert.equal(badPlan?.isError, true)

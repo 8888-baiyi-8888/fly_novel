@@ -3,7 +3,7 @@ import { z } from 'zod'
 import { openStoryRunRecords, runDigest } from '../run/run-records.js'
 import { CollaborationStore } from '../records/story-store.js'
 import { inspectStoryProgress } from '../story-execution/story-progress.js'
-import { advanceStoryTree, type StoryTreeOptions } from '../story-execution/story-progression.js'
+import { advanceStoryTree, type StoryTreeOptions, type StoryTreeRuntime } from '../story-execution/story-progression.js'
 import type { OpenDirectors } from '../story-runtime/story-director-runtime.js'
 import { currentRunOwner, readRunOwner, runOwnerSchema } from '../run/run-owner.js'
 import { readStoryAssistance } from '../story-execution/story-assistance.js'
@@ -13,9 +13,11 @@ const uuid = z.string().uuid()
 const rootSchema = z.object({ planId: uuid, rootStoryId: uuid }).strict()
 const batchSchema = z.object({ limit: z.number().int().positive(), baseline: z.array(uuid) }).strict()
 const releaseSchema = z.literal(true)
+const runtimeSchema = z.literal('story-runtime')
 
 /** 打开阶段七的受管故事树入口，复用现有批次、结果和回报。 */
-export async function openStoryTreeExecution(options: StoryTreeOptions, directors: OpenDirectors, planId: string) {
+export async function openStoryTreeExecution(options: StoryTreeOptions, directors: OpenDirectors, planId: string,
+  runtime?: StoryTreeRuntime) {
   uuid.parse(planId)
   z.number().int().positive().parse(options.limit ?? 5)
   // 独立的记录身份，避免只读故事查询把执行权记录当作已建立的故事节点。
@@ -52,8 +54,14 @@ export async function openStoryTreeExecution(options: StoryTreeOptions, director
       let failure: { error: unknown } | undefined
       try {
         const state = await inspect()
-        if (state.status === 'completed') return state
         let root = await records.read(executionId, 'story-execution.root', rootSchema)
+        const mode = await records.read(executionId, 'story-execution.runtime', runtimeSchema)
+        if (mode && !runtime) throw new Error('该规划已绑定 Story Runtime 运行入口')
+        if (runtime && !mode) {
+          if (root || state.status !== 'not-started') throw new Error('已有故事运行须使用原入口继续')
+          await records.save(executionId, 'story-execution.runtime', runtimeSchema, 'story-runtime')
+        }
+        if (state.status === 'completed') return state
         if (!root) {
           if (state.status !== 'not-started') throw new Error('本轮已由其他故事入口启动')
           root = await records.save(executionId, 'story-execution.root', rootSchema, { planId, rootStoryId: randomUUID() })
@@ -76,7 +84,7 @@ export async function openStoryTreeExecution(options: StoryTreeOptions, director
         if (completedSinceBatch.size > batch.limit) throw new Error('中断批次已经超出保存的数量')
         const output = bindStoryDecisionOutput(records, executionId, planId, signal)
         await advanceStoryTree({ ...settings, limit: batch.limit }, directors, planId, signal, resumeBatch, {
-          rootStoryId: root.rootStoryId, recover, completedSinceBatch,
+          rootStoryId: root.rootStoryId, recover, completedSinceBatch, runtime,
           output: (key, input, schema, generate) => output(`story-execution.model.${key}`, input, schema, generate),
           async readDecisions(node) {
             if (!node.parentStoryId) throw new Error('场景协助缺少直接上级')

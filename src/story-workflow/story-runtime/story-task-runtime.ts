@@ -1,9 +1,11 @@
 import type { ToolDefinition } from '@fly-novel/tools'
+import { planInputSchema, type PlanInput, type PlanRecord } from '../records/story-record-formats.js'
 import { storyReceiptPrompt } from '../story-execution/story-decisions.js'
-import { openStory, readIfPresent, readOutcome, type StoryRoots } from '../story-execution/story-query.js'
+import { bindStoryPlanSubmission } from '../story-execution/story-planning.js'
+import { openStory, readChildProgress, readIfPresent, readOutcome, type StoryRoots } from '../story-execution/story-query.js'
 import { saveStorySimulation } from '../story-execution/story-simulation.js'
 import { createRunStoryScenesTool } from '../story-execution/tools/run-story-scenes.js'
-import { createStoryDecisionTool, createStoryReportTool } from '../story-execution/tools/story-decision-tools.js'
+import { createStoryAssessmentTool, createStoryDecisionTool, createStoryPlanTool, createStoryReportTool } from '../story-execution/tools/story-decision-tools.js'
 import type { StoryTreeOptions } from '../story-execution/story-progression.js'
 import { z } from 'zod'
 import { requestStoryOutput } from './story-model-output.js'
@@ -18,6 +20,23 @@ type OpenTaskDirectors = (scope?: {
   readonly workingDirectory: string
   readonly tools: readonly ToolDefinition[]
 }) => OpenDirectors
+
+/** 由导演通过工具提交初步规划，并返回已保存的规划。 */
+export async function runStoryPlanning(roots: StoryRoots, input: PlanInput, openDirectors: OpenTaskDirectors, signal?: AbortSignal) {
+  const data = planInputSchema.parse(input)
+  const submit = bindStoryPlanSubmission({ root: roots.planRoot, protectedRoots: [...roots.protectedRoots, roots.collaborationRoot] }, data)
+  let plan: PlanRecord | undefined
+  const tool = createStoryPlanTool(async (proposal, toolSignal) => {
+    plan = await submit(proposal, toolSignal)
+    return plan
+  })
+  const prompt = '根据当前任务、已知事实和发展方向规划本轮事件。使用 submit_story_plan 提交初步事件，'
+    + '没有可推进事件时提交原因。收到保存结果后结束本轮。\n' + JSON.stringify(data)
+  signal?.throwIfAborted()
+  await withStoryDirector(openDirectors({ workingDirectory: roots.collaborationRoot, tools: [tool] }), signal,
+    '故事规划与导演清理失败', agent => agent.run({ prompt }))
+  return plan ? { status: 'completed' as const, plan } : { status: 'needs-verification' as const, reason: 'plan-missing' as const }
+}
 
 /**
  * 推进一个已分派的子故事的演绎决定。调用方须持有故事树执行权。
@@ -38,7 +57,7 @@ export async function runStoryDecision(roots: StoryRoots, task: StoryDecisionTas
     + '通过 submit_story_decision 提交决定，收到保存结果后结束本轮。\n'
     + JSON.stringify({ storyId, description: node.description, task: node.task })
   await withStoryDirector(openDirectors({ workingDirectory: storyRoots.collaborationRoot, tools: [tool] }), signal,
-    '故事任务运行与导演清理失败', agent => agent.run({ prompt }))
+    '故事任务运行与导演清理失败', agent => agent.run({ prompt }), 'child-director')
   const saved = await openStory(storyRoots, runId, storyId)
   signal?.throwIfAborted()
   if (saved.decision) return { status: 'completed' as const, decision: saved.decision }
@@ -94,4 +113,38 @@ export async function runDirectStory(roots: StoryRoots, task: StoryDecisionTask,
   signal?.throwIfAborted()
   if (reported) return { status: 'completed' as const, result: reported }
   return { status: 'needs-verification' as const, ...identity, reason: simulation ? 'report-missing' as const : 'simulation-missing' as const }
+}
+
+/** 根据已保存的子项回报评估父故事，调用方须持有故事树执行权。 */
+export async function runStoryAssessment(roots: StoryRoots, task: StoryDecisionTask,
+  openDirectors: OpenTaskDirectors, signal?: AbortSignal) {
+  const { runId, storyId } = task
+  const storyRoots = { ...roots, protectedRoots: [...roots.protectedRoots] }
+  signal?.throwIfAborted()
+  const { store, node, decision, children } = await openStory(storyRoots, runId, storyId)
+  if (decision?.kind !== 'split') throw new Error('故事评估须归属已有拆分安排的父故事')
+  const steps = () => Promise.all([
+    readIfPresent(store.readStoryStep(runId, storyId, 'assessment')),
+    readIfPresent(store.readStoryStep(runId, storyId, 'supplement')),
+  ])
+  const [saved, previousSupplement] = await steps()
+  signal?.throwIfAborted()
+  if (saved?.kind === 'assessment') return { status: 'completed' as const, assessment: saved.value }
+  const progress = await Promise.all(children.map(child => readChildProgress(store, node, child)))
+  if (progress.some(child => child.status !== 'completed' && child.status !== 'cancelled')) {
+    throw new Error('评估要求父故事的子项均已完成或取消')
+  }
+  const tool = createStoryAssessmentTool(storyRoots, { runId, storyId })
+  const prompt = '依据当前父故事目标、已保存的子项回报与已确认变化，通过 submit_story_assessment 提交评估。'
+    + (previousSupplement ? '已安排过补充故事，请提交最终评估。' : '目标未达成且补充有意义时，可提交一项补充故事。')
+    + '收到保存结果后结束本轮。\n'
+    + JSON.stringify({ storyId, task: node.task, children: progress, supplement: previousSupplement?.value })
+  signal?.throwIfAborted()
+  await withStoryDirector(openDirectors({ workingDirectory: storyRoots.collaborationRoot, tools: [tool] }), signal,
+    '父故事评估与导演清理失败', agent => agent.run({ prompt }), 'parent-director')
+  const [assessment, supplement] = await steps()
+  signal?.throwIfAborted()
+  if (assessment?.kind === 'assessment') return { status: 'completed' as const, assessment: assessment.value }
+  if (!previousSupplement && supplement?.kind === 'supplement') return { status: 'supplemented' as const, supplement: supplement.value }
+  return { status: 'needs-verification' as const, runId, storyId, reason: 'assessment-missing' as const }
 }

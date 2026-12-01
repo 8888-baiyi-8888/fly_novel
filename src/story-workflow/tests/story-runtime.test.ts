@@ -10,13 +10,13 @@ import { CharacterStore } from '@fly-novel/character'
 import { LlmAdapter, type GenerateOptions, type StreamChunk, type ToolCallId } from '@fly-novel/llm'
 import type { Session } from '@fly-novel/session'
 import { openStoryDirectors } from '../../app/agents/story-director.js'
-import { bindStoryScenes, runDirectStory, runStoryDecision } from '../../app/story-workflow.js'
+import { bindStoryScenes, openStoryExecution, openStoryRuntimeExecution, runDirectStory, runStoryDecision, runStoryPlanning } from '../../app/story-workflow.js'
 import { CollaborationStore } from '../records/story-store.js'
 import { bindStoryAssistance } from '../story-execution/story-assistance.js'
 import { readStory } from '../story-execution/story-query.js'
 import { openStoryRunRecords } from '../run/run-records.js'
 import { openSceneExecution } from '../scene-execution/scene-execution.js'
-import { createStoryScene } from '../scene-execution/story-scenes.js'
+import { createStoryScene, listStoryScenes } from '../scene-execution/story-scenes.js'
 import { sceneCharacterOperation } from '../scene-execution/scene-character-interaction.js'
 import { runDirectStory as runDirect, runStoryDecision as runDecision } from '../story-runtime/story-task-runtime.js'
 import { ScriptedAdapter, setup, simulation } from './story-fixtures.js'
@@ -279,6 +279,144 @@ test('已结算的终止场景按已保存裁决补写评估和回报', async t 
   assert.deepEqual(result.result.sceneIds, [scene.sceneId])
   const assessment = await store.readStoryStep(task.runId, task.storyId, 'assessment')
   assert.deepEqual(assessment.value, { status: 'terminated', reason: decision.reason, report })
+})
+
+test('受控故事树通过工具规划、拆分和评估，接续补充故事并保存上级终止裁决', async t => {
+  const { baseOptions: roots } = await setup(t)
+  const sessionRoot = join(roots.planRoot, '..', 'sessions')
+  await mkdir(sessionRoot)
+  const reason = '北门落闸，停止本场'
+  const report = { summary: '核查了通行条件', changes: [], unresolved: ['通行时间'], evidence: '场景结算' }
+  const finalAssessment = { status: 'achieved', reason: '已取得核查结果', report }
+  let rulings = 0
+  const assessed: string[] = []
+  const story = new class extends LlmAdapter {
+    override async *stream(options: GenerateOptions): AsyncIterable<StreamChunk> {
+      const prompt = options.messages.filter(message => message.role === 'user')
+        .flatMap(message => message.content.flatMap(block => block.type === 'text' ? [block.text] : [])).join('\n')
+      const results = options.messages.flatMap(message => message.content.filter(block => block.type === 'tool-result'))
+      const tool = options.tools?.[0]?.name
+      let call: { name: string; args: object } | undefined
+      let text = '环节完成'
+      switch (tool) {
+        case 'submit_story_plan':
+          assert.deepEqual(options.tools?.map(item => item.name), [tool])
+          assert.match(prompt, /核查北门/)
+          if (!results.length) call = { name: tool, args: { proposal: { kind: 'planned', events: ['处理北门事项'] } } }
+          break
+        case 'submit_story_decision':
+          assert.deepEqual(options.tools?.map(item => item.name), [tool])
+          if (!results.length) call = { name: tool, args: { proposal: prompt.includes('"description":"处理北门事项"')
+            ? { kind: 'split', children: ['先问值守'] } : { kind: 'direct', preparation: '在北门核查' } } }
+          break
+        case 'run_story_scenes':
+          assert.deepEqual(options.tools?.map(item => item.name), [tool, 'submit_story_report'])
+          if (!results.length) call = { name: tool, args: {} }
+          if (results.length === 1) call = { name: 'submit_story_report', args: { proposal: report } }
+          break
+        case 'submit_story_assessment':
+          assert.deepEqual(options.tools?.map(item => item.name), [tool])
+          if (!results.length) {
+            const nested = prompt.includes('"goal":"处理北门事项"')
+            const hasSupplement = prompt.includes('补查通行记录')
+            assert.match(prompt, /核查了通行条件/)
+            if (nested) assert.match(prompt, /先问值守/)
+            assessed.push(nested ? hasSupplement ? '补充后评估' : '安排补充' : '根评估')
+            call = { name: tool, args: { proposal: nested && !hasSupplement
+              ? { status: 'supplement', reason: '需要交叉核对', description: '补查通行记录' } : finalAssessment } }
+          }
+          break
+        case undefined:
+          if (prompt.startsWith('你是父导演。')) text = '{"decision":"continue","reason":"按安排推进"}'
+          else if (prompt.startsWith('你是父导演，制定')) {
+            const source = JSON.parse(prompt.slice(prompt.indexOf('。{') + 1)) as { child: { description: string } }
+            text = JSON.stringify({ background: '商队抵达', goal: source.child.description, constraints: [] })
+          } else if (prompt.startsWith('你是当前子导演。')) text = JSON.stringify(report)
+          else if (prompt.startsWith('你是当前子故事的直接上级导演。')) {
+            rulings++
+            text = JSON.stringify({ action: 'terminate', reason })
+          } else {
+            assert.match(prompt, /^你是直接上级导演/)
+            text = '直属上级已接收'
+          }
+          break
+        default:
+          assert.fail(`未知故事工具 ${tool}`)
+      }
+      assert.ok(results.every(result => !result.isError), JSON.stringify(results))
+      if (call) {
+        yield toolCall(call.name, call.args, `story-${results.length}`)
+        yield { type: 'finish', reason: { kind: 'tool-calls' } }
+        return
+      }
+      yield { type: 'block-end', index: 0, block: { type: 'text', text } }
+      yield { type: 'finish', reason: { kind: 'stop' } }
+    }
+  }()
+  const options = { ...roots, adapter: story }
+  const planning = await runStoryPlanning(options, { task: '核查北门', facts: [], directions: [] })
+  assert.equal(planning.status, 'completed')
+  assert.equal(planning.plan.outcome.kind, 'planned')
+  const { id: runId } = planning.plan
+  const dispatched: string[] = []
+  const configure: Parameters<typeof openStoryRuntimeExecution>[2] = ({ task }) => {
+    dispatched.push(task.goal)
+    let plans = 0
+    const adapter = new class extends LlmAdapter {
+      override async *stream(options: GenerateOptions): AsyncIterable<StreamChunk> {
+        const planning = options.tools?.some(tool => tool.name === 'plan_scene_continuation')
+        if (!options.messages.some(message => message.source.kind === 'tool')) {
+          if (planning) {
+            yield toolCall('plan_scene_continuation', plans++ ? { remaining: [] }
+              : { remaining: [task.goal], situation: '北门外等候', preparation: '核对来访商队' }, 'plan')
+          } else if (task.goal === '先问值守') {
+            yield toolCall('request_scene_assistance', { task: '北门落闸，是否在原处继续？' }, 'assistance')
+          } else {
+            yield { type: 'block-end', index: 0, block: { type: 'text', text: '已观察通行记录' } }
+            yield { type: 'finish', reason: { kind: 'stop' } }
+            return
+          }
+          yield { type: 'finish', reason: { kind: 'tool-calls' } }
+          return
+        }
+        yield { type: 'block-end', index: 0, block: { type: 'text', text: '本轮结束' } }
+        yield { type: 'finish', reason: { kind: 'stop' } }
+      }
+    }()
+    return { director: { ...roots, adapter, sessionRoot } }
+  }
+  const execution = await openStoryRuntimeExecution(options, runId, configure)
+  const outcome = await execution.advance(t.signal)
+  assert.equal(outcome.status, 'completed')
+  assert.equal(outcome.completedCount, 1)
+  assert.deepEqual(dispatched, ['先问值守', '补查通行记录'])
+  assert.deepEqual(assessed, ['安排补充', '补充后评估', '根评估'])
+  assert.equal(rulings, 1)
+  const root = await readStory(roots, runId)
+  assert.deepEqual(root.result?.value, report)
+  const nested = await readStory(roots, runId, root.children[0]?.id)
+  assert.deepEqual(nested.children.map(child => child.description), ['先问值守', '补查通行记录'])
+  const [first, supplement] = nested.children
+  assert.ok(first && supplement)
+  assert.deepEqual((await listStoryScenes(roots, runId, first.id)).map(scene => scene.status), ['terminated'])
+  assert.deepEqual((await listStoryScenes(roots, runId, supplement.id)).map(scene => scene.status), ['completed'])
+  const store = await CollaborationStore.open(roots.collaborationRoot, roots.planRoot, roots.protectedRoots)
+  assert.deepEqual((await store.readStoryStep(runId, first.id, 'assessment')).value, { ...finalAssessment, status: 'terminated', reason })
+  assert.deepEqual(await execution.advance(), outcome)
+  await assert.rejects((await openStoryExecution(options, runId, configure)).advance(), /已绑定 Story Runtime/)
+})
+
+test('受控运行入口拒绝接手由原入口开始的故事', async t => {
+  const { baseOptions, plan } = await setup(t, ['北门交涉'])
+  const adapter = new ScriptedAdapter([])
+  const options = { ...baseOptions, adapter }
+  const configure = () => { throw new Error('本测试不应分派场景') }
+  const existing = await openStoryExecution(options, plan.id, configure)
+  await assert.rejects(existing.advance(), /父导演推进决定/)
+  assert.equal((await existing.inspect()).status, 'needs-review')
+  const controlled = await openStoryRuntimeExecution(options, plan.id, configure)
+  await assert.rejects(controlled.advance(), /须使用原入口/)
+  assert.equal(adapter.requests.length, 1)
 })
 
 test('故事导演的结束文本不能替代业务决定，根故事不能开启此任务', async t => {
