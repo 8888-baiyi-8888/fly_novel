@@ -15,6 +15,7 @@ const key = (path: string) => process.platform === 'win32' ? path.toLowerCase() 
 const removedSceneRecord = /^(?:interaction-|.*\.character-(?:claim|result)\.json$|adopted-event\.json$)/
 
 export class UnsupportedStoryRunRecord extends Error {}
+const emptyStoryReading = '# 子故事\n\n暂无可交接的已结算场景。\n'
 
 function within(parent: string, child: string): boolean {
   const rel = relative(key(parent), key(child))
@@ -386,7 +387,27 @@ export class CollaborationStore {
         throw error
       }
     }
-    await publishStoryReading(directory, filename, content ?? '# 子故事\n\n暂无可交接的已结算场景。\n')
+    await publishStoryReading(directory, filename, content ?? emptyStoryReading)
+  }
+
+  /** 重建应有的正文并核对阅读稿，诊断不补写文件。 */
+  async inspectSubstoryDocument(runId: string, storyId: string) {
+    const filename = `substory-${uuid.parse(storyId)}.md`
+    const reference = `substories/${filename}`
+    const expected = await buildSubstoryDocument(this, runId, storyId)
+    const directory = join(this.root, 'substories')
+    const path = join(directory, filename)
+    try {
+      if (!(await lstat(directory)).isDirectory() || await realpath(directory) !== directory) throw new Error('故事文档目录无效')
+      const info = await lstat(path)
+      if (!info.isFile() || await realpath(path) !== path) throw new Error('故事文档文件无效')
+      const text = expected ?? emptyStoryReading
+      if (info.size !== Buffer.byteLength(text)) return { reference, status: 'mismatch' as const }
+      return { reference, status: (await readFile(path, 'utf8')) === text ? 'verified' as const : 'mismatch' as const }
+    } catch (error) {
+      if (isMissingStoryFile(error)) return { reference, status: expected === undefined ? 'not-expected' as const : 'missing' as const }
+      throw error
+    }
   }
 
   /** 补齐已有场景的阅读稿，业务记录继续作为依据。 */

@@ -55,8 +55,14 @@ export interface SceneRuntimeManagerOptions extends SceneRuntimeOptions {
   readonly readAdjustments?: () => readonly { reason: string; direction: string }[]
 }
 
-export async function openSceneRuntimeManager(roots: Roots, options: SceneRuntimeManagerOptions) {
-  const { sessionRoot, runDirector, inspectDirector, inspectRecovery, planNext, checkPermit, withScenePermit, unresolved, isTerminated, readAdjustments } = options
+type SceneInspectionOptions = Pick<SceneRuntimeManagerOptions, 'sessionRoot' | 'inspectDirector' | 'inspectRecovery' | 'checkPermit'>
+const managedKey = (sceneId: string) => `scene-manager.${sceneId}.session`
+const returnedKey = (sceneId: string) => `scene-manager.${sceneId}.returned`
+const permitKey = (sceneId: string) => `scene-manager.${sceneId}.permit`
+const blocked = (reference: string, reason: string) => ({ status: 'needs-verification' as const, reference, reason })
+
+async function openSceneRuntimeAccess(roots: Roots, { sessionRoot, inspectDirector, inspectRecovery, checkPermit }: SceneInspectionOptions,
+  requirePermitReceipt: boolean) {
   const storyRoots = { ...roots, protectedRoots: [...roots.protectedRoots] }
   await PlanStore.open(sessionRoot, [storyRoots.planRoot, storyRoots.collaborationRoot, ...storyRoots.protectedRoots])
   const records = await openStoryRunRecords(storyRoots.collaborationRoot, [storyRoots.planRoot, ...storyRoots.protectedRoots, sessionRoot])
@@ -78,10 +84,6 @@ export async function openSceneRuntimeManager(roots: Roots, options: SceneRuntim
     }
   }
 
-  const managedKey = (sceneId: string) => `scene-manager.${sceneId}.session`
-  const returnedKey = (sceneId: string) => `scene-manager.${sceneId}.returned`
-  const blocked = (reference: string, reason: string) => ({ status: 'needs-verification' as const, reference, reason })
-
   async function readClaim(scene: SceneRuntimeTask, loaded: Awaited<ReturnType<typeof loadSceneContext>>) {
     const claim = await readSceneRuntimeClaim(records, loaded.context)
     const managed = await records.read(scene.runId, managedKey(scene.sceneId), sessionSchema)
@@ -95,7 +97,13 @@ export async function openSceneRuntimeManager(roots: Roots, options: SceneRuntim
     const execution = claim && await (await openSceneExecution(storyRoots, scene)).inspect()
     const result = execution ? execution.result : await loaded.store.readSceneResult(loaded.context.setup)
     if (result?.status === 'unresolved') return blocked(sceneId, '现有场景结果尚未结算')
-    if (result) return { status: 'settled' as const, result }
+    if (result) {
+      const reference = permitKey(sceneId)
+      const receipt = await records.read(runId, reference, permitReceiptSchema)
+      if (receipt && receipt.resultDigest !== runDigest(result)) return blocked(reference, '排期结算回执与本场记录不匹配')
+      if (!receipt && requirePermitReceipt) return blocked(reference, '场景已结算，等待核对排期回执')
+      return { status: 'settled' as const, result }
+    }
     if (claim && managed?.sessionId !== claim.sessionId) return blocked(sceneId, '场景已由其他运行入口领取')
     const owner = await readOwnership(scene, sceneId)
     if (owner.status === 'running') return { status: 'running' as const }
@@ -119,6 +127,19 @@ export async function openSceneRuntimeManager(roots: Roots, options: SceneRuntim
     if (owner.lastExit) return { status: owner.lastExit, sessionId: managed?.sessionId }
     return managed ? { status: 'continuable' as const, sessionId: managed.sessionId } : { status: 'ready' as const }
   }
+
+  return { storyRoots, records, readOwnership, readClaim, inspectScene }
+}
+
+/** 只读打开场景诊断，无须装配会运行模型或写入排期的回调。 */
+export async function openSceneRuntimeInspector(roots: Roots, options: SceneInspectionOptions & { requirePermitReceipt?: boolean }) {
+  const { inspectScene } = await openSceneRuntimeAccess(roots, options, options.requirePermitReceipt ?? false)
+  return inspectScene
+}
+
+export async function openSceneRuntimeManager(roots: Roots, options: SceneRuntimeManagerOptions) {
+  const { runDirector, inspectDirector, planNext, checkPermit, withScenePermit, unresolved, isTerminated, readAdjustments } = options
+  const { storyRoots, records, readOwnership, readClaim, inspectScene } = await openSceneRuntimeAccess(roots, options, Boolean(withScenePermit))
 
   async function runScene(scene: SceneRuntimeTask, signal?: AbortSignal) {
     signal?.throwIfAborted()
@@ -234,7 +255,7 @@ export async function openSceneRuntimeManager(roots: Roots, options: SceneRuntim
             return claim ? await (await openSceneExecution(storyRoots, scene, { allowSettlement: true })).recoverSettlement() ?? saved : saved
           })
           if (withScenePermit) {
-            const receiptKey = `scene-manager.${sceneId}.permit`
+            const receiptKey = permitKey(sceneId)
             const receipt = await records.read(runId, receiptKey, permitReceiptSchema)
             if (!receipt) {
               const result = await withScenePermit(scene, continueScene, signal)

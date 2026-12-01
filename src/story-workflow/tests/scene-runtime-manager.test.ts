@@ -8,7 +8,7 @@ import { test, type TestContext } from 'node:test'
 import { CharacterStore } from '@fly-novel/character'
 import { LlmAdapter, createAssistantMessage, type GenerateOptions, type StreamChunk, type ToolCallId } from '@fly-novel/llm'
 import { Session } from '@fly-novel/session'
-import { openSceneRuntimeManager as openManager } from '../../app/story-workflow.js'
+import { openSceneRuntimeManager as openManager, openStoryExecution } from '../../app/story-workflow.js'
 import { createStoryScene, listStoryScenes } from '../scene-execution/story-scenes.js'
 import { openSceneExecution } from '../scene-execution/scene-execution.js'
 import { openSceneRuntimeManager } from '../scene-runtime-manager/scene-runtime-manager.js'
@@ -17,6 +17,7 @@ import { type SceneRuntimeTask } from '../scene-runtime/scene-runtime.js'
 import { openStoryRunRecords } from '../run/run-records.js'
 import { advanceStory, achieved, createTestDirectory, leaf, report as reportText, ScriptedAdapter, setup, simulation } from './story-fixtures.js'
 import { bindSceneExecutionRecords } from '../scene-execution/scene-execution-records.js'
+import { CollaborationStore } from '../records/story-store.js'
 import { inspectSceneToolRecovery, recoverSceneToolCalls } from '../scene-runtime-manager/scene-tool-recovery.js'
 import { verifySceneRuntimeScenario } from './scene-runtime-manager-real.manual.js'
 
@@ -492,8 +493,11 @@ test('排期许可按角色交付经历，导演在本次运行内询问上级�
     assert.equal(actions, 0)
     denied = false
     await assert.rejects(manager.run(task), /排期回执写入前中断/)
+    assert.deepEqual(await manager.inspect(scene), { status: 'needs-verification',
+      reference: `scene-manager.${scene.sceneId}.permit`, reason: '场景已结算，等待核对排期回执' })
     const complete = await manager.run(task)
     assert.equal(complete.status, 'completed')
+    assert.equal((await manager.inspect(scene)).status, 'settled')
     assert.deepEqual(await manager.run(task), complete)
     assert.equal(permitAttempts, 2)
     assert.equal(requests, 1)
@@ -502,6 +506,61 @@ test('排期许可按角色交付经历，导演在本次运行内询问上级�
       assert.ok(input.includes(facts[index]!))
       assert.ok(!input.includes(facts[1 - index]!))
     }
+  })
+})
+
+test('正式证据诊断关联排期、场景、世界回执和阅读稿，反复读取保持文件原样', async t => {
+  const { roots, sessionRoot, story } = await fixture(t)
+  await story(async task => {
+    const scene = await createStoryScene(roots, task.runId, task.storyId, { order: 1, situation: '北门', preparation: '核对' })
+    const store = await CollaborationStore.open(roots.collaborationRoot, roots.planRoot, [])
+    const adapter = new ScriptedAdapter([])
+    const operation = { operationId: 'allow-caravan', eventId: 'gate-opened', stateVersion: '2' }
+    let receipt: unknown
+    const options = { ...roots, adapter, diagnostics: {
+      scene: { sessionRoot, checkPermit: async () => '排期尚未授权北门', requirePermitReceipt: true },
+      world: { required: async () => [operation], readReceipt: async () => receipt },
+    } }
+    const open = () => openStoryExecution(options, task.runId, () => { throw new Error('诊断不得装配执行') })
+    const manager = await open()
+    const pending = (await manager.inspectEvidence()).stories[0]?.scenes?.[0]
+    assert.deepEqual(pending?.runtime, { status: 'blocked', reason: '排期尚未授权北门' })
+    await store.saveSceneResult(task.runId, task.storyId, scene.sceneId, { status: 'completed',
+      simulation: { ...simulation, unresolved: [] } })
+    const saved = (await manager.inspectEvidence()).stories[0]
+    assert.deepEqual(saved?.reading, { status: 'verified', reference: `substories/substory-${task.storyId}.md` })
+    assert.equal(saved?.scenes?.[0]?.runtime?.status, 'needs-verification')
+    assert.equal(saved?.scenes?.[0]?.world?.status, 'needs-verification')
+    const missing = saved?.scenes?.[0]?.world
+    assert.ok(missing && 'checks' in missing)
+    assert.equal(missing.checks[0]?.status, 'missing')
+
+    // 可信服务保存了已经应用的回执，即使写入方没收到响应，诊断也能读回原效果。
+    await assert.rejects(async () => {
+      receipt = { ...task, sceneId: scene.sceneId, ...operation }
+      throw new Error('状态提交响应丢失')
+    }, /响应丢失/)
+    const files = await readdir(roots.collaborationRoot, { recursive: true })
+    const verified = await (await open()).inspectEvidence()
+    assert.equal(verified.stories[0]?.scenes?.[0]?.world?.status, 'verified')
+    assert.deepEqual(await manager.inspectEvidence(), verified)
+    assert.deepEqual(await readdir(roots.collaborationRoot, { recursive: true }), files)
+    assert.deepEqual(await readdir(sessionRoot), [])
+    assert.equal(adapter.requests.length, 0)
+
+    receipt = { ...task, sceneId: scene.sceneId, ...operation, stateVersion: '3' }
+    await writeFile(join(roots.collaborationRoot, 'substories', `substory-${task.storyId}.md`), '不一致的正文')
+    const invalid = (await manager.inspectEvidence()).stories[0]
+    const world = invalid?.scenes?.[0]?.world
+    assert.ok(world && 'checks' in world && world.checks)
+    assert.equal(world.checks[0]?.status, 'mismatch')
+    assert.equal(invalid?.reading?.status, 'mismatch')
+    const noWorldReader = await openStoryExecution({ ...options, diagnostics: {
+      ...options.diagnostics, world: { required: async () => [operation] },
+    } }, task.runId, () => { throw new Error('诊断不得装配执行') })
+    const unavailable = (await noWorldReader.inspectEvidence()).stories[0]?.scenes?.[0]?.world
+    assert.ok(unavailable && 'checks' in unavailable && unavailable.checks)
+    assert.equal(unavailable.checks[0]?.status, 'unavailable')
   })
 })
 

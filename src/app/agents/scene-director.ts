@@ -79,7 +79,7 @@ export function bindSceneDirector(config: SceneDirectorConfig, roots: Parameters
 
 type PlanningTool = ReturnType<typeof createSceneContinuationTool>
 
-async function readDirectorHistory(config: SceneDirectorConfig, sessionId: string) {
+async function readDirectorHistory(config: Pick<SceneDirectorConfig, 'sessionRoot'>, sessionId: string) {
   const framework = await bootstrapAgents()
   const backend = framework.context.plugin(jsonlSessionPersistencePlugin, { root: config.sessionRoot })
   try {
@@ -102,7 +102,7 @@ export async function readSceneDirectorNarration(config: SceneDirectorConfig, se
 }
 
 /** 只读检查导演最新 Turn，持久化后端由应用装配。 */
-export function bindSceneDirectorInspection(config: SceneDirectorConfig, roots: Parameters<typeof bindSceneCharacters>[0]):
+export function bindSceneDirectorInspection(config: Pick<SceneDirectorConfig, 'sessionRoot' | 'recoverWorldTool'>, roots: Parameters<typeof bindSceneCharacters>[0]):
 Pick<SceneRuntimeManagerOptions, 'inspectDirector' | 'inspectRecovery'> {
   const recoverWorld = config.recoverWorldTool
   return {

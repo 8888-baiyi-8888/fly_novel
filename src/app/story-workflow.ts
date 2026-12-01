@@ -1,8 +1,8 @@
 import {
   bindStorySceneExecution, openSceneRuntime as openRuntime,
-  openSceneRuntimeManager as openRuntimeManager, openStoryTreeExecution, runDirectStory as runDirect, runStoryDecision as runDecision,
+  openSceneRuntimeInspector, openSceneRuntimeManager as openRuntimeManager, openStoryTreeExecution, runDirectStory as runDirect, runStoryDecision as runDecision,
   runStoryAssessment, runStoryPlanning as runPlanning,
-  type OpenStoryScenes, type PlanInput, type SceneRuntimeManagerOptions, type StoryDecisionTask, type StoryReviewOptions, type StoryTreeOptions,
+  type OpenStoryScenes, type PlanInput, type SceneRuntimeManagerOptions, type StoryDecisionTask, type StoryReviewOptions, type StoryTreeOptions, type StoryWorldEvidence,
 } from '../story-workflow/index.js'
 import { bindSceneContinuation, bindSceneDirector, bindSceneDirectorInspection, readSceneDirectorNarration, type SceneDirectorConfig } from './agents/scene-director.js'
 import { openStoryDirectors, storySessionStorage, type StoryDirectorOutputOptions } from './agents/story-director.js'
@@ -67,17 +67,30 @@ export function runStoryPlanning(options: StoryRuntimeOptions & { readonly plann
   return runPlanning(options, input, open, signal, storage && taskId !== undefined ? { storage, taskId } : undefined)
 }
 
+export interface StoryDiagnosticsOptions {
+  readonly scene?: Pick<SceneDirectorConfig, 'sessionRoot' | 'recoverWorldTool'> & Pick<SceneRuntimeManagerOptions, 'checkPermit'> & {
+    readonly requirePermitReceipt?: boolean
+  }
+  readonly world?: StoryWorldEvidence
+}
+
 /** 打开正式故事入口，按各规划已保存的执行方式推进。 */
-export function openStoryExecution(options: StoryRuntimeOptions & Pick<StoryTreeOptions, 'limit'> & { readonly review?: StoryReviewOptions },
+export async function openStoryExecution(options: StoryRuntimeOptions & Pick<StoryTreeOptions, 'limit'> & {
+  readonly review?: StoryReviewOptions
+  readonly diagnostics?: StoryDiagnosticsOptions
+},
   planId: string, configure: ConfigureStoryScenes) {
   const { simulate } = bindStoryScenes(options, configure)
   const { open, storage } = bindStoryDirectors(options)
+  const sceneDiagnostics = options.diagnostics?.scene
+  const scene = sceneDiagnostics && await openSceneRuntimeInspector(options, { ...sceneDiagnostics,
+    ...bindSceneDirectorInspection(sceneDiagnostics, options) })
   return openStoryTreeExecution({ ...options, simulate }, open(), planId, {
     sessionRoot: options.storySessionRoot,
     decide: (task, signal) => runDecision(options, task, open, signal, storage),
     perform: (task, signal) => runDirect(options, task, open, simulate, signal, storage),
     assess: (task, signal) => runStoryAssessment(options, task, open, signal, storage),
-  }, options.review)
+  }, options.review, { scene, world: options.diagnostics?.world })
 }
 
 /** 阶段验收入口与正式入口使用同一装配。 */

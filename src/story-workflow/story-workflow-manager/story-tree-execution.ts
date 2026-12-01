@@ -13,6 +13,7 @@ import { bindStoryDecisionOutput } from '../story-execution/story-decision-outpu
 import { openStory } from '../story-execution/story-query.js'
 import { reviewChoiceSchema, storyReviewPolicySchema, type StoryReviewChoice, type StoryReviewOptions } from '../records/story-review.js'
 import { reviewStoryArrangement, saveReviewChoice } from './story-review-execution.js'
+import { inspectStoryEvidence, type StoryEvidenceOptions } from './story-evidence.js'
 
 const uuid = z.string().uuid()
 const rootSchema = z.object({ planId: uuid, rootStoryId: uuid }).strict()
@@ -22,7 +23,7 @@ const runtimeSchema = z.literal('story-runtime')
 const sessionSchema = z.string().min(1)
 
 async function prepareStoryTreeExecution(options: StoryTreeOptions, directors: OpenDirectors, planId: string,
-  runtime?: StoryTreeRuntime, review?: StoryReviewOptions) {
+  runtime?: StoryTreeRuntime, review?: StoryReviewOptions, evidence?: StoryEvidenceOptions) {
   uuid.parse(planId)
   z.number().int().positive().parse(options.limit ?? 5)
   // 独立的记录身份，避免只读故事查询把执行权记录当作已建立的故事节点。
@@ -85,6 +86,7 @@ async function prepareStoryTreeExecution(options: StoryTreeOptions, directors: O
 
   return Object.freeze({
     inspect,
+    async inspectEvidence() { return inspectStoryEvidence(store, planId, await inspect(), evidence) },
     readReview,
     decideReview(storyId: string, reviewId: string, choice: StoryReviewChoice | undefined, signal: AbortSignal) {
       return withOwnership(signal, async () => {
@@ -171,12 +173,16 @@ export class StoryWorkflowManager {
 
   private constructor(readonly planId: string, private readonly execution: StoryTreeExecution) {}
 
-  static async open(options: StoryTreeOptions, directors: OpenDirectors, planId: string, runtime?: StoryTreeRuntime, review?: StoryReviewOptions) {
-    return new StoryWorkflowManager(planId, await prepareStoryTreeExecution(options, directors, planId, runtime, review))
+  static async open(options: StoryTreeOptions, directors: OpenDirectors, planId: string, runtime?: StoryTreeRuntime, review?: StoryReviewOptions,
+    evidence?: StoryEvidenceOptions) {
+    return new StoryWorkflowManager(planId, await prepareStoryTreeExecution(options, directors, planId, runtime, review, evidence))
   }
 
   /** 只读诊断，关闭后仍可检查已保存的结果。 */
   inspect() { return this.execution.inspect() }
+
+  /** 从故事进度定位场景并只读核查结算、排期、阅读稿和配置的世界回执。 */
+  inspectEvidence() { return this.execution.inspectEvidence() }
 
   /** 只读重读给定父故事的审阅与决定。 */
   inspectReview(storyId: string) { return this.execution.readReview(storyId) }

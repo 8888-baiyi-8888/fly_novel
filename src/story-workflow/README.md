@@ -92,6 +92,14 @@
 
 `inspect()` 返回当前等待的审阅，`inspectReview(storyId)` 只读查看指定父故事的记录和决定。可信应用用 `decideReview(storyId, reviewId, choice)` 提交 `{ kind: 'accept', optionId }` 或 `{ kind: 'cancel' }`。达到截止时间后可调用 `settleReview(storyId, reviewId)` 选用保存的推荐项。决定写入后调用 `advance()` 继续。取消生成该父故事的终止结果。重新打开暂停的运行时沿用原审阅策略、记录和期限。
 
+### 业务证据诊断
+
+`StoryWorkflowManager.inspectEvidence()` 从当前故事位置和已确认回报定位场景，返回故事进度、回报引用的场景顺序、已保存结算和阅读稿核对结果。阅读稿由同一组场景重建后与已发布正文比对。诊断标明缺失或不一致的稿件，由原业务入口按需补齐。
+
+通过 `openStoryExecution` 的 `diagnostics.scene` 提供场景 `sessionRoot` 和适用的 `checkPermit`。排期装配使用 `withScenePermit` 时，诊断配置 `requirePermitReceipt: true`，以识别已结算但回执尚未写入的场景。场景诊断使用场景管理器的只读检查，无须执行装配或模型调用。
+
+需要验证采用的世界事件和状态效果时，可信调用方通过 `diagnostics.world.required` 读取每场的预期操作、事件和状态版本，通过 `readReceipt` 读取业务服务核对过的已生效回执。回执还须携带对应运行、故事和场景身份。诊断会区分缺少可信读取能力、回执缺失、身份或版本冲突以及已核验。世界效果的授权、采用和状态应用由提供回执的可信服务负责。
+
 ### 故事导演会话恢复
 
 为受控入口或独立故事任务配置 `storySessionRoot` 启用 JSONL 持久化。目录须预先创建，并与规划、协作记录及受保护资料目录隔离。持久规划还需提供可信调用方分配的 UUID `planningTaskId`，重试沿用同一任务 ID 和输入。已有规划通过预留的规划身份重读。省略持久化配置的新任务使用内存会话。上级协助和回执的辅助调用使用独立导演作用域，恢复依据其既有业务记录。

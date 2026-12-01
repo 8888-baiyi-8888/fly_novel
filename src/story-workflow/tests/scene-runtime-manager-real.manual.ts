@@ -72,6 +72,9 @@ export async function verifySceneRuntimeScenario(t: TestContext, options: {
   const scenes = await listStoryScenes(roots, runId, storyId)
   assert.ok(scenes.length > 0, '直接演绎的子故事应至少结算一场')
   assert.deepEqual(scenes.map(scene => scene.sceneId), played.sceneIds)
+  const evidence = (await execution.inspectEvidence()).stories.find(entry => entry.storyId === storyId)
+  assert.deepEqual(evidence?.reportSceneIds, played.sceneIds)
+  assert.deepEqual(evidence?.scenes?.map(scene => scene.settlement?.sceneId), played.sceneIds)
   const trace: Array<{ setting: string; role?: { characterId: string; input: string; reply: string } }> = []
   const sessions = new Set<string>()
   for (const scene of scenes) {
