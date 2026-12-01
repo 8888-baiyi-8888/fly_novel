@@ -4,9 +4,8 @@ import type { LlmAdapter } from '@fly-novel/llm'
 import { createMapDelegationTool } from '@fly-novel/map'
 import { createPersistentAgentCreator, createPersistentAgentRouter, type PersistentAgentCreatorConfig } from '@fly-novel/subagent-persistent-in-process'
 import { bindSceneCharacters, openSceneExecution, sceneCharacterOperation, SceneRecoveryBlocked, SceneRuntimeCleanupError,
-  type SceneCharacterScope, type SceneRuntimeManagerOptions, type SceneRuntimeOptions, type SceneRuntimeTask } from '../../story-workflow/index.js'
+  type SceneCharacterScope, type SceneRuntimeManagerOptions, type SceneRuntimeOptions, type SceneRuntimeTask, type StoryNoticeDecision } from '../../story-workflow/index.js'
 import { inspectSceneToolRecovery, recoverSceneToolCalls, type SceneToolCall } from '../../story-workflow/scene/scene-tool-recovery.js'
-import type { StoryNoticeDecision } from '../../story-workflow/legacy/story/types.js'
 import {
   createCharacterCreatorDelegationTool, createHistoryDelegationTool, createInitialSituationDelegationTool,
   createOrganizationDelegationTool, createSceneCharacterTool, createWorldDevelopmentDelegationTool, createWorldSpecificDelegationTool,

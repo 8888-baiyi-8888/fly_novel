@@ -8,9 +8,7 @@ import { CharacterStore } from '@fly-novel/character'
 import type { AgentOutputListener } from '../../app/agents/agent-output.js'
 import type { SceneCharacterModel } from '../../app/agents/character.js'
 import { loadConfiguredAdapter } from '../../app/call-llm.js'
-import { openStoryExecution } from '../../app/story-workflow.js'
-import { openStoryDirectors } from '../../app/agents/story-director.js'
-import { createStoryPlan } from '../story-progression.js'
+import { createStoryPlan, openStoryExecution } from '../../app/story-workflow.js'
 import { readStory } from '../story-query.js'
 import { listStoryScenes } from '../scene/story-scenes.js'
 import { openSceneExecution } from '../scene/scene-execution.js'
@@ -52,7 +50,7 @@ export async function verifySceneRuntimeScenario(t: TestContext, options: {
   })))
 
   const planning = { ...story.planning, onAgentOutput, root: planRoot, protectedRoots: [collaborationRoot, characterRoot] }
-  const plan = await createStoryPlan(planning, openStoryDirectors(planning),
+  const plan = await createStoryPlan(planning,
     { task: goal, facts: [background], directions: [] }, t.signal)
   const execution = await openStoryExecution({ ...roots, ...story.running, onAgentOutput, limit: 1 }, plan.id, () => ({
     director: {

@@ -4,5 +4,4 @@
 
 ## 仓库结构
 
-- `story-run-real-validation.md`：使用已有初始化交付验证真实模型故事接续、连续演化及恢复。
 - 其他验证指南按文件名对应各 Agent、工具、Session 和世界初始化功能。

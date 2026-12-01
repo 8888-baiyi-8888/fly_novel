@@ -2,8 +2,8 @@
 
 ## 仓库结构
 
-- `index.ts`：应用可用的统一入口，导出旧工作流契约及独立场景入口。
-- `legacy/`：Scene Runtime 引入前的全部实现及其回归测试。正式入口在切换前使用此处实现。
+- `index.ts`：应用可用的统一入口，导出现行规划、故事执行和场景契约。
+- `legacy/`：Scene Runtime 引入前的只读源码和测试归档，独立于现行构建及测试入口。
 - `scene/`：Scene Runtime、Scene Runtime Manager、Scene Execution 和场景角色互动。
 - `story-execution.ts`：核对故事树的直接演绎任务并分派场景。
 - `story-assistance.ts`：保存场景向直接上级发起的请求，重读已保存裁决。

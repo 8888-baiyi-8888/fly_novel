@@ -4,7 +4,7 @@
 
 ## 正式运行路径
 
-应用通过 [openStoryRunWorkflow](../../../src/app/story-run-workflow.ts) 装配模型和故事导演工厂。[统一运行服务](../../../src/story-workflow/legacy/run/story-run-workflow.ts) 绑定初始化交付、保存运行意图并为规划预留身份。`diagnose` 只读核查业务证据，`advance` 核对诊断版本后进入 `runStoryTree`。运行入口的 `runId` 与规划的 `planId` 是两个身份，故事树和场景记录使用后者作为业务运行标识。
+应用通过 openStoryRunWorkflow（旧应用入口） 装配模型和故事导演工厂。[统一运行服务](../../../src/story-workflow/legacy/run/story-run-workflow.ts) 绑定初始化交付、保存运行意图并为规划预留身份。`diagnose` 只读核查业务证据，`advance` 核对诊断版本后进入 `runStoryTree`。运行入口的 `runId` 与规划的 `planId` 是两个身份，故事树和场景记录使用后者作为业务运行标识。
 
 [故事树](../../../src/story-workflow/legacy/story/workflow.ts) 创建根故事，根据导演决定分配任务、递归拆分或进入直接演绎。程序管理父子关系、用户审阅、批次暂停、同级推进及完成位置。直接演绎经过 [StorySimulationInput](../../../src/story-workflow/legacy/story/simulation.ts) 接入场景执行，携带故事任务、准备信息和可选地图需求，并提供场景结果保存、提前汇报和直接上级裁决回调。演绎返回后，故事树核对场景及世界证据，形成子故事回报、上级回执和父故事评估。评估可以继续、调整、补充或终止故事。
 
