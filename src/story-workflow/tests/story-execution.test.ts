@@ -7,6 +7,7 @@ import { LlmAdapter, type GenerateOptions, type StreamChunk, type ToolCallId } f
 import { bindStoryScenes } from '../../app/story-workflow.js'
 import { openStoryDirectors } from '../../app/agents/story-director.js'
 import { bindStorySceneExecution } from '../story-execution/story-execution.js'
+import { createRunStoryScenesTool } from '../story-execution/tools/run-story-scenes.js'
 import { createStoryScene, listStoryScenes } from '../scene-execution/story-scenes.js'
 import { openStoryTreeExecution } from '../story-workflow-manager/story-tree-execution.js'
 import { readStory } from '../story-execution/story-query.js'
@@ -68,6 +69,43 @@ test('回报输入从持久化结算重建，并拒绝与实际场景不符的�
       assert.deepEqual(result.changes, ['约定清晨议事'])
       assert.deepEqual(result.unresolved, ['议事地点'])
       assert.deepEqual(JSON.parse(result.evidence), [{ sceneId: scene.sceneId, settlementEvidence: '守卫确认议事时间' }])
+      let calls = 0
+      const adapter = new class extends LlmAdapter {
+        override async *stream(options: GenerateOptions): AsyncIterable<StreamChunk> {
+          assert.deepEqual(options.tools?.map(tool => tool.name), ['run_story_scenes'])
+          const results = options.messages.flatMap(message => message.content.filter(block => block.type === 'tool-result'))
+          if (results.length === 0 || results.length === 1) {
+            if (results.length === 1) {
+              assert.equal(results[0]?.isError, true)
+              assert.equal(calls, 0)
+            }
+            yield { type: 'block-end', index: 0, block: { type: 'tool-call',
+              id: `scene-call-${results.length}` as ToolCallId, name: 'run_story_scenes',
+              arguments: results.length === 0 ? '{"storyId":"other-story"}' : '{}' } }
+            yield { type: 'finish', reason: { kind: 'tool-calls' } }
+            return
+          }
+          assert.equal(results.length, 2)
+          assert.equal(results[1]?.isError, false)
+          assert.deepEqual(results[1]?.content, [{ type: 'text', text: JSON.stringify(result) }])
+          yield { type: 'block-end', index: 0, block: { type: 'text', text: '已取得场景结算' } }
+          yield { type: 'finish', reason: { kind: 'stop' } }
+        }
+      }()
+      const scope = await openStoryDirectors({ ...roots, adapter }, {
+        workingDirectory: roots.collaborationRoot,
+        tools: [createRunStoryScenesTool(toolSignal => {
+          calls++
+          return execution.simulate(input, AbortSignal.any([signal, toolSignal]))
+        })],
+      })()
+      try {
+        const agent = await scope.create('child-director')
+        assert.equal((await agent.run({ prompt: '读取当前故事的场景结算。' })).content, '已取得场景结算')
+        assert.equal(calls, 1)
+      } finally {
+        await scope.dispose()
+      }
       return result
     },
   }, plan.id)

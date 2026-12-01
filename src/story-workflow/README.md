@@ -52,6 +52,8 @@
 
 应用用 [`openStoryExecution`](../app/story-workflow.ts) 绑定已保存的规划和场景配置，通过 `inspect()` 核对进度，`advance(signal?)` 推进或恢复。执行权、批次起点和已核验的导演输出存入故事协作目录。中断批次沿用原数量，正常暂停后的下一批采用本次装配的数量。
 
+[`run_story_scenes`](story-execution/tools/run-story-scenes.ts) 接受空对象，调用方在注册前绑定当前演绎任务。工具返回 Story Execution 重读并核对的摘要、变化、未决事项及场景证据。[故事导演装配](../app/agents/story-director.ts)在创建实例时注册调用方提供的工具。[故事执行测试](tests/story-execution.test.ts)通过该入口验证工具调用。
+
 正常演绎验收从该应用入口启动，重读已完成子故事的回报和直接上级回执，并按回报中的场景顺序核对结算、各场导演会话及角色回复。沿用上文的真实模型命令。仅运行 Story Execution 自动回归时，先运行 `pnpm run build:tests`，再运行 `node --test .test-dist/story-workflow/tests/story-execution.test.js .test-dist/story-workflow/tests/scene-runtime-manager.test.js`。
 
 ### 场景导演调用角色
