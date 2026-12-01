@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { sceneEventDigestSchema, type SceneEvent } from './scene/scene-event-evidence.js'
+import { sceneEventDigestSchema, type SceneEvent } from '../scene/evidence/scene-event-evidence.js'
 
 const text = z.string().min(1)
 

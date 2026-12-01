@@ -8,7 +8,7 @@ import { LlmAdapter, type GenerateOptions, type StreamChunk } from '@fly-novel/l
 import { createStoryScene, readStoryScene } from '../scene/story-scenes.js'
 import { openSceneRuntime } from '../../app/story-workflow.js'
 import type { SceneRuntimeTask } from '../scene/scene-runtime.js'
-import { openStory } from '../story-query.js'
+import { openStory } from '../story/story-query.js'
 import { advanceStory, achieved, leaf, ScriptedAdapter, setup, simulation } from './story-fixtures.js'
 
 async function fixture(t: TestContext, adapter: LlmAdapter) {

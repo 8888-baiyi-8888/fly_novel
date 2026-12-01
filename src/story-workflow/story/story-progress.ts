@@ -1,10 +1,10 @@
 import { isDeepStrictEqual } from 'node:util'
-import { readSceneViews } from './scene/story-scenes.js'
-import { CollaborationStore, PlanStore } from './story-store.js'
+import { readSceneViews } from '../scene/story-scenes.js'
+import { CollaborationStore, PlanStore } from '../records/story-store.js'
 import { readArrangement, readChildChoice, readIfPresent, readOutcome, readStoryRoot, type StoryRoots } from './story-query.js'
-import { storyProgressVersion, type PlanRecord, type StoryNode, type StoryProgress, type StoryStep } from './story-record-formats.js'
-import { type StoryWorldProgressSource, type WorldObjective } from './story-world-evidence.js'
-import { reviewDigest, readReviewEvidence, selectReviewArrangement, type StoryReviewPolicy } from './story-review-evidence.js'
+import { storyProgressVersion, type PlanRecord, type StoryNode, type StoryProgress, type StoryStep } from '../records/story-record-formats.js'
+import { type StoryWorldProgressSource, type WorldObjective } from '../records/story-world-evidence.js'
+import { reviewDigest, readReviewEvidence, selectReviewArrangement, type StoryReviewPolicy } from '../records/story-review-evidence.js'
 
 type StoryLocation = Pick<StoryNode, 'storyId' | 'parentStoryId' | 'description'>
 

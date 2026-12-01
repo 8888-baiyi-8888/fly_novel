@@ -3,7 +3,7 @@ import { realpath } from 'node:fs/promises'
 import { isDeepStrictEqual } from 'node:util'
 import { z } from 'zod'
 import { isMissingStoryFile, publishRunFile, readRunFile } from './run-file.js'
-import { PlanStore } from './story-store.js'
+import { PlanStore } from '../records/story-store.js'
 
 export const storyRunIdSchema = z.string().uuid()
 

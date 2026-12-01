@@ -4,10 +4,10 @@ import { join } from 'node:path'
 import type { TestContext } from 'node:test'
 import { LlmAdapter, type GenerateOptions, type StreamChunk } from '@fly-novel/llm'
 import { openStoryDirectors } from '../../app/agents/story-director.js'
-import { openStoryTreeExecution } from '../story-tree-execution.js'
-import type { StoryTreeOptions } from '../story-progression.js'
-import { PlanStore } from '../story-store.js'
-import { createPlanRecord } from '../story-record-formats.js'
+import { openStoryTreeExecution } from '../story/story-tree-execution.js'
+import type { StoryTreeOptions } from '../story/story-progression.js'
+import { PlanStore } from '../records/story-store.js'
+import { createPlanRecord } from '../records/story-record-formats.js'
 
 export class ScriptedAdapter extends LlmAdapter {
   readonly requests: GenerateOptions[] = []

@@ -2,7 +2,7 @@ import { createHash, randomUUID } from 'node:crypto'
 import { parseDocument } from 'yaml'
 import { z } from 'zod'
 import { storyWorldEvidenceSchema, worldObjectivesSchema } from './story-world-evidence.js'
-import { mapSceneNeedSchema, sceneMapEvidenceSchema } from './scene/scene-map-evidence.js'
+import { mapSceneNeedSchema, sceneMapEvidenceSchema } from '../scene/evidence/scene-map-evidence.js'
 import { adoptedReviewSchema, enabledReviewPolicySchema, reviewDigest, storyReviewSchema } from './story-review-evidence.js'
 import { isDeepStrictEqual } from 'node:util'
 

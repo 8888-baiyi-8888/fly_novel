@@ -1,10 +1,10 @@
 import { randomUUID } from 'node:crypto'
 import { z } from 'zod'
-import { openStoryRunRecords, runDigest } from './run-records.js'
-import { CollaborationStore } from './story-store.js'
+import { openStoryRunRecords, runDigest } from '../run/run-records.js'
+import { CollaborationStore } from '../records/story-store.js'
 import { inspectStoryProgress } from './story-progress.js'
 import { advanceStoryTree, type OpenDirectors, type StoryTreeOptions } from './story-progression.js'
-import { currentRunOwner, readRunOwner, runOwnerSchema } from './run-owner.js'
+import { currentRunOwner, readRunOwner, runOwnerSchema } from '../run/run-owner.js'
 import { readStoryAssistance } from './story-assistance.js'
 import { bindStoryDecisionOutput } from './story-decision-output.js'
 

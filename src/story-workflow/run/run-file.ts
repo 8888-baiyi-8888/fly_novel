@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto'
 import { link, lstat, readFile, realpath, unlink, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { z } from 'zod'
-import { parseStrictJson } from './story-record-formats.js'
+import { parseStrictJson } from '../records/story-record-formats.js'
 
 const maxBytes = 1024 * 1024
 

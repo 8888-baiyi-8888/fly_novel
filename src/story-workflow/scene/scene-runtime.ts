@@ -2,10 +2,10 @@ import { randomUUID } from 'node:crypto'
 import { isDeepStrictEqual } from 'node:util'
 import { LlmError } from '@fly-novel/llm'
 import { z } from 'zod'
-import { openStoryRunRecords } from '../run-records.js'
-import { PlanStore } from '../story-store.js'
-import { openStory } from '../story-query.js'
-import { sceneSetupRecordSchema, taskSchema, type SceneSetupRecord } from '../story-record-formats.js'
+import { openStoryRunRecords } from '../run/run-records.js'
+import { PlanStore } from '../records/story-store.js'
+import { openStory } from '../story/story-query.js'
+import { sceneSetupRecordSchema, taskSchema, type SceneSetupRecord } from '../records/story-record-formats.js'
 
 type Roots = Parameters<typeof openStory>[0]
 export type SceneRuntimeTask = Pick<SceneSetupRecord, 'runId' | 'storyId' | 'sceneId'>

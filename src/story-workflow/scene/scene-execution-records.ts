@@ -1,7 +1,7 @@
 import { readdir } from 'node:fs/promises'
 import { z } from 'zod'
-import { runDigest, storyRunDigestSchema, type openStoryRunRecords } from '../run-records.js'
-import { sceneResultInputSchema } from '../story-record-formats.js'
+import { runDigest, storyRunDigestSchema, type openStoryRunRecords } from '../run/run-records.js'
+import { sceneResultInputSchema } from '../records/story-record-formats.js'
 import type { SceneRuntimeTask } from './scene-runtime.js'
 
 const text = z.string().trim().min(1).max(2000)

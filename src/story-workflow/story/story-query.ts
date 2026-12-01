@@ -1,7 +1,7 @@
 import { isDeepStrictEqual } from 'node:util'
-import { CollaborationStore, PlanStore } from './story-store.js'
-import type { PlanRecord, StoryNode, StoryStep } from './story-record-formats.js'
-import { reviewDigest } from './story-review-evidence.js'
+import { CollaborationStore, PlanStore } from '../records/story-store.js'
+import type { PlanRecord, StoryNode, StoryStep } from '../records/story-record-formats.js'
+import { reviewDigest } from '../records/story-review-evidence.js'
 
 export interface StoryRoots {
   planRoot: string

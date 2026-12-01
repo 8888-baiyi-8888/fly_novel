@@ -1,13 +1,13 @@
 import { randomUUID } from 'node:crypto'
 import { LlmError } from '@fly-novel/llm'
 import { z } from 'zod'
-import { openStoryRunRecords, runDigest } from '../run-records.js'
-import { PlanStore } from '../story-store.js'
-import { openStory } from '../story-query.js'
-import { sceneSetupInputSchema, type SceneResultRecord, type SceneSetupInput } from '../story-record-formats.js'
+import { openStoryRunRecords, runDigest } from '../run/run-records.js'
+import { PlanStore } from '../records/story-store.js'
+import { openStory } from '../story/story-query.js'
+import { sceneSetupInputSchema, type SceneResultRecord, type SceneSetupInput } from '../records/story-record-formats.js'
 import { openSceneExecution, type SceneEndRequest } from './scene-execution.js'
 import { claimSceneRuntime, loadSceneContext, readSceneRuntimeClaim, type SceneRuntimeOptions, type SceneRuntimeTask } from './scene-runtime.js'
-import { currentRunOwner, readRunOwner, runOwnerSchema } from '../run-owner.js'
+import { currentRunOwner, readRunOwner, runOwnerSchema } from '../run/run-owner.js'
 import { withSceneCharacterPermit, type SceneCharacterPermit } from './scene-schedule-context.js'
 
 type Roots = Parameters<typeof openStory>[0]

@@ -1,6 +1,6 @@
-import type { CollaborationStore } from '../story-store.js'
-import { openStory } from '../story-query.js'
-import { sceneSetupInputSchema, type SceneSetupInput, type SceneSetupRecord } from '../story-record-formats.js'
+import type { CollaborationStore } from '../records/story-store.js'
+import { openStory } from '../story/story-query.js'
+import { sceneSetupInputSchema, type SceneSetupInput, type SceneSetupRecord } from '../records/story-record-formats.js'
 
 type SceneOptions = Parameters<typeof openStory>[0]
 

@@ -1,12 +1,12 @@
 import { readdir } from 'node:fs/promises'
 import { isDeepStrictEqual } from 'node:util'
 import { z } from 'zod'
-import { openStoryRunRecords, runDigest } from './run-records.js'
-import type { CollaborationStore } from './story-store.js'
+import { openStoryRunRecords, runDigest } from '../run/run-records.js'
+import type { CollaborationStore } from '../records/story-store.js'
 import { readIfPresent } from './story-query.js'
-import { storyNoticeInputSchema, type StoryNoticeDecision } from './story-record-formats.js'
-import { SceneRecoveryBlocked } from './scene/scene-runtime-manager.js'
-import type { SceneRuntimeTask } from './scene/scene-runtime.js'
+import { storyNoticeInputSchema, type StoryNoticeDecision } from '../records/story-record-formats.js'
+import { SceneRecoveryBlocked } from '../scene/scene-runtime-manager.js'
+import type { SceneRuntimeTask } from '../scene/scene-runtime.js'
 import type { StorySimulationInput } from './story-simulation.js'
 
 const intentSchema = storyNoticeInputSchema.extend({ sceneId: z.string().min(1), order: z.number().int().positive() }).strict()

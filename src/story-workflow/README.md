@@ -2,6 +2,8 @@
 
 [公共入口](index.ts)导出现行规划、故事执行和场景能力。[应用入口](../app/story-workflow.ts)负责可信装配。旧工作流源码和回归测试存放在只读 [`legacy/`](legacy/) 归档。现行业务记录继续校验已有版本和证据。目录职责见 [AGENTS.md](AGENTS.md)。
 
+故事推进从 [`story/story-tree-execution.ts`](story/story-tree-execution.ts) 进入，场景续场和恢复从 [`scene/scene-runtime-manager.ts`](scene/scene-runtime-manager.ts) 进入。[业务记录格式](records/story-record-formats.ts)定义规划、故事和场景的版本。[运行步骤记录](run/run-records.ts)负责按运行身份保存和重读步骤。
+
 当前模块管理单轮初步事件规划：调用方提供任务、已知事实和发展方向，导演返回事件初步安排或无可推进事件及原因。程序生成独立运行 ID 与事件 ID；计划不代表事件已发生，也不更新世界状态。导演和模型由[应用入口](../app/story-workflow.ts)装配。
 
 ### 读取父子故事

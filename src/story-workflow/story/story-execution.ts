@@ -1,12 +1,12 @@
 import { isDeepStrictEqual } from 'node:util'
-import { openStoryRunRecords } from './run-records.js'
+import { openStoryRunRecords } from '../run/run-records.js'
 import { openStory, readOutcome } from './story-query.js'
 import type { StorySimulationInput } from './story-simulation.js'
-import { simulationSchema } from './story-record-formats.js'
-import { sceneCharacterOperation } from './scene/scene-character-interaction.js'
-import { openSceneExecution } from './scene/scene-execution.js'
-import { readSceneRuntimeClaim } from './scene/scene-runtime.js'
-import type { openSceneRuntimeManager } from './scene/scene-runtime-manager.js'
+import { simulationSchema } from '../records/story-record-formats.js'
+import { sceneCharacterOperation } from '../scene/scene-character-interaction.js'
+import { openSceneExecution } from '../scene/scene-execution.js'
+import { readSceneRuntimeClaim } from '../scene/scene-runtime.js'
+import type { openSceneRuntimeManager } from '../scene/scene-runtime-manager.js'
 import { bindStoryAssistance } from './story-assistance.js'
 
 type Roots = Parameters<typeof openStory>[0]

@@ -1,7 +1,7 @@
-import type { CollaborationStore } from './story-store.js'
-import type { MapSceneNeed } from './scene/scene-map-evidence.js'
+import type { CollaborationStore } from '../records/story-store.js'
+import type { MapSceneNeed } from '../scene/evidence/scene-map-evidence.js'
 import { readIfPresent } from './story-query.js'
-import { parseStrictJson, reportSchema, sceneResultInputSchema, simulationSchema, storyNoticeDecisionSchema, storyNoticeInputSchema, type SceneResultInput, type Simulation, type StoryNode, type StoryNoticeDecision, type StoryNoticeInput, type StoryTask } from './story-record-formats.js'
+import { parseStrictJson, reportSchema, sceneResultInputSchema, simulationSchema, storyNoticeDecisionSchema, storyNoticeInputSchema, type SceneResultInput, type Simulation, type StoryNode, type StoryNoticeDecision, type StoryNoticeInput, type StoryTask } from '../records/story-record-formats.js'
 
 export interface StorySimulationInput {
   /** 当前运行及直接演绎故事的业务身份，用于创建对应场景。 */

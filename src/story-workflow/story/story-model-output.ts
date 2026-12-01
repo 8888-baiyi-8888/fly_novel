@@ -1,6 +1,6 @@
 import { LlmError } from '@fly-novel/llm'
 import { ZodError } from 'zod'
-import { parseStrictJson } from './story-record-formats.js'
+import { parseStrictJson } from '../records/story-record-formats.js'
 
 export class StoryOutputError extends Error {}
 

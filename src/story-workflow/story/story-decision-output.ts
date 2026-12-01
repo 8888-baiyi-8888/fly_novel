@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { runDigest, storyRunDigestSchema, type openStoryRunRecords } from './run-records.js'
+import { runDigest, storyRunDigestSchema, type openStoryRunRecords } from '../run/run-records.js'
 
 /** 按稳定步骤身份与输入摘要重用已验证的模型结果。 */
 export function bindStoryDecisionOutput(records: Awaited<ReturnType<typeof openStoryRunRecords>>, runId: string, planId: string, signal?: AbortSignal) {
