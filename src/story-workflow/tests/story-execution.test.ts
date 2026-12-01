@@ -4,10 +4,13 @@ import { test } from 'node:test'
 import { mkdir, readdir } from 'node:fs/promises'
 import { join } from 'node:path'
 import { LlmAdapter, type GenerateOptions, type StreamChunk, type ToolCallId } from '@fly-novel/llm'
-import { bindStoryScenes, runStoryTree } from '../../app/story-workflow.js'
+import { bindStoryScenes } from '../../app/story-workflow.js'
 import { openStoryDirectors } from '../../app/agents/story-director.js'
-import { bindStorySceneExecution, createStoryScene, listStoryScenes, openStoryTreeExecution, readStory } from '../index.js'
-import { achieved, leaf, report, ScriptedAdapter, setup, simulation } from '../legacy/tests/fixtures.js'
+import { bindStorySceneExecution } from '../story-execution.js'
+import { createStoryScene, listStoryScenes } from '../scene/story-scenes.js'
+import { openStoryTreeExecution } from '../story-tree-execution.js'
+import { readStory } from '../story-query.js'
+import { advanceStory, achieved, leaf, report, ScriptedAdapter, setup, simulation } from './story-fixtures.js'
 
 test('仅分派已保存且获准直接演绎的子故事，保留场景执行状态', async t => {
   const { baseOptions: roots, plan } = await setup(t, ['北门交涉'])
@@ -24,7 +27,7 @@ test('仅分派已保存且获准直接演绎的子故事，保留场景执行�
     } }
   })
   let replay: (() => Promise<unknown>) | undefined
-  await runStoryTree({ ...roots, adapter: new ScriptedAdapter([...leaf('北门交涉'), achieved]),
+  await advanceStory({ ...roots, adapter: new ScriptedAdapter([...leaf('北门交涉'), achieved]),
     async simulate(input, signal) {
       await assert.rejects(runScenes({ ...input, task: { ...input.task, goal: '伪造任务' } }, signal), /与已保存的子故事任务不匹配/)
       await assert.rejects(runScenes({ ...input, storyId: randomUUID() }, signal), { code: 'ENOENT' })
@@ -52,7 +55,7 @@ test('回报输入从持久化结算重建，并拒绝与实际场景不符的�
       return { status: 'completed', results: omit ? [] : sceneResults.flatMap(scene => scene.status === 'completed' ? [scene.result] : []) }
     },
   }))
-  await runStoryTree({ ...roots, adapter: new ScriptedAdapter([...leaf('北门交涉'), achieved]),
+  await advanceStory({ ...roots, adapter: new ScriptedAdapter([...leaf('北门交涉'), achieved]),
     async simulate(input, signal) {
       const scene = await createStoryScene(roots, input.runId, input.storyId, { order: 1, situation: '北门', preparation: '核对' })
       await input.recordSceneResult(scene.sceneId, { status: 'completed', simulation: { kind: 'simulation', summary: '同意清晨再议',
@@ -140,7 +143,7 @@ test('结算后中断只补未完成的子故事回报、接收或父级评估',
     await t.test(`已完成 ${checkpoint} 个故事导演请求`, async subtest => {
       const { baseOptions: roots, plan } = await setup(subtest, ['北门交涉'])
       let simulations = 0
-      const simulate: Parameters<typeof runStoryTree>[0]['simulate'] = async input => {
+      const simulate: Parameters<typeof advanceStory>[0]['simulate'] = async input => {
         simulations++
         const scene = await createStoryScene(roots, input.runId, input.storyId, { order: 1, situation: '北门', preparation: '核对' })
         await input.recordSceneResult(scene.sceneId, { status: 'completed', simulation })
@@ -172,7 +175,7 @@ test('中断的同一批保留计数，下一批可以指定新的数量', async
   const { baseOptions: roots, plan } = await setup(t, tasks)
   let interrupted = true
   const visits: string[] = []
-  const simulate: Parameters<typeof runStoryTree>[0]['simulate'] = async input => {
+  const simulate: Parameters<typeof advanceStory>[0]['simulate'] = async input => {
     visits.push(input.preparation)
     if (input.preparation === '乙' && interrupted) throw new Error('演绎中断')
     return simulation

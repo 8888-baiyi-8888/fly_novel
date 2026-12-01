@@ -8,11 +8,14 @@ import { test, type TestContext } from 'node:test'
 import { CharacterStore } from '@fly-novel/character'
 import { LlmAdapter, createAssistantMessage, type GenerateOptions, type StreamChunk, type ToolCallId } from '@fly-novel/llm'
 import { Session } from '@fly-novel/session'
-import { continueStoryTree, openSceneRuntimeManager as openManager, runStoryTree } from '../../app/story-workflow.js'
-import { createStoryScene, listStoryScenes, openSceneExecution, openSceneRuntimeManager, sceneCharacterOperation, sceneCharacterRequestId, type SceneRuntimeTask } from '../index.js'
-import { openStoryRunRecords } from '../legacy/run/run-records.js'
-import { achieved, createTestDirectory, leaf, ScriptedAdapter, setup, simulation } from '../legacy/tests/fixtures.js'
-import { sceneExecutionScope } from '../legacy/world/story-schedule-context.js'
+import { openSceneRuntimeManager as openManager } from '../../app/story-workflow.js'
+import { createStoryScene, listStoryScenes } from '../scene/story-scenes.js'
+import { openSceneExecution } from '../scene/scene-execution.js'
+import { openSceneRuntimeManager } from '../scene/scene-runtime-manager.js'
+import { sceneCharacterOperation, sceneCharacterRequestId } from '../scene/scene-character-interaction.js'
+import { type SceneRuntimeTask } from '../scene/scene-runtime.js'
+import { openStoryRunRecords } from '../run-records.js'
+import { advanceStory, achieved, createTestDirectory, leaf, ScriptedAdapter, setup, simulation } from './story-fixtures.js'
 import { bindSceneExecutionRecords } from '../scene/scene-execution-records.js'
 import { inspectSceneToolRecovery, recoverSceneToolCalls } from '../scene/scene-tool-recovery.js'
 import { verifySceneRuntimeScenario } from './scene-runtime-manager-real.manual.js'
@@ -22,7 +25,7 @@ async function fixture(t: TestContext) {
   const sessionRoot = join(roots.planRoot, '..', 'sessions')
   await mkdir(sessionRoot)
   const story = (verify: (task: Pick<SceneRuntimeTask, 'runId' | 'storyId'>) => Promise<void>) =>
-    runStoryTree({ ...roots, adapter: new ScriptedAdapter([...leaf('北门交涉'), achieved]),
+    advanceStory({ ...roots, adapter: new ScriptedAdapter([...leaf('北门交涉'), achieved]),
       async simulate({ runId, storyId }) { await verify({ runId, storyId }); return simulation },
     }, plan.id)
   return { roots, sessionRoot, story }
@@ -266,7 +269,7 @@ test('两个进程不能同时执行，持有者异常退出后继续原场景�
       })().catch(error => { console.error(error); process.exitCode = 1 })
       process.on('message', () => {})
     `
-    const child = spawn(process.execPath, ['-e', source, require.resolve('../index.js'), JSON.stringify([roots, sessionRoot, task])],
+    const child = spawn(process.execPath, ['-e', source, require.resolve('../scene/scene-runtime-manager.js'), JSON.stringify([roots, sessionRoot, task])],
       { stdio: ['ignore', 'ignore', 'inherit', 'ipc'] })
     const exited = once(child, 'exit')
     try {
@@ -442,19 +445,17 @@ test('排期许可按角色交付经历，导演在本次运行内询问上级�
       permitAttempts++
       const { runId, storyId, sceneId } = scene
       const participantIds = characters.map(item => item.characterId)
-      const result = await sceneExecutionScope.run({ owner: {}, permit: {
-        identity: scene,
-        slot: { id: 'north-gate', runId, start: 0, end: 15, locationId: 'north-gate', characters: participantIds, dependencies: [], targets: [] },
-        assertActive() { signal?.throwIfAborted() },
-        assertScene(id, run, story) { assert.deepEqual([id, run, story], [sceneId, runId, storyId]) },
-        assertCharacter(character, id, run, story) { this.assertScene(id, run, story); assert.ok(participantIds.includes(character)) },
-        assertConvoyWrite() { assert.fail('本次排期没有商队写入') },
-        readConvoy() { return assert.fail('本次排期不读商队') },
+      const result = await run(signal, {
+        assertCharacter(character, id, run, story) {
+          signal?.throwIfAborted()
+          assert.deepEqual([id, run, story], [sceneId, runId, storyId])
+          assert.ok(participantIds.includes(character))
+        },
         async experiences(characterId) {
           return [{ characterId, sceneId, category: 'observation', content: facts[participantIds.indexOf(characterId)]!,
             basis: '前场结算', source: { kind: 'fixed', id: 'prior', version: '1' } }]
         },
-      } }, () => run(signal))
+      })
       if (permitAttempts === 1) throw new Error('场景已结算，排期回执写入前中断')
       return result
     },
@@ -494,17 +495,18 @@ test('每个最小子故事连续完成两场，默认五个子故事暂停并�
         : { remaining: [] }
     },
   })
-  const simulate: Parameters<typeof runStoryTree>[0]['simulate'] = async ({ runId, storyId }, signal) => {
+  const simulate: Parameters<typeof advanceStory>[0]['simulate'] = async ({ runId, storyId }, signal) => {
     const done = await manager.run({ runId, storyId }, signal)
     assert.equal(done.status, 'completed')
     assert.equal(done.results.length, 2)
     return simulation
   }
-  const batch = await runStoryTree({ ...roots, adapter: new ScriptedAdapter(labels.slice(0, 5).flatMap(leaf)), simulate }, plan.id)
-  assert.equal(batch.kind, 'paused')
+  const batch = await advanceStory({ ...roots, adapter: new ScriptedAdapter(labels.slice(0, 5).flatMap(leaf)), simulate }, plan.id)
+  assert.equal(batch.status, 'paused')
   assert.equal(batch.completedCount, 5)
   assert.equal(performances, 10)
-  const resumed = await continueStoryTree({ ...roots, limit: 1, adapter: new ScriptedAdapter(leaf(labels[5]!)), simulate }, plan.id, batch.batch)
-  assert.equal(resumed.kind, 'paused')
+  const resumed = await advanceStory({ ...roots, limit: 1, adapter: new ScriptedAdapter(leaf(labels[5]!)), simulate }, plan.id)
+  assert.equal(resumed.status, 'paused')
+  assert.equal(resumed.completedCount, 6)
   assert.equal(performances, 12)
 })

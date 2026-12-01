@@ -1,9 +1,9 @@
 import { randomUUID } from 'node:crypto'
 import { z } from 'zod'
-import { openStoryRunRecords, runDigest } from './legacy/run/run-records.js'
-import { CollaborationStore } from './legacy/storage/store.js'
-import { inspectStoryProgress } from './legacy/story/progress.js'
-import { runStoryTree, type OpenDirectors, type StoryTreeOptions } from './legacy/story/workflow.js'
+import { openStoryRunRecords, runDigest } from './run-records.js'
+import { CollaborationStore } from './story-store.js'
+import { inspectStoryProgress } from './story-progress.js'
+import { advanceStoryTree, type OpenDirectors, type StoryTreeOptions } from './story-progression.js'
 import { currentRunOwner, readRunOwner, runOwnerSchema } from './run-owner.js'
 import { readStoryAssistance } from './story-assistance.js'
 import { bindStoryDecisionOutput } from './story-decision-output.js'
@@ -74,7 +74,7 @@ export async function openStoryTreeExecution(options: StoryTreeOptions, director
         const completedSinceBatch = new Set(confirmed.filter(id => !baseline.has(id)))
         if (completedSinceBatch.size > batch.limit) throw new Error('中断批次已经超出保存的数量')
         const output = bindStoryDecisionOutput(records, executionId, planId, signal)
-        await runStoryTree({ ...settings, limit: batch.limit }, directors, planId, signal, resumeBatch, {
+        await advanceStoryTree({ ...settings, limit: batch.limit }, directors, planId, signal, resumeBatch, {
           rootStoryId: root.rootStoryId, recover, completedSinceBatch,
           output: (key, input, schema, generate) => output(`story-execution.model.${key}`, input, schema, generate),
           async readDecisions(node) {

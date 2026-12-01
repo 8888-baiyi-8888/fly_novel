@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto'
-import { currentScheduledScene } from '../legacy/world/story-schedule-context.js'
+import { currentScheduledScene } from './scene-schedule-context.js'
 import type { CharacterStore } from '@fly-novel/character'
 import { LlmError } from '@fly-novel/llm'
 import { z } from 'zod'

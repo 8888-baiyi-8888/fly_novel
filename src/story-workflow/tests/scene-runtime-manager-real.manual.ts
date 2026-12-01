@@ -8,9 +8,14 @@ import { CharacterStore } from '@fly-novel/character'
 import type { AgentOutputListener } from '../../app/agents/agent-output.js'
 import type { SceneCharacterModel } from '../../app/agents/character.js'
 import { loadConfiguredAdapter } from '../../app/call-llm.js'
-import { createStoryPlan, openStoryExecution, readStory } from '../../app/story-workflow.js'
-import { listStoryScenes, openSceneExecution, sceneCharacterOperation } from '../index.js'
-import { createTestDirectory } from '../legacy/tests/fixtures.js'
+import { openStoryExecution } from '../../app/story-workflow.js'
+import { openStoryDirectors } from '../../app/agents/story-director.js'
+import { createStoryPlan } from '../story-progression.js'
+import { readStory } from '../story-query.js'
+import { listStoryScenes } from '../scene/story-scenes.js'
+import { openSceneExecution } from '../scene/scene-execution.js'
+import { sceneCharacterOperation } from '../scene/scene-character-interaction.js'
+import { createTestDirectory } from './story-fixtures.js'
 
 async function readRoleInput(sessionRoot: string, sessionId: string, sequence: number) {
   const context = new Context()
@@ -46,7 +51,8 @@ export async function verifySceneRuntimeScenario(t: TestContext, options: {
     characterId, version: (await store.readVersioned(characterId)).version, presence: '本次演绎授权角色',
   })))
 
-  const plan = await createStoryPlan({ ...story.planning, onAgentOutput, root: planRoot, protectedRoots: [collaborationRoot, characterRoot] },
+  const planning = { ...story.planning, onAgentOutput, root: planRoot, protectedRoots: [collaborationRoot, characterRoot] }
+  const plan = await createStoryPlan(planning, openStoryDirectors(planning),
     { task: goal, facts: [background], directions: [] }, t.signal)
   const execution = await openStoryExecution({ ...roots, ...story.running, onAgentOutput, limit: 1 }, plan.id, () => ({
     director: {

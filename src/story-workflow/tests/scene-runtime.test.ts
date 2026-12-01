@@ -5,10 +5,11 @@ import fsPromises = require('node:fs/promises')
 import { join } from 'node:path'
 import { test, type TestContext } from 'node:test'
 import { LlmAdapter, type GenerateOptions, type StreamChunk } from '@fly-novel/llm'
-import { openSceneRuntime, runStoryTree } from '../../app/story-workflow.js'
-import { createStoryScene, readStoryScene, type SceneRuntimeTask } from '../index.js'
-import { openStory } from '../legacy/story/story-query.js'
-import { achieved, leaf, ScriptedAdapter, setup, simulation } from '../legacy/tests/fixtures.js'
+import { createStoryScene, readStoryScene } from '../scene/story-scenes.js'
+import { openSceneRuntime } from '../../app/story-workflow.js'
+import type { SceneRuntimeTask } from '../scene/scene-runtime.js'
+import { openStory } from '../story-query.js'
+import { advanceStory, achieved, leaf, ScriptedAdapter, setup, simulation } from './story-fixtures.js'
 
 async function fixture(t: TestContext, adapter: LlmAdapter) {
   const { baseOptions, plan } = await setup(t, ['商队夜间抵达'])
@@ -16,8 +17,8 @@ async function fixture(t: TestContext, adapter: LlmAdapter) {
   await mkdir(sessionRoot)
   const options = { adapter, provider: 'test', model: 'test', sessionRoot }
   const runtime = await openSceneRuntime(baseOptions, options)
-  const story = (simulate: Parameters<typeof runStoryTree>[0]['simulate']) =>
-    runStoryTree({ ...baseOptions, adapter: new ScriptedAdapter([...leaf('查看城门'), achieved]), simulate }, plan.id)
+  const story = (simulate: Parameters<typeof advanceStory>[0]['simulate']) =>
+    advanceStory({ ...baseOptions, adapter: new ScriptedAdapter([...leaf('查看城门'), achieved]), simulate }, plan.id)
   return { runtime, story, baseOptions, options }
 }
 

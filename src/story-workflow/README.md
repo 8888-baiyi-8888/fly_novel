@@ -1,6 +1,6 @@
 # 故事级工作流业务模块
 
-应用从 `index.ts` 使用业务契约。正式运行的故事树、逐回合场景和相关记录服务集中在 [`legacy/`](legacy/)，现有正式入口继续使用这些实现。独立 Scene Runtime 位于 [`scene/`](scene/)。目录职责见 [AGENTS.md](AGENTS.md)。
+应用从 `index.ts` 使用业务契约。旧故事命令、逐回合场景装配和旧应用接口通过该入口转导 [`legacy/`](legacy/)。现行故事执行从 [`story-tree-execution.ts`](story-tree-execution.ts) 启动，独立 Scene Runtime 位于 [`scene/`](scene/)。现行实现直接引用模块内的记录和查询接口，继续校验已有版本及原业务证据。目录职责见 [AGENTS.md](AGENTS.md)。
 
 当前模块管理单轮初步事件规划：调用方提供任务、已知事实和发展方向，导演返回事件初步安排或无可推进事件及原因。程序生成独立运行 ID 与事件 ID；计划不代表事件已发生，也不更新世界状态。导演和模型由[应用入口](../app/story-workflow.ts)装配。
 
@@ -32,7 +32,7 @@
 
 取消或异常退出后，以同样的故事身份调用 `run`。Manager 复用已保存的场景设置、结算及会话，从首个未结算场景继续。执行权由故事协作目录独占发布，异常接手使用同一机器与进程命名空间内的进程退出证据。无法确认原进程退出或导演及会话清理失败时返回阻塞诊断。已开始的世界工具缺少 Session 结果时，配置中的 `recoverWorldTool` 须按原 Session、Turn、Step 和调用 ID 只读核对业务回执，原请求无法核对时保留现场。
 
-可选的 `requestAssistance` 为导演装配上级协助工具。`checkPermit` 提供只读排期核查，`withScenePermit` 可将演绎和结算作为一项排期任务执行，并可核对重入时已结算但回执缺失的任务。角色收到各自获准的排期经历。地图类场景可用 `saveSetup` 接入已有的带证据场景保存入口，已保存的剧情未决事项可通过 `unresolved` 提供给结算。[Manager 联调](tests/scene-runtime-manager.test.ts)
+可选的 `requestAssistance` 为导演装配上级协助工具。`checkPermit` 提供只读排期核查，`withScenePermit` 可将演绎和结算作为一项排期任务执行，并可核对重入时已结算但回执缺失的任务。排期装配调用 `run(signal, permit)` 时显式交付场景角色许可，角色行动核对许可并仅接收自己获准的经历。地图类场景可用 `saveSetup` 接入已有的带证据场景保存入口，已保存的剧情未决事项可通过 `unresolved` 提供给结算。[Manager 联调](tests/scene-runtime-manager.test.ts)
 
 从仓库根目录运行 `pnpm run test:scene-runtime -- <角色库目录> [角色名称] [供应商]` 验证本阶段的自动回归和真实模型演绎。单独验收正常演绎时使用 `pnpm run test:scene-runtime-real -- <角色库目录> [角色名称] [供应商]`。角色库目录为已有的 `world/characters`，库中只有一个角色时可省略角色名称，供应商默认为 DeepSeek。
 

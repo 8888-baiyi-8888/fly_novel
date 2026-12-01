@@ -1,7 +1,7 @@
-import type { CollaborationStore } from './legacy/storage/store.js'
-import type { MapSceneNeed } from './legacy/scene/map-scene.js'
-import { readIfPresent } from './legacy/story/story-query.js'
-import { parseStrictJson, reportSchema, sceneResultInputSchema, simulationSchema, storyNoticeDecisionSchema, storyNoticeInputSchema, type SceneResultInput, type Simulation, type StoryNode, type StoryNoticeDecision, type StoryNoticeInput, type StoryTask } from './legacy/story/types.js'
+import type { CollaborationStore } from './story-store.js'
+import type { MapSceneNeed } from './scene/scene-map-evidence.js'
+import { readIfPresent } from './story-query.js'
+import { parseStrictJson, reportSchema, sceneResultInputSchema, simulationSchema, storyNoticeDecisionSchema, storyNoticeInputSchema, type SceneResultInput, type Simulation, type StoryNode, type StoryNoticeDecision, type StoryNoticeInput, type StoryTask } from './story-record-formats.js'
 
 export interface StorySimulationInput {
   /** 当前运行及直接演绎故事的业务身份，用于创建对应场景。 */
@@ -18,7 +18,7 @@ export interface StorySimulationInput {
 
 /** 执行一次最小子故事的模拟演绎，结束前等待所有提前汇报调用收尾。 */
 export async function simulateStory(node: StoryNode, parent: StoryNode, preparation: string, context: {
-  store: CollaborationStore
+  store: Pick<CollaborationStore, 'readStoryNotice' | 'saveStoryNotice' | 'saveSceneResult'>
   options: { simulate(input: StorySimulationInput, signal: AbortSignal): Promise<Simulation> }
   call(prompt: string, signal: AbortSignal): Promise<string>
   signal?: AbortSignal

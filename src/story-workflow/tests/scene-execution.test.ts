@@ -3,11 +3,12 @@ import { randomUUID } from 'node:crypto'
 import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { test, type TestContext } from 'node:test'
-import { runStoryTree } from '../../app/story-workflow.js'
-import { createStoryScene, openSceneExecution, openSceneRuntime, readStoryScene, type SceneOperationHandler } from '../index.js'
-import { openStoryRunRecords } from '../legacy/run/run-records.js'
-import { CollaborationStore } from '../legacy/storage/store.js'
-import { achieved, leaf, ScriptedAdapter, setup, simulation } from '../legacy/tests/fixtures.js'
+import { createStoryScene, readStoryScene } from '../scene/story-scenes.js'
+import { openSceneExecution, type SceneOperationHandler } from '../scene/scene-execution.js'
+import { openSceneRuntime } from '../scene/scene-runtime.js'
+import { openStoryRunRecords } from '../run-records.js'
+import { CollaborationStore } from '../story-store.js'
+import { advanceStory, achieved, leaf, ScriptedAdapter, setup, simulation } from './story-fixtures.js'
 import { bindSceneExecutionRecords, changeRequestSchema } from '../scene/scene-execution-records.js'
 
 function completed(result: string, changes: string[], evidenceRefs: string[] = []) {
@@ -19,8 +20,8 @@ async function fixture(t: TestContext) {
   const sessionRoot = join(baseOptions.collaborationRoot, '..', 'scene-sessions')
   await mkdir(sessionRoot)
   const runtime = await openSceneRuntime(baseOptions, { sessionRoot, runDirector: async () => {} })
-  const story = (simulate: Parameters<typeof runStoryTree>[0]['simulate']) =>
-    runStoryTree({ ...baseOptions, adapter: new ScriptedAdapter([...leaf('查看城门'), achieved]), simulate }, plan.id)
+  const story = (simulate: Parameters<typeof advanceStory>[0]['simulate']) =>
+    advanceStory({ ...baseOptions, adapter: new ScriptedAdapter([...leaf('查看城门'), achieved]), simulate }, plan.id)
   return { runtime, story, baseOptions, sessionRoot }
 }
 
@@ -273,12 +274,12 @@ test('导演运行期间完成场景变更和结算，退出后两个业务入�
     assert.equal(returned.status, 'returned')
     const reopened = await openSceneExecution(baseOptions, task)
     const view = await reopened.inspect()
-    const legacy = await readStoryScene(baseOptions, runId, storyId, task.sceneId)
+    const sceneView = await readStoryScene(baseOptions, runId, storyId, task.sceneId)
     assert.equal(view.sessionId, returned.sessionId)
     assert.equal(view.status, 'completed')
-    assert.equal(legacy.status, 'completed')
+    assert.equal(sceneView.status, 'completed')
     assert.equal(view.setup.situation, '侧门关闭，商队在门外')
-    assert.deepEqual(view.result, legacy.result)
+    assert.deepEqual(view.result, sceneView.result)
     assert.deepEqual(view.result?.simulation.changes, ['侧门已打开', '商队已转往北门'])
     assert.deepEqual(view.operationResults.map(({ outcome }) => outcome.status === 'completed' ? outcome.result : undefined),
       ['守卫报告开门完成', { location: '北门' }, '天亮后才可登记'])

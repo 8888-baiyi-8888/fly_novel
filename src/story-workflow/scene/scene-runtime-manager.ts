@@ -1,13 +1,14 @@
 import { randomUUID } from 'node:crypto'
 import { LlmError } from '@fly-novel/llm'
 import { z } from 'zod'
-import { openStoryRunRecords, runDigest } from '../legacy/run/run-records.js'
-import { PlanStore } from '../legacy/storage/store.js'
-import { openStory } from '../legacy/story/story-query.js'
-import { sceneSetupInputSchema, type SceneResultRecord, type SceneSetupInput } from '../legacy/story/types.js'
+import { openStoryRunRecords, runDigest } from '../run-records.js'
+import { PlanStore } from '../story-store.js'
+import { openStory } from '../story-query.js'
+import { sceneSetupInputSchema, type SceneResultRecord, type SceneSetupInput } from '../story-record-formats.js'
 import { openSceneExecution, type SceneEndRequest } from './scene-execution.js'
 import { claimSceneRuntime, loadSceneContext, readSceneRuntimeClaim, type SceneRuntimeOptions, type SceneRuntimeTask } from './scene-runtime.js'
 import { currentRunOwner, readRunOwner, runOwnerSchema } from '../run-owner.js'
+import { withSceneCharacterPermit, type SceneCharacterPermit } from './scene-schedule-context.js'
 
 type Roots = Parameters<typeof openStory>[0]
 type StoryTask = Pick<SceneRuntimeTask, 'runId' | 'storyId'>
@@ -42,7 +43,9 @@ export interface SceneRuntimeManagerOptions extends SceneRuntimeOptions {
   /** 可选的排期或前置授权检查。未放行时返回具体原因。 */
   readonly checkPermit?: (scene: Readonly<SceneRuntimeTask>, previous: readonly SceneResultRecord[]) => Promise<string | undefined>
   /** 排期方包住导演和结算。若场景已结算但尚缺排期回执，重入时须核对并续写排期。 */
-  readonly withScenePermit?: (scene: Readonly<SceneRuntimeTask>, run: (signal?: AbortSignal) => Promise<SceneResultRecord>, signal?: AbortSignal) => Promise<SceneResultRecord>
+  readonly withScenePermit?: (scene: Readonly<SceneRuntimeTask>,
+    run: (signal?: AbortSignal, permit?: SceneCharacterPermit) => Promise<SceneResultRecord>,
+    signal?: AbortSignal) => Promise<SceneResultRecord>
   /** 读取业务侧已保存的剧情未决事项。 */
   readonly unresolved?: (scene: Readonly<SceneRuntimeTask>) => Promise<NonNullable<SceneEndRequest['unresolved']>>
   /** 读取故事侧已经保存且决定终止当前场景的上级裁决。 */
@@ -238,14 +241,14 @@ export async function openSceneRuntimeManager(roots: Roots, options: SceneRuntim
             signal?.throwIfAborted()
             if (denied) return { status: 'blocked' as const, reason: denied, scene }
           }
-          const continueScene = async (permitSignal?: AbortSignal) => {
+          const continueScene = (permitSignal?: AbortSignal, permit?: SceneCharacterPermit) => withSceneCharacterPermit(permit, async () => {
             if (!saved) {
               const activeSignal = permitSignal && signal ? AbortSignal.any([permitSignal, signal]) : permitSignal ?? signal
               return runScene(scene, activeSignal)
             }
             const { claim } = await readClaim(scene, await loadSceneContext(storyRoots, scene))
             return claim ? await (await openSceneExecution(storyRoots, scene, { allowSettlement: true })).recoverSettlement() ?? saved : saved
-          }
+          })
           if (withScenePermit) {
             const receiptKey = `scene-manager.${sceneId}.permit`
             const receipt = await records.read(runId, receiptKey, permitReceiptSchema)

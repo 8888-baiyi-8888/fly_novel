@@ -9,10 +9,12 @@ import { LlmAdapter, type GenerateOptions, type StreamChunk, type ToolCallId } f
 import { Session } from '@fly-novel/session'
 import { ToolsService } from '@fly-novel/tools'
 import { createCharacterCreator } from '../../app/agents/character-creator.js'
-import { openSceneRuntime, runStoryTree } from '../../app/story-workflow.js'
+import { openSceneRuntime } from '../../app/story-workflow.js'
 import { createSceneCharacterTool } from '../../tools/index.js'
-import { bindSceneCharacters, createStoryScene, openSceneExecution, sceneCharacterOperation as name, type SceneCharacterCandidate } from '../index.js'
-import { achieved, leaf, ScriptedAdapter, setup, simulation } from '../legacy/tests/fixtures.js'
+import { bindSceneCharacters, sceneCharacterOperation as name, type SceneCharacterCandidate } from '../scene/scene-character-interaction.js'
+import { createStoryScene } from '../scene/story-scenes.js'
+import { openSceneExecution } from '../scene/scene-execution.js'
+import { advanceStory, achieved, leaf, ScriptedAdapter, setup, simulation } from './story-fixtures.js'
 
 const task = '请告诉商队北门何时开放'
 const answer = '守卫压低声音说：“天亮后再来。”\n他把灯往门里挪了一些。'
@@ -54,7 +56,7 @@ async function fixture(t: TestContext, includeClerk = false) {
     presence: '城内登记' })
   const roots = { ...baseOptions, protectedRoots: [roleRoot] }
   const story = async (verify: (scene: Awaited<ReturnType<typeof createStoryScene>>) => Promise<void>) => {
-    await assert.rejects(runStoryTree({ ...roots, adapter: new ScriptedAdapter([...leaf('北门交涉'), achieved]),
+    await assert.rejects(advanceStory({ ...roots, adapter: new ScriptedAdapter([...leaf('北门交涉'), achieved]),
       async simulate({ runId, storyId }) {
         const scene = await createStoryScene(roots, runId, storyId, { order: 1, situation: '商队在北门外', preparation: '导演专用准备信息' })
         await verify(scene)

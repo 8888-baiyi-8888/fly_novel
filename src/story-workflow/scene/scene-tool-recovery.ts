@@ -1,7 +1,7 @@
 import type { ToolCallBlock } from '@fly-novel/llm'
 import type { SessionEvent } from '@fly-novel/session'
 import { z } from 'zod'
-import { openStoryRunRecords, runDigest } from '../legacy/run/run-records.js'
+import { openStoryRunRecords, runDigest } from '../run-records.js'
 import { sceneCharacterOperation, sceneCharacterRequestId } from './scene-character-interaction.js'
 import { openSceneExecution } from './scene-execution.js'
 import { SceneRecoveryBlocked } from './scene-runtime-manager.js'

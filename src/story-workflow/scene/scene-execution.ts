@@ -1,7 +1,7 @@
 import { isDeepStrictEqual } from 'node:util'
 import type { z } from 'zod'
-import { openStoryRunRecords, runDigest } from '../legacy/run/run-records.js'
-import type { SceneResultInput, SceneResultRecord } from '../legacy/story/types.js'
+import { openStoryRunRecords, runDigest } from '../run-records.js'
+import type { SceneResultInput, SceneResultRecord } from '../story-record-formats.js'
 import { bindSceneExecutionRecords, changeOutcomeSchema, changeRequestSchema, endRequestSchema, type ExecutionEvent } from './scene-execution-records.js'
 import { loadSceneContext, readSceneRuntimeClaim, type SceneRuntimeTask } from './scene-runtime.js'
 
