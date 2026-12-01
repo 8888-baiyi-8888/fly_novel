@@ -72,7 +72,7 @@
 
 已获准直接演绎的子故事可通过同一应用入口调用 `runDirectStory(options, { runId, storyId }, configure, signal?)`。导演在同一轮内使用 `run_story_scenes` 取得已保存的模拟输入，再调用 `submit_story_report` 提交回报。直属上级在独立会话提供接收回执。完成结果返回按顺序关联场景结算的故事回报。导演结束但缺少演绎结果或回报时，返回 `needs-verification`，原因分别为 `simulation-missing` 和 `report-missing`。
 
-重复调用优先重读已保存的决定、模拟输入或回报。故事导演使用独立内存会话，场景和角色沿用各自的会话装配。持久化故事会话及从调用检查点恢复见[第九阶段计划](../../docs/workflows/story-workflow/story-workflow-scene-runtime-stage-9-plan.md)。执行 `pnpm run build:tests` 后，运行 `node --test .test-dist/story-workflow/tests/story-runtime.test.js` 验证同轮工具调用、业务结果和资源释放。
+重复调用优先重读已保存的决定、模拟输入或回报。场景和角色沿用各自的会话装配。执行 `pnpm run build:tests` 后，运行 `node --test .test-dist/story-workflow/tests/story-runtime.test.js` 验证同轮工具调用、业务结果、会话恢复和资源释放。
 
 ### 受控故事运行
 
@@ -83,6 +83,12 @@
 故事任务按已保存的规划、演绎决定、场景结算和回报推进。父故事闭合要求最终评估及与之对应的回报。任务缺少完成证据时返回 `needs-verification`。受控入口的 `advance` 将该次任务诊断放入 `runtimeIssue`，其中包含故事身份、阶段、缺少的业务记录、导演退出原因及适用的工具名、调用 ID、步数和错误码。之后调用 `inspect` 读取已保存的业务进度。
 
 导演达到步数上限时重读业务记录，并在该次任务结果中返回 `director.reason = 'max-steps'`。已核对的提交可继续推进，缺少提交时保持待核查。取消和其他运行失败按异常传播。回报引用或评估与回报冲突时，核查原因包含受影响的故事标识。
+
+### 故事导演会话恢复
+
+为受控入口或独立故事任务配置 `storySessionRoot` 启用 JSONL 持久化。目录须预先创建，并与规划、协作记录及受保护资料目录隔离。持久规划还需提供可信调用方分配的 UUID `planningTaskId`，重试沿用同一任务 ID 和输入。已有规划通过预留的规划身份重读。省略持久化配置的新任务使用内存会话。上级协助和回执的辅助调用使用独立导演作用域，恢复依据其既有业务记录。
+
+会话绑定核对任务身份、记录根、当前任务依据和获准工具。已绑定的任务沿用原会话目录。绑定、执行权及原调用的恢复结果使用现有版本 1 的运行记录封装，未知版本由读取入口拒绝。会话检查点有确定结果时保留原结果，业务已提交时核对原调用并重建结果。场景任务已有现场时交给 Scene Runtime Manager 受管接续。其他工具仅在检查点证明原调用未开始时按原身份发起。已开始且结果无法确认时，返回 `recovery-blocked` 及原会话、轮次、步数和调用 ID。
 
 ### 场景导演调用角色
 

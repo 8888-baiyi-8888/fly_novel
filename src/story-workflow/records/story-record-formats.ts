@@ -37,10 +37,10 @@ export function parseStrictJson(source: string): unknown {
 }
 
 /** 解析导演规划并由程序分配不同的运行与事件身份。 */
-export function createPlanRecord(input: PlanInput, response: unknown): PlanRecord {
+export function createPlanRecord(input: PlanInput, response: unknown, id: string = randomUUID()): PlanRecord {
   const validated = planInputSchema.parse(input)
   const result = proposal.parse(response)
-  return planRecordSchema.parse({ formatVersion: 1, id: randomUUID(), input: validated,
+  return planRecordSchema.parse({ formatVersion: 1, id, input: validated,
     outcome: result.kind === 'planned'
       ? { kind: result.kind, events: result.events.map(description => ({ id: randomUUID(), description })) }
       : result })

@@ -36,6 +36,7 @@ export interface ManagedStoryTree {
 
 /** 受管入口持有本轮执行权，并在该范围内委托 Story Runtime 推进任务。 */
 export interface StoryTreeRuntime {
+  readonly sessionRoot?: string
   decide(task: StoryDecisionTask, signal?: AbortSignal): ReturnType<typeof runStoryDecision>
   perform(task: StoryDecisionTask, signal?: AbortSignal): ReturnType<typeof runDirectStory>
   assess(task: StoryDecisionTask, signal?: AbortSignal): ReturnType<typeof runStoryAssessment>

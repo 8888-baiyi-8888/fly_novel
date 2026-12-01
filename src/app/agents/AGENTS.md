@@ -16,7 +16,7 @@
 - `map-agent.ts`：地图 Agent 的独立应用装配与生命周期入口。
 - `organization-agent.ts`：组织 Agent 的独立应用装配与生命周期入口。
 - `scene-director.ts`：场景导演的模型、JSONL Session、工具、续场计划与运行恢复装配。
-- `story-director.ts`：故事级导演的实例创建、模型装配和工具注册。
+- `story-director.ts`：故事级导演的实例创建、模型装配、会话后端和工具注册。
 - `world-basics.ts`：世界基础信息 Agent 的独立应用装配与受控成果保存入口。
 - `world-development-agent.ts`：世界发展规划 Agent 的独立应用装配与生命周期入口。
 - `world-specific-agent.ts`：世界专有内容 Agent 的独立应用装配与生命周期入口。

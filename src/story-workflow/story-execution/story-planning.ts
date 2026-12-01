@@ -14,7 +14,7 @@ export interface StoryPlanningOptions {
 }
 
 /** 绑定一次规划任务，保存导演通过工具提交的安排。 */
-export function bindStoryPlanSubmission(options: Pick<StoryPlanningOptions, 'root' | 'protectedRoots'>, input: PlanInput) {
+export function bindStoryPlanSubmission(options: Pick<StoryPlanningOptions, 'root' | 'protectedRoots'>, input: PlanInput, planId?: string) {
   const data = planInputSchema.parse(input)
   const { root } = options
   const protectedRoots = [...options.protectedRoots]
@@ -22,7 +22,7 @@ export function bindStoryPlanSubmission(options: Pick<StoryPlanningOptions, 'roo
   return async (proposal: unknown, signal: AbortSignal) => {
     signal.throwIfAborted()
     if (submission) throw new Error('本次规划已经提交，请核查原结果')
-    const record = createPlanRecord(data, proposal)
+    const record = createPlanRecord(data, proposal, planId)
     const store = await PlanStore.open(root, protectedRoots)
     signal.throwIfAborted()
     if (submission) throw new Error('本次规划已经提交，请核查原结果')

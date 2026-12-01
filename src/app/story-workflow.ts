@@ -5,7 +5,16 @@ import {
   type OpenStoryScenes, type PlanInput, type SceneRuntimeManagerOptions, type StoryDecisionTask, type StoryPlanningOptions, type StoryTreeOptions,
 } from '../story-workflow/index.js'
 import { bindSceneContinuation, bindSceneDirector, bindSceneDirectorInspection, readSceneDirectorNarration, type SceneDirectorConfig } from './agents/scene-director.js'
-import { openStoryDirectors, type StoryDirectorOutputOptions } from './agents/story-director.js'
+import { openStoryDirectors, storySessionStorage, type StoryDirectorOutputOptions } from './agents/story-director.js'
+
+type StoryRuntimeOptions = Omit<StoryTreeOptions, 'simulate' | 'limit'> & StoryDirectorOutputOptions & {
+  readonly storySessionRoot?: string
+}
+
+function bindStoryDirectors(options: StoryRuntimeOptions) {
+  const open: Parameters<typeof runDecision>[2] = (scope, session) => openStoryDirectors(options, scope, session)
+  return { open, storage: options.storySessionRoot === undefined ? undefined : storySessionStorage(options.storySessionRoot) }
+}
 
 /** 为独立场景入口绑定应用提供的导演模型与会话装配。 */
 export function openSceneRuntime(roots: Parameters<typeof openRuntime>[0], config: SceneDirectorConfig) {
@@ -43,36 +52,38 @@ export function openStoryExecution(options: Omit<StoryTreeOptions, 'simulate'> &
 }
 
 /** 为已分派的子故事装配导演，核对并执行它的演绎决定。 */
-export function runStoryDecision(options: Parameters<typeof runDecision>[0] &
-  Pick<StoryPlanningOptions, 'provider' | 'model' | 'adapter'> & StoryDirectorOutputOptions,
+export function runStoryDecision(options: StoryRuntimeOptions,
   task: StoryDecisionTask, signal?: AbortSignal) {
-  return runDecision(options, task, scope => openStoryDirectors(options, scope), signal)
+  const { open, storage } = bindStoryDirectors(options)
+  return runDecision(options, task, open, signal, storage)
 }
 
 /** 在一个子故事导演轮内分派场景并接收回报。调用方持有故事树执行权。 */
-export function runDirectStory(options: Parameters<typeof runDirect>[0] &
-  Pick<StoryPlanningOptions, 'provider' | 'model' | 'adapter'> & StoryDirectorOutputOptions,
+export function runDirectStory(options: StoryRuntimeOptions,
   task: StoryDecisionTask, configure: ConfigureStoryScenes, signal?: AbortSignal) {
   const { simulate } = bindStoryScenes(options, configure)
-  return runDirect(options, task, scope => openStoryDirectors(options, scope), simulate, signal)
+  const { open, storage } = bindStoryDirectors(options)
+  return runDirect(options, task, open, simulate, signal, storage)
 }
 
-type StoryRuntimeOptions = Omit<StoryTreeOptions, 'simulate' | 'limit'> & StoryDirectorOutputOptions
-
 /** 通过规划工具创建已保存的初步规划。 */
-export function runStoryPlanning(options: StoryRuntimeOptions, input: PlanInput, signal?: AbortSignal) {
-  return runPlanning(options, input, scope => openStoryDirectors(options, scope), signal)
+export function runStoryPlanning(options: StoryRuntimeOptions & { readonly planningTaskId?: string }, input: PlanInput, signal?: AbortSignal) {
+  const { open, storage } = bindStoryDirectors(options)
+  const taskId = options.planningTaskId
+  if (Boolean(storage) !== (taskId !== undefined)) throw new Error('持久规划须同时配置会话目录和规划任务 ID')
+  return runPlanning(options, input, open, signal, storage && taskId !== undefined ? { storage, taskId } : undefined)
 }
 
 /** 打开受控的 Story Runtime 故事树入口，复用既有执行权、批次和进度。 */
 export function openStoryRuntimeExecution(options: StoryRuntimeOptions & Pick<StoryTreeOptions, 'limit'>,
   planId: string, configure: ConfigureStoryScenes) {
   const { simulate } = bindStoryScenes(options, configure)
-  const openDirectors: Parameters<typeof runDecision>[2] = scope => openStoryDirectors(options, scope)
-  return openStoryTreeExecution({ ...options, simulate }, openDirectors(), planId, {
-    decide: (task, signal) => runDecision(options, task, openDirectors, signal),
-    perform: (task, signal) => runDirect(options, task, openDirectors, simulate, signal),
-    assess: (task, signal) => runStoryAssessment(options, task, openDirectors, signal),
+  const { open, storage } = bindStoryDirectors(options)
+  return openStoryTreeExecution({ ...options, simulate }, open(), planId, {
+    sessionRoot: options.storySessionRoot,
+    decide: (task, signal) => runDecision(options, task, open, signal, storage),
+    perform: (task, signal) => runDirect(options, task, open, simulate, signal, storage),
+    assess: (task, signal) => runStoryAssessment(options, task, open, signal, storage),
   })
 }
 

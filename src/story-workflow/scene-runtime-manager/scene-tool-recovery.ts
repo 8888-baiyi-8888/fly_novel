@@ -1,7 +1,7 @@
 import type { ToolCallBlock } from '@fly-novel/llm'
-import type { SessionEvent } from '@fly-novel/session'
 import { z } from 'zod'
 import { openStoryRunRecords, runDigest } from '../run/run-records.js'
+import { incompleteToolCalls, type StorySessionHistory } from '../run/tool-call-history.js'
 import { sceneCharacterOperation, sceneCharacterRequestId } from '../scene-execution/scene-character-interaction.js'
 import { openSceneExecution } from '../scene-execution/scene-execution.js'
 import { SceneRecoveryBlocked } from './scene-recovery-errors.js'
@@ -18,41 +18,14 @@ export interface SceneToolCall {
 
 const resultSchema = z.object({ text: z.string(), isError: z.boolean() }).strict()
 type RecoveredResult = z.infer<typeof resultSchema>
-type PendingCall = { call: ToolCallBlock; turn: number; step: number; started: boolean }
 const attemptSchema = z.object({ digest: z.string().length(64) }).strict()
-type History = { events: readonly SessionEvent[]; checkpointed: boolean }
 type RecoverWorld = (identity: SceneToolCall) => Promise<RecoveredResult | undefined>
-
-function incompleteCalls(events: readonly SessionEvent[], checkpointed: boolean) {
-  const calls = new Map<string, PendingCall>()
-  const key = (turn: number, step: number, id: string) => JSON.stringify([turn, step, id])
-  for (const event of events) {
-    if (event.type === 'assistant/message') {
-      const { turn, step } = event.data
-      for (const call of event.data.message.content) {
-        if (call.type === 'tool-call') calls.set(key(turn, step, call.id), { call, turn, step, started: !checkpointed })
-      }
-    } else if (event.type === 'tool/call') {
-      const call = calls.get(key(event.data.turn, event.data.step, event.data.callId))
-      if (call) call.started = true
-    } else if (event.type === 'tool/result') {
-      const { turn, step, message, error } = event.data
-      const id = key(turn, step, message.source.callId)
-      const call = calls.get(id)
-      if (!call) continue
-      if (error?.code === 'TOOL_NOT_STARTED' || error?.code === 'ABORTED_BEFORE_DISPATCH') call.started = false
-      else if (error?.code === 'TOOL_OUTCOME_UNKNOWN' || error?.code === 'ABORTED') call.started = true
-      else calls.delete(id)
-    }
-  }
-  return [...calls.values()]
-}
 
 async function* readRecovery(
   roots: Parameters<typeof openSceneExecution>[0], scene: SceneRuntimeTask, sessionId: string,
-  history: History, recoverWorld?: RecoverWorld,
+  history: StorySessionHistory, recoverWorld?: RecoverWorld,
 ) {
-  const calls = incompleteCalls(history.events, history.checkpointed)
+  const calls = incompleteToolCalls(history)
   if (!calls.length) return
   const records = await openStoryRunRecords(roots.collaborationRoot, [roots.planRoot, ...roots.protectedRoots])
   const execution = await openSceneExecution(roots, scene)
@@ -80,7 +53,7 @@ async function* readRecovery(
 
 /** 只读查找目前缺少可核对结果的调用。 */
 export async function inspectSceneToolRecovery(
-  roots: Parameters<typeof openSceneExecution>[0], scene: SceneRuntimeTask, sessionId: string, history: History, recoverWorld?: RecoverWorld,
+  roots: Parameters<typeof openSceneExecution>[0], scene: SceneRuntimeTask, sessionId: string, history: StorySessionHistory, recoverWorld?: RecoverWorld,
 ) {
   for await (const { blocked } of readRecovery(roots, scene, sessionId, history, recoverWorld)) {
     if (blocked) return { reference: blocked.reference, reason: blocked.message }
@@ -89,7 +62,7 @@ export async function inspectSceneToolRecovery(
 
 /** 只恢复原调用。完成结果从业务记录取得，未开始的调用在重新分派前独占登记。 */
 export async function recoverSceneToolCalls(
-  roots: Parameters<typeof openSceneExecution>[0], scene: SceneRuntimeTask, sessionId: string, history: History,
+  roots: Parameters<typeof openSceneExecution>[0], scene: SceneRuntimeTask, sessionId: string, history: StorySessionHistory,
   dispatch: (call: ToolCallBlock, identity: SceneToolCall) => Promise<RecoveredResult>,
   recoverWorld: RecoverWorld | undefined, signal: AbortSignal,
 ) {

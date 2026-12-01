@@ -7,9 +7,9 @@ import { test, type TestContext } from 'node:test'
 import { Context } from '@deepseek-ai/cordis'
 import { jsonlSessionPersistencePlugin, type Agent } from '@fly-novel/agents'
 import { CharacterStore } from '@fly-novel/character'
-import { LlmAdapter, type GenerateOptions, type StreamChunk, type ToolCallId } from '@fly-novel/llm'
-import type { Session } from '@fly-novel/session'
-import { openStoryDirectors } from '../../app/agents/story-director.js'
+import { createAssistantMessage, LlmAdapter, type GenerateOptions, type StreamChunk, type ToolCallId } from '@fly-novel/llm'
+import { Session } from '@fly-novel/session'
+import { openStoryDirectors, storySessionStorage } from '../../app/agents/story-director.js'
 import { bindStoryScenes, openStoryExecution, openStoryRuntimeExecution, runDirectStory, runStoryDecision, runStoryPlanning } from '../../app/story-workflow.js'
 import { CollaborationStore } from '../records/story-store.js'
 import { bindStoryAssistance } from '../story-execution/story-assistance.js'
@@ -19,6 +19,7 @@ import { openSceneExecution } from '../scene-execution/scene-execution.js'
 import { createStoryScene, listStoryScenes } from '../scene-execution/story-scenes.js'
 import { sceneCharacterOperation } from '../scene-execution/scene-character-interaction.js'
 import { runDirectStory as runDirect, runStoryDecision as runDecision } from '../story-runtime/story-task-runtime.js'
+import { bindStoryTaskSession, withStoryTaskSession } from '../story-runtime/story-task-session.js'
 import { ScriptedAdapter, setup, simulation } from './story-fixtures.js'
 
 async function assignedStory(t: TestContext) {
@@ -46,6 +47,131 @@ async function assignedStory(t: TestContext) {
 function toolCall(name: string, args: object, id: string): StreamChunk {
   return { type: 'block-end', index: 0, block: { type: 'tool-call', id: id as ToolCallId, name, arguments: JSON.stringify(args) } }
 }
+
+async function seedInterruptedTool(roots: Awaited<ReturnType<typeof assignedStory>>['roots'], sessionRoot: string,
+  runId: string, key: string, scope: unknown, name: string, args: object, started: boolean) {
+  const storage = storySessionStorage(sessionRoot)
+  const bound = await bindStoryTaskSession(roots, storage, runId, key, scope)
+  assert.ok(bound)
+  const { id } = bound.binding
+  const session = new Session({ id })
+  const tool = { type: 'tool-call' as const, id: 'original-call' as ToolCallId, name, arguments: JSON.stringify(args) }
+  session.append('turn/start', { turn: 1 })
+  session.append('step/start', { turn: 1, step: 1 })
+  session.append('assistant/message', { turn: 1, step: 1, message: createAssistantMessage({
+    source: { provider: roots.provider, model: roots.model }, content: [tool],
+  }) })
+  if (started) session.append('tool/call', { turn: 1, step: 1, callId: tool.id, name, arguments: tool.arguments })
+  const context = new Context()
+  const backend = context.plugin(jsonlSessionPersistencePlugin, { root: sessionRoot })
+  try {
+    await backend
+    const handle = await context.sessionPersistence.create({ id, createdAt: session.createdAt.toISOString(), toolCallCheckpoint: true })
+    try { await handle.append(session.read()) }
+    finally { await handle.close() }
+  } finally { await backend.dispose() }
+  return bound
+}
+
+for (const simulationSaved of [true, false]) test(
+  simulationSaved ? '故事导演从同一会话接续已保存的模拟输入' : '场景管理器在原结算基础上补齐缺少的模拟输入', async t => {
+  const { roots, store, task } = await assignedStory(t)
+  const storySessionRoot = join(roots.planRoot, '..', 'story-sessions')
+  const sceneSessionRoot = join(roots.planRoot, '..', 'scene-sessions')
+  await Promise.all([mkdir(storySessionRoot), mkdir(sceneSessionRoot)])
+  const decision = { kind: 'direct' as const, preparation: '北门核查' }
+  await store.saveStoryStep({ formatVersion: 1, ...task, kind: 'decision', value: decision })
+  const scene = await createStoryScene(roots, task.runId, task.storyId, { order: 1, situation: '北门', preparation: decision.preparation })
+  await store.saveSceneResult(task.runId, task.storyId, scene.sceneId, { status: 'completed', simulation })
+  if (simulationSaved) await store.saveStoryStep({ formatVersion: 1, ...task, kind: 'simulation', value: simulation })
+  const { node, parent } = await readStory(roots, task.runId, task.storyId)
+  const bound = await seedInterruptedTool(roots, storySessionRoot, task.runId, `direct.${task.storyId}`,
+    { node, parent, decision }, 'run_story_scenes', {}, true)
+  const { kind: _kind, ...report } = simulation
+  let receipts = 0
+  const adapter = new class extends LlmAdapter {
+    override async *stream(options: GenerateOptions): AsyncIterable<StreamChunk> {
+      if (!options.tools?.length) {
+        receipts++
+      } else if (!JSON.stringify(options.messages).includes('resumed-report')) {
+        const prompt = JSON.stringify(options.messages)
+        assert.match(prompt, /按原调用核对并恢复/)
+        assert.match(prompt, /original-call/)
+        assert.match(prompt, /守卫拒绝开门/)
+        yield toolCall('submit_story_report', { proposal: report }, 'resumed-report')
+        yield { type: 'finish', reason: { kind: 'tool-calls' } }
+        return
+      }
+      yield { type: 'block-end', index: 0, block: { type: 'text', text: '已接收' } }
+      yield { type: 'finish', reason: { kind: 'stop' } }
+    }
+  }()
+  let plans = 0
+  const sceneAdapter = new class extends LlmAdapter {
+    override async *stream(options: GenerateOptions): AsyncIterable<StreamChunk> {
+      assert.deepEqual(options.tools?.map(tool => tool.name), ['plan_scene_continuation'])
+      if (!options.messages.some(message => message.source.kind === 'tool')) {
+        plans++
+        assert.match(JSON.stringify(options.messages), /守卫拒绝开门/)
+        yield toolCall('plan_scene_continuation', { remaining: [] }, 'finish-scene')
+        yield { type: 'finish', reason: { kind: 'tool-calls' } }
+        return
+      }
+      yield { type: 'block-end', index: 0, block: { type: 'text', text: '已确认收场' } }
+      yield { type: 'finish', reason: { kind: 'stop' } }
+    }
+  }()
+  const configure = () => {
+    assert.equal(simulationSaved, false, '已有模拟输入时直接重读')
+    return { director: { ...roots, adapter: sceneAdapter, sessionRoot: sceneSessionRoot } }
+  }
+  const result = await runDirectStory({ ...roots, storySessionRoot, adapter }, task, configure)
+  assert.equal(result.status, 'completed')
+  assert.deepEqual(result.result.value, report)
+  assert.equal(receipts, 1)
+  const history = await bound.storage.read(bound.binding.id)
+  assert.deepEqual(history?.events.filter(event => event.type === 'turn/end').map(event => event.data.reason.kind), ['interrupted', 'completed'])
+  assert.deepEqual(await runDirectStory({ ...roots, storySessionRoot, adapter }, task, configure), result)
+  assert.equal(receipts, 1)
+  assert.equal(plans, simulationSaved ? 0 : 1)
+  assert.deepEqual((await store.readSettledScenes(task.runId, task.storyId)).map(item => item.sceneId), [scene.sceneId])
+})
+
+test('原调用仅凭未开始检查点补执行，结果未知的调用保留待核查', async t => {
+  for (const started of [true, false]) {
+    await t.test(started ? '结果未知' : '确认未开始', async subtest => {
+      const { roots, store, task } = await assignedStory(subtest)
+      const storySessionRoot = join(roots.planRoot, '..', 'story-sessions')
+      await mkdir(storySessionRoot)
+      const { node, parent } = await readStory(roots, task.runId, task.storyId)
+      const decision = { kind: 'direct', preparation: '北门' }
+      const bound = await seedInterruptedTool(roots, storySessionRoot, task.runId, `decision.${task.storyId}`,
+        { node, parent }, 'submit_story_decision', { proposal: decision }, started)
+      const adapter = new ScriptedAdapter([])
+      const options = { ...roots, storySessionRoot, adapter }
+      const run = () => runStoryDecision(options, task)
+      await withStoryTaskSession(bound, undefined, async () => {
+        await assert.rejects(run(), /已有执行者/)
+      })
+      await assert.rejects(runStoryDecision({ ...roots, adapter }, task), /原会话目录/)
+      const outcome = await runStoryDecision({ ...options, adapter: new ScriptedAdapter(started ? [] : ['已提交']) }, task)
+      if (started) {
+        assert.equal(outcome.status, 'needs-verification')
+        assert.equal(outcome.director.reason, 'recovery-blocked')
+        assert.match(outcome.director.reference ?? '', /original-call$/)
+        const choice = await store.readStoryChoice(task.runId, task.storyId)
+        const choicePath = join(roots.collaborationRoot, `${task.runId}.${task.storyId}.choice.story.json`)
+        await writeFile(choicePath, JSON.stringify({ ...choice, decision: 'cancel' }) + '\n')
+        await assert.rejects(run(), /缺少有效的上级推进决定/)
+        await writeFile(choicePath, JSON.stringify(choice) + '\n')
+      } else {
+        assert.equal(outcome.status, 'completed')
+        assert.deepEqual(outcome.decision, decision)
+      }
+      assert.deepEqual((await readStory(roots, task.runId, task.storyId)).decision, started ? undefined : decision)
+    })
+  }
+})
 
 test('同一故事导演轮取得两场结算并提交回报，父导演在独立会话提供回执', async t => {
   const { roots, store, task, other } = await assignedStory(t)
@@ -284,11 +410,13 @@ test('已结算的终止场景按已保存裁决补写评估和回报', async t 
 test('受控故事树通过工具规划、拆分和评估，接续补充故事并保存上级终止裁决', async t => {
   const { baseOptions: roots } = await setup(t)
   const sessionRoot = join(roots.planRoot, '..', 'sessions')
-  await mkdir(sessionRoot)
+  const storySessionRoot = join(roots.planRoot, '..', 'story-sessions')
+  await Promise.all([mkdir(sessionRoot), mkdir(storySessionRoot)])
   const reason = '北门落闸，停止本场'
   const report = { summary: '核查了通行条件', changes: [], unresolved: ['通行时间'], evidence: '场景结算' }
   const finalAssessment = { status: 'achieved', reason: '已取得核查结果', report }
   let rulings = 0
+  let stopBeforeRootAssessment = true
   const assessed: string[] = []
   const story = new class extends LlmAdapter {
     override async *stream(options: GenerateOptions): AsyncIterable<StreamChunk> {
@@ -321,6 +449,10 @@ test('受控故事树通过工具规划、拆分和评估，接续补充故事�
             const hasSupplement = prompt.includes('补查通行记录')
             assert.match(prompt, /核查了通行条件/)
             if (nested) assert.match(prompt, /先问值守/)
+            if (!nested && stopBeforeRootAssessment) {
+              stopBeforeRootAssessment = false
+              throw new Error('父级评估中断')
+            }
             assessed.push(nested ? hasSupplement ? '补充后评估' : '安排补充' : '根评估')
             call = { name: tool, args: { proposal: nested && !hasSupplement
               ? { status: 'supplement', reason: '需要交叉核对', description: '补查通行记录' } : finalAssessment } }
@@ -353,10 +485,14 @@ test('受控故事树通过工具规划、拆分和评估，接续补充故事�
       yield { type: 'finish', reason: { kind: 'stop' } }
     }
   }()
-  const options = { ...roots, adapter: story }
-  const planning = await runStoryPlanning(options, { task: '核查北门', facts: [], directions: [] })
+  const options = { ...roots, adapter: story, storySessionRoot }
+  const planningOptions = { ...options, planningTaskId: randomUUID() }
+  const input = { task: '核查北门', facts: [], directions: [] }
+  const planning = await runStoryPlanning(planningOptions, input)
   assert.equal(planning.status, 'completed')
   assert.equal(planning.plan.outcome.kind, 'planned')
+  assert.deepEqual(await runStoryPlanning(planningOptions, input), planning)
+  await assert.rejects(runStoryPlanning(planningOptions, { ...input, task: '另一个任务' }), /当前任务或权限不匹配/)
   const { id: runId } = planning.plan
   const dispatched: string[] = []
   const configure: Parameters<typeof openStoryRuntimeExecution>[2] = ({ task }) => {
@@ -385,6 +521,13 @@ test('受控故事树通过工具规划、拆分和评估，接续补充故事�
     }()
     return { director: { ...roots, adapter, sessionRoot } }
   }
+  const interrupted = await openStoryRuntimeExecution(options, runId, configure)
+  await assert.rejects(interrupted.advance(t.signal), /父级评估中断/)
+  const state = await interrupted.inspect()
+  assert.equal(state.status, 'needs-review')
+  assert.equal(state.completedCount, 1)
+  await assert.rejects((await openStoryRuntimeExecution({ ...options, storySessionRoot: undefined }, runId, configure)).advance(),
+    /原导演会话目录/)
   const execution = await openStoryRuntimeExecution(options, runId, configure)
   const outcome = await execution.advance(t.signal)
   assert.equal(outcome.status, 'completed')

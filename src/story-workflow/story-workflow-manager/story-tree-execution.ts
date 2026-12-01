@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { z } from 'zod'
 import { openStoryRunRecords, runDigest } from '../run/run-records.js'
-import { CollaborationStore } from '../records/story-store.js'
+import { CollaborationStore, PlanStore } from '../records/story-store.js'
 import { inspectStoryProgress } from '../story-execution/story-progress.js'
 import { advanceStoryTree, type StoryTreeOptions, type StoryTreeRuntime } from '../story-execution/story-progression.js'
 import type { OpenDirectors } from '../story-runtime/story-director-runtime.js'
@@ -14,6 +14,7 @@ const rootSchema = z.object({ planId: uuid, rootStoryId: uuid }).strict()
 const batchSchema = z.object({ limit: z.number().int().positive(), baseline: z.array(uuid) }).strict()
 const releaseSchema = z.literal(true)
 const runtimeSchema = z.literal('story-runtime')
+const sessionSchema = z.string().min(1)
 
 /** 打开阶段七的受管故事树入口，复用现有批次、结果和回报。 */
 export async function openStoryTreeExecution(options: StoryTreeOptions, directors: OpenDirectors, planId: string,
@@ -24,6 +25,7 @@ export async function openStoryTreeExecution(options: StoryTreeOptions, director
   const hash = runDigest(['story-execution', planId])
   const executionId = `${hash.slice(0, 8)}-${hash.slice(8, 12)}-8${hash.slice(13, 16)}-8${hash.slice(17, 20)}-${hash.slice(20, 32)}`
   const roots = { planRoot: options.planRoot, collaborationRoot: options.collaborationRoot, protectedRoots: [...options.protectedRoots] }
+  if (runtime?.sessionRoot !== undefined) await PlanStore.open(runtime.sessionRoot, [roots.planRoot, roots.collaborationRoot, ...roots.protectedRoots])
   const settings = { ...options, ...roots }
   const records = await openStoryRunRecords(roots.collaborationRoot, [roots.planRoot, ...roots.protectedRoots])
   const store = await CollaborationStore.open(roots.collaborationRoot, roots.planRoot, roots.protectedRoots)
@@ -62,6 +64,14 @@ export async function openStoryTreeExecution(options: StoryTreeOptions, director
           await records.save(executionId, 'story-execution.runtime', runtimeSchema, 'story-runtime')
         }
         if (state.status === 'completed') return state
+        if (runtime) {
+          const key = 'story-execution.session-root'
+          const savedRoot = await records.read(executionId, key, sessionSchema)
+          if (savedRoot !== undefined && savedRoot !== runtime.sessionRoot) throw new Error('故事运行须使用原导演会话目录继续')
+          if (savedRoot === undefined && runtime.sessionRoot !== undefined) {
+            await records.save(executionId, key, sessionSchema, runtime.sessionRoot)
+          }
+        }
         if (!root) {
           if (state.status !== 'not-started') throw new Error('本轮已由其他故事入口启动')
           root = await records.save(executionId, 'story-execution.root', rootSchema, { planId, rootStoryId: randomUUID() })
