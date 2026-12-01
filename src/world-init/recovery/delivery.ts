@@ -22,7 +22,7 @@ const deliveryReviewSchema = z.object({ formatVersion: z.literal(1), id: uuid, w
   createdAt: z.iso.datetime(), requestDigest: z.string().length(64), discoveryDigest: z.string().length(64), discovery: z.unknown(),
   judgmentVersion: z.string().min(1), artifacts: z.array(artifact).min(1), deferred: z.array(deferred), reportIds: z.array(uuid),
   uncovered: z.array(z.string().min(1)), notes: z.array(z.string().trim().min(1)) }).strict()
-const deliverySchema = z.object({ formatVersion: z.literal(1), id: uuid, worldId: z.string().min(1), taskId: uuid, reviewId: uuid,
+export const deliverySchema = z.object({ formatVersion: z.literal(1), id: uuid, worldId: z.string().min(1), taskId: uuid, reviewId: uuid,
   reviewVersion: z.string().min(1), createdAt: z.iso.datetime(), deferredCandidateIds: z.array(uuid), acknowledgedUncovered: z.array(z.string().min(1)),
   review: deliveryReviewSchema }).strict()
 type DeliveryReview = z.infer<typeof deliveryReviewSchema>

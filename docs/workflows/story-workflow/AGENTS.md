@@ -13,6 +13,7 @@
 - `story-workflow-scene-runtime-stage-7-plan.md`：Story Execution 的故事决定、场景分派、回报、上级协助、批次及验收。
 - `story-workflow-scene-runtime-stage-9-plan.md`：Story Runtime 的工具接入、导演会话、完成证据、恢复和分步验收。
 - `story-workflow-scene-runtime-stage-10-plan.md`：正式故事入口、旧记录策略、审阅、诊断和下一轮的分步开发与验收。
+- `story-workflow-real-test.md`：使用世界初始化交付和真实模型分批演绎、重开续跑的手工验收步骤。
 - `story-workflow-scene-runtime-architecture.md`：正式运行基线、职责对应、迁移边界与验证。
 - `story-workflow-stage-1-director-plan.md`：基础导演 Agent 的详细开发步骤与验收。
 - `story-workflow-stage-2-director-delegation-plan.md`：父子导演委派的详细开发步骤与验收。
