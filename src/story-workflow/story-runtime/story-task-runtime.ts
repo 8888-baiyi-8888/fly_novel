@@ -9,7 +9,7 @@ import { createStoryAssessmentTool, createStoryDecisionTool, createStoryPlanTool
 import type { StoryTreeOptions } from '../story-execution/story-progression.js'
 import { z } from 'zod'
 import { requestStoryOutput } from './story-model-output.js'
-import { withStoryDirector, type OpenDirectors } from './story-director-runtime.js'
+import { runStoryToolTurn, withStoryDirector, type OpenDirectors } from './story-director-runtime.js'
 
 export interface StoryDecisionTask {
   readonly runId: string
@@ -20,6 +20,12 @@ type OpenTaskDirectors = (scope?: {
   readonly workingDirectory: string
   readonly tools: readonly ToolDefinition[]
 }) => OpenDirectors
+
+type DirectorTurn = Awaited<ReturnType<typeof runStoryToolTurn>>
+
+function completionDetails(director: DirectorTurn) {
+  return director.reason === 'max-steps' ? { director } : {}
+}
 
 /** 由导演通过工具提交初步规划，并返回已保存的规划。 */
 export async function runStoryPlanning(roots: StoryRoots, input: PlanInput, openDirectors: OpenTaskDirectors, signal?: AbortSignal) {
@@ -33,9 +39,10 @@ export async function runStoryPlanning(roots: StoryRoots, input: PlanInput, open
   const prompt = '根据当前任务、已知事实和发展方向规划本轮事件。使用 submit_story_plan 提交初步事件，'
     + '没有可推进事件时提交原因。收到保存结果后结束本轮。\n' + JSON.stringify(data)
   signal?.throwIfAborted()
-  await withStoryDirector(openDirectors({ workingDirectory: roots.collaborationRoot, tools: [tool] }), signal,
-    '故事规划与导演清理失败', agent => agent.run({ prompt }))
-  return plan ? { status: 'completed' as const, plan } : { status: 'needs-verification' as const, reason: 'plan-missing' as const }
+  const director = await withStoryDirector(openDirectors({ workingDirectory: roots.collaborationRoot, tools: [tool] }), signal,
+    '故事规划与导演清理失败', agent => runStoryToolTurn(agent, prompt))
+  return plan ? { status: 'completed' as const, plan, ...completionDetails(director) }
+    : { status: 'needs-verification' as const, reason: 'plan-missing' as const, director }
 }
 
 /**
@@ -56,12 +63,12 @@ export async function runStoryDecision(roots: StoryRoots, task: StoryDecisionTas
   const prompt = '判断当前子故事是否需要拆分，或是否具备直接演绎的条件。'
     + '通过 submit_story_decision 提交决定，收到保存结果后结束本轮。\n'
     + JSON.stringify({ storyId, description: node.description, task: node.task })
-  await withStoryDirector(openDirectors({ workingDirectory: storyRoots.collaborationRoot, tools: [tool] }), signal,
-    '故事任务运行与导演清理失败', agent => agent.run({ prompt }), 'child-director')
+  const director = await withStoryDirector(openDirectors({ workingDirectory: storyRoots.collaborationRoot, tools: [tool] }), signal,
+    '故事任务运行与导演清理失败', agent => runStoryToolTurn(agent, prompt), 'child-director')
   const saved = await openStory(storyRoots, runId, storyId)
   signal?.throwIfAborted()
-  if (saved.decision) return { status: 'completed' as const, decision: saved.decision }
-  return { status: 'needs-verification' as const, runId, storyId, reason: 'decision-missing' as const }
+  if (saved.decision) return { status: 'completed' as const, decision: saved.decision, ...completionDetails(director) }
+  return { status: 'needs-verification' as const, runId, storyId, reason: 'decision-missing' as const, director }
 }
 
 /**
@@ -85,7 +92,6 @@ export async function runDirectStory(roots: StoryRoots, task: StoryDecisionTask,
   const result = await readResult()
   signal?.throwIfAborted()
   if (result) return { status: 'completed' as const, result }
-  if (await readIfPresent(store.readStoryStep(runId, storyId, 'result'))) throw new Error('现有子故事回报无法核对')
   const saved = await readIfPresent(store.readStoryStep(runId, storyId, 'simulation'))
   const assessment = await readIfPresent(store.readStoryStep(runId, storyId, 'assessment'))
   const isolated = openDirectors()
@@ -106,13 +112,14 @@ export async function runDirectStory(roots: StoryRoots, task: StoryDecisionTask,
     + '若已有保存的演绎输入，可直接依据它提交回报。若已有终止评估，按其中的回报提交。回报成功后结束本轮。\n'
     + JSON.stringify({ storyId, description: node.description, task: node.task, decision,
       simulation: saved?.value, assessment: assessment?.value })
-  await withStoryDirector(openDirectors({ workingDirectory: storyRoots.collaborationRoot, tools }), signal,
-    '故事演绎任务与导演清理失败', agent => agent.run({ prompt }), 'child-director')
+  const director = await withStoryDirector(openDirectors({ workingDirectory: storyRoots.collaborationRoot, tools }), signal,
+    '故事演绎任务与导演清理失败', agent => runStoryToolTurn(agent, prompt), 'child-director')
   const reported = await readResult()
   const simulation = await readIfPresent(store.readStoryStep(runId, storyId, 'simulation'))
   signal?.throwIfAborted()
-  if (reported) return { status: 'completed' as const, result: reported }
-  return { status: 'needs-verification' as const, ...identity, reason: simulation ? 'report-missing' as const : 'simulation-missing' as const }
+  if (reported) return { status: 'completed' as const, result: reported, ...completionDetails(director) }
+  return { status: 'needs-verification' as const, ...identity,
+    reason: simulation ? 'report-missing' as const : 'simulation-missing' as const, director }
 }
 
 /** 根据已保存的子项回报评估父故事，调用方须持有故事树执行权。 */
@@ -128,6 +135,7 @@ export async function runStoryAssessment(roots: StoryRoots, task: StoryDecisionT
     readIfPresent(store.readStoryStep(runId, storyId, 'supplement')),
   ])
   const [saved, previousSupplement] = await steps()
+  await readOutcome(store, node, decision)
   signal?.throwIfAborted()
   if (saved?.kind === 'assessment') return { status: 'completed' as const, assessment: saved.value }
   const progress = await Promise.all(children.map(child => readChildProgress(store, node, child)))
@@ -140,11 +148,13 @@ export async function runStoryAssessment(roots: StoryRoots, task: StoryDecisionT
     + '收到保存结果后结束本轮。\n'
     + JSON.stringify({ storyId, task: node.task, children: progress, supplement: previousSupplement?.value })
   signal?.throwIfAborted()
-  await withStoryDirector(openDirectors({ workingDirectory: storyRoots.collaborationRoot, tools: [tool] }), signal,
-    '父故事评估与导演清理失败', agent => agent.run({ prompt }), 'parent-director')
+  const director = await withStoryDirector(openDirectors({ workingDirectory: storyRoots.collaborationRoot, tools: [tool] }), signal,
+    '父故事评估与导演清理失败', agent => runStoryToolTurn(agent, prompt), 'parent-director')
   const [assessment, supplement] = await steps()
   signal?.throwIfAborted()
-  if (assessment?.kind === 'assessment') return { status: 'completed' as const, assessment: assessment.value }
-  if (!previousSupplement && supplement?.kind === 'supplement') return { status: 'supplemented' as const, supplement: supplement.value }
-  return { status: 'needs-verification' as const, runId, storyId, reason: 'assessment-missing' as const }
+  if (assessment?.kind === 'assessment') return { status: 'completed' as const, assessment: assessment.value, ...completionDetails(director) }
+  if (!previousSupplement && supplement?.kind === 'supplement') {
+    return { status: 'supplemented' as const, supplement: supplement.value, ...completionDetails(director) }
+  }
+  return { status: 'needs-verification' as const, runId, storyId, reason: 'assessment-missing' as const, director }
 }

@@ -42,7 +42,7 @@ export interface StoryTreeRuntime {
 }
 
 /** 逐层推进故事，达到本次数量时保存暂停位置；传入批次继续已有暂停。 */
-export async function advanceStoryTree(options: StoryTreeOptions, openDirectors: OpenDirectors, planId: string, signal: AbortSignal | undefined, resumeBatch: number | undefined, managed: ManagedStoryTree): Promise<void> {
+export async function advanceStoryTree(options: StoryTreeOptions, openDirectors: OpenDirectors, planId: string, signal: AbortSignal | undefined, resumeBatch: number | undefined, managed: ManagedStoryTree) {
   if (!options.provider.trim() || !options.model.trim()) throw new Error('模型配置不能为空')
   const limit = options.limit === undefined ? 5 : options.limit
   if (!Number.isSafeInteger(limit) || limit < 1) throw new Error('本次演绎数量必须是正整数')
@@ -131,7 +131,7 @@ export async function advanceStoryTree(options: StoryTreeOptions, openDirectors:
       }
       if (managed.runtime) {
         const outcome = await managed.runtime.assess(frame.node, signal)
-        if (outcome.status === 'needs-verification') return
+        if (outcome.status === 'needs-verification') return { ...outcome, stage: 'assessment' as const }
         if (outcome.status === 'supplemented') {
           frame.supplement = outcome.supplement
           frame.children = [...frame.children, { id: outcome.supplement.id, description: outcome.supplement.description }]
@@ -207,7 +207,7 @@ export async function advanceStoryTree(options: StoryTreeOptions, openDirectors:
     if (!savedNode) await store.saveStoryNode(node)
     if (managed.runtime && !savedSplit) {
       const outcome = await managed.runtime.decide(node, signal)
-      if (outcome.status === 'needs-verification') return
+      if (outcome.status === 'needs-verification') return { ...outcome, stage: 'decision' as const }
       savedSplit = await store.readStoryStep(planId, node.storyId, 'decision')
     }
     if (savedSplit?.kind === 'decision' && savedSplit.value.kind === 'split') {
@@ -225,7 +225,7 @@ export async function advanceStoryTree(options: StoryTreeOptions, openDirectors:
     if (!existingDirect) await saveStoryDecision(store, node, decision)
     if (managed.runtime) {
       const outcome = await managed.runtime.perform(node, signal)
-      if (outcome.status === 'needs-verification') return
+      if (outcome.status === 'needs-verification') return { ...outcome, stage: 'direct' as const }
       const evaluation = await readIfPresent(store.readStoryStep(planId, node.storyId, 'assessment'))
       if (evaluation?.kind === 'assessment') {
         frame.results.push({ ...outcome.result, assessment: evaluation.value })

@@ -83,7 +83,7 @@ export async function openStoryTreeExecution(options: StoryTreeOptions, director
         const completedSinceBatch = new Set(confirmed.filter(id => !baseline.has(id)))
         if (completedSinceBatch.size > batch.limit) throw new Error('中断批次已经超出保存的数量')
         const output = bindStoryDecisionOutput(records, executionId, planId, signal)
-        await advanceStoryTree({ ...settings, limit: batch.limit }, directors, planId, signal, resumeBatch, {
+        const runtimeIssue = await advanceStoryTree({ ...settings, limit: batch.limit }, directors, planId, signal, resumeBatch, {
           rootStoryId: root.rootStoryId, recover, completedSinceBatch, runtime,
           output: (key, input, schema, generate) => output(`story-execution.model.${key}`, input, schema, generate),
           async readDecisions(node) {
@@ -91,7 +91,8 @@ export async function openStoryTreeExecution(options: StoryTreeOptions, director
             return (await readStoryAssistance(records, store, { ...node, parentStoryId: node.parentStoryId })).map(entry => entry.decision)
           },
         })
-        return await inspect()
+        const progress = await inspect()
+        return runtimeIssue ? { ...progress, runtimeIssue } : progress
       } catch (error) {
         failure = { error }
         throw error

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { EventEmitter, once } from 'node:events'
-import { mkdir } from 'node:fs/promises'
+import { mkdir, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { test, type TestContext } from 'node:test'
 import { Context } from '@deepseek-ai/cordis'
@@ -425,8 +425,86 @@ test('故事导演的结束文本不能替代业务决定，根故事不能开�
   await assert.rejects(runStoryDecision({ ...roots, adapter }, { ...task, storyId: rootId }), /已分派的子故事/)
   assert.equal(adapter.requests.length, 0)
   assert.deepEqual(await runStoryDecision({ ...roots, adapter }, task),
-    { ...task, status: 'needs-verification', reason: 'decision-missing' })
+    { ...task, status: 'needs-verification', reason: 'decision-missing', director: { reason: 'returned' } })
   assert.equal((await readStory(roots, task.runId, task.storyId)).decision, undefined)
+})
+
+test('工具失败后正常返回时，受管故事树报告阻塞步骤和工具调用位置', async t => {
+  const { baseOptions: roots, plan, eventId } = await setup(t, ['北门交涉'])
+  const adapter = new class extends LlmAdapter {
+    override async *stream(options: GenerateOptions): AsyncIterable<StreamChunk> {
+      const messages = JSON.stringify(options.messages)
+      const tool = options.tools?.[0]?.name
+      if (tool && !options.messages.some(message => message.source.kind === 'tool')) {
+        assert.equal(tool, 'submit_story_decision')
+        yield toolCall(tool, { proposal: { kind: 'split', children: [] } }, 'invalid-split')
+        yield { type: 'finish', reason: { kind: 'tool-calls' } }
+        return
+      }
+      const content = tool ? '已处理' : messages.includes('制定当前子故事任务')
+        ? '{"background":"商队抵达","goal":"核对入城","constraints":[]}'
+        : '{"decision":"continue","reason":"按计划执行"}'
+      yield { type: 'block-end', index: 0, block: { type: 'text', text: content } }
+      yield { type: 'finish', reason: { kind: 'stop' } }
+    }
+  }()
+  const execution = await openStoryRuntimeExecution({ ...roots, adapter }, plan.id, () => { throw new Error('尚未获准演绎') })
+  const state = await execution.advance(t.signal)
+  assert.equal(state.status, 'needs-review')
+  assert.ok('runtimeIssue' in state)
+  assert.deepEqual(state.runtimeIssue, {
+    runId: plan.id, storyId: eventId, stage: 'decision', status: 'needs-verification', reason: 'decision-missing',
+    director: { reason: 'returned', toolFailure: { tool: 'submit_story_decision', callId: 'invalid-split', step: 1, code: 'TOOL_ERROR' } },
+  })
+  assert.equal(state.completedCount, 0)
+  assert.equal((await readStory(roots, plan.id, eventId)).decision, undefined)
+})
+
+test('导演步数耗尽时只根据已保存的决定判定子任务完成', async t => {
+  for (const saved of [false, true]) {
+    await t.test(saved ? '已有决定' : '缺少决定', async subtest => {
+      const { roots, task } = await assignedStory(subtest)
+      let calls = 0
+      const decision = { kind: 'direct', preparation: '在北门核查' }
+      const adapter = new class extends LlmAdapter {
+        override async *stream(): AsyncIterable<StreamChunk> {
+          const proposal = calls++ === 0 && saved ? decision : { kind: 'split', children: [] }
+          yield toolCall('submit_story_decision', { proposal }, `limited-${calls}`)
+          yield { type: 'finish', reason: { kind: 'tool-calls' } }
+        }
+      }()
+      const outcome = await runStoryDecision({ ...roots, adapter }, task)
+      assert.equal(outcome.director?.reason, 'max-steps')
+      assert.equal(outcome.director?.toolFailure?.step, calls)
+      assert.equal(outcome.director?.toolFailure?.callId, `limited-${calls}`)
+      assert.equal(outcome.status, saved ? 'completed' : 'needs-verification')
+      assert.deepEqual((await readStory(roots, task.runId, task.storyId)).decision, saved ? decision : undefined)
+    })
+  }
+})
+
+test('不一致的场景引用及评估回报提供可定位的核查原因', async t => {
+  const { roots, store, task, rootId } = await assignedStory(t)
+  await store.saveStoryStep({ formatVersion: 1, ...task, kind: 'decision', value: { kind: 'direct', preparation: '核查北门' } })
+  const scene = await createStoryScene(roots, task.runId, task.storyId, { order: 1, situation: '北门', preparation: '核查北门' })
+  await store.saveSceneResult(task.runId, task.storyId, scene.sceneId, { status: 'completed', simulation })
+  await store.saveStoryStep({ formatVersion: 1, ...task, kind: 'simulation', value: simulation })
+  const { kind: _kind, ...report } = simulation
+  const receipt = '已接收'
+  const result = { formatVersion: 2 as const, ...task, kind: 'result' as const, value: report, receipt, sceneIds: [scene.sceneId] }
+  await store.saveStoryStep(result)
+  const resultPath = join(roots.collaborationRoot, `${task.runId}.${task.storyId}.result.story.json`)
+  await writeFile(resultPath, JSON.stringify({ ...result, sceneIds: ['其他场景'] }) + '\n')
+  const adapter = new ScriptedAdapter([])
+  await assert.rejects(runDirectStory({ ...roots, adapter }, task, () => { throw new Error('场景引用无效') }),
+    { message: `子故事回报的场景引用不匹配：${task.storyId}` })
+  assert.equal(adapter.requests.length, 0)
+
+  await store.saveStoryStep({ formatVersion: 1, runId: task.runId, storyId: rootId, kind: 'assessment',
+    value: { status: 'achieved', reason: '已核对', report } })
+  await store.saveStoryStep({ formatVersion: 1, runId: task.runId, storyId: rootId, kind: 'result',
+    value: { ...report, summary: '与评估不一致' }, receipt })
+  await assert.rejects(readStory(roots, task.runId), { message: `故事回报与评估不一致：${rootId}` })
 })
 
 test('取消故事任务会等待模型退出并释放已创建的导演', { timeout: 5000 }, async t => {

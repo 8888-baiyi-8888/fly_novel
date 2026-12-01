@@ -41,17 +41,22 @@ export async function readArrangement(store: CollaborationStore, node: StoryNode
 export async function readOutcome(store: CollaborationStore, node: StoryNode, decision: Decision | undefined) {
   const { runId, storyId } = node
   const result = await readIfPresent(store.readStoryStep(runId, storyId, 'result'))
-  if (result?.kind !== 'result' || !decision) return undefined
+  if (result?.kind !== 'result') return undefined
+  if (!decision) throw new Error(`故事回报缺少演绎或拆分决定：${storyId}`)
   const assessment = await readIfPresent(store.readStoryStep(runId, storyId, 'assessment'))
   if (assessment?.kind === 'assessment' && !isDeepStrictEqual(assessment.value.report, result.value)) {
     throw new Error(`故事回报与评估不一致：${storyId}`)
   }
-  if (decision.kind === 'split') return assessment ? result : undefined
+  if (decision.kind === 'split') {
+    if (assessment?.kind !== 'assessment') throw new Error(`父故事回报缺少最终评估：${storyId}`)
+    return result
+  }
   if (assessment?.kind === 'assessment' && assessment.value.status !== 'terminated') {
     throw new Error(`直接演绎的故事评估不一致：${storyId}`)
   }
   const simulation = await readIfPresent(store.readStoryStep(runId, storyId, 'simulation'))
-  return simulation ? result : undefined
+  if (simulation?.kind !== 'simulation') throw new Error(`子故事回报缺少已保存的演绎输入：${storyId}`)
+  return result
 }
 
 export async function readChildChoice(store: CollaborationStore, parent: StoryNode, child: Arrangement) {

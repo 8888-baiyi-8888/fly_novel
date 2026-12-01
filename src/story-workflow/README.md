@@ -80,6 +80,10 @@
 
 受控入口首次推进时保存入口归属。已经开始的规划使用原运行入口继续。正式入口的切换见[第十阶段](../../docs/workflows/story-workflow/story-workflow-scene-runtime-plan.md#第十阶段story-workflow-manager)。
 
+故事任务按已保存的规划、演绎决定、场景结算和回报推进。父故事闭合要求最终评估及与之对应的回报。任务缺少完成证据时返回 `needs-verification`。受控入口的 `advance` 将该次任务诊断放入 `runtimeIssue`，其中包含故事身份、阶段、缺少的业务记录、导演退出原因及适用的工具名、调用 ID、步数和错误码。之后调用 `inspect` 读取已保存的业务进度。
+
+导演达到步数上限时重读业务记录，并在该次任务结果中返回 `director.reason = 'max-steps'`。已核对的提交可继续推进，缺少提交时保持待核查。取消和其他运行失败按异常传播。回报引用或评估与回报冲突时，核查原因包含受影响的故事标识。
+
 ### 场景导演调用角色
 
 应用通过 `SceneDirectorConfig.characters(scene)` 提供角色存储、获准候选和角色模型。导演通过 [`call_scene_character`](../tools/scene/call-scene-character.ts) 提交角色 ID、任务及可选的本轮新信息。[角色提示词插件](../agents/character/plugins/system-prompt/plugin.ts)使用应用传入的档案，本轮新信息随任务进入角色对话。角色用自然语言回应，工具将原文交给导演，Scene Execution 记录请求、档案版本、信息摘要和结果。成功结果关联角色 JSONL Session 中的本轮消息。
