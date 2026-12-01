@@ -10,4 +10,3 @@
 - `scene-execution-records.ts`：单场版本化业务记录、读回核对与顺序发布。
 - `story-scenes.ts`：创建和读取已获准直接演绎故事的场景设置与结算。
 - `scene-schedule-context.ts`：在单场许可内核对角色授权并提供可见经历。
-- `evidence/`：地图、场景事件、角色参与和逐回合互动的持久证据格式与校验。

@@ -1,5 +1,4 @@
 import type { CollaborationStore } from '../records/story-store.js'
-import type { MapSceneNeed } from '../scene/evidence/scene-map-evidence.js'
 import { readIfPresent } from './story-query.js'
 import { parseStrictJson, reportSchema, sceneResultInputSchema, simulationSchema, storyNoticeDecisionSchema, storyNoticeInputSchema, type SceneResultInput, type Simulation, type StoryNode, type StoryNoticeDecision, type StoryNoticeInput, type StoryTask } from '../records/story-record-formats.js'
 
@@ -9,7 +8,6 @@ export interface StorySimulationInput {
   readonly storyId: string
   task: StoryTask
   preparation: string
-  mapNeed?: MapSceneNeed
   /** 重读模式由可信调用方提供已核对的原请求，复用事先保存的裁决。 */
   reportEarly(notice: StoryNoticeInput, mode?: 'recorded'): Promise<StoryNoticeDecision>
   /** 将当前故事的场景模拟结果独占写入。模拟器须等待写入完毕。 */
@@ -22,7 +20,6 @@ export async function simulateStory(node: StoryNode, parent: StoryNode, preparat
   options: { simulate(input: StorySimulationInput, signal: AbortSignal): Promise<Simulation> }
   call(prompt: string, signal: AbortSignal): Promise<string>
   signal?: AbortSignal
-  mapNeed?: MapSceneNeed
 }) {
   const { store, options, call, signal } = context
   const reportFormat = '{"summary":"结果","changes":["变化"],"unresolved":["未解决"],"evidence":"依据"}'
@@ -93,8 +90,7 @@ export async function simulateStory(node: StoryNode, parent: StoryNode, preparat
   let simulation: Simulation
   try {
     const { runId, storyId, task } = node
-    simulation = simulationSchema.parse(await options.simulate({ runId, storyId, task, preparation, reportEarly, recordSceneResult,
-      ...(context.mapNeed ? { mapNeed: context.mapNeed } : {}) }, simSignal))
+    simulation = simulationSchema.parse(await options.simulate({ runId, storyId, task, preparation, reportEarly, recordSceneResult }, simSignal))
     accepting = false
     if (sceneWrites.size) throw new Error('模拟器在场景结果写入结束前返回')
     if (waiting) throw new Error('模拟器在收到上级决定前结束演绎')

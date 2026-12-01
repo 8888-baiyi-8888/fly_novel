@@ -51,7 +51,7 @@ export async function openStoryTreeExecution(options: StoryTreeOptions, director
       let failure: { error: unknown } | undefined
       try {
         const state = await inspect()
-        if (state.status === 'completed' || state.status === 'awaiting-review' || state.status === 'review-cancelled') return state
+        if (state.status === 'completed') return state
         let root = await records.read(executionId, 'story-execution.root', rootSchema)
         if (!root) {
           if (state.status !== 'not-started') throw new Error('本轮已由其他故事入口启动')
@@ -60,7 +60,7 @@ export async function openStoryTreeExecution(options: StoryTreeOptions, director
         if (root.planId !== planId) throw new Error('故事执行与原规划不匹配')
         if (state.status !== 'not-started' && state.rootStoryId && state.rootStoryId !== root.rootStoryId) throw new Error('已有故事根与执行记录不匹配')
         const latest = state.status === 'not-started' ? undefined : state.batch
-        const resumeBatch = state.status === 'paused' || state.status === 'review-ready' ? state.batch : undefined
+        const resumeBatch = state.status === 'paused' ? state.batch : undefined
         const confirmed = state.status === 'not-started' ? [] : state.confirmed.filter(item => item.counted).map(item => item.result.storyId)
         const batchKey = `story-execution.batch.${(latest ?? 0) + 1}`
         const recover = state.status === 'needs-review'

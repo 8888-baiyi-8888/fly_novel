@@ -1,36 +1,12 @@
-import { createHash, randomUUID } from 'node:crypto'
+import { randomUUID } from 'node:crypto'
 import { parseDocument } from 'yaml'
 import { z } from 'zod'
-import { storyWorldEvidenceSchema, worldObjectivesSchema } from './story-world-evidence.js'
-import { mapSceneNeedSchema, sceneMapEvidenceSchema } from '../scene/evidence/scene-map-evidence.js'
-import { adoptedReviewSchema, enabledReviewPolicySchema, reviewDigest, storyReviewSchema } from './story-review-evidence.js'
-import { isDeepStrictEqual } from 'node:util'
 
 const text = z.string().trim().min(1)
 
 const uuid = z.string().uuid()
 
-const independentPlanInput = z.object({ task: text, facts: z.array(text), directions: z.array(text) }).strict()
-
-const worldSource = z.discriminatedUnion('kind', [
-  z.object({ kind: z.literal('delivery'), target: z.json() }).strict(),
-  z.object({ kind: z.literal('catalog'), ownerAgentId: text, path: text, revision: uuid }).strict(),
-  z.object({ kind: z.literal('fixed'), id: text }).strict(),
-])
-
-export const storyWorldContextSchema = z.object({
-  worldId: text, deliveryId: uuid, deliveryVersion: text, reviewVersion: text,
-  materials: z.array(z.object({
-    category: z.enum(['setting', 'direction', 'current', 'event']), source: worldSource, version: text,
-    content: z.string().min(1), digest: z.string().regex(/^[a-f0-9]{64}$/),
-  }).strict().refine(item => createHash('sha256').update(item.content).digest('hex') === item.digest, '故事资料摘要不匹配')).min(1),
-  notes: z.array(text), uncovered: z.array(text),
-  deferred: z.array(z.object({ id: uuid, target: z.json(), version: text, summary: text }).strict()),
-}).strict()
-
-const worldPlanInput = independentPlanInput.extend({ world: storyWorldContextSchema })
-
-export const planInputSchema = z.union([independentPlanInput, worldPlanInput])
+export const planInputSchema = z.object({ task: text, facts: z.array(text), directions: z.array(text) }).strict()
 
 const proposal = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('planned'), events: z.array(text).min(1) }).strict(),
@@ -42,10 +18,7 @@ const outcome = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('no_events'), reason: text }).strict(),
 ])
 
-export const planRecordSchema = z.discriminatedUnion('formatVersion', [
-  z.object({ formatVersion: z.literal(1), id: uuid, input: independentPlanInput, outcome }).strict(),
-  z.object({ formatVersion: z.literal(2), id: uuid, input: worldPlanInput, outcome }).strict(),
-]).superRefine((value, ctx) => {
+export const planRecordSchema = z.object({ formatVersion: z.literal(1), id: uuid, input: planInputSchema, outcome }).strict().superRefine((value, ctx) => {
   if (value.outcome.kind === 'planned') {
     const ids = value.outcome.events.map(event => event.id)
     if (new Set(ids).size !== ids.length || ids.includes(value.id)) ctx.addIssue({ code: 'custom', message: '规划身份重复' })
@@ -64,10 +37,10 @@ export function parseStrictJson(source: string): unknown {
 }
 
 /** 解析导演规划并由程序分配不同的运行与事件身份。 */
-export function createPlanRecord(input: PlanInput, response: unknown, id: string = randomUUID()): PlanRecord {
+export function createPlanRecord(input: PlanInput, response: unknown): PlanRecord {
   const validated = planInputSchema.parse(input)
   const result = proposal.parse(response)
-  return planRecordSchema.parse({ formatVersion: 'world' in validated ? 2 : 1, id, input: validated,
+  return planRecordSchema.parse({ formatVersion: 1, id: randomUUID(), input: validated,
     outcome: result.kind === 'planned'
       ? { kind: result.kind, events: result.events.map(description => ({ id: randomUUID(), description })) }
       : result })
@@ -79,13 +52,9 @@ export const simulationSchema = z.object({ kind: z.literal('simulation'), summar
 
 export const reportSchema = z.object({ summary: text, changes: z.array(text), unresolved: z.array(text), evidence: text }).strict()
 
-
-
-
 export type StoryTask = z.infer<typeof taskSchema>
 
 export type Simulation = z.infer<typeof simulationSchema>
-
 
 export const siblingRunSchema = z.object({ formatVersion: z.literal(1), planId: uuid, parentStoryId: uuid }).strict()
 
@@ -117,10 +86,7 @@ const sceneSetupRecordFields = sceneSetupInputSchema.extend({
   sceneId: text,
 }).strict()
 
-export const sceneSetupRecordSchema = z.discriminatedUnion('formatVersion', [
-  sceneSetupRecordFields.extend({ formatVersion: z.literal(1) }),
-  sceneSetupRecordFields.extend({ formatVersion: z.literal(2), mapEvidence: sceneMapEvidenceSchema }),
-])
+export const sceneSetupRecordSchema = sceneSetupRecordFields.extend({ formatVersion: z.literal(1) })
 
 export type SceneSetupRecord = z.infer<typeof sceneSetupRecordSchema>
 
@@ -137,23 +103,16 @@ const sceneResultRecordFields = sceneResultInputSchema.extend({
   sceneId: text,
 }).strict()
 
-export const sceneResultRecordSchema = z.discriminatedUnion('formatVersion', [
-  sceneResultRecordFields.extend({ formatVersion: z.literal(1) }),
-  sceneResultRecordFields.extend({ formatVersion: z.literal(2), interaction: z.object({ sequence: z.number().int().positive(), digest: z.string().regex(/^[a-f0-9]{64}$/) }).strict() }),
-])
+export const sceneResultRecordSchema = sceneResultRecordFields.extend({ formatVersion: z.literal(1) })
 
 export type SceneResultRecord = z.infer<typeof sceneResultRecordSchema>
 
 const directDecision = z.object({ kind: z.literal('direct'), preparation: text }).strict()
 
-const mapDirectDecision = directDecision.extend({ mapNeed: mapSceneNeedSchema })
-
-export const storyDecisionWithoutMapSchema = z.discriminatedUnion('kind', [
+export const storyDecisionSchema = z.discriminatedUnion('kind', [
   directDecision,
   z.object({ kind: z.literal('split'), children: z.array(text).min(1) }).strict(),
 ])
-
-export const storyDecisionSchema = z.union([mapDirectDecision, storyDecisionWithoutMapSchema])
 
 const savedStoryDecisionSchema = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('direct'), preparation: text }).strict(),
@@ -178,19 +137,15 @@ export const storyCompletionSchema = z.union([storyAssessmentSchema, supplementP
 
 const storyResultFields = { runId: uuid, storyId: uuid, kind: z.literal('result'), value: reportSchema, receipt: text }
 
-const legacyStoryResultSchema = z.object({ formatVersion: z.literal(1), ...storyResultFields }).strict()
+const storyResultSchema = z.object({ formatVersion: z.literal(1), ...storyResultFields }).strict()
 
 const sceneStoryResultSchema = z.object({ formatVersion: z.literal(2), ...storyResultFields, sceneIds: z.array(text).min(1) }).strict()
 
-const worldStoryResultSchema = z.object({ formatVersion: z.literal(3), ...storyResultFields, sceneIds: z.array(text), worldEvidence: storyWorldEvidenceSchema }).strict()
-
 export const storyStepSchema = z.union([
   z.object({ formatVersion: z.literal(1), runId: uuid, storyId: uuid, kind: z.literal('decision'), value: savedStoryDecisionSchema }).strict(),
-  z.object({ formatVersion: z.literal(2), runId: uuid, storyId: uuid, kind: z.literal('decision'), value: mapDirectDecision }).strict(),
   z.object({ formatVersion: z.literal(1), runId: uuid, storyId: uuid, kind: z.literal('simulation'), value: simulationSchema }).strict(),
-  legacyStoryResultSchema,
+  storyResultSchema,
   sceneStoryResultSchema,
-  worldStoryResultSchema,
   z.object({ formatVersion: z.literal(1), runId: uuid, storyId: uuid, kind: z.literal('assessment'), value: storyAssessmentSchema }).strict(),
   z.object({ formatVersion: z.literal(1), runId: uuid, storyId: uuid, kind: z.literal('supplement'),
     value: z.object({ id: uuid, description: text, reason: text }).strict() }).strict(),
@@ -199,24 +154,19 @@ export const storyStepSchema = z.union([
 export type StoryStep = z.infer<typeof storyStepSchema>
 
 const completedStorySchema = z.union([
-  legacyStoryResultSchema.extend({ assessment: storyAssessmentSchema.optional() }),
+  storyResultSchema.extend({ assessment: storyAssessmentSchema.optional() }),
   sceneStoryResultSchema.extend({ assessment: storyAssessmentSchema.optional() }),
-  worldStoryResultSchema.extend({ assessment: storyAssessmentSchema.optional() }),
 ])
 
-export function storyProgressVersion(frames: readonly { results: readonly { formatVersion: 1 | 2 | 3 }[] }[]): 1 | 2 | 3 {
-  if (frames.some(frame => frame.results.some(result => result.formatVersion === 3))) return 3
+export function storyProgressVersion(frames: readonly { results: readonly { formatVersion: 1 | 2 }[] }[]): 1 | 2 {
   return frames.some(frame => frame.results.some(result => result.formatVersion === 2)) ? 2 : 1
 }
 
 export const storyProgressSchema = z.object({
-  formatVersion: z.union([z.literal(1), z.literal(2), z.literal(3), z.literal(4)]),
+  formatVersion: z.union([z.literal(1), z.literal(2)]),
   runId: uuid,
   batch: z.number().int().positive(),
   planHash: z.string().regex(/^[0-9a-f]{64}$/),
-  worldObjectives: worldObjectivesSchema.optional(),
-  reviewPolicy: enabledReviewPolicySchema.optional(),
-  review: storyReviewSchema.optional(),
   frames: z.array(z.object({
     node: storyNodeSchema,
     children: z.array(z.object({ id: uuid, description: text }).strict()).min(1),
@@ -224,24 +174,9 @@ export const storyProgressSchema = z.object({
     results: z.array(completedStorySchema),
     decisions: z.array(directorDecisionSchema.extend({ description: text })),
     supplement: z.object({ id: uuid, description: text, reason: text }).strict().optional(),
-    adoptedReview: adoptedReviewSchema.optional(),
   }).strict()).min(1),
 }).strict().refine(
-  value => {
-    if (value.formatVersion !== 4) {
-      return value.reviewPolicy === undefined && value.review === undefined && value.frames.every(frame => frame.adoptedReview === undefined) && value.formatVersion === storyProgressVersion(value.frames) &&
-        (value.worldObjectives === undefined || value.formatVersion === 3)
-    }
-    if (!value.reviewPolicy) return false
-    const review = value.review
-    if (!review) return true
-    const top = value.frames.at(-1)!
-    return review.runId === value.runId && review.batch === value.batch && review.planHash === value.planHash &&
-      review.evidenceHash === reviewDigest({ worldState: review.worldState, objectives: value.worldObjectives }) &&
-      review.parentStoryId === top.node.storyId && review.goal === top.node.task.goal && isDeepStrictEqual(review.constraints, top.node.task.constraints) &&
-      isDeepStrictEqual(review.policy, value.reviewPolicy) && isDeepStrictEqual(review.children, top.children) &&
-      top.index === 0 && top.decisions.length === 0 && top.results.length === 0 && top.supplement === undefined && top.adoptedReview === undefined
-  },
+  value => value.formatVersion === storyProgressVersion(value.frames),
   { message: '暂停记录版本与回报格式不一致', path: ['formatVersion'] },
 )
 

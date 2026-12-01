@@ -1,16 +1,8 @@
 import { link, lstat, readdir, readFile, realpath, unlink, writeFile } from 'node:fs/promises'
 import { randomUUID } from 'node:crypto'
-import { sceneRecoveryGoal } from '../scene/evidence/scene-interaction-evidence.js'
 import { buildSubstoryDocument, publishStoryReading } from './substory-document.js'
-import { reviewTransitionSchema, selectReviewArrangement, storyReviewDecisionSchema, verifyRefreshedEvidence, verifyReviewDecision, type ReviewTransition, type StoryReview, type StoryReviewDecision } from './story-review-evidence.js'
 import { isAbsolute, join, relative, resolve, sep } from 'node:path'
 import { z } from 'zod'
-import { sceneEventIdentity, sceneEventSchema, type SceneEvent } from '../scene/evidence/scene-event-evidence.js'
-import { evaluateWorldObjectives, eventAssessmentEvidence, worldObjectivesSchema } from './story-world-evidence.js'
-import { interactionObservationContent, interactionObservationSource, resolveInteractionPerceptions, sceneActionRecordSchema, sceneInteractionDecisionSchema, sceneInteractionDigest, sceneInteractionDispatchSchema, sceneInteractionEventSchema, verifySceneActions, visibleCharacterResponse, type SceneInteractionDecision, type SceneInteractionDispatch, type SceneInteractionEvent } from '../scene/evidence/scene-interaction-evidence.js'
-import { characterClaimDigest, characterParticipationClaimSchema, characterParticipationResultSchema, projectCharacterParticipation, type CharacterParticipationClaim } from '../scene/evidence/scene-participation-records.js'
-import { isDeepStrictEqual } from 'node:util'
-import { mapProposalKeySchema, mapProposalRecordSchema, mapRecordDigest, mapSceneCheckSchema, type MapSceneCheck, type SceneMapEvidence } from '../scene/evidence/scene-map-evidence.js'
 import { storyNoticeSchema, storyProgressSchema, type StoryNotice, type StoryProgress } from './story-record-formats.js'
 import { sceneOrderSchema, sceneResultRecordSchema, sceneSetupRecordSchema, type SceneResultInput, type SceneResultRecord, type SceneSetupRecord } from './story-record-formats.js'
 import { parseStrictJson, planRecordSchema, siblingRunSchema, storyNodeSchema, storyStepSchema, storyChoiceSchema, type PlanRecord, type StoryNode, type StoryStep, type StoryChoice } from './story-record-formats.js'
@@ -68,254 +60,18 @@ export class PlanStore {
     return value
   }
 }
-/** 使用独立目录保存单个事件的独占尝试及最终协作记录。 */
+/** 在独立业务目录保存故事推进与场景结算记录。 */
 export class CollaborationStore {
   private static readonly storyDocumentOperations = new Map<string, Promise<unknown>>()
 
-  private static readonly reviewOperations = new Map<string, Promise<unknown>>()
-
   private constructor(private readonly root: string) {}
 
-  private async deriveSceneEvent(worldId: string, runId: string, storyId: string, sceneId: string): Promise<SceneEvent> {
-    const setup = await this.readSceneSetup(runId, storyId, sceneId)
-    const result = await this.readSceneResult(setup)
-    if (result?.formatVersion !== 2 || result.status === 'unresolved') throw new Error('场景缺少已结算的互动证据')
-    const events = await this.listInteractionEvents(runId, storyId, sceneId)
-    const sequence = await Promise.all(events.map(async event => {
-      const actions = await this.readInteractionActions(event)
-      return { order: event.sequence, participationId: event.participationId, characterId: event.characterId,
-        sourceDigest: sceneInteractionDigest(event), speech: event.speech,
-        actions: actions?.outcomes.map((outcome, index) => ({ ...outcome, attempt: event.actions[index]!,
-          ruleAllowed: actions.rules[index]!.allowed, ruleBasis: actions.rules[index]!.basis })) ?? [] }
-    }))
-    return sceneEventSchema.parse({ formatVersion: 1, eventId: sceneEventIdentity(worldId, sceneId, result.interaction.digest), worldId,
-      runId, storyId, sceneId, resultDigest: sceneInteractionDigest(result), interactionDigest: result.interaction.digest, status: result.status, sequence })
-  }
-
-  async readSceneEvent(worldId: string, runId: string, storyId: string, sceneId: string): Promise<SceneEvent> {
-    const expected = await this.deriveSceneEvent(worldId, runId, storyId, sceneId)
-    const saved = sceneEventSchema.parse(await this.readFile(join(this.root, `${sceneId}.adopted-event.json`)))
-    if (!isDeepStrictEqual(saved, expected)) throw new Error('已采用事件与场景证据不匹配')
-    return saved
-  }
-
-  private participationPath(sceneId: string, participationId: string, suffix: 'claim' | 'result') {
-    return join(this.root, `${sceneId}.${uuid.parse(participationId)}.character-${suffix}.json`)
-  }
-
-  async claimCharacterParticipation(claim: CharacterParticipationClaim) {
-    const checked = characterParticipationClaimSchema.parse(claim)
-    const { runId, storyId, sceneId, participationId } = checked.request
-    const scene = await this.readSceneSetup(runId, storyId, sceneId)
-    if (await this.readSceneResult(scene)) throw new Error('场景已有结果，不能启动角色')
-    await this.assertSceneSetupOpen(runId, storyId)
-    const text = `${JSON.stringify(checked)}\n`
-    if (Buffer.byteLength(text) > 1024 * 1024) throw new Error('角色参与请求超过大小限制')
-    try { await writeFile(this.participationPath(sceneId, participationId, 'claim'), text, { flag: 'wx', encoding: 'utf8' }); return true }
-    catch (error) {
-      if (error instanceof Error && 'code' in error && error.code === 'EEXIST') return false
-      throw error
-    }
-  }
-
-  async readCharacterParticipation(runId: string, storyId: string, sceneId: string, participationId: string) {
-    await this.readSceneSetup(runId, storyId, sceneId)
-    const claim = characterParticipationClaimSchema.parse(await this.readFile(this.participationPath(sceneId, participationId, 'claim')))
-    const request = claim.request
-    if (request.runId !== runId || request.storyId !== storyId || request.sceneId !== sceneId || request.participationId !== participationId) throw new Error('角色参与记录身份不匹配')
-    let raw: unknown
-    try { raw = await this.readFile(this.participationPath(sceneId, participationId, 'result')) }
-    catch (error) {
-      if (error instanceof Error && 'code' in error && error.code === 'ENOENT') return { claim, result: undefined }
-      throw error
-    }
-    const result = characterParticipationResultSchema.parse(raw)
-    if (result.participationId !== participationId || result.claimDigest !== characterClaimDigest(claim)) throw new Error('角色参与结果身份或摘要不匹配')
-    return { claim, result }
-  }
-
-  async listCharacterParticipationIds(runId: string, storyId: string, sceneId: string) {
-    await this.readSceneSetup(runId, storyId, sceneId)
-    const prefix = `${sceneId}.`
-    const suffix = '.character-claim.json'
-    return (await readdir(this.root)).filter(name => name.startsWith(prefix) && name.endsWith(suffix)).map(name => uuid.parse(name.slice(prefix.length, -suffix.length))).sort()
-  }
-
-  private interactionPath(sceneId: string, sequence: number, kind: 'event' | 'decision' | 'dispatch' | 'actions'): string {
-    return join(this.root, `${sceneId}.interaction-${z.number().int().positive().max(10000).parse(sequence)}.${kind}.json`)
-  }
-
-  private async verifyInteractionEvent(setup: SceneSetupRecord, event: SceneInteractionEvent) {
-    const { runId, storyId, sceneId } = setup
-    if (event.runId !== runId || event.storyId !== storyId || event.sceneId !== sceneId || event.setupDigest !== sceneInteractionDigest(setup)) {
-      throw new Error('互动事件的场景身份或版本不匹配')
-    }
-    const { claim, result } = await this.readCharacterParticipation(runId, storyId, sceneId, event.participationId)
-    if (claim.request.characterId !== event.characterId || result?.outcome.status !== 'responded' ||
-      !isDeepStrictEqual(visibleCharacterResponse(result.outcome.response), { responseKind: event.responseKind, speech: event.speech, actions: event.actions })) {
-      throw new Error('互动事件和角色原始响应不匹配')
-    }
-  }
-
-  async readInteractionEvent(runId: string, storyId: string, sceneId: string, sequence: number) {
-    const setup = await this.readSceneSetup(runId, storyId, sceneId)
-    const event = sceneInteractionEventSchema.parse(await this.readFile(this.interactionPath(sceneId, sequence, 'event')))
-    if (event.sequence !== sequence) throw new Error('场景互动事件序号不匹配')
-    await this.verifyInteractionEvent(setup, event)
-    return event
-  }
-
-  async listInteractionEvents(runId: string, storyId: string, sceneId: string) {
-    await this.readSceneSetup(runId, storyId, sceneId)
-    const prefix = `${sceneId}.interaction-`
-    const suffix = '.event.json'
-    const files = (await readdir(this.root)).filter(name => name.startsWith(prefix))
-    const sequences = files.filter(name => name.endsWith(suffix)).map(name => {
-      const sequence = Number(name.slice(prefix.length, -suffix.length))
-      if (name !== `${prefix}${sequence}${suffix}`) throw new Error('场景互动事件文件名无效')
-      return sequence
-    }).sort((left, right) => left - right)
-    if (sequences.some((sequence, index) => sequence !== index + 1)) throw new Error('场景互动事件序号不连续')
-    const known = new Set(sequences)
-    for (const name of files.filter(name => !name.endsWith(suffix))) {
-      const match = /^(\d+)\.(decision|dispatch|actions)\.json$/.exec(name.slice(prefix.length))
-      if (!match || String(Number(match[1])) !== match[1] || !known.has(Number(match[1]))) throw new Error('场景互动记录缺少对应事件')
-    }
-    const events = await Promise.all(sequences.map(sequence => this.readInteractionEvent(runId, storyId, sceneId, sequence)))
-    if (new Set(events.map(item => item.participationId)).size !== events.length) throw new Error('互动事件引用同一参与结果多次')
-    return events
-  }
-
-  async readInteractionDecision(event: SceneInteractionEvent) {
-    const { sceneId, sequence } = event
-    let raw: unknown
-    try { raw = await this.readFile(this.interactionPath(sceneId, sequence, 'decision')) }
-    catch (error) {
-      if (error instanceof Error && 'code' in error && error.code === 'ENOENT') return undefined
-      throw error
-    }
-    const decision = sceneInteractionDecisionSchema.parse(raw)
-    if (decision.sequence !== sequence || decision.eventDigest !== sceneInteractionDigest(event)) throw new Error('互动决定的事件引用不匹配')
-    return { ...decision, perceptions: await this.resolveInteractionDecision(event, decision) }
-  }
-
-  private async resolveInteractionDecision(event: SceneInteractionEvent, decision: SceneInteractionDecision) {
-    const actions = await this.readInteractionActions(event)
-    if ((event.actions.length > 0 && !actions) || decision.actionDigest !== (actions ? sceneInteractionDigest(actions) : undefined)) throw new Error('互动决定缺少匹配的行动判断')
-    return resolveInteractionPerceptions(event, decision, actions)
-  }
-
-  async readInteractionActions(event: SceneInteractionEvent) {
-    const { sceneId, sequence } = event
-    let raw: unknown
-    try { raw = await this.readFile(this.interactionPath(sceneId, sequence, 'actions')) }
-    catch (error) {
-      if (error instanceof Error && 'code' in error && error.code === 'ENOENT') return undefined
-      throw error
-    }
-    const record = sceneActionRecordSchema.parse(raw)
-    verifySceneActions(event, record)
-    return record
-  }
-
-  private async verifyInteractionDispatch(event: SceneInteractionEvent, record: SceneInteractionDispatch) {
-    const decision = await this.readInteractionDecision(event)
-    if (record.sequence !== event.sequence || decision?.next.kind !== 'respond' || decision.next.characterId !== record.characterId ||
-      record.decisionDigest !== sceneInteractionDigest(decision)) throw new Error('互动调度的决定引用不匹配')
-    const { trigger } = decision.next
-    const expected = []
-    for (const reference of record.observations) {
-      if (reference.sequence > event.sequence) throw new Error('互动调度不能引用未来感知')
-      const source = reference.sequence === event.sequence ? event : await this.readInteractionEvent(event.runId, event.storyId, event.sceneId, reference.sequence)
-      const verdict = await this.readInteractionDecision(source)
-      const observation = verdict?.perceptions.find(item => item.characterId === record.characterId)?.observations[reference.index]
-      if (!verdict || !observation) throw new Error('互动调度的观察引用不匹配')
-      if (source.characterId === record.characterId && (reference.sequence !== event.sequence || trigger.kind !== 'observation' ||
-        trigger.index !== reference.index || observation.kind !== 'effect')) throw new Error('调度引用了未经选择的自身观察')
-      expected.push({ id: interactionObservationSource(event.sceneId, reference), version: sceneInteractionDigest(verdict), content: interactionObservationContent(observation), basis: observation.basis })
-    }
-    if (trigger.kind === 'observation') {
-      if (!record.observations.some(item => item.sequence === event.sequence && item.index === trigger.index)) throw new Error('调度缺少本轮获准触发观察')
-    }
-    const recovery = trigger.kind === 'recovery' ? sceneRecoveryGoal(event, trigger.index, record.decisionDigest) : undefined
-    return { observations: expected, recovery }
-  }
-
-  async readInteractionDispatch(event: SceneInteractionEvent) {
-    const { runId, storyId, sceneId, sequence } = event
-    let raw: unknown
-    try { raw = await this.readFile(this.interactionPath(sceneId, sequence, 'dispatch')) }
-    catch (error) {
-      if (error instanceof Error && 'code' in error && error.code === 'ENOENT') return undefined
-      throw error
-    }
-    const record = sceneInteractionDispatchSchema.parse(raw)
-    const expected = await this.verifyInteractionDispatch(event, record)
-    try {
-      const { claim, result } = await this.readCharacterParticipation(runId, storyId, sceneId, record.participationId)
-      if (claim.request.characterId !== record.characterId) throw new Error('互动调度的参与角色不匹配')
-      const actual = claim.entries.filter(item => item.source.kind === 'fixed' && item.source.id.startsWith(`${sceneId}:interaction:`))
-        .map(item => ({ id: item.source.id, version: item.source.version, content: item.content, basis: item.basis }))
-      if (!isDeepStrictEqual(actual, expected.observations)) throw new Error('实际角色输入与调度观察不匹配')
-      const recovery = claim.entries.filter(item => item.source.kind === 'fixed' && item.source.id.startsWith(`${sceneId}:recovery:`))
-        .map(item => ({ id: item.source.id, version: item.source.version, content: item.content, basis: item.basis, category: item.category }))
-      if (!isDeepStrictEqual(recovery, expected.recovery ? [{ ...expected.recovery, category: 'goal' }] : [])) {
-        throw new Error('实际角色输入与调度的恢复指引不匹配')
-      }
-      return { record, participation: projectCharacterParticipation(claim, result) }
-    } catch (error) {
-      if (error instanceof Error && 'code' in error && error.code === 'ENOENT') return { record, participation: undefined }
-      throw error
-    }
-  }
-
-  private mapCheckPath(runId: string, storyId: string, id: string): string {
-    return join(this.root, `${uuid.parse(runId)}.${uuid.parse(storyId)}.${uuid.parse(id)}.map-check.json`)
-  }
-
-  async readMapSceneCheck(runId: string, storyId: string, id: string): Promise<MapSceneCheck> {
-    const check = mapSceneCheckSchema.parse(await this.readFile(this.mapCheckPath(runId, storyId, id)))
-    if (check.runId !== runId || check.storyId !== storyId || check.id !== id) throw new Error('场景地图核查身份不匹配')
-    return check
-  }
-
-  private mapProposalPath(runId: string, storyId: string, checkId: string, suffix: 'claim' | 'result'): string {
-    return join(this.root, `${uuid.parse(runId)}.${uuid.parse(storyId)}.${uuid.parse(checkId)}.map-proposal-${suffix}.json`)
-  }
-
-  async readMapProposal(runId: string, storyId: string, checkId: string) {
-    const claim = mapProposalKeySchema.parse(await this.readFile(this.mapProposalPath(runId, storyId, checkId, 'claim')))
-    if (claim.runId !== runId || claim.storyId !== storyId || claim.checkId !== checkId) throw new Error('地图提案占用身份不匹配')
-    let raw: unknown
-    try { raw = await this.readFile(this.mapProposalPath(runId, storyId, checkId, 'result')) }
-    catch (error) {
-      if (error instanceof Error && 'code' in error && error.code === 'ENOENT') return { ...claim, result: { status: 'pending' as const } }
-      throw error
-    }
-    const value = mapProposalRecordSchema.parse(raw)
-    if (value.runId !== runId || value.storyId !== storyId || value.checkId !== checkId) throw new Error('地图提案结果身份不匹配')
-    return value
-  }
-
-  /** 调用方提供全部受保护目录；记录根不得与规划根重叠。 */
   static async open(root: string, planRoot: string, protectedRoots: readonly string[]): Promise<CollaborationStore> {
     await PlanStore.open(root, [...protectedRoots, planRoot])
     return new CollaborationStore(await realpath(root))
   }
   private progressPath(runId: string, batch: number, kind: 'paused' | 'continued'): string {
     return join(this.root, `${uuid.parse(runId)}.${z.number().int().positive().parse(batch)}.${kind}.story.json`)
-  }
-
-  private async reviewCheckpointPaths(runId: string, batch?: number, parentStoryId?: string) {
-    const prefix = `${uuid.parse(runId)}.`
-    return (await readdir(this.root)).flatMap(name => {
-      if (!name.startsWith(prefix)) return []
-      const parts = /^(\d+)\.([0-9a-f-]{36})\.review-paused\.story\.json$/.exec(name.slice(prefix.length))
-      if (!parts || (parentStoryId !== undefined && parts[2] !== parentStoryId)) return []
-      const number = z.number().int().positive().parse(Number(parts[1]))
-      if (String(number) !== parts[1]) throw new Error('审阅批次文件编号无效')
-      return batch === undefined || batch === number ? [{ batch: number, parentStoryId: uuid.parse(parts[2]), path: join(this.root, name) }] : []
-    })
   }
 
   private async publishRecordFile(path: string, content: string): Promise<boolean> {
@@ -332,85 +88,7 @@ export class CollaborationStore {
     }
   }
 
-  private reviewDecisionPath(review: StoryReview): string {
-    return join(this.root, `${review.runId}.${review.batch}.${review.parentStoryId}.review-decision.story.json`)
-  }
-
-  /** 协调同一可信进程内的时钟检查与独占发布。 */
-  async withReviewDecision<T>(review: StoryReview, operation: () => Promise<T>): Promise<T> {
-    const path = key(this.reviewDecisionPath(review))
-    const queue = CollaborationStore.reviewOperations
-    const pending = (queue.get(path) ?? Promise.resolve()).then(operation, operation)
-    queue.set(path, pending)
-    try { return await pending }
-    finally { if (queue.get(path) === pending) queue.delete(path) }
-  }
-
-  async readReviewDecision(review: StoryReview): Promise<StoryReviewDecision | undefined> {
-    let raw: unknown
-    try { raw = await this.readFile(this.reviewDecisionPath(review)) }
-    catch (error) {
-      if (error instanceof Error && 'code' in error && error.code === 'ENOENT') return undefined
-      throw error
-    }
-    const decision = storyReviewDecisionSchema.parse(raw)
-    verifyReviewDecision(review, decision)
-    return decision
-  }
-
-  private reviewTransitionPath(review: StoryReview): string {
-    return join(this.root, `${review.runId}.${review.batch}.${review.parentStoryId}.review-transition.story.json`)
-  }
-
-  async readReviewTransition(review: StoryReview): Promise<ReviewTransition | undefined> {
-    let raw: unknown
-    try { raw = await this.readFile(this.reviewTransitionPath(review)) }
-    catch (error) {
-      if (error instanceof Error && 'code' in error && error.code === 'ENOENT') return undefined
-      throw error
-    }
-    const transition = reviewTransitionSchema.parse(raw)
-    if (review.reviewId !== transition.reviewId || review.version !== transition.version) throw new Error('审阅处理记录与版本不匹配')
-    if (transition.kind === 'adopted') {
-      const decision = await this.readReviewDecision(review)
-      if (!decision || decision.choice.kind !== 'select' || decision.choice.optionId !== transition.optionId || review.batch !== transition.batch) {
-        throw new Error('获准继续的审阅选项与决定不匹配')
-      }
-    } else {
-      const { replacement } = transition
-      if (replacement.batch !== review.batch + 1 || replacement.runId !== review.runId || replacement.parentStoryId !== review.parentStoryId ||
-        replacement.planHash !== review.planHash || replacement.reviewId === review.reviewId || replacement.evidenceHash === review.evidenceHash ||
-        replacement.openedAt < review.openedAt || !isDeepStrictEqual(replacement.policy, review.policy) ||
-        !isDeepStrictEqual(replacement.children, review.children) || replacement.goal !== review.goal ||
-        !isDeepStrictEqual(replacement.constraints, review.constraints)) throw new Error('替代审阅记录与原安排不匹配')
-      verifyRefreshedEvidence(review.worldState, replacement.worldState)
-    }
-    return transition
-  }
-
-  async publishReviewTransition(review: StoryReview, transition: ReviewTransition): Promise<boolean> {
-    const content = `${JSON.stringify(reviewTransitionSchema.parse(transition))}\n`
-    if (Buffer.byteLength(content) > 1024 * 1024) throw new Error('审阅处理记录超过大小限制')
-    return this.publishRecordFile(this.reviewTransitionPath(review), content)
-  }
-
-  async readAdoptedStoryReview(runId: string, node: StoryNode, planHash: string, original: StoryProgress['frames'][number]['children']) {
-    let adopted: ReturnType<typeof selectReviewArrangement> | undefined
-    for (const { batch } of await this.reviewCheckpointPaths(runId, undefined, node.storyId)) {
-      const checkpoint = await this.readStoryProgress(runId, batch)
-      const review = checkpoint.review!
-      if (review.planHash !== planHash || !isDeepStrictEqual(checkpoint.frames.at(-1)?.node, node) ||
-        !isDeepStrictEqual(review.children, original)) throw new Error('审阅与原安排不匹配')
-      if ((await this.readReviewTransition(review))?.kind !== 'adopted') continue
-      if (adopted) throw new Error('父故事有多份已采用审阅')
-      const decision = await this.readReviewDecision(review)
-      if (!decision) throw new Error('已采用审阅缺少决定')
-      adopted = selectReviewArrangement(review, decision)
-    }
-    return adopted
-  }
-
-  /** 独占保存提前汇报或上级决定，决定必须对应已保存的汇报。 */
+  /** 独占保存提前汇报或裁决，并核对故事归属。 */
   async saveStoryNotice(notice: StoryNotice): Promise<void> {
     const value = storyNoticeSchema.parse(notice)
     const { runId, storyId, parentStoryId, noticeId, kind } = value
@@ -433,32 +111,17 @@ export class CollaborationStore {
     return value
   }
 
-  encodeStoryProgress(progress: StoryProgress): { value: StoryProgress; content: string } {
-    const value = storyProgressSchema.parse(progress)
-    const content = `${JSON.stringify(value, null, 2)}\n`
-    if (Buffer.byteLength(content) > 1024 * 1024) throw new Error('故事暂停记录超过大小限制')
-    return { value, content }
-  }
-
-  /** 保存本次批次暂停或审阅等待的推进位置。 */
+  /** 保存本次批次的暂停位置。 */
   async saveStoryProgress(progress: StoryProgress): Promise<void> {
-    const { value, content } = this.encodeStoryProgress(progress)
-    if (value.review) {
-      const path = join(this.root, `${value.runId}.${value.batch}.${value.review.parentStoryId}.review-paused.story.json`)
-      if (!await this.publishRecordFile(path, content) && this.encodeStoryProgress(await this.readStoryProgress(value.runId, value.batch)).content !== content) throw new Error('审阅批次已存在')
-    } else {
-      await writeFile(this.progressPath(value.runId, value.batch, 'paused'), content, { flag: 'wx', encoding: 'utf8' })
-    }
+    const value = storyProgressSchema.parse(progress)
+    const content = JSON.stringify(value, null, 2) + '\n'
+    if (Buffer.byteLength(content) > 1024 * 1024) throw new Error('故事暂停记录超过大小限制')
+    await writeFile(this.progressPath(value.runId, value.batch, 'paused'), content, { flag: 'wx', encoding: 'utf8' })
   }
 
   /** 读取有版本的暂停记录并核对所属运行及批次。 */
   async readStoryProgress(runId: string, batch: number): Promise<StoryProgress> {
-    const checkpoints = await this.reviewCheckpointPaths(runId, batch)
-    if (checkpoints.length > 1) throw new Error('同一批次存在多份审阅')
-    const checkpoint = checkpoints[0]
-    const path = checkpoint?.path ?? this.progressPath(runId, batch, 'paused')
-    const value = storyProgressSchema.parse(await this.readFile(path))
-    if (value.review?.parentStoryId !== checkpoint?.parentStoryId) throw new Error('故事审阅记录身份不匹配')
+    const value = storyProgressSchema.parse(await this.readFile(this.progressPath(runId, batch, 'paused')))
     const rootId = await this.readRootStoryId(runId)
     if (value.runId !== runId || value.batch !== batch || value.frames[0]?.node.storyId !== rootId) throw new Error('故事暂停记录身份不匹配')
     return value
@@ -466,7 +129,11 @@ export class CollaborationStore {
 
   /** 从运行记录取得本轮根故事身份。 */
   async readRootStoryId(runId: string): Promise<string> {
-    const run = siblingRunSchema.parse(await this.readFile(join(this.root, `${uuid.parse(runId)}.siblings.json`)))
+    const prefix = uuid.parse(runId) + '.'
+    if ((await readdir(this.root)).some(name => name.startsWith(prefix) && name.endsWith('.review-paused.story.json'))) {
+      throw new Error('现行故事执行不支持审阅暂停记录')
+    }
+    const run = siblingRunSchema.parse(await this.readFile(join(this.root, prefix + 'siblings.json')))
     if (run.planId !== runId) throw new Error('故事运行记录身份不匹配')
     return run.parentStoryId
   }
@@ -483,7 +150,7 @@ export class CollaborationStore {
     let latest: number | undefined
     for (const name of await readdir(this.root)) {
       if (!name.startsWith(prefix)) continue
-      const match = /^(\d+)\.(?:paused|continued|[0-9a-f-]{36}\.review-paused)\.story\.json$/.exec(name.slice(prefix.length))
+      const match = /^(\d+)\.(?:paused|continued)\.story\.json$/.exec(name.slice(prefix.length))
       if (!match) continue
       const batch = Number(match[1])
       if (!Number.isSafeInteger(batch) || batch < 1 || String(batch) !== match[1]) throw new Error('故事批次文件编号无效')
@@ -559,32 +226,12 @@ export class CollaborationStore {
   private async verifySceneReferences(step: StoryStep): Promise<void> {
     if (step.kind !== 'result' || step.formatVersion === 1) return
     const decision = await this.readStoryStep(step.runId, step.storyId, 'decision')
-    if (decision.kind !== 'decision' || (decision.value.kind !== 'direct' && (step.formatVersion === 2 || step.sceneIds.length))) {
+    if (decision.kind !== 'decision' || decision.value.kind !== 'direct') {
       throw new Error(`场景回报须归属直接演绎的故事：${step.storyId}`)
     }
-    const results = decision.value.kind === 'direct' ? await this.readSettledScenes(step.runId, step.storyId) : []
+    const results = await this.readSettledScenes(step.runId, step.storyId)
     if (results.length !== step.sceneIds.length || results.some((result, index) => result.sceneId !== step.sceneIds[index])) {
       throw new Error(`子故事回报的场景引用不匹配：${step.storyId}`)
-    }
-    if (step.formatVersion !== 3) return
-    const { current, events } = step.worldEvidence
-    if (step.worldEvidence.objectives) {
-      const objectives = worldObjectivesSchema.parse(step.worldEvidence.objectives.map(item => item.objective))
-      if (!isDeepStrictEqual(evaluateWorldObjectives(step.worldEvidence, objectives), step.worldEvidence.objectives)) throw new Error('故事目标结果与证据不匹配')
-    }
-    if (decision.value.kind === 'direct' && !isDeepStrictEqual(events.map(event => event.sceneId), results.filter(result => result.formatVersion === 2).map(result => result.sceneId))) {
-      throw new Error('子故事事件未覆盖已结算的互动场景')
-    }
-    for (const reference of events) {
-      let story = await this.readStoryNode(step.runId, reference.storyId)
-      const seen = new Set<string>()
-      while (story.storyId !== step.storyId) {
-        if (!story.parentStoryId || seen.has(story.storyId)) throw new Error('回报事件超出当前故事分支')
-        seen.add(story.storyId)
-        story = await this.readStoryNode(step.runId, story.parentStoryId)
-      }
-      const event = await this.readSceneEvent(current.worldId, step.runId, reference.storyId, reference.sceneId)
-      if (!isDeepStrictEqual(eventAssessmentEvidence(event, sceneInteractionDigest(event)), reference)) throw new Error('故事回报事件依据已变化')
     }
   }
 
@@ -604,14 +251,14 @@ export class CollaborationStore {
   }
 
   /** 独占保存场景设置。程序按运行、故事和顺序分配场景身份。 */
-  async saveSceneSetup(input: Omit<SceneSetupRecord, 'sceneId' | 'formatVersion'> & { mapEvidence?: SceneMapEvidence }): Promise<SceneSetupRecord> {
+  async saveSceneSetup(input: Omit<SceneSetupRecord, 'sceneId' | 'formatVersion'>): Promise<SceneSetupRecord> {
     const { runId, storyId, order } = input
     const sceneId = this.scenePrefix(runId, storyId) + sceneOrderSchema.parse(order)
-    const record = sceneSetupRecordSchema.parse({ ...input, sceneId, formatVersion: input.mapEvidence ? 2 : 1 })
+    const record = sceneSetupRecordSchema.parse({ ...input, sceneId, formatVersion: 1 })
     const content = `${JSON.stringify(record, null, 2)}\n`
     if (Buffer.byteLength(content) > 1024 * 1024) throw new Error('场景设置超过大小限制')
     await this.assertSceneSetupOpen(runId, storyId)
-    await this.verifySceneMapEvidence(record)
+    await this.assertCurrentScene(sceneId)
     try {
       await writeFile(join(this.root, `${sceneId}.setup.scene.json`), content, { flag: 'wx', encoding: 'utf8' })
     } catch (error) {
@@ -633,25 +280,15 @@ export class CollaborationStore {
     if (record.sceneId !== sceneId || record.runId !== runId || record.storyId !== storyId || record.order !== order) {
       throw new Error(`场景记录身份不匹配：${sceneId}`)
     }
-    await this.verifySceneMapEvidence(record)
+    await this.assertCurrentScene(sceneId)
     return record
   }
 
-  private async verifySceneMapEvidence(record: SceneSetupRecord): Promise<void> {
-    const { runId, storyId } = record
-    const decision = await this.readStoryStep(runId, storyId, 'decision')
-    const need = decision.kind === 'decision' && 'mapNeed' in decision.value ? decision.value.mapNeed : undefined
-    if (record.formatVersion === 1) {
-      if (need) throw new Error('场景缺少已核对的地图资料')
-      return
-    }
-    const { checkId, checkDigest, worldId, adoption } = record.mapEvidence
-    const check = await this.readMapSceneCheck(runId, storyId, checkId)
-    if (!need || check.worldId !== worldId || !isDeepStrictEqual(check.need, need) || mapRecordDigest(check) !== checkDigest) throw new Error('场景地图核查证据不匹配')
-    if (check.result.status === 'ready' && !adoption) return
-    if (check.result.status !== 'missing' || !adoption) throw new Error('场景地图需求尚未满足')
-    const proposal = await this.readMapProposal(runId, storyId, checkId)
-    if (proposal.result.status !== 'proposed' || mapRecordDigest(proposal) !== adoption.proposalDigest) throw new Error('场景地图提案证据不匹配')
+  private async assertCurrentScene(sceneId: string): Promise<void> {
+    const prefix = sceneId + '.'
+    const hasRemovedRecords = (await readdir(this.root)).some(name => name.startsWith(prefix) &&
+      /^(?:interaction-|.*\.character-(?:claim|result)\.json$|adopted-event\.json$)/.test(name.slice(prefix.length)))
+    if (hasRemovedRecords) throw new Error('现行场景执行不支持旧角色参与、互动或事件记录：' + sceneId)
   }
 
   /** 按故事列出已保存的场景设置，按顺序号升序返回。 */
@@ -670,9 +307,8 @@ export class CollaborationStore {
   /** 仅为已保存的设置独占写入一份模拟结果。 */
   async saveSceneResult(runId: string, storyId: string, sceneId: string, input: SceneResultInput): Promise<SceneResultRecord> {
     return this.withStoryDocument(runId, storyId, async () => {
-      const setup = await this.readSceneSetup(runId, storyId, sceneId)
-      const interaction = await this.interactionEvidence(setup, input.status)
-      const record = sceneResultRecordSchema.parse({ ...input, runId, storyId, sceneId, ...(interaction ? { formatVersion: 2, interaction } : { formatVersion: 1 }) })
+      await this.readSceneSetup(runId, storyId, sceneId)
+      const record = sceneResultRecordSchema.parse({ ...input, runId, storyId, sceneId, formatVersion: 1 })
       const content = `${JSON.stringify(record, null, 2)}\n`
       if (Buffer.byteLength(content) > 1024 * 1024) throw new Error('场景结果超过大小限制')
       let published: boolean
@@ -697,20 +333,17 @@ export class CollaborationStore {
   }
 
   private async publishSubstoryDocument(runId: string, storyId: string) {
-    const document = await buildSubstoryDocument(this, runId, storyId)
+    const content = await buildSubstoryDocument(this, runId, storyId)
     const directory = join(this.root, 'substories')
     const filename = `substory-${storyId}.md`
-    if (!document) {
+    if (content === undefined) {
       try { await lstat(join(directory, filename)) }
       catch (error) {
-        if (error instanceof Error && 'code' in error && error.code === 'ENOENT') return undefined
+        if (error instanceof Error && 'code' in error && error.code === 'ENOENT') return
         throw error
       }
-      await publishStoryReading(directory, filename, '# 子故事\n\n暂无可交接的已结算场景。\n', true)
-      return undefined
     }
-    const path = await publishStoryReading(directory, filename, document.content, true)
-    return { ...document, path }
+    await publishStoryReading(directory, filename, content ?? '# 子故事\n\n暂无可交接的已结算场景。\n')
   }
 
   /** 补齐已有场景的阅读稿，业务记录继续作为依据。 */
@@ -733,30 +366,7 @@ export class CollaborationStore {
     if (result.sceneId !== sceneId || result.runId !== runId || result.storyId !== storyId) {
       throw new Error(`场景结果身份不匹配：${sceneId}`)
     }
-    const evidence = await this.interactionEvidence(setup, result.status)
-    if (!isDeepStrictEqual(evidence, result.formatVersion === 2 ? result.interaction : undefined)) throw new Error('场景结果与互动证据不匹配')
     return result
-  }
-
-  private async interactionEvidence(setup: SceneSetupRecord, status: SceneResultInput['status']) {
-    const events = await this.listInteractionEvents(setup.runId, setup.storyId, setup.sceneId)
-    if (!events.length) return undefined
-    const steps = []
-    for (const [index, event] of events.entries()) {
-      const decision = await this.readInteractionDecision(event)
-      if (!decision) throw new Error('场景存在未判定的互动事件')
-      const dispatch = await this.readInteractionDispatch(event)
-      const next = events[index + 1]
-      if (next && (decision.next.kind === 'end' || decision.next.kind === 'review' ||
-        (decision.next.kind === 'respond' && (dispatch?.record.participationId !== next.participationId || dispatch?.participation?.outcome.status !== 'responded')))) {
-        throw new Error('场景互动顺序或参与结果不匹配')
-      }
-      if (!next && (status === 'unresolved' ? decision.next.kind !== 'review' && decision.next.kind !== 'wait' : decision.next.kind !== 'end')) {
-        throw new Error('场景互动尚无对应的结束或待核查决定')
-      }
-      steps.push({ event, decision, dispatch })
-    }
-    return { sequence: events.length, digest: sceneInteractionDigest(steps) }
   }
 
   /** 读取按顺序结算的场景。缺少结果或结果未决时拒绝形成回报。 */

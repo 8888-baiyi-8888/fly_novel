@@ -60,13 +60,9 @@ export async function openSceneRuntime(roots: Roots, { sessionRoot, runDirector 
   const records = await openStoryRunRecords(storyRoots.collaborationRoot, [storyRoots.planRoot, ...storyRoots.protectedRoots, sessionRoot])
 
   async function inspectLoaded({ store, context }: Awaited<ReturnType<typeof loadSceneContext>>) {
-    const { runId, storyId, sceneId } = context.setup
     const claim = await readSceneRuntimeClaim(records, context)
     if (claim) return claim
     if (await store.readSceneResult(context.setup)) return { status: 'blocked' as const, reason: 'scene-result' as const }
-    if ((await store.listCharacterParticipationIds(runId, storyId, sceneId)).length) {
-      return { status: 'blocked' as const, reason: 'character-participation' as const }
-    }
     return { status: 'ready' as const }
   }
 
@@ -81,8 +77,7 @@ export async function openSceneRuntime(roots: Roots, { sessionRoot, runDirector 
       const loaded = await loadSceneContext(storyRoots, task)
       const state = await inspectLoaded(loaded)
       if (state.status === 'blocked') {
-        const evidence = state.reason === 'scene-result' ? '场景结果' : '角色参与记录'
-        throw new Error(`已有${evidence}，不能启动新的场景运行任务`)
+        throw new Error('已有场景结果，不能启动新的场景运行任务')
       }
       if (state.status !== 'ready') throw new Error('场景运行任务已领取')
       const { context } = loaded

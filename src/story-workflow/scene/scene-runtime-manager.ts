@@ -4,7 +4,7 @@ import { z } from 'zod'
 import { openStoryRunRecords, runDigest } from '../run/run-records.js'
 import { PlanStore } from '../records/story-store.js'
 import { openStory } from '../story/story-query.js'
-import { sceneSetupInputSchema, type SceneResultRecord, type SceneSetupInput } from '../records/story-record-formats.js'
+import { sceneSetupInputSchema, type SceneResultRecord } from '../records/story-record-formats.js'
 import { openSceneExecution, type SceneEndRequest } from './scene-execution.js'
 import { claimSceneRuntime, loadSceneContext, readSceneRuntimeClaim, type SceneRuntimeOptions, type SceneRuntimeTask } from './scene-runtime.js'
 import { currentRunOwner, readRunOwner, runOwnerSchema } from '../run/run-owner.js'
@@ -52,8 +52,6 @@ export interface SceneRuntimeManagerOptions extends SceneRuntimeOptions {
   readonly isTerminated?: (scene: Readonly<SceneRuntimeTask>) => Promise<boolean>
   /** 读取上级 Agent 已保存的调整，供同一子故事的场景导演采用。 */
   readonly readAdjustments?: () => readonly { reason: string; direction: string }[]
-  /** 需要带地图证据的故事使用其已授权的场景创建服务。 */
-  readonly saveSetup?: (story: Readonly<StoryTask>, input: SceneSetupInput) => Promise<unknown>
 }
 
 export class SceneRecoveryBlocked extends Error {
@@ -65,7 +63,7 @@ export class SceneRuntimeCleanupError extends AggregateError {}
 
 /** 管理一个最小子故事的连续场景。读入口从不改变业务文件或 Session。 */
 export async function openSceneRuntimeManager(roots: Roots, options: SceneRuntimeManagerOptions) {
-  const { sessionRoot, runDirector, inspectDirector, inspectRecovery, planNext, checkPermit, withScenePermit, unresolved, isTerminated, readAdjustments, saveSetup } = options
+  const { sessionRoot, runDirector, inspectDirector, inspectRecovery, planNext, checkPermit, withScenePermit, unresolved, isTerminated, readAdjustments } = options
   const storyRoots = { ...roots, protectedRoots: [...roots.protectedRoots] }
   await PlanStore.open(sessionRoot, [storyRoots.planRoot, storyRoots.collaborationRoot, ...storyRoots.protectedRoots])
   const records = await openStoryRunRecords(storyRoots.collaborationRoot, [storyRoots.planRoot, ...storyRoots.protectedRoots, sessionRoot])
@@ -106,9 +104,6 @@ export async function openSceneRuntimeManager(roots: Roots, options: SceneRuntim
     if (result?.status === 'unresolved') return blocked(sceneId, '现有场景结果尚未结算')
     if (result) return { status: 'settled' as const, result }
     if (claim && managed?.sessionId !== claim.sessionId) return blocked(sceneId, '场景已由其他运行入口领取')
-    if (!claim && (await loaded.store.listCharacterParticipationIds(runId, storyId, sceneId)).length) {
-      return blocked(sceneId, '场景已有旧角色参与记录')
-    }
     const owner = await readOwnership(scene, sceneId)
     if (owner.status === 'running') return { status: 'running' as const }
     if (owner.status === 'unknown') return blocked(owner.key, '无法确认原执行者已经退出')
@@ -134,13 +129,10 @@ export async function openSceneRuntimeManager(roots: Roots, options: SceneRuntim
 
   async function runScene(scene: SceneRuntimeTask, signal?: AbortSignal) {
     signal?.throwIfAborted()
-    const { runId, storyId, sceneId } = scene
+    const { runId, sceneId } = scene
     const loaded = await loadSceneContext(storyRoots, scene)
     const { managed, claim } = await readClaim(scene, loaded)
     if (claim && managed?.sessionId !== claim.sessionId) throw new SceneRecoveryBlocked(sceneId, '场景已由其他运行入口领取')
-    if (!claim && (await loaded.store.listCharacterParticipationIds(runId, storyId, sceneId)).length) {
-      throw new SceneRecoveryBlocked(sceneId, '场景已有旧角色参与记录')
-    }
     signal?.throwIfAborted()
     const { sessionId } = managed ?? await records.save(runId, managedKey(sceneId), sessionSchema, { sessionId: `scene-director-${randomUUID()}` })
     if (!claim && !await claimSceneRuntime(records, loaded.context, sessionId)) {
@@ -225,8 +217,7 @@ export async function openSceneRuntimeManager(roots: Roots, options: SceneRuntim
           if (planned && !existing) {
             signal?.throwIfAborted()
             const input = { ...planned, order }
-            if (saveSetup) await saveSetup(task, input)
-            else await story.store.saveSceneSetup({ ...task, ...input })
+            await story.store.saveSceneSetup({ ...task, ...input })
           }
           const setup = existing ?? (await story.store.listSceneSetups(runId, storyId)).find(scene => scene.order === order)
           if (!setup || (planned && (setup.situation !== planned.situation || setup.preparation !== planned.preparation))) {

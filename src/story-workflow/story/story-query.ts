@@ -1,7 +1,6 @@
 import { isDeepStrictEqual } from 'node:util'
 import { CollaborationStore, PlanStore } from '../records/story-store.js'
 import type { PlanRecord, StoryNode, StoryStep } from '../records/story-record-formats.js'
-import { reviewDigest } from '../records/story-review-evidence.js'
 
 export interface StoryRoots {
   planRoot: string
@@ -22,13 +21,12 @@ export async function readIfPresent<T>(read: Promise<T>): Promise<T | undefined>
   }
 }
 
-export async function readArrangement(store: CollaborationStore, node: StoryNode, planHash: string) {
+export async function readArrangement(store: CollaborationStore, node: StoryNode) {
   const { runId, storyId } = node
   const step = await readIfPresent(store.readStoryStep(runId, storyId, 'decision'))
   const supplement = await readIfPresent(store.readStoryStep(runId, storyId, 'supplement'))
   const decision = step?.kind === 'decision' ? step.value : undefined
-  const adopted = decision?.kind === 'split' ? await store.readAdoptedStoryReview(runId, node, planHash, decision.children) : undefined
-  const children: Arrangement[] = decision?.kind === 'split' ? [...(adopted?.children ?? decision.children)] : []
+  const children: Arrangement[] = decision?.kind === 'split' ? [...decision.children] : []
   if (supplement?.kind === 'supplement') {
     if (decision?.kind !== 'split') throw new Error(`补充安排缺少对应拆分：${storyId}`)
     const { id, description } = supplement.value
@@ -37,7 +35,7 @@ export async function readArrangement(store: CollaborationStore, node: StoryNode
   if (new Set(children.map(child => child.id)).size !== children.length || children.some(child => child.id === storyId)) {
     throw new Error(`子故事安排身份不匹配：${storyId}`)
   }
-  return { decision, children, adoptedReview: adopted?.adoptedReview, supplement: supplement?.kind === 'supplement' ? supplement.value : undefined }
+  return { decision, children, supplement: supplement?.kind === 'supplement' ? supplement.value : undefined }
 }
 
 export async function readOutcome(store: CollaborationStore, node: StoryNode, decision: Decision | undefined) {
@@ -87,15 +85,14 @@ export async function readStoryRoot(store: CollaborationStore, plan: PlanRecord)
   const planId = plan.id
   const rootId = await store.readRootStoryId(planId)
   const root = await store.readStoryNode(planId, rootId)
-  const planHash = reviewDigest(plan)
-  const rootArrangement = await readArrangement(store, root, planHash)
+  const rootArrangement = await readArrangement(store, root)
   const rootDecision = rootArrangement.decision
   if (plan.outcome.kind !== 'planned' || root.parentStoryId !== null || rootDecision?.kind !== 'split' ||
     !isDeepStrictEqual(rootDecision.children, plan.outcome.events) || root.task.goal !== plan.input.task ||
     root.task.background !== JSON.stringify({ facts: plan.input.facts, directions: plan.input.directions })) {
     throw new Error(`根故事与原规划不一致：${planId}`)
   }
-  return { root, rootArrangement, planHash }
+  return { root, rootArrangement }
 }
 
 /** 打开可信记录根并核对目标故事归属。 */
@@ -108,7 +105,7 @@ export async function openStory(
   const plans = await PlanStore.open(planRoot, [...protectedRoots, collaborationRoot])
   const store = await CollaborationStore.open(collaborationRoot, planRoot, protectedRoots)
   const plan = await plans.read(planId)
-  const { root, rootArrangement, planHash } = await readStoryRoot(store, plan)
+  const { root, rootArrangement } = await readStoryRoot(store, plan)
   const rootId = root.storyId
   const node = storyId === undefined || storyId === rootId ? root : await store.readStoryNode(planId, storyId)
   let current = node
@@ -121,7 +118,7 @@ export async function openStory(
     }
     seen.add(current.storyId)
     const upper = current.parentStoryId === rootId ? root : await store.readStoryNode(planId, current.parentStoryId)
-    const { children } = upper === root ? rootArrangement : await readArrangement(store, upper, planHash)
+    const { children } = upper === root ? rootArrangement : await readArrangement(store, upper)
     const index = children.findIndex(child => child.id === current.storyId)
     const child = children[index]
     if (!child || child.description !== current.description) throw new Error(`故事与上级安排不匹配：${current.storyId}`)
@@ -134,8 +131,8 @@ export async function openStory(
     current = upper
   }
 
-  const { decision, children, adoptedReview } = node === root ? rootArrangement : await readArrangement(store, node, planHash)
-  return { store, plan, node, parent, siblingIndex, decision, children, adoptedReview }
+  const { decision, children } = node === root ? rootArrangement : await readArrangement(store, node)
+  return { store, plan, node, parent, siblingIndex, decision, children }
 }
 
 /**
@@ -143,13 +140,12 @@ export async function openStory(
  * 省略 storyId 时读取规划的根故事。缺失目标、缺失上级或身份不一致时抛错。
  */
 export async function readStory(options: Parameters<typeof openStory>[0], planId: string, storyId?: string) {
-  const { store, node, parent, siblingIndex, decision, children, adoptedReview } = await openStory(options, planId, storyId)
+  const { store, node, parent, siblingIndex, decision, children } = await openStory(options, planId, storyId)
   return {
     node,
     parent,
     siblingIndex,
     decision,
-    ...(adoptedReview ? { adoptedReview } : {}),
     result: await readOutcome(store, node, decision),
     children: await Promise.all(children.map(child => readChildProgress(store, node, child))),
   }

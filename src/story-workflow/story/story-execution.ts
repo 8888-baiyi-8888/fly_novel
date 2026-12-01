@@ -23,18 +23,17 @@ export function bindStorySceneExecution(roots: Roots, openScenes: OpenStoryScene
   const storyRoots = { ...roots, protectedRoots: [...roots.protectedRoots] }
   async function dispatch(input: StorySimulationInput, signal: AbortSignal) {
     signal.throwIfAborted()
-    const { runId, storyId, task, preparation, mapNeed } = input
+    const { runId, storyId, task, preparation } = input
     const { store, node, parent, decision } = await openStory(storyRoots, runId, storyId)
     if (!parent || decision?.kind !== 'direct') throw new Error('只有获准直接演绎的子故事可分派场景')
-    if (!isDeepStrictEqual(task, node.task) || preparation !== decision.preparation ||
-      !isDeepStrictEqual(mapNeed, 'mapNeed' in decision ? decision.mapNeed : undefined)) {
+    if (!isDeepStrictEqual(task, node.task) || preparation !== decision.preparation) {
       throw new Error('场景分派与已保存的子故事任务不匹配')
     }
     if (await readOutcome(store, node, decision)) throw new Error('子故事已有回报，不能再次分派场景')
     signal.throwIfAborted()
     const records = await openStoryRunRecords(storyRoots.collaborationRoot, [storyRoots.planRoot, ...storyRoots.protectedRoots])
     const assistance = await bindStoryAssistance(records, store, input, parent.storyId, signal)
-    const runner = await openScenes({ runId, storyId, task: node.task, preparation, mapNeed, ...assistance }, signal)
+    const runner = await openScenes({ runId, storyId, task: node.task, preparation, ...assistance }, signal)
     signal.throwIfAborted()
     const outcome = await runner.run({ runId, storyId }, signal)
     signal.throwIfAborted()

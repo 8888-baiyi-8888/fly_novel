@@ -8,7 +8,6 @@ import { LlmAdapter, type GenerateOptions, type StreamChunk } from '@fly-novel/l
 import { createStoryScene, readStoryScene } from '../scene/story-scenes.js'
 import { openSceneRuntime } from '../../app/story-workflow.js'
 import type { SceneRuntimeTask } from '../scene/scene-runtime.js'
-import { openStory } from '../story/story-query.js'
 import { advanceStory, achieved, leaf, ScriptedAdapter, setup, simulation } from './story-fixtures.js'
 
 async function fixture(t: TestContext, adapter: LlmAdapter) {
@@ -167,7 +166,7 @@ test('导演失败后重开入口可查询退出状态和领取时的 Session', 
   assert.equal(model.requests.length, 1)
 })
 
-test('已有场景结果或角色参与时，查询和启动返回一致的阻塞原因', async t => {
+test('已有场景结果时，查询和启动均拒绝重新领取', async t => {
   const model = new ScriptedAdapter([])
   const { runtime, story, baseOptions, options } = await fixture(t, model)
   await assert.rejects(story(async ({ runId, storyId, recordSceneResult }) => {
@@ -184,29 +183,36 @@ test('已有场景结果或角色参与时，查询和启动返回一致的阻�
       assert.deepEqual(await readdir(baseOptions.collaborationRoot), before)
       assert.deepEqual(await readStoryScene(baseOptions, runId, storyId, scene.sceneId), result)
     }
-    const { sceneId } = await createStoryScene(baseOptions, runId, storyId, { order: 3, situation: '守卫在城门外', preparation: '询问守卫' })
-    const { store } = await openStory(baseOptions, runId, storyId)
-    const characterId = randomUUID()
-    const participationId = randomUUID()
-    assert.equal(await store.claimCharacterParticipation({
-      formatVersion: 1, configVersion: 'test',
-      request: { runId, storyId, sceneId, characterId, participationId, worldId: 'test', profileVersion: '1', invitation: '观察城门' },
-      entries: [{ sceneId, characterId, category: 'observation', content: '守卫在城门外', basis: '场景开场',
-        source: { kind: 'scene', id: sceneId, version: '1' } }],
-    }), true)
-    const task = { runId, storyId, sceneId }
-    const before = await readdir(baseOptions.collaborationRoot)
-    const participation = await store.readCharacterParticipation(runId, storyId, sceneId, participationId)
-    assert.equal(participation.result, undefined)
-    assert.deepEqual(await runtime.inspect(task), { status: 'blocked', reason: 'character-participation' })
-    assert.deepEqual(await readdir(baseOptions.collaborationRoot), before)
-    assert.deepEqual(await readdir(options.sessionRoot), [])
-    await assert.rejects(runtime.run(task), /已有角色参与记录/)
-    assert.deepEqual(await readdir(baseOptions.collaborationRoot), before)
-    assert.deepEqual(await readdir(options.sessionRoot), [])
-    assert.deepEqual(await store.readCharacterParticipation(runId, storyId, sceneId, participationId), participation)
     return simulation
   }), /场景尚未结算/)
+  assert.equal(model.requests.length, 0)
+})
+
+test('拒绝旧场景记录，保留原文件和导演会话目录', async t => {
+  const model = new ScriptedAdapter([])
+  const { runtime, story, baseOptions, options } = await fixture(t, model)
+  await assert.rejects(story(async ({ runId, storyId }) => {
+    const scene = await createStoryScene(baseOptions, runId, storyId, { order: 1, situation: '北门', preparation: '查看城门' })
+    const { sceneId } = scene
+    const root = baseOptions.collaborationRoot
+    const task = { runId, storyId, sceneId }
+    const resultPath = join(root, sceneId + '.result.scene.json')
+    const oldResult = JSON.stringify({ ...task, formatVersion: 2, status: 'completed', simulation,
+      interaction: { sequence: 1, digest: '0'.repeat(64) } })
+    await writeFile(resultPath, oldResult, { flag: 'wx' })
+    await assert.rejects(runtime.inspect(task), /formatVersion/)
+    await assert.rejects(runtime.run(task), /formatVersion/)
+    assert.equal(await readFile(resultPath, 'utf8'), oldResult)
+
+    const claimPath = join(root, sceneId + '.' + randomUUID() + '.character-claim.json')
+    const oldClaim = '{}'
+    await writeFile(claimPath, oldClaim, { flag: 'wx' })
+    await assert.rejects(runtime.inspect(task), /不支持旧角色参与/)
+    await assert.rejects(runtime.run(task), /不支持旧角色参与/)
+    assert.equal(await readFile(claimPath, 'utf8'), oldClaim)
+    assert.deepEqual(await readdir(options.sessionRoot), [])
+    return simulation
+  }), /不支持旧角色参与/)
   assert.equal(model.requests.length, 0)
 })
 

@@ -1,10 +1,9 @@
 import { isDeepStrictEqual } from 'node:util'
+import { runDigest } from '../run/run-records.js'
 import { readSceneViews } from '../scene/story-scenes.js'
 import { CollaborationStore, PlanStore } from '../records/story-store.js'
 import { readArrangement, readChildChoice, readIfPresent, readOutcome, readStoryRoot, type StoryRoots } from './story-query.js'
-import { storyProgressVersion, type PlanRecord, type StoryNode, type StoryProgress, type StoryStep } from '../records/story-record-formats.js'
-import { type StoryWorldProgressSource, type WorldObjective } from '../records/story-world-evidence.js'
-import { reviewDigest, readReviewEvidence, selectReviewArrangement, type StoryReviewPolicy } from '../records/story-review-evidence.js'
+import type { PlanRecord, StoryNode, StoryProgress, StoryStep } from '../records/story-record-formats.js'
 
 type StoryLocation = Pick<StoryNode, 'storyId' | 'parentStoryId' | 'description'>
 
@@ -29,7 +28,7 @@ function describe(error: unknown): string {
   return error instanceof Error ? error.message : String(error)
 }
 
-export async function inspectStoryBranch(store: CollaborationStore, root: StoryNode, planHash: string) {
+export async function inspectStoryBranch(store: CollaborationStore, root: StoryNode) {
   const confirmed: ConfirmedResult[] = []
   const visited = new Set<string>()
   async function visit(node: StoryNode): Promise<ReviewPoint | undefined> {
@@ -39,7 +38,7 @@ export async function inspectStoryBranch(store: CollaborationStore, root: StoryN
     try {
       if (visited.has(storyId)) throw new Error('故事在推进树中重复出现')
       visited.add(storyId)
-      const { decision, children } = await readArrangement(store, node, planHash)
+      const { decision, children } = await readArrangement(store, node)
       if (!decision) return { current, reason: '故事尚无已保存的演绎或拆分决定' }
       const assessment = await readIfPresent(store.readStoryStep(runId, storyId, 'assessment'))
       const terminated = assessment?.kind === 'assessment' && assessment.value.status === 'terminated'
@@ -89,10 +88,9 @@ async function verifyStoryProgress(store: CollaborationStore, progress: StoryPro
     if (node.runId !== runId || node.parentStoryId !== (parent?.node.storyId ?? null) ||
       (parent && parent.children[parent.index - 1]?.id !== node.storyId) ||
       !isDeepStrictEqual(await store.readStoryNode(runId, node.storyId), node)) throw new Error('暂停记录的父子关系不匹配')
-    const arrangement = await readArrangement(store, node, progress.planHash)
+    const arrangement = await readArrangement(store, node)
     if (arrangement.decision?.kind !== 'split') throw new Error('暂停记录的拆分安排无效')
     if (!isDeepStrictEqual(supplement, arrangement.supplement)) throw new Error('暂停记录的补充安排不匹配')
-    if (!isDeepStrictEqual(frame.adoptedReview, arrangement.adoptedReview)) throw new Error('暂停记录的审阅依据不匹配')
     const { children } = arrangement
     if (!isDeepStrictEqual(frame.children.map(({ id, description }) => ({ id, description })), children) || index > children.length || index !== decisions.length) throw new Error('暂停记录的推进位置不匹配')
     const expectedResults: string[] = []
@@ -125,7 +123,7 @@ async function verifyStoryProgress(store: CollaborationStore, progress: StoryPro
 
 async function readVerifiedPause(store: CollaborationStore, plan: PlanRecord, batch: number) {
   const progress = await store.readStoryProgress(plan.id, batch)
-  if (progress.planHash !== reviewDigest(plan)) {
+  if (progress.planHash !== runDigest(plan)) {
     throw new Error(`规划已变化，请核查运行 ${plan.id}`)
   }
   await verifyStoryProgress(store, progress)
@@ -138,14 +136,6 @@ function verifyNext(progress: StoryProgress, point: ReviewPoint | undefined): as
   if (!next || point?.current.storyId !== top.node.storyId || point.next?.storyId !== next.id) {
     throw new Error(point?.reason ?? '暂停位置与已保存的故事进度不匹配')
   }
-}
-
-async function verifyPendingReview(store: CollaborationStore, plan: PlanRecord, batch: number) {
-  if (await store.latestStoryBatch(plan.id) !== batch || await store.hasContinuedStoryProgress(plan.id, batch)) throw new Error('审阅批次不再等待决定')
-  const pause = await readVerifiedPause(store, plan, batch)
-  const { root, planHash } = await readStoryRoot(store, plan)
-  verifyNext(pause, (await inspectStoryBranch(store, root, planHash)).point)
-  return pause
 }
 
 /** 只读核查最新业务证据。只有 paused 表示尚未消费且可继续的位置。 */
@@ -165,8 +155,8 @@ export async function inspectStoryProgress(
     batch = await store.latestStoryBatch(planId)
     rootId = await readIfPresent(store.readRootStoryId(planId))
     if (!rootId && batch === undefined && !await store.hasStoryRecords(planId)) return { status: 'not-started' as const, planId }
-    const { root, planHash } = await readStoryRoot(store, plan)
-    const inspection = await inspectStoryBranch(store, root, planHash)
+    const { root } = await readStoryRoot(store, plan)
+    const inspection = await inspectStoryBranch(store, root)
     confirmed = inspection.confirmed
     point = inspection.point
     const evidence = { planId, rootStoryId: rootId, batch, confirmed, completedCount: confirmed.filter(item => item.counted).length }
@@ -175,23 +165,8 @@ export async function inspectStoryProgress(
       if (await store.hasContinuedStoryProgress(planId, batch)) {
         return { ...evidence, status: 'needs-review' as const, ...point, reason: `第 ${batch} 批暂停已消费。 ${point.reason}` }
       }
-      const savedPause = await store.readStoryProgress(planId, batch)
-      if (savedPause.review) {
-        const transition = await store.readReviewTransition(savedPause.review)
-        if (transition) {
-          const reason = transition.kind === 'adopted' ? '审阅已取得推进位置' : '替代审阅尚未保存'
-          return { ...evidence, status: 'needs-review' as const, ...point, reason: `${reason}。 ${point.reason}` }
-        }
-      }
       const pause = await readVerifiedPause(store, plan, batch)
       verifyNext(pause, point)
-      if (pause.review) {
-        const review = pause.review
-        const decision = await store.readReviewDecision(review)
-        if (!decision) return { ...evidence, status: 'awaiting-review' as const, current: point.current, review }
-        const status = decision.choice.kind === 'cancel' ? 'review-cancelled' as const : 'review-ready' as const
-        return { ...evidence, status, current: point.current, review, decision }
-      }
       return { ...evidence, status: 'paused' as const, current: point.current, next: point.next }
     }
     return { ...evidence, status: 'needs-review' as const, ...point }
@@ -205,35 +180,13 @@ export async function inspectStoryProgress(
 }
 
 /** 核对原规划和已保存的推进记录，独占取得本次继续的位置。 */
-export async function restoreStoryProgress(store: CollaborationStore, plan: PlanRecord, resumeBatch: number, signal?: AbortSignal, worldProgress?: StoryWorldProgressSource, objectives?: WorldObjective[], reviewPolicy?: StoryReviewPolicy): Promise<StoryProgress['frames']> {
+export async function restoreStoryProgress(store: CollaborationStore, plan: PlanRecord, resumeBatch: number, signal?: AbortSignal): Promise<StoryProgress['frames']> {
   if (await store.hasContinuedStoryProgress(plan.id, resumeBatch)) throw new Error(`故事暂停位置已使用，请核查批次 ${resumeBatch}`)
-  const checkpoint = await store.readStoryProgress(plan.id, resumeBatch)
-  if (!isDeepStrictEqual(checkpoint.reviewPolicy, reviewPolicy)) throw new Error('继续故事的审阅模式已变化')
-  if (checkpoint.review) {
-    const review = checkpoint.review
-    return store.withReviewDecision(review, async () => {
-      const transition = await store.readReviewTransition(review)
-      if (transition?.kind === 'adopted') throw new Error('审阅已取得推进位置，请核查已有结果')
-      if (transition?.kind === 'refreshed') throw new Error('审阅已被替代，请核查最新批次')
-      const progress = await verifyPendingReview(store, plan, resumeBatch)
-      const decision = await store.readReviewDecision(review)
-      if (!decision) throw new Error('父故事安排需要审阅决定')
-      const selected = selectReviewArrangement(review, decision)
-      await verifyResumeWorld(progress, worldProgress, objectives)
-      if ((await readReviewEvidence(worldProgress, objectives)).evidenceHash !== review.evidenceHash) throw new Error('审阅依据已变化，请重新展示并取得决定')
-      signal?.throwIfAborted()
-      const draft = { kind: 'adopted', formatVersion: 1, ...selected.adoptedReview } as const
-      if (!await store.publishReviewTransition(review, draft)) throw new Error('审阅处理位置已被领取，请核查已有记录')
-      const top = progress.frames.at(-1)!
-      Object.assign(top, selected)
-      return progress.frames
-    })
-  }
   let progress: StoryProgress
   try {
     progress = await readVerifiedPause(store, plan, resumeBatch)
-    const { root, planHash } = await readStoryRoot(store, plan)
-    const { point } = await inspectStoryBranch(store, root, planHash)
+    const { root } = await readStoryRoot(store, plan)
+    const { point } = await inspectStoryBranch(store, root)
     verifyNext(progress, point)
   } catch (error) {
     if (await store.hasContinuedStoryProgress(plan.id, resumeBatch)) {
@@ -241,24 +194,7 @@ export async function restoreStoryProgress(store: CollaborationStore, plan: Plan
     }
     throw error
   }
-  await verifyResumeWorld(progress, worldProgress, objectives)
   signal?.throwIfAborted()
   await store.claimStoryProgress(plan.id, resumeBatch)
   return progress.frames
-}
-
-async function verifyResumeWorld(progress: StoryProgress, worldProgress?: StoryWorldProgressSource, objectives?: WorldObjective[]) {
-  if (storyProgressVersion(progress.frames) === 3 || progress.worldObjectives) {
-    if (!worldProgress) throw new Error('继续此批故事需要原世界状态来源')
-    const current = await worldProgress.current()
-    if (progress.frames.some(frame => frame.results.some(item => {
-      if (item.formatVersion !== 3) return false
-      const previous = item.worldEvidence.current
-      return previous.worldId !== current.worldId || previous.convoyId !== current.convoyId || previous.revision > current.revision ||
-        (previous.revision === current.revision && previous.digest !== current.digest)
-    }))) {
-      throw new Error('继续故事的商队状态身份不匹配')
-    }
-  }
-  if (progress.formatVersion >= 3 && !isDeepStrictEqual(progress.worldObjectives, objectives)) throw new Error('继续故事的评估目标已变化')
 }
