@@ -2,11 +2,12 @@ import { randomUUID } from 'node:crypto'
 import { z } from 'zod'
 import { openStoryRunRecords, runDigest } from '../run/run-records.js'
 import { CollaborationStore } from '../records/story-store.js'
-import { inspectStoryProgress } from './story-progress.js'
-import { advanceStoryTree, type OpenDirectors, type StoryTreeOptions } from './story-progression.js'
+import { inspectStoryProgress } from '../story-execution/story-progress.js'
+import { advanceStoryTree, type StoryTreeOptions } from '../story-execution/story-progression.js'
+import type { OpenDirectors } from '../story-runtime/story-director-runtime.js'
 import { currentRunOwner, readRunOwner, runOwnerSchema } from '../run/run-owner.js'
-import { readStoryAssistance } from './story-assistance.js'
-import { bindStoryDecisionOutput } from './story-decision-output.js'
+import { readStoryAssistance } from '../story-execution/story-assistance.js'
+import { bindStoryDecisionOutput } from '../story-execution/story-decision-output.js'
 
 const uuid = z.string().uuid()
 const rootSchema = z.object({ planId: uuid, rootStoryId: uuid }).strict()

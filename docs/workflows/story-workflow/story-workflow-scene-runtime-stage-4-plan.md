@@ -8,10 +8,10 @@
 
 | 能力 | 复用入口及本阶段工作 |
 | --- | --- |
-| 导演调用角色 | 沿用 [`call_scene_character`](../../../src/tools/call-scene-character.ts) 和[场景角色互动](../../../src/story-workflow/scene/scene-character-interaction.ts)。导演继续提供角色 ID 和任务。Scene Execution 保留调用去重、结果记录和取消传播。 |
+| 导演调用角色 | 沿用 [`call_scene_character`](../../../src/tools/scene/call-scene-character.ts) 和[场景角色互动](../../../src/story-workflow/scene-execution/scene-character-interaction.ts)。导演继续提供角色 ID 和任务。Scene Execution 保留调用去重、结果记录和取消传播。 |
 | 角色 Agent 与会话 | 复用[角色 Preset](../../../src/agents/character/preset.ts)、[角色应用装配](../../../src/app/agents/character.ts)和[现有 Agent Loop、Session](../../../src/agents/README.md)。把角色实例的所有权从单次调用移到当前场景，沿用 Agent Manager 创建、运行和释放实例。 |
 | 角色档案 | 复用 [CharacterStore 的版本化读取](../../../src/agents/plugins/character/store.ts)及[角色提示词插件](../../../src/agents/character/plugins/system-prompt/plugin.ts)。应用核验档案后通过插件配置提供给角色。 |
-| 场景资料和操作记录 | 复用 [Scene Execution](../../../src/story-workflow/scene/scene-execution.ts)及其现有记录入口。以场景事实、逐角色获准感知和实际读回的内容追溯角色认知。 |
+| 场景资料和操作记录 | 复用 [Scene Execution](../../../src/story-workflow/scene-execution/scene-execution.ts)及其现有记录入口。以场景事实、逐角色获准感知和实际读回的内容追溯角色认知。 |
 
 ## 角色生命周期
 

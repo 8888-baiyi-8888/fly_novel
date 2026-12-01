@@ -3,12 +3,13 @@ import { LlmError } from '@fly-novel/llm'
 import { z } from 'zod'
 import { openStoryRunRecords, runDigest } from '../run/run-records.js'
 import { PlanStore } from '../records/story-store.js'
-import { openStory } from '../story/story-query.js'
-import { sceneSetupInputSchema, type SceneResultRecord } from '../records/story-record-formats.js'
-import { openSceneExecution, type SceneEndRequest } from './scene-execution.js'
-import { claimSceneRuntime, loadSceneContext, readSceneRuntimeClaim, type SceneRuntimeOptions, type SceneRuntimeTask } from './scene-runtime.js'
+import { openStory } from '../story-execution/story-query.js'
+import { sceneSetupInputSchema, type SceneResultRecord } from '../records/scene-record-formats.js'
+import { openSceneExecution, type SceneEndRequest } from '../scene-execution/scene-execution.js'
+import { claimSceneRuntime, loadSceneContext, readSceneRuntimeClaim, type SceneRuntimeOptions, type SceneRuntimeTask } from '../scene-runtime/scene-runtime.js'
 import { currentRunOwner, readRunOwner, runOwnerSchema } from '../run/run-owner.js'
-import { withSceneCharacterPermit, type SceneCharacterPermit } from './scene-schedule-context.js'
+import { withSceneCharacterPermit, type SceneCharacterPermit } from '../scene-runtime/scene-schedule-context.js'
+import { SceneRecoveryBlocked, SceneRuntimeCleanupError } from './scene-recovery-errors.js'
 
 type Roots = Parameters<typeof openStory>[0]
 type StoryTask = Pick<SceneRuntimeTask, 'runId' | 'storyId'>
@@ -54,14 +55,6 @@ export interface SceneRuntimeManagerOptions extends SceneRuntimeOptions {
   readonly readAdjustments?: () => readonly { reason: string; direction: string }[]
 }
 
-export class SceneRecoveryBlocked extends Error {
-  constructor(readonly reference: string, message: string) { super(message) }
-}
-
-/** 应用无法确认导演及其会话已经释放。 */
-export class SceneRuntimeCleanupError extends AggregateError {}
-
-/** 管理一个最小子故事的连续场景。读入口从不改变业务文件或 Session。 */
 export async function openSceneRuntimeManager(roots: Roots, options: SceneRuntimeManagerOptions) {
   const { sessionRoot, runDirector, inspectDirector, inspectRecovery, planNext, checkPermit, withScenePermit, unresolved, isTerminated, readAdjustments } = options
   const storyRoots = { ...roots, protectedRoots: [...roots.protectedRoots] }

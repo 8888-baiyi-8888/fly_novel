@@ -6,10 +6,10 @@
 
 | 对象 | 位置与职责 |
 | --- | --- |
-| Scene Execution | [scene-execution.ts](../../../src/story-workflow/scene/scene-execution.ts) 绑定场景身份和获准操作，校验业务状态、确认依据及请求，决定何时保存变更或结算。 |
-| Scene Execution 记录 | [scene-execution-records.ts](../../../src/story-workflow/scene/scene-execution-records.ts) 负责本地读写，归 Scene Execution 模块。它定义记录格式、核对身份和前序摘要、按顺序读取并独占发布。底层复用[版本化运行步骤记录](../../../src/story-workflow/legacy/run/run-records.ts)。 |
+| Scene Execution | [scene-execution.ts](../../../src/story-workflow/scene-execution/scene-execution.ts) 绑定场景身份和获准操作，校验业务状态、确认依据及请求，决定何时保存变更或结算。 |
+| Scene Execution 记录 | [scene-execution-records.ts](../../../src/story-workflow/scene-execution/scene-execution-records.ts) 负责本地读写，归 Scene Execution 模块。它定义记录格式、核对身份和前序摘要、按顺序读取并独占发布。底层复用[版本化运行步骤记录](../../../src/story-workflow/legacy/run/run-records.ts)。 |
 | 开场与结算存储 | 复用 [CollaborationStore](../../../src/story-workflow/legacy/storage/store.ts) 的场景设置及结果读写。现有[场景查询](../../../src/story-workflow/legacy/scene/scenes.ts)仍可读取结算。 |
-| Scene Runtime | 提供[已保存的领取和 Session 关联](../../../src/story-workflow/scene/scene-runtime.ts)。业务结算由 Scene Execution 响应显式结束请求处理。 |
+| Scene Runtime | 提供[已保存的领取和 Session 关联](../../../src/story-workflow/scene-runtime/scene-runtime.ts)。业务结算由 Scene Execution 响应显式结束请求处理。 |
 
 第二阶段用固定数据和可信调用方验证服务。场景导演从第三阶段起通过角色调用工具提交角色互动请求。LLM 由 Agent Loop 调用。世界构建、暂停恢复和正式入口切换随各自阶段接入。
 

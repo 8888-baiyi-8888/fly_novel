@@ -2,7 +2,7 @@
 
 [公共入口](index.ts)导出现行规划、故事执行和场景能力。[应用入口](../app/story-workflow.ts)负责可信装配。旧工作流源码和回归测试存放在只读 [`legacy/`](legacy/) 归档。现行业务记录继续校验已有版本和证据。目录职责见 [AGENTS.md](AGENTS.md)。
 
-故事推进从 [`story/story-tree-execution.ts`](story/story-tree-execution.ts) 进入，场景续场和恢复从 [`scene/scene-runtime-manager.ts`](scene/scene-runtime-manager.ts) 进入。[业务记录格式](records/story-record-formats.ts)定义规划、故事和场景的版本。[运行步骤记录](run/run-records.ts)负责按运行身份保存和重读步骤。
+故事入口由 [Story Workflow Manager](story-workflow-manager/AGENTS.md)管理执行权和批次，[Story Runtime](story-runtime/AGENTS.md)负责导演调用，[Story Execution](story-execution/AGENTS.md)核对决定、分派场景并形成回报。场景由 [Scene Runtime Manager](scene-runtime-manager/AGENTS.md)编排和恢复，[Scene Runtime](scene-runtime/AGENTS.md)负责单场领取和运行，[Scene Execution](scene-execution/AGENTS.md)处理操作和结算。导演侧的工具位于 [Scene Tools](../tools/scene/AGENTS.md)。
 
 当前模块管理单轮初步事件规划：调用方提供任务、已知事实和发展方向，导演返回事件初步安排或无可推进事件及原因。程序生成独立运行 ID 与事件 ID；计划不代表事件已发生，也不更新世界状态。导演和模型由[应用入口](../app/story-workflow.ts)装配。
 
@@ -14,7 +14,7 @@
 
 ### 保存和读取场景设置
 
-从[场景查询模块](scene/story-scenes.ts)调用 `createStoryScene(options, planId, storyId, { order, situation, preparation })`。目录配置沿用故事查询，故事必须已保存直接演绎决定。顺序使用故事内的正安全整数，处境与准备信息必填。程序按运行 ID、故事 ID 和顺序生成 `sceneId`，以 `<sceneId>.setup.scene.json` 在协作目录独占创建版本 1 设置。同一故事内重复使用同一顺序会占用同一场景身份，后一次创建抛错并保留原记录。
+从[场景查询模块](scene-execution/story-scenes.ts)调用 `createStoryScene(options, planId, storyId, { order, situation, preparation })`。目录配置沿用故事查询，故事必须已保存直接演绎决定。顺序使用故事内的正安全整数，处境与准备信息必填。程序按运行 ID、故事 ID 和顺序生成 `sceneId`，以 `<sceneId>.setup.scene.json` 在协作目录独占创建版本 1 设置。同一故事内重复使用同一顺序会占用同一场景身份，后一次创建抛错并保留原记录。
 
 `readStoryScene(options, planId, storyId, sceneId)` 按身份读取并核对归属。`listStoryScenes(options, planId, storyId)` 按顺序升序返回该故事的场景。读取会拒绝身份、顺序或格式与文件不一致的记录。只有设置时返回 `pending`。旧运行没有设置文件时列表为空，旧模拟经过和回报仍通过故事记录读取。
 
@@ -40,7 +40,7 @@
 
 真实模型验收从指定角色的现有档案出发，由故事导演规划、分派任务，场景导演自行决定安排几场以及何时结束。测试限定验收一个已完成的最小子故事，核对导演实际安排的场景结算、角色回复、独立会话、子故事回报和档案版本。固定的两场交接由自动回归另行验证。模型请求会携带所用角色档案及演绎上下文。测试记录写到临时目录，整条流程限时 10 分钟，单次请求超时沿用本机模型配置。[真实模型验收](tests/scene-runtime-manager-real.manual.ts) · [Manager 自动测试](tests/scene-runtime-manager.test.ts)
 
-验收运行时，终端按 `[Agent 名称] 正文` 显示故事导演、场景导演和角色 Agent 的输出。角色使用档案姓名，有获准的世界构建委派时也显示对应 Agent 返回的正文。计划轮只显示工具核验通过的场景安排，首场尚未结算时计划工具会拒绝空列表。[Agent 输出监听](../app/agents/agent-output.ts) · [计划工具](../tools/plan-scene-continuation.ts)
+验收运行时，终端按 `[Agent 名称] 正文` 显示故事导演、场景导演和角色 Agent 的输出。角色使用档案姓名，有获准的世界构建委派时也显示对应 Agent 返回的正文。计划轮只显示工具核验通过的场景安排，首场尚未结算时计划工具会拒绝空列表。[Agent 输出监听](../app/agents/agent-output.ts) · [计划工具](../tools/scene/plan-scene-continuation.ts)
 
 ### 故事执行
 
@@ -56,7 +56,7 @@
 
 ### 场景导演调用角色
 
-应用通过 `SceneDirectorConfig.characters(scene)` 提供角色存储、获准候选和角色模型。导演通过 [`call_scene_character`](../tools/call-scene-character.ts) 提交角色 ID、任务及可选的本轮新信息。[角色提示词插件](../agents/character/plugins/system-prompt/plugin.ts)使用应用传入的档案，本轮新信息随任务进入角色对话。角色用自然语言回应，工具将原文交给导演，Scene Execution 记录请求、档案版本、信息摘要和结果。成功结果关联角色 JSONL Session 中的本轮消息。
+应用通过 `SceneDirectorConfig.characters(scene)` 提供角色存储、获准候选和角色模型。导演通过 [`call_scene_character`](../tools/scene/call-scene-character.ts) 提交角色 ID、任务及可选的本轮新信息。[角色提示词插件](../agents/character/plugins/system-prompt/plugin.ts)使用应用传入的档案，本轮新信息随任务进入角色对话。角色用自然语言回应，工具将原文交给导演，Scene Execution 记录请求、档案版本、信息摘要和结果。成功结果关联角色 JSONL Session 中的本轮消息。
 
 同一次场景运行内，角色首次被调用时创建独立 Agent 和会话，后续调用延续该角色的对话。运行失败时释放该实例，场景退出时由 Agent Manager 释放其余实例。见[场景工具集成测试](tests/scene-tools.test.ts)。
 

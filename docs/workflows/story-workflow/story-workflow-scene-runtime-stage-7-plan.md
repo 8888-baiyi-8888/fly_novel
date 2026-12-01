@@ -10,7 +10,7 @@ Story Execution 把故事导演的决定落实到故事树。最小子故事进�
 | --- | --- |
 | 故事导演 | 判断故事如何拆分、某个子故事能否直接演绎、已经完成的结果是否满足目标。需要上级协助时，由直接上级 Agent 判断继续、调整或终止。 |
 | Story Execution | 核对故事身份、父子关系、权限和进度，执行已接受的故事决定。分派直接演绎，重读场景结果，交回带依据的故事回报输入，并沿用故事层的批次推进。 |
-| [Scene Runtime Manager](../../../src/story-workflow/scene/scene-runtime-manager.ts) | 组织最小子故事内部的场景运行与恢复，交回已经结算的场景。场景导演根据实际结果自己安排场数并决定何时收束。 |
+| [Scene Runtime Manager](../../../src/story-workflow/scene-runtime-manager/scene-runtime-manager.ts) | 组织最小子故事内部的场景运行与恢复，交回已经结算的场景。场景导演根据实际结果自己安排场数并决定何时收束。 |
 | [现有故事树](../../../src/story-workflow/legacy/story/workflow.ts)及[模拟边界](../../../src/story-workflow/legacy/story/simulation.ts) | 复用已保存的规划、子节点、拆分与推进决定、上级裁决、模拟回报、评估和批次协议。新业务逻辑放在 `src/story-workflow/`，应用装配放在 `src/app/`。 |
 
 本阶段通过可信程序入口接入场景。故事导演的现有模型调用沿用故事树的装配入口。第八阶段将已验证的业务操作注册成 Story Tools，第九阶段装配故事导演的长生命周期运行，第十阶段切换正式运行入口。

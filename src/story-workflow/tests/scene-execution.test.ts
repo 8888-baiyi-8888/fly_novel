@@ -3,13 +3,13 @@ import { randomUUID } from 'node:crypto'
 import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { test, type TestContext } from 'node:test'
-import { createStoryScene, readStoryScene } from '../scene/story-scenes.js'
-import { openSceneExecution, type SceneOperationHandler } from '../scene/scene-execution.js'
-import { openSceneRuntime } from '../scene/scene-runtime.js'
+import { createStoryScene, readStoryScene } from '../scene-execution/story-scenes.js'
+import { openSceneExecution, type SceneOperationHandler } from '../scene-execution/scene-execution.js'
+import { openSceneRuntime } from '../scene-runtime/scene-runtime.js'
 import { openStoryRunRecords } from '../run/run-records.js'
 import { CollaborationStore } from '../records/story-store.js'
 import { advanceStory, achieved, leaf, ScriptedAdapter, setup, simulation } from './story-fixtures.js'
-import { bindSceneExecutionRecords, changeRequestSchema } from '../scene/scene-execution-records.js'
+import { bindSceneExecutionRecords, changeRequestSchema } from '../scene-execution/scene-execution-records.js'
 
 function completed(result: string, changes: string[], evidenceRefs: string[] = []) {
   return { status: 'completed' as const, result, changes, evidenceRefs }

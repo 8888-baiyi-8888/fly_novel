@@ -19,8 +19,8 @@
 ## 接线与职责
 
 1. **应用装配。** [场景导演装配](../../../src/app/agents/scene-director.ts)从 Scene Runtime 接收已领取的场景及导演 Session。可信配置提供本场角色候选、档案版本和角色模型。应用为有候选的导演实例注册工具。
-2. **工具转发。** [工具定义](../../../src/tools/call-scene-character.ts)通过[Tools 调用上下文](../../../src/agents/plugins/tools/contracts.ts)核对会话及工具调用，把请求和取消信号交给[场景角色互动](../../../src/story-workflow/scene/scene-character-interaction.ts)。请求 ID 由场景、导演 Session、Turn、Step 和 Tool Call ID 派生。
-3. **授权、记录和分派。** 场景角色互动从授权候选中核对角色 ID 与当前档案版本，经 [`submitChange()`](../../../src/story-workflow/scene/scene-execution.ts) 保存意图并运行角色。Scene Execution 保留回复原文或程序产生的失败结果。
+2. **工具转发。** [工具定义](../../../src/tools/scene/call-scene-character.ts)通过[Tools 调用上下文](../../../src/agents/plugins/tools/contracts.ts)核对会话及工具调用，把请求和取消信号交给[场景角色互动](../../../src/story-workflow/scene-execution/scene-character-interaction.ts)。请求 ID 由场景、导演 Session、Turn、Step 和 Tool Call ID 派生。
+3. **授权、记录和分派。** 场景角色互动从授权候选中核对角色 ID 与当前档案版本，经 [`submitChange()`](../../../src/story-workflow/scene-execution/scene-execution.ts) 保存意图并运行角色。Scene Execution 保留回复原文或程序产生的失败结果。
 4. **角色运行。** [应用角色装配](../../../src/app/agents/character.ts)复用角色 Preset 和系统提示词服务。导演接收角色自然语言原文。资料传递、实例复用及释放见[第四阶段计划](story-workflow-scene-runtime-stage-4-plan.md)。
 
 ## 失败与重复调用

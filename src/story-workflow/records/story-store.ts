@@ -4,7 +4,7 @@ import { buildSubstoryDocument, publishStoryReading } from './substory-document.
 import { isAbsolute, join, relative, resolve, sep } from 'node:path'
 import { z } from 'zod'
 import { storyNoticeSchema, storyProgressSchema, type StoryNotice, type StoryProgress } from './story-record-formats.js'
-import { sceneOrderSchema, sceneResultRecordSchema, sceneSetupRecordSchema, type SceneResultInput, type SceneResultRecord, type SceneSetupRecord } from './story-record-formats.js'
+import { sceneOrderSchema, sceneResultRecordSchema, sceneSetupRecordSchema, type SceneResultInput, type SceneResultRecord, type SceneSetupRecord } from './scene-record-formats.js'
 import { parseStrictJson, planRecordSchema, siblingRunSchema, storyNodeSchema, storyStepSchema, storyChoiceSchema, type PlanRecord, type StoryNode, type StoryStep, type StoryChoice } from './story-record-formats.js'
 
 const uuid = z.string().uuid()

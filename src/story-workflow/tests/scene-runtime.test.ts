@@ -5,9 +5,9 @@ import fsPromises = require('node:fs/promises')
 import { join } from 'node:path'
 import { test, type TestContext } from 'node:test'
 import { LlmAdapter, type GenerateOptions, type StreamChunk } from '@fly-novel/llm'
-import { createStoryScene, readStoryScene } from '../scene/story-scenes.js'
+import { createStoryScene, readStoryScene } from '../scene-execution/story-scenes.js'
 import { openSceneRuntime } from '../../app/story-workflow.js'
-import type { SceneRuntimeTask } from '../scene/scene-runtime.js'
+import type { SceneRuntimeTask } from '../scene-runtime/scene-runtime.js'
 import { advanceStory, achieved, leaf, ScriptedAdapter, setup, simulation } from './story-fixtures.js'
 
 async function fixture(t: TestContext, adapter: LlmAdapter) {

@@ -1,6 +1,6 @@
 import { isDeepStrictEqual } from 'node:util'
 import { runDigest } from '../run/run-records.js'
-import { readSceneViews } from '../scene/story-scenes.js'
+import { readSceneViews } from '../scene-execution/story-scenes.js'
 import { CollaborationStore, PlanStore } from '../records/story-store.js'
 import { readArrangement, readChildChoice, readIfPresent, readOutcome, readStoryRoot, type StoryRoots } from './story-query.js'
 import type { PlanRecord, StoryNode, StoryProgress, StoryStep } from '../records/story-record-formats.js'

@@ -9,15 +9,15 @@ import { CharacterStore } from '@fly-novel/character'
 import { LlmAdapter, createAssistantMessage, type GenerateOptions, type StreamChunk, type ToolCallId } from '@fly-novel/llm'
 import { Session } from '@fly-novel/session'
 import { openSceneRuntimeManager as openManager } from '../../app/story-workflow.js'
-import { createStoryScene, listStoryScenes } from '../scene/story-scenes.js'
-import { openSceneExecution } from '../scene/scene-execution.js'
-import { openSceneRuntimeManager } from '../scene/scene-runtime-manager.js'
-import { sceneCharacterOperation, sceneCharacterRequestId } from '../scene/scene-character-interaction.js'
-import { type SceneRuntimeTask } from '../scene/scene-runtime.js'
+import { createStoryScene, listStoryScenes } from '../scene-execution/story-scenes.js'
+import { openSceneExecution } from '../scene-execution/scene-execution.js'
+import { openSceneRuntimeManager } from '../scene-runtime-manager/scene-runtime-manager.js'
+import { sceneCharacterOperation, sceneCharacterRequestId } from '../scene-execution/scene-character-interaction.js'
+import { type SceneRuntimeTask } from '../scene-runtime/scene-runtime.js'
 import { openStoryRunRecords } from '../run/run-records.js'
 import { advanceStory, achieved, createTestDirectory, leaf, ScriptedAdapter, setup, simulation } from './story-fixtures.js'
-import { bindSceneExecutionRecords } from '../scene/scene-execution-records.js'
-import { inspectSceneToolRecovery, recoverSceneToolCalls } from '../scene/scene-tool-recovery.js'
+import { bindSceneExecutionRecords } from '../scene-execution/scene-execution-records.js'
+import { inspectSceneToolRecovery, recoverSceneToolCalls } from '../scene-runtime-manager/scene-tool-recovery.js'
 import { verifySceneRuntimeScenario } from './scene-runtime-manager-real.manual.js'
 
 async function fixture(t: TestContext) {
@@ -269,7 +269,7 @@ test('两个进程不能同时执行，持有者异常退出后继续原场景�
       })().catch(error => { console.error(error); process.exitCode = 1 })
       process.on('message', () => {})
     `
-    const child = spawn(process.execPath, ['-e', source, require.resolve('../scene/scene-runtime-manager.js'), JSON.stringify([roots, sessionRoot, task])],
+    const child = spawn(process.execPath, ['-e', source, require.resolve('../scene-runtime-manager/scene-runtime-manager.js'), JSON.stringify([roots, sessionRoot, task])],
       { stdio: ['ignore', 'ignore', 'inherit', 'ipc'] })
     const exited = once(child, 'exit')
     try {

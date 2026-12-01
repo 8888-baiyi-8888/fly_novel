@@ -2,10 +2,10 @@ import type { ToolCallBlock } from '@fly-novel/llm'
 import type { SessionEvent } from '@fly-novel/session'
 import { z } from 'zod'
 import { openStoryRunRecords, runDigest } from '../run/run-records.js'
-import { sceneCharacterOperation, sceneCharacterRequestId } from './scene-character-interaction.js'
-import { openSceneExecution } from './scene-execution.js'
-import { SceneRecoveryBlocked } from './scene-runtime-manager.js'
-import type { SceneRuntimeTask } from './scene-runtime.js'
+import { sceneCharacterOperation, sceneCharacterRequestId } from '../scene-execution/scene-character-interaction.js'
+import { openSceneExecution } from '../scene-execution/scene-execution.js'
+import { SceneRecoveryBlocked } from './scene-recovery-errors.js'
+import type { SceneRuntimeTask } from '../scene-runtime/scene-runtime.js'
 
 export interface SceneToolCall {
   readonly sessionId: string

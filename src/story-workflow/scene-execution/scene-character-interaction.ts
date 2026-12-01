@@ -1,10 +1,10 @@
 import { createHash } from 'node:crypto'
-import { currentScheduledScene } from './scene-schedule-context.js'
+import { currentScheduledScene } from '../scene-runtime/scene-schedule-context.js'
 import type { CharacterStore } from '@fly-novel/character'
 import { LlmError } from '@fly-novel/llm'
 import { z } from 'zod'
 import { openSceneExecution } from './scene-execution.js'
-import type { SceneRuntimeTask } from './scene-runtime.js'
+import type { SceneRuntimeTask } from '../scene-runtime/scene-runtime.js'
 
 const candidateSchema = z.object({
   characterId: z.string().uuid(),

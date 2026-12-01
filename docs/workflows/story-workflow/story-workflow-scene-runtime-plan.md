@@ -119,6 +119,17 @@ flowchart TD
     C -->|"故事完成"| U["Story Workflow 结束"]
 ```
 
+现行源码按图中的职责归位。文件清单见[故事工作流目录](../../../src/story-workflow/AGENTS.md)。
+
+| 流程对象 | 现行落点 |
+| --- | --- |
+| Story Workflow Manager、Story Runtime、Story Execution | [故事运行入口](../../../src/story-workflow/story-workflow-manager/story-tree-execution.ts)负责执行权和批次，[导演运行](../../../src/story-workflow/story-runtime/story-director-runtime.ts)负责调用和释放，[故事执行](../../../src/story-workflow/story-execution/AGENTS.md)处理规划、推进、场景分派和回报。 |
+| Scene Runtime Manager、Scene Runtime、Scene Execution | [多场运行管理](../../../src/story-workflow/scene-runtime-manager/AGENTS.md)、[单场运行](../../../src/story-workflow/scene-runtime/AGENTS.md)及[场景业务操作](../../../src/story-workflow/scene-execution/AGENTS.md)分别维护生命周期和业务状态。 |
+| Scene Tools | [场景工具](../../../src/tools/scene/AGENTS.md)接收应用绑定的角色调用、续场计划和上级协助能力。 |
+| Story Director Agent、Scene Director Agent | [故事导演装配](../../../src/app/agents/story-director.ts)和[场景导演装配](../../../src/app/agents/scene-director.ts)连接各自的模型、工具及运行配置。 |
+| Agent 能力调度、角色 Agent、世界构建 Agent | [Agent Harness](../../../src/agents/README.md)提供运行及调度。角色和世界构建的实例由[应用 Agent 入口](../../../src/app/agents/AGENTS.md)装配。 |
+| Story Tools | 接入点见[第八阶段](#第八阶段story-tools)。故事导演的现行决定仍由 Story Runtime 接收。 |
+
 ---
 
 ## 三、开发阶段
@@ -131,7 +142,7 @@ flowchart TD
 | --- | --- |
 | Story Workflow Manager、Story Execution | 正式入口已有运行身份、诊断、继续和世界排期。故事树已有父子规划、批次、审阅、提前汇报、裁决及评估。保存和读取规则见[正式运行服务](../../../src/story-workflow/legacy/run/story-run-workflow.ts)、[故事树](../../../src/story-workflow/legacy/story/workflow.ts)及[迁移边界](story-workflow-scene-runtime-architecture.md)。 |
 | Story Director Agent、Scene Director Agent | 两种导演均已可装配。场景导演已有专用 Preset 和提示词，应用负责实例与模型、Session 的装配。场景和故事的业务逻辑各自留在所属运行层。见[故事导演装配](../../../src/app/agents/story-director.ts)、[场景导演 Preset](../../../src/agents/scene-director/preset.ts)和[场景导演装配](../../../src/app/agents/scene-director.ts)。 |
-| Scene Runtime | 已能从直接演绎回调启动已保存的场景，记录开场、领取、退出和 Session 关联，支持取消和重复启动保护。正式入口仍走旧场景编排。见[现有运行入口](../../../src/story-workflow/scene/scene-runtime.ts)和[独立场景运行测试](../../../src/story-workflow/tests/scene-runtime.test.ts)。 |
+| Scene Runtime | 已能从直接演绎回调启动已保存的场景，记录开场、领取、退出和 Session 关联，支持取消和重复启动保护。正式入口仍走旧场景编排。见[现有运行入口](../../../src/story-workflow/scene-runtime/scene-runtime.ts)和[独立场景运行测试](../../../src/story-workflow/tests/scene-runtime.test.ts)。 |
 | Agent 能力调度层 | 复用现有 Harness 的 Factory、Manager、Preset 和插件装配。模型通过所属 Tools 目录发现能力，Tools 已提供参数校验、分发、结果回送和异常处理。一次性或持续委派使用现有 SubAgent。复用链路已有测试覆盖，场景专用绑定随角色和世界构建接入。见[Tools](../../../src/agents/plugins/tools/README.md)、[Agent Loop](../../../src/agents/plugins/loop/README.md)、[工具委派测试](../../../src/agents/tests/tool-subagent.test.ts)和[持续角色创建测试](../../../src/app/tests/persistent-character-creator.test.ts)。 |
 
 ### 第一阶段：Scene Runtime
@@ -165,7 +176,7 @@ flowchart TD
 
 **交付：** 在场景导演的 Agent Loop 中接入一个角色调用工具。
 
-- 应用在场景导演实例中注册绑定当前场景的角色调用工具。导演提交角色和互动任务，[场景角色互动](../../../src/story-workflow/scene/scene-character-interaction.ts)核对可调用角色及档案版本，经 Scene Execution 记录和分派请求。角色 Agent 用自然语言回应，Scene Execution 保存原文，工具将它原样返回导演。
+- 应用在场景导演实例中注册绑定当前场景的角色调用工具。导演提交角色和互动任务，[场景角色互动](../../../src/story-workflow/scene-execution/scene-character-interaction.ts)核对可调用角色及档案版本，经 Scene Execution 记录和分派请求。角色 Agent 用自然语言回应，Scene Execution 保存原文，工具将它原样返回导演。
 - 本场开场与任务随导演运行上下文提供。收场由运行流程调用 Scene Execution 结算，结束判定随生命周期设计确定。世界构建委派在第五阶段接入。
 
 **验收：** 模拟导演通过角色调用工具发起互动，收到角色回应并据此决定下一步。无效参数、越权和执行失败按既有 Tools 契约返回。调用与结果可在业务记录中核对。

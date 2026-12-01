@@ -7,8 +7,8 @@ Scene Runtime Manager 协调单场启动、恢复、取消、自动结算和跨�
 | 模块 | 本阶段职责 |
 | --- | --- |
 | Scene Runtime Manager | 使用 `runId + storyId + sceneId` 核对任务归属，协调执行权、继续条件、结算与交接，向调用方返回可处理的状态和证据。 |
-| [Scene Runtime](../../../src/story-workflow/scene/scene-runtime.ts) | 继续负责单场领取、开场上下文与导演运行记录。首次领取保留现有独占发布。 |
-| [Scene Execution](../../../src/story-workflow/scene/scene-execution.ts) | 查询业务操作、按请求 ID 重读结果、核对结算和恢复回执。事实和未决事项以业务记录为准。 |
+| [Scene Runtime](../../../src/story-workflow/scene-runtime/scene-runtime.ts) | 继续负责单场领取、开场上下文与导演运行记录。首次领取保留现有独占发布。 |
+| [Scene Execution](../../../src/story-workflow/scene-execution/scene-execution.ts) | 查询业务操作、按请求 ID 重读结果、核对结算和恢复回执。事实和未决事项以业务记录为准。 |
 | [场景导演应用装配](../../../src/app/agents/scene-director.ts) | 根据可信配置装配并释放导演实例。首次使用 `sessionId`，恢复使用同一个 ID 作为 `resumeSessionId`。继续使用现有角色调用和世界构建委派工具。 |
 | [Agent Loop 与 Session](../../../src/agents/plugins/loop/README.md) | 保存模型上下文、工具开始和结果检查点，封口中断的 Turn。角色与世界构建 Agent 继续使用各自的会话和业务权限。 |
 | 场景导演与故事侧 | 场景导演组织演绎、根据结算更新剩余场景安排，并自主判断是否需要其他 Agent 或上级协助。故事侧提供最小子故事任务，负责子故事结果和批次暂停。第七阶段接入故事树，第十阶段完成正式入口切换。 |

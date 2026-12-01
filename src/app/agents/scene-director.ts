@@ -5,14 +5,14 @@ import { createMapDelegationTool } from '@fly-novel/map'
 import { createPersistentAgentCreator, createPersistentAgentRouter, type PersistentAgentCreatorConfig } from '@fly-novel/subagent-persistent-in-process'
 import { bindSceneCharacters, openSceneExecution, sceneCharacterOperation, SceneRecoveryBlocked, SceneRuntimeCleanupError,
   type SceneCharacterScope, type SceneRuntimeManagerOptions, type SceneRuntimeOptions, type SceneRuntimeTask, type StoryNoticeDecision } from '../../story-workflow/index.js'
-import { inspectSceneToolRecovery, recoverSceneToolCalls, type SceneToolCall } from '../../story-workflow/scene/scene-tool-recovery.js'
+import { inspectSceneToolRecovery, recoverSceneToolCalls, type SceneToolCall } from '../../story-workflow/scene-runtime-manager/scene-tool-recovery.js'
 import {
   createCharacterCreatorDelegationTool, createHistoryDelegationTool, createInitialSituationDelegationTool,
   createOrganizationDelegationTool, createSceneCharacterTool, createWorldDevelopmentDelegationTool, createWorldSpecificDelegationTool,
 } from '../../tools/index.js'
 import { createWorldBasicsDelegationTool } from '../../tools/subagent-world-basics/delegate-world-basics.js'
-import { createSceneContinuationTool } from '../../tools/plan-scene-continuation.js'
-import { createSceneAssistanceTool } from '../../tools/request-scene-assistance.js'
+import { createSceneContinuationTool } from '../../tools/scene/plan-scene-continuation.js'
+import { createSceneAssistanceTool } from '../../tools/scene/request-scene-assistance.js'
 import { bindSceneCharacter, type SceneCharacterModel } from './character.js'
 import { validateAgentMaxSteps } from './loop-options.js'
 import { observeAgentOutput, publishAgentOutput, type AgentOutputListener } from './agent-output.js'

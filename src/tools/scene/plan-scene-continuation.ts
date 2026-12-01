@@ -1,6 +1,6 @@
 import { defineTool } from '@fly-novel/tools'
 import type { z } from 'zod'
-import { sceneContinuationSchema } from '../story-workflow/index.js'
+import { sceneContinuationSchema } from '../../story-workflow/index.js'
 
 /** 保存本轮安排。已有场景结算后，空列表才可用于结束演绎。 */
 export function createSceneContinuationTool(hasSettledScene: boolean, save: (plan: z.output<typeof sceneContinuationSchema>) => void) {

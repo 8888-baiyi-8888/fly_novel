@@ -1,5 +1,5 @@
 import { defineTool } from '@fly-novel/tools'
-import { sceneCharacterOperation, type bindSceneCharacters } from '../story-workflow/index.js'
+import { sceneCharacterOperation, type bindSceneCharacters } from '../../story-workflow/index.js'
 
 type Interaction = Pick<Awaited<ReturnType<typeof bindSceneCharacters>>, 'sessionId' | 'call'>
 

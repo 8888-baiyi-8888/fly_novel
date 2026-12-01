@@ -5,63 +5,12 @@ import { z } from 'zod'
 import type { StoryNoticeDecision, StoryProgress } from '../records/story-record-formats.js'
 import { inspectStoryBranch, restoreStoryProgress } from './story-progress.js'
 import { simulateStory, type StorySimulationInput } from './story-simulation.js'
-import type { Agent } from '@fly-novel/agents'
-import { parseStrictJson, reportSchema, storyAdvanceSchema, storyCompletionSchema, storyDecisionSchema, storyProgressVersion, taskSchema, type Simulation, type StoryNode, type StoryStep } from '../records/story-record-formats.js'
-import { CollaborationStore } from '../records/story-store.js'
+import { reportSchema, storyAdvanceSchema, storyCompletionSchema, storyDecisionSchema, storyProgressVersion, taskSchema, type Simulation, type StoryNode, type StoryStep } from '../records/story-record-formats.js'
+import { CollaborationStore, PlanStore } from '../records/story-store.js'
 import { readArrangement, readChildChoice, readIfPresent, readOutcome, type StoryRoots } from './story-query.js'
-import { parseStoryModelJson, requestStoryOutput } from './story-model-output.js'
+import { runStoryDirector, type OpenDirectors } from '../story-runtime/story-director-runtime.js'
+import { parseStoryModelJson, requestStoryOutput } from '../story-runtime/story-model-output.js'
 import type { LlmAdapter } from '@fly-novel/llm'
-import { createPlanRecord, planInputSchema, type PlanInput, type PlanRecord } from '../records/story-record-formats.js'
-import { PlanStore } from '../records/story-store.js'
-
-export interface DirectorScope { create(role: string): Promise<Agent>; dispose(): Promise<void> }
-
-export type OpenDirectors = () => Promise<DirectorScope>
-
-/** 可信应用提供模型和隔离目录，protectedRoots 必须包含全部需要隔离的业务根。 */
-export interface StoryPlanningOptions {
-  root: string
-  protectedRoots: readonly string[]
-  provider: string
-  model: string
-  adapter: LlmAdapter
-}
-
-/** 调用导演生成并保存初步计划；失败时不将模型回复当作已保存的业务结果。 */
-export async function createStoryPlan(options: StoryPlanningOptions, openDirectors: OpenDirectors, input: PlanInput, signal?: AbortSignal): Promise<PlanRecord> {
-  const data = planInputSchema.parse(input)
-  if (!options.provider.trim() || !options.model.trim()) throw new Error('模型配置不能为空')
-  signal?.throwIfAborted()
-  const store = await PlanStore.open(options.root, options.protectedRoots)
-  const framework = await openDirectors()
-  let record: PlanRecord | undefined
-  let failure: unknown
-  try {
-    signal?.throwIfAborted()
-    const agent = await framework.create('director')
-    const cancel = () => agent.cancel()
-    signal?.addEventListener('abort', cancel, { once: true })
-    try {
-      signal?.throwIfAborted()
-      record = await requestStoryOutput({
-        step: '初步规划', signal,
-        prompt: `根据以下任务、已知事实和发展方向，规划本轮事件初步安排。计划不是已经发生的事实。只返回严格 JSON：有安排时为 {"kind":"planned","events":["事件描述"]}；没有可推进事件时为 {"kind":"no_events","reason":"原因"}。输入：${JSON.stringify(data)}`,
-        choose: async prompt => (await agent.run({ prompt })).content,
-        parse: output => createPlanRecord(data, parseStrictJson(output)),
-      })
-    } finally { signal?.removeEventListener('abort', cancel) }
-  } catch (error) { failure = error }
-  try { await framework.dispose() } catch (error) {
-    if (failure !== undefined) throw new AggregateError([failure, error], '导演规划和清理失败')
-    throw error
-  }
-  if (failure !== undefined) throw failure
-  signal?.throwIfAborted()
-  if (!record) throw new Error('导演没有返回规划')
-  signal?.throwIfAborted()
-  await store.save(record)
-  return record
-}
 
 export interface StoryTreeOptions extends StoryRoots {
   provider: string
@@ -134,28 +83,7 @@ export async function advanceStoryTree(options: StoryTreeOptions, openDirectors:
     frames = await restoreStoryProgress(store, plan, resumeBatch, signal)
   }
   let completedCount = 0
-  const call = async (prompt: string, callSignal = signal): Promise<string> => {
-    callSignal?.throwIfAborted()
-    const scope = await openDirectors()
-    let output: string | undefined
-    let failure: unknown
-    try {
-      callSignal?.throwIfAborted()
-      const agent = await scope.create('director')
-      const cancel = () => agent.cancel()
-      callSignal?.addEventListener('abort', cancel, { once: true })
-      try { callSignal?.throwIfAborted(); output = (await agent.run({ prompt })).content }
-      finally { callSignal?.removeEventListener('abort', cancel) }
-    } catch (error) { failure = error }
-    try { await scope.dispose() } catch (error) {
-      if (failure !== undefined) throw new AggregateError([failure, error], '导演运行与清理失败')
-      throw error
-    }
-    if (failure !== undefined) throw failure
-    callSignal?.throwIfAborted()
-    if (output === undefined || !output.trim()) throw new Error('导演没有返回结果')
-    return output
-  }
+  const call = (prompt: string, callSignal = signal) => runStoryDirector(openDirectors, prompt, callSignal)
   function ask<T>(key: string, schema: z.ZodType<T>, prompt: string, json = true, correction?: string): Promise<T> {
     const stage = { advance: '父导演推进决定', assessment: '父导演评估', task: '子故事任务', split: '子导演演绎决定', report: '子导演回报', receipt: '上级接收回执' } as const
     const name = key.split('.')[0] as keyof typeof stage

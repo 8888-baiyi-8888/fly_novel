@@ -1,0 +1,12 @@
+# Story Execution
+
+## 仓库结构
+
+- `story-planning.ts`：核验输入、请求导演规划并保存初步安排。
+- `story-progression.ts`：父子故事决定、推进、按量暂停和回报。
+- `story-execution.ts`：核对直接演绎任务，调用场景管理器并汇总结算。
+- `story-simulation.ts`：直接演绎生命周期与上级裁决。
+- `story-assistance.ts`：场景上级协助请求与裁决重读。
+- `story-decision-output.ts`：按输入摘要保存与重用已核验的导演决定。
+- `story-progress.ts`：核对故事分支、恢复位置及暂停记录。
+- `story-query.ts`：只读核查故事身份、上级链、安排与完成结果。
