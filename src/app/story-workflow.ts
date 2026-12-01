@@ -90,7 +90,10 @@ export async function openStoryExecution(options: StoryRuntimeOptions & Pick<Sto
     decide: (task, signal) => runDecision(options, task, open, signal, storage),
     perform: (task, signal) => runDirect(options, task, open, simulate, signal, storage),
     assess: (task, signal) => runStoryAssessment(options, task, open, signal, storage),
-  }, options.review, { scene, world: options.diagnostics?.world })
+  }, options.review, {
+    evidence: { scene, world: options.diagnostics?.world },
+    planNext: storage && ((input, taskId, signal) => createStoryPlan({ ...options, planningTaskId: taskId }, input, signal)),
+  })
 }
 
 /** 阶段验收入口与正式入口使用同一装配。 */

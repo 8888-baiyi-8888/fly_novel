@@ -14,6 +14,8 @@ import { openStory } from '../story-execution/story-query.js'
 import { reviewChoiceSchema, storyReviewPolicySchema, type StoryReviewChoice, type StoryReviewOptions } from '../records/story-review.js'
 import { reviewStoryArrangement, saveReviewChoice } from './story-review-execution.js'
 import { inspectStoryEvidence, type StoryEvidenceOptions } from './story-evidence.js'
+import { startNextStoryRound, type PlanNextRound } from './story-next-round.js'
+import type { PlanInput } from '../records/story-record-formats.js'
 
 const uuid = z.string().uuid()
 const rootSchema = z.object({ planId: uuid, rootStoryId: uuid }).strict()
@@ -22,8 +24,13 @@ const releaseSchema = z.literal(true)
 const runtimeSchema = z.literal('story-runtime')
 const sessionSchema = z.string().min(1)
 
+interface StoryExecutionServices {
+  readonly evidence?: StoryEvidenceOptions
+  readonly planNext?: PlanNextRound
+}
+
 async function prepareStoryTreeExecution(options: StoryTreeOptions, directors: OpenDirectors, planId: string,
-  runtime?: StoryTreeRuntime, review?: StoryReviewOptions, evidence?: StoryEvidenceOptions) {
+  runtime?: StoryTreeRuntime, review?: StoryReviewOptions, services?: StoryExecutionServices) {
   uuid.parse(planId)
   z.number().int().positive().parse(options.limit ?? 5)
   // 独立的记录身份，避免只读故事查询把执行权记录当作已建立的故事节点。
@@ -48,6 +55,7 @@ async function prepareStoryTreeExecution(options: StoryTreeOptions, directors: O
     }
     return state
   }
+  const inspectEvidence = async () => inspectStoryEvidence(store, planId, await inspect(), services?.evidence)
 
   async function acquire(signal?: AbortSignal) {
     for (let attempt = 1; ; attempt++) {
@@ -86,7 +94,12 @@ async function prepareStoryTreeExecution(options: StoryTreeOptions, directors: O
 
   return Object.freeze({
     inspect,
-    async inspectEvidence() { return inspectStoryEvidence(store, planId, await inspect(), evidence) },
+    inspectEvidence,
+    startNextRound(requestId: string, input: PlanInput, signal: AbortSignal) {
+      const planNext = services?.planNext
+      if (!planNext) return Promise.reject(new Error('下一轮规划须配置故事导演持久会话目录'))
+      return withOwnership(signal, () => startNextStoryRound(roots, records, planId, requestId, input, inspectEvidence, planNext, signal))
+    },
     readReview,
     decideReview(storyId: string, reviewId: string, choice: StoryReviewChoice | undefined, signal: AbortSignal) {
       return withOwnership(signal, async () => {
@@ -174,8 +187,8 @@ export class StoryWorkflowManager {
   private constructor(readonly planId: string, private readonly execution: StoryTreeExecution) {}
 
   static async open(options: StoryTreeOptions, directors: OpenDirectors, planId: string, runtime?: StoryTreeRuntime, review?: StoryReviewOptions,
-    evidence?: StoryEvidenceOptions) {
-    return new StoryWorkflowManager(planId, await prepareStoryTreeExecution(options, directors, planId, runtime, review, evidence))
+    services?: StoryExecutionServices) {
+    return new StoryWorkflowManager(planId, await prepareStoryTreeExecution(options, directors, planId, runtime, review, services))
   }
 
   /** 只读诊断，关闭后仍可检查已保存的结果。 */
@@ -183,6 +196,11 @@ export class StoryWorkflowManager {
 
   /** 从故事进度定位场景并只读核查结算、排期、阅读稿和配置的世界回执。 */
   inspectEvidence() { return this.execution.inspectEvidence() }
+
+  /** 可信调用方以稳定请求 ID 从已完成故事创建一份新规划。 */
+  startNextRound(requestId: string, input: PlanInput, signal?: AbortSignal) {
+    return this.#run(activeSignal => this.execution.startNextRound(requestId, input, activeSignal), signal)
+  }
 
   /** 只读重读给定父故事的审阅与决定。 */
   inspectReview(storyId: string) { return this.execution.readReview(storyId) }
