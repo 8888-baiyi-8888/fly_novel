@@ -20,6 +20,7 @@
     "test:deepseek": "pnpm run build:tests && node .test-dist/llm/tests/deepseek.manual.js",
     "test:scene-runtime": "pnpm run build:tests && node --test .test-dist/story-workflow/tests/scene-runtime-manager.test.js .test-dist/story-workflow/tests/scene-runtime.test.js .test-dist/story-workflow/tests/scene-execution.test.js .test-dist/story-workflow/tests/scene-tools.test.js .test-dist/story-workflow/tests/story-execution.test.js .test-dist/agents/tests/agent-loop-interrupted.test.js .test-dist/agents/tests/agent-loop-tool-recovery.test.js && node .test-dist/story-workflow/tests/scene-runtime-manager-real.manual.js",
     "test:scene-runtime-real": "pnpm run build:tests && node .test-dist/story-workflow/tests/scene-runtime-manager-real.manual.js",
+    "test:story-workflow-release": "pnpm run build && node --test src/story-workflow/tests/story-workflow-release.cjs",
     "build:packages": "pnpm -r run build",
     "build:tests": "node -e \"require('node:fs').rmSync('.test-dist', { recursive: true, force: true })\" && pnpm run build:packages && tsc -p tsconfig.test.json"
   },

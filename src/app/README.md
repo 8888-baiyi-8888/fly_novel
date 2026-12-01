@@ -66,6 +66,8 @@
 
 从已完成故事生成新规划时，调用[显式开启下一轮](../story-workflow/README.md#显式开启下一轮)。
 
+运行 `pnpm run test:story-workflow-release` 可以用固定替身和隔离目录验收正式构建产物。覆盖从规划和用户审阅到两场演绎、排期与业务回执、父级评估及下一轮，以及三个保存点的重开。
+
 从仓库根目录运行 `pnpm run test:scene-runtime-real -- <角色库目录> [角色名称] [供应商]`，可使用已配置模型和指定角色库核对一个最小子故事的场景结算、角色回复及上级回执。角色选择和运行范围见[真实模型验收](../story-workflow/README.md#连续场景运行与恢复)。
 
 `createWorldInitializationAgentWithWorkspace` 接收可信应用显式指定的现有 `viewRoot`、`draftRoot` 和 `confirmedRoot` 绝对目录；创建前校验其真实路径与可写范围。它注册文件、搜索和委派工具，主 Agent 只能修改草稿根，通用子 Agent 只读；可选的角色创建 Agent 使用下文所述角色资料服务。已确认根不能与上游平台临时可写根重叠。内置 Skill 来源单独授权，Skill 正文可加载，但其资源路径不会因此自动成为文件工具的读取范围。该入口要求以仓库根目录启动，并适用于可信本地工作区；路径检查不能抵御恶意并发替换或硬链接。它不实现世界资料确认和持久化流程。

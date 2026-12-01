@@ -10,7 +10,7 @@ import { CharacterStore } from '@fly-novel/character'
 import { createAssistantMessage, LlmAdapter, type GenerateOptions, type StreamChunk, type ToolCallId } from '@fly-novel/llm'
 import { Session } from '@fly-novel/session'
 import { openStoryDirectors, storySessionStorage } from '../../app/agents/story-director.js'
-import { bindStoryScenes, openStoryExecution, openStoryRuntimeExecution, runDirectStory, runStoryDecision, runStoryPlanning } from '../../app/story-workflow.js'
+import { bindStoryScenes, openStoryExecution, runDirectStory, runStoryDecision, runStoryPlanning } from '../../app/story-workflow.js'
 import { CollaborationStore } from '../records/story-store.js'
 import { bindStoryAssistance } from '../story-execution/story-assistance.js'
 import { readStory } from '../story-execution/story-query.js'
@@ -496,7 +496,7 @@ test('受控故事树通过工具规划、拆分和评估，接续补充故事�
   await assert.rejects(runStoryPlanning(planningOptions, { ...input, task: '另一个任务' }), /当前任务或权限不匹配/)
   const { id: runId } = planning.plan
   const dispatched: string[] = []
-  const configure: Parameters<typeof openStoryRuntimeExecution>[2] = ({ task }) => {
+  const configure: Parameters<typeof openStoryExecution>[2] = ({ task }) => {
     dispatched.push(task.goal)
     let plans = 0
     const adapter = new class extends LlmAdapter {
@@ -522,14 +522,14 @@ test('受控故事树通过工具规划、拆分和评估，接续补充故事�
     }()
     return { director: { ...roots, adapter, sessionRoot } }
   }
-  const interrupted = await openStoryRuntimeExecution(options, runId, configure)
+  const interrupted = await openStoryExecution(options, runId, configure)
   await assert.rejects(interrupted.advance(t.signal), /父级评估中断/)
   const state = await interrupted.inspect()
   assert.equal(state.status, 'needs-review')
   assert.equal(state.completedCount, 1)
-  await assert.rejects((await openStoryRuntimeExecution({ ...options, storySessionRoot: undefined }, runId, configure)).advance(),
+  await assert.rejects((await openStoryExecution({ ...options, storySessionRoot: undefined }, runId, configure)).advance(),
     /原导演会话目录/)
-  const execution = await openStoryRuntimeExecution(options, runId, configure)
+  const execution = await openStoryExecution(options, runId, configure)
   const outcome = await execution.advance(t.signal)
   assert.equal(outcome.status, 'completed')
   assert.equal(outcome.completedCount, 1)
@@ -564,7 +564,7 @@ test('受控运行入口沿用已启动故事的执行方式', async t => {
     '{"decision":"cancel","reason":"已有充分资料"}',
     JSON.stringify({ status: 'achieved', reason: '资料充分', report }),
   ])
-  const controlled = await openStoryRuntimeExecution({ ...options, adapter: continuation }, plan.id, configure)
+  const controlled = await openStoryExecution({ ...options, adapter: continuation }, plan.id, configure)
   assert.equal((await controlled.advance()).status, 'completed')
   assert.equal(continuation.requests.length, 2)
   assert.ok(continuation.requests.every(request => !request.tools?.length))
@@ -672,7 +672,7 @@ test('旧审阅暂停和没有场景设置的旧领取保留为只读诊断', as
       const path = join(roots.collaborationRoot, `${plan.id}.${suffix}`)
       await writeFile(path, record === 'version' ? JSON.stringify({ formatVersion: 999, planId: plan.id, parentStoryId: eventId }) + '\n' : '{}\n')
       const adapter = new ScriptedAdapter([])
-      const execution = await openStoryRuntimeExecution({ ...roots, adapter }, plan.id, () => { throw new Error('旧记录不得分派') })
+      const execution = await openStoryExecution({ ...roots, adapter }, plan.id, () => { throw new Error('旧记录不得分派') })
       const diagnostic = await execution.inspect()
       assert.equal(diagnostic.status, 'needs-review')
       const reason = record === 'version' ? /formatVersion/ : record === 'review' ? /不支持审阅暂停记录/ : /不支持旧角色参与/
@@ -713,7 +713,7 @@ test('工具失败后正常返回时，受管故事树报告阻塞步骤和工�
       yield { type: 'finish', reason: { kind: 'stop' } }
     }
   }()
-  const execution = await openStoryRuntimeExecution({ ...roots, adapter }, plan.id, () => { throw new Error('尚未获准演绎') })
+  const execution = await openStoryExecution({ ...roots, adapter }, plan.id, () => { throw new Error('尚未获准演绎') })
   const state = await execution.advance(t.signal)
   assert.equal(state.status, 'needs-review')
   assert.ok('runtimeIssue' in state)

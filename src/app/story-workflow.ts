@@ -96,9 +96,6 @@ export async function openStoryExecution(options: StoryRuntimeOptions & Pick<Sto
   })
 }
 
-/** 阶段验收入口与正式入口使用同一装配。 */
-export const openStoryRuntimeExecution = openStoryExecution
-
 /** 通过规划工具保存初步规划。缺少有效提交时拒绝调用。 */
 export async function createStoryPlan(options: Parameters<typeof runStoryPlanning>[0], input: PlanInput, signal?: AbortSignal) {
   const result = await runStoryPlanning(options, input, signal)
