@@ -78,7 +78,7 @@
 
 用[应用入口](../app/story-workflow.ts)的 `runStoryPlanning(options, input, signal?)` 让导演通过工具保存初步规划。结果为 `completed` 时返回规划记录。规划有事件时，用 `openStoryRuntimeExecution(options, planId, configure)` 打开受管运行，再调用 `inspect()` 或 `advance(signal?)`。Story Execution 沿用故事树的任务分派、批次及证据核查，调用 Story Runtime 提交演绎决定、启动场景并回报、执行父级评估。父级补充安排进入同一故事树继续推进。上级终止时保存实际场景、裁决和回报，终止的子故事不计入已完成演绎数。
 
-受控入口首次推进时保存入口归属。已经开始的规划使用原运行入口继续。正式入口的切换见[第十阶段](../../docs/workflows/story-workflow/story-workflow-scene-runtime-plan.md#第十阶段story-workflow-manager)。
+受控入口在取得故事执行权后核对入口归属。仅有规划时绑定 Story Runtime。已有绑定时沿用原执行方式，仍可核对的原入口运行保留树根、批次和已结算结果。旧审阅暂停、旧场景占用和不支持的记录格式通过 `inspect` 返回待核查原因，`advance` 拒绝接续。正式入口的切换见[第十阶段](../../docs/workflows/story-workflow/story-workflow-scene-runtime-plan.md#第十阶段story-workflow-manager)。
 
 故事任务按已保存的规划、演绎决定、场景结算和回报推进。父故事闭合要求最终评估及与之对应的回报。任务缺少完成证据时返回 `needs-verification`。受控入口的 `advance` 将该次任务诊断放入 `runtimeIssue`，其中包含故事身份、阶段、缺少的业务记录、导演退出原因及适用的工具名、调用 ID、步数和错误码。之后调用 `inspect` 读取已保存的业务进度。
 

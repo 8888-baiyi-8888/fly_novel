@@ -1,7 +1,8 @@
 import { isDeepStrictEqual } from 'node:util'
+import { ZodError } from 'zod'
 import { runDigest } from '../run/run-records.js'
 import { readSceneViews } from '../scene-execution/story-scenes.js'
-import { CollaborationStore, PlanStore } from '../records/story-store.js'
+import { CollaborationStore, PlanStore, UnsupportedStoryRunRecord } from '../records/story-store.js'
 import { readArrangement, readChildChoice, readIfPresent, readOutcome, readStoryRoot, type StoryRoots } from './story-query.js'
 import type { PlanRecord, StoryNode, StoryProgress, StoryStep } from '../records/story-record-formats.js'
 
@@ -12,6 +13,7 @@ type ReviewPoint = {
   next?: StoryLocation
   scenes?: Awaited<ReturnType<typeof readSceneViews>>
   reason: string
+  recordInvalid?: true
 }
 
 type ConfirmedResult = {
@@ -73,7 +75,7 @@ export async function inspectStoryBranch(store: CollaborationStore, root: StoryN
       }
       confirmed.push({ result, counted: decision.kind === 'direct' && !terminated })
     } catch (error) {
-      return { current, scenes, reason: describe(error) }
+      return { current, scenes, reason: describe(error), ...(error instanceof ZodError ? { recordInvalid: true as const } : {}) }
     }
   }
   const point = await visit(root)
@@ -152,6 +154,7 @@ export async function inspectStoryProgress(
   let confirmed: ConfirmedResult[] = []
   let point: ReviewPoint | undefined
   try {
+    await store.assertCurrentStoryRun(planId)
     batch = await store.latestStoryBatch(planId)
     rootId = await readIfPresent(store.readRootStoryId(planId))
     if (!rootId && batch === undefined && !await store.hasStoryRecords(planId)) return { status: 'not-started' as const, planId }
@@ -175,6 +178,7 @@ export async function inspectStoryProgress(
       status: 'needs-review' as const, planId, rootStoryId: rootId, batch, confirmed,
       completedCount: confirmed.filter(item => item.counted).length, current: point?.current,
       scenes: point?.scenes, reason: describe(error),
+      ...(error instanceof ZodError || error instanceof UnsupportedStoryRunRecord ? { recordInvalid: true as const } : {}),
     }
   }
 }

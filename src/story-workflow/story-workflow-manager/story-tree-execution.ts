@@ -16,7 +16,7 @@ const releaseSchema = z.literal(true)
 const runtimeSchema = z.literal('story-runtime')
 const sessionSchema = z.string().min(1)
 
-/** 打开阶段七的受管故事树入口，复用现有批次、结果和回报。 */
+/** 在同一执行权下按已保存的归属接续故事，未启动的规划可绑定 Story Runtime。 */
 export async function openStoryTreeExecution(options: StoryTreeOptions, directors: OpenDirectors, planId: string,
   runtime?: StoryTreeRuntime) {
   uuid.parse(planId)
@@ -56,24 +56,29 @@ export async function openStoryTreeExecution(options: StoryTreeOptions, director
       let failure: { error: unknown } | undefined
       try {
         const state = await inspect()
+        if (state.status === 'needs-review' && state.recordInvalid) throw new Error(`故事记录格式待核查：${state.reason}`)
         let root = await records.read(executionId, 'story-execution.root', rootSchema)
         const mode = await records.read(executionId, 'story-execution.runtime', runtimeSchema)
         if (mode && !runtime) throw new Error('该规划已绑定 Story Runtime 运行入口')
-        if (runtime && !mode) {
-          if (root || state.status !== 'not-started') throw new Error('已有故事运行须使用原入口继续')
+        if (!root && state.status !== 'not-started') {
+          if (!mode && state.status === 'completed') return state
+          throw new Error(state.status === 'needs-review'
+            ? `现有故事缺少可核对的运行归属：${state.reason}` : '现有故事缺少可核对的运行归属')
+        }
+        const activeRuntime = mode || !root ? runtime : undefined
+        if (activeRuntime && !mode) {
           await records.save(executionId, 'story-execution.runtime', runtimeSchema, 'story-runtime')
         }
         if (state.status === 'completed') return state
-        if (runtime) {
+        if (activeRuntime) {
           const key = 'story-execution.session-root'
           const savedRoot = await records.read(executionId, key, sessionSchema)
-          if (savedRoot !== undefined && savedRoot !== runtime.sessionRoot) throw new Error('故事运行须使用原导演会话目录继续')
-          if (savedRoot === undefined && runtime.sessionRoot !== undefined) {
-            await records.save(executionId, key, sessionSchema, runtime.sessionRoot)
+          if (savedRoot !== undefined && savedRoot !== activeRuntime.sessionRoot) throw new Error('故事运行须使用原导演会话目录继续')
+          if (savedRoot === undefined && activeRuntime.sessionRoot !== undefined) {
+            await records.save(executionId, key, sessionSchema, activeRuntime.sessionRoot)
           }
         }
         if (!root) {
-          if (state.status !== 'not-started') throw new Error('本轮已由其他故事入口启动')
           root = await records.save(executionId, 'story-execution.root', rootSchema, { planId, rootStoryId: randomUUID() })
         }
         if (root.planId !== planId) throw new Error('故事执行与原规划不匹配')
@@ -94,7 +99,7 @@ export async function openStoryTreeExecution(options: StoryTreeOptions, director
         if (completedSinceBatch.size > batch.limit) throw new Error('中断批次已经超出保存的数量')
         const output = bindStoryDecisionOutput(records, executionId, planId, signal)
         const runtimeIssue = await advanceStoryTree({ ...settings, limit: batch.limit }, directors, planId, signal, resumeBatch, {
-          rootStoryId: root.rootStoryId, recover, completedSinceBatch, runtime,
+          rootStoryId: root.rootStoryId, recover, completedSinceBatch, runtime: activeRuntime,
           output: (key, input, schema, generate) => output(`story-execution.model.${key}`, input, schema, generate),
           async readDecisions(node) {
             if (!node.parentStoryId) throw new Error('场景协助缺少直接上级')

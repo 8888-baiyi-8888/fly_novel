@@ -325,6 +325,12 @@ test('结算后中断只补未完成的子故事回报、接收或父级评估',
   }
 })
 
+const unexpectedRuntime = {
+  async decide(): Promise<never> { throw new Error('原运行不能切换演绎决定') },
+  async perform(): Promise<never> { throw new Error('原运行不能切换场景执行') },
+  async assess(): Promise<never> { throw new Error('原运行不能切换父级评估') },
+}
+
 test('中断的同一批保留计数，下一批可以指定新的数量', async t => {
   const tasks = ['甲', '乙', '丙', '丁']
   const { baseOptions: roots, plan } = await setup(t, tasks)
@@ -335,18 +341,18 @@ test('中断的同一批保留计数，下一批可以指定新的数量', async
     if (input.preparation === '乙' && interrupted) throw new Error('演绎中断')
     return simulation
   }
-  const open = (limit: number, responses: string[]) => {
+  const open = (limit: number, responses: string[], runtime?: typeof unexpectedRuntime) => {
     const options = { ...roots, limit, adapter: new ScriptedAdapter(responses), simulate }
-    return openStoryTreeExecution(options, openStoryDirectors(options), plan.id)
+    return openStoryTreeExecution(options, openStoryDirectors(options), plan.id, runtime)
   }
   const first = await open(2, [...leaf('甲'), ...leaf('乙').slice(0, 3)])
   await assert.rejects(first.advance(), /演绎中断/)
   interrupted = false
-  const resumed = await (await open(1, [report, '收到乙'])).advance()
+  const resumed = await (await open(1, [report, '收到乙'], unexpectedRuntime)).advance()
   assert.equal(resumed.status, 'paused')
   assert.equal(resumed.completedCount, 2)
   assert.deepEqual(visits, ['甲', '乙', '乙'])
-  const next = await (await open(1, leaf('丙'))).advance()
+  const next = await (await open(1, leaf('丙'), unexpectedRuntime)).advance()
   assert.equal(next.status, 'paused')
   assert.equal(next.completedCount, 3)
   assert.deepEqual(visits, ['甲', '乙', '乙', '丙'])
@@ -368,7 +374,7 @@ test('同一规划的两个执行入口只有一个进入故事树演绎', async
     },
   }
   const first = await openStoryTreeExecution(options, openStoryDirectors(options), plan.id)
-  const second = await openStoryTreeExecution(options, openStoryDirectors(options), plan.id)
+  const second = await openStoryTreeExecution(options, openStoryDirectors(options), plan.id, unexpectedRuntime)
   assert.equal((await first.inspect()).status, 'not-started')
   const active = first.advance()
   try {

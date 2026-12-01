@@ -549,7 +549,7 @@ test('受控故事树通过工具规划、拆分和评估，接续补充故事�
   await assert.rejects((await openStoryExecution(options, runId, configure)).advance(), /已绑定 Story Runtime/)
 })
 
-test('受控运行入口拒绝接手由原入口开始的故事', async t => {
+test('受控运行入口沿用已启动故事的执行方式', async t => {
   const { baseOptions, plan } = await setup(t, ['北门交涉'])
   const adapter = new ScriptedAdapter([])
   const options = { ...baseOptions, adapter }
@@ -557,9 +557,37 @@ test('受控运行入口拒绝接手由原入口开始的故事', async t => {
   const existing = await openStoryExecution(options, plan.id, configure)
   await assert.rejects(existing.advance(), /父导演推进决定/)
   assert.equal((await existing.inspect()).status, 'needs-review')
-  const controlled = await openStoryRuntimeExecution(options, plan.id, configure)
-  await assert.rejects(controlled.advance(), /须使用原入口/)
+  const { kind: _kind, ...report } = simulation
+  const continuation = new ScriptedAdapter([
+    '{"decision":"cancel","reason":"已有充分资料"}',
+    JSON.stringify({ status: 'achieved', reason: '资料充分', report }),
+  ])
+  const controlled = await openStoryRuntimeExecution({ ...options, adapter: continuation }, plan.id, configure)
+  assert.equal((await controlled.advance()).status, 'completed')
+  assert.equal(continuation.requests.length, 2)
+  assert.ok(continuation.requests.every(request => !request.tools?.length))
   assert.equal(adapter.requests.length, 1)
+})
+
+test('旧审阅暂停和没有场景设置的旧领取保留为只读诊断', async t => {
+  for (const record of ['review', 'claim', 'version']) {
+    await t.test(record, async subtest => {
+      const { baseOptions: roots, plan, eventId } = await setup(subtest, ['北门交涉'])
+      const suffix = record === 'version' ? 'siblings.json' : record === 'review'
+        ? '1.review-paused.story.json' : `${eventId}.1.legacy.character-claim.json`
+      const path = join(roots.collaborationRoot, `${plan.id}.${suffix}`)
+      await writeFile(path, record === 'version' ? JSON.stringify({ formatVersion: 999, planId: plan.id, parentStoryId: eventId }) + '\n' : '{}\n')
+      const adapter = new ScriptedAdapter([])
+      const execution = await openStoryRuntimeExecution({ ...roots, adapter }, plan.id, () => { throw new Error('旧记录不得分派') })
+      const diagnostic = await execution.inspect()
+      assert.equal(diagnostic.status, 'needs-review')
+      const reason = record === 'version' ? /formatVersion/ : record === 'review' ? /不支持审阅暂停记录/ : /不支持旧角色参与/
+      assert.match(diagnostic.reason, reason)
+      await assert.rejects(execution.advance(), reason)
+      assert.deepEqual(await execution.inspect(), diagnostic)
+      assert.equal(adapter.requests.length, 0)
+    })
+  }
 })
 
 test('故事导演的结束文本不能替代业务决定，根故事不能开启此任务', async t => {

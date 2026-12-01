@@ -10,6 +10,9 @@ import { parseStrictJson, planRecordSchema, siblingRunSchema, storyNodeSchema, s
 const uuid = z.string().uuid()
 
 const key = (path: string) => process.platform === 'win32' ? path.toLowerCase() : path
+const removedSceneRecord = /^(?:interaction-|.*\.character-(?:claim|result)\.json$|adopted-event\.json$)/
+
+export class UnsupportedStoryRunRecord extends Error {}
 
 function within(parent: string, child: string): boolean {
   const rel = relative(key(parent), key(child))
@@ -136,6 +139,19 @@ export class CollaborationStore {
     const run = siblingRunSchema.parse(await this.readFile(join(this.root, prefix + 'siblings.json')))
     if (run.planId !== runId) throw new Error('故事运行记录身份不匹配')
     return run.parentStoryId
+  }
+
+  /** 诊断旧格式的审阅与场景证据，包括尚无场景设置的占用。 */
+  async assertCurrentStoryRun(runId: string): Promise<void> {
+    const prefix = uuid.parse(runId) + '.'
+    for (const name of await readdir(this.root)) {
+      if (!name.startsWith(prefix)) continue
+      if (name.endsWith('.review-paused.story.json')) throw new UnsupportedStoryRunRecord('现行故事执行不支持审阅暂停记录')
+      const scene = /^([0-9a-f-]{36}\.[1-9]\d*)\.(.+)$/.exec(name.slice(prefix.length))
+      if (scene && removedSceneRecord.test(scene[2]!)) {
+        throw new UnsupportedStoryRunRecord('现行场景执行不支持旧角色参与、互动或事件记录：' + prefix + scene[1])
+      }
+    }
   }
 
   /** 每个暂停位置只允许开始一次继续操作，失败后保留标记供核查。 */
@@ -287,7 +303,7 @@ export class CollaborationStore {
   private async assertCurrentScene(sceneId: string): Promise<void> {
     const prefix = sceneId + '.'
     const hasRemovedRecords = (await readdir(this.root)).some(name => name.startsWith(prefix) &&
-      /^(?:interaction-|.*\.character-(?:claim|result)\.json$|adopted-event\.json$)/.test(name.slice(prefix.length)))
+      removedSceneRecord.test(name.slice(prefix.length)))
     if (hasRemovedRecords) throw new Error('现行场景执行不支持旧角色参与、互动或事件记录：' + sceneId)
   }
 
