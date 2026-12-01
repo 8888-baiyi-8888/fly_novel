@@ -15,11 +15,32 @@ export interface StorySimulationInput {
   recordSceneResult(sceneId: string, input: SceneResultInput): Promise<void>
 }
 
+/** 保存并重读当前子故事的模拟输入。重复调用复用同一组已结算场景。 */
+export async function saveStorySimulation(node: StoryNode, parent: StoryNode, preparation: string,
+  context: Omit<Parameters<typeof simulateStory>[3], 'store'> & { store: CollaborationStore }) {
+  const { store, signal } = context
+  const { runId, storyId } = node
+  const read = () => readIfPresent(store.readStoryStep(runId, storyId, 'simulation'))
+  signal?.throwIfAborted()
+  const existing = await read()
+  const simulation = existing?.kind === 'simulation'
+    ? existing.value
+    : (await simulateStory(node, parent, preparation, context)).simulation
+  if (!(await store.readSettledScenes(runId, storyId)).length) throw new Error('子故事缺少已核对的场景结算')
+  signal?.throwIfAborted()
+  if (existing) return simulation
+  await store.saveStoryStep({ formatVersion: 1, runId, storyId, kind: 'simulation', value: simulation })
+  const saved = await store.readStoryStep(runId, storyId, 'simulation')
+  if (saved?.kind !== 'simulation') throw new Error('故事演绎结果无法重读')
+  signal?.throwIfAborted()
+  return saved.value
+}
+
 /** 执行一次最小子故事的模拟演绎，结束前等待所有提前汇报调用收尾。 */
 export async function simulateStory(node: StoryNode, parent: StoryNode, preparation: string, context: {
   store: Pick<CollaborationStore, 'readStoryNotice' | 'saveStoryNotice' | 'saveSceneResult'>
   options: { simulate(input: StorySimulationInput, signal: AbortSignal): Promise<Simulation> }
-  call(prompt: string, signal: AbortSignal): Promise<string>
+  call(prompt: string, signal: AbortSignal, role: 'child-director' | 'parent-director'): Promise<string>
   signal?: AbortSignal
 }) {
   const { store, options, call, signal } = context
@@ -60,9 +81,9 @@ export async function simulateStory(node: StoryNode, parent: StoryNode, preparat
         if (decision.value.action === 'terminate') termination = decision.value
         return decision.value
       }
-      const report = reportSchema.parse(parseStrictJson(await call(`你是当前子导演。将模拟演绎中影响父故事的重大情况整理成提前汇报，保留已发生的模拟经过及依据。只返回 JSON：${reportFormat}。资料：${JSON.stringify({ node, situation })}`, simSignal)))
+      const report = reportSchema.parse(parseStrictJson(await call(`你是当前子导演。将模拟演绎中影响父故事的重大情况整理成提前汇报，保留已发生的模拟经过及依据。只返回 JSON：${reportFormat}。资料：${JSON.stringify({ node, situation })}`, simSignal, 'child-director')))
       await store.saveStoryNotice({ ...identity, kind: 'report', value: report })
-      const answer = storyNoticeDecisionSchema.parse(parseStrictJson(await call(`你是当前子故事的直接上级导演。根据提前汇报决定继续、调整或终止当前子故事。只返回严格 JSON，包含 action（continue、adjust 或 terminate）及 reason，adjust 还须包含 direction。资料：${JSON.stringify({ parent, node, report })}`, simSignal)))
+      const answer = storyNoticeDecisionSchema.parse(parseStrictJson(await call(`你是当前子故事的直接上级导演。根据提前汇报决定继续、调整或终止当前子故事。只返回严格 JSON，包含 action（continue、adjust 或 terminate）及 reason，adjust 还须包含 direction。资料：${JSON.stringify({ parent, node, report })}`, simSignal, 'parent-director')))
       await store.saveStoryNotice({ ...identity, kind: 'decision', value: answer })
       simSignal.throwIfAborted()
       if (answer.action === 'terminate') termination = answer

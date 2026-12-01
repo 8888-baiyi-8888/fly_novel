@@ -70,7 +70,9 @@
 
 可信调用方持有故事树执行权后，可用[应用入口](../app/story-workflow.ts)的 `runStoryDecision(options, { runId, storyId }, signal?)` 推进一个已分派子故事的演绎决定。Runtime 根据已保存的任务装配导演，并在一轮对话中提供 `submit_story_decision`。调用返回 `completed` 时附带重读到的决定。导演正常结束但缺少业务决定时返回 `needs-verification` 和 `decision-missing`。取消、装配和运行失败经异常传播，释放导演作用域后返回。
 
-再次调用会直接读取已有的演绎决定；缺少决定时以新的内存会话运行。独立入口目前处理演绎方式判断。场景分派和回报的同轮闭环、持久会话恢复及正式运行接线见[第九阶段计划](../../docs/workflows/story-workflow/story-workflow-scene-runtime-stage-9-plan.md)。执行 `pnpm run build:tests` 后，运行 `node --test .test-dist/story-workflow/tests/story-runtime.test.js` 验证任务装配、业务结果和资源释放。
+已获准直接演绎的子故事可通过同一应用入口调用 `runDirectStory(options, { runId, storyId }, configure, signal?)`。导演在同一轮内使用 `run_story_scenes` 取得已保存的模拟输入，再调用 `submit_story_report` 提交回报。直属上级在独立会话提供接收回执。完成结果返回按顺序关联场景结算的故事回报。导演结束但缺少演绎结果或回报时，返回 `needs-verification`，原因分别为 `simulation-missing` 和 `report-missing`。
+
+重复调用优先重读已保存的决定、模拟输入或回报。故事导演使用独立内存会话，场景和角色沿用各自的会话装配。持久化故事会话及从调用检查点恢复见[第九阶段计划](../../docs/workflows/story-workflow/story-workflow-scene-runtime-stage-9-plan.md)。执行 `pnpm run build:tests` 后，运行 `node --test .test-dist/story-workflow/tests/story-runtime.test.js` 验证同轮工具调用、业务结果和资源释放。
 
 ### 场景导演调用角色
 

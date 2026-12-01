@@ -4,7 +4,7 @@ import { z } from 'zod'
 import type { StoryNoticeDecision, StoryProgress } from '../records/story-record-formats.js'
 import { inspectStoryBranch, restoreStoryProgress } from './story-progress.js'
 import { simulateStory, type StorySimulationInput } from './story-simulation.js'
-import { saveStoryAssessment, saveStoryDecision, saveStoryReport, saveStorySupplement } from './story-decisions.js'
+import { saveStoryAssessment, saveStoryDecision, saveStoryReport, saveStorySupplement, storyReceiptPrompt } from './story-decisions.js'
 import { reportSchema, storyAdvanceSchema, storyCompletionSchema, storyDecisionSchema, storyProgressVersion, taskSchema, type Simulation, type StoryNode, type StoryStep } from '../records/story-record-formats.js'
 import { CollaborationStore, PlanStore } from '../records/story-store.js'
 import { readArrangement, readChildChoice, readIfPresent, readOutcome, type StoryRoots } from './story-query.js'
@@ -96,7 +96,7 @@ export async function advanceStoryTree(options: StoryTreeOptions, openDirectors:
   }
   const finish = async (node: StoryNode, report: Result['value'], assessment?: Assessment, sceneIds?: string[]): Promise<Result> => {
     const parent = node.parentStoryId === null ? null : await store.readStoryNode(planId, node.parentStoryId)
-    const receipt = parent === null ? '根故事回报已记录' : await ask(`receipt.${node.storyId}`, z.string().min(1), `你是直接上级导演，请接收下级故事回报并简述进展，不编造已发生的事实：${JSON.stringify({ parent, node, report, assessment })}`, false)
+    const receipt = parent === null ? '根故事回报已记录' : await ask(`receipt.${node.storyId}`, z.string().min(1), storyReceiptPrompt(node, parent, report, assessment), false)
     return saveStoryReport(store, node, report, receipt, sceneIds)
   }
   const closeFrame = async (frame: Frame, assessment: Assessment, saved = false) => {

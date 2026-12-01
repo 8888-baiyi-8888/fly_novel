@@ -1,6 +1,6 @@
 import {
   bindStorySceneExecution, createStoryPlan as createPlan, openSceneRuntime as openRuntime,
-  openSceneRuntimeManager as openRuntimeManager, openStoryTreeExecution, runStoryDecision as runDecision,
+  openSceneRuntimeManager as openRuntimeManager, openStoryTreeExecution, runDirectStory as runDirect, runStoryDecision as runDecision,
   type OpenStoryScenes, type PlanInput, type SceneRuntimeManagerOptions, type StoryDecisionTask, type StoryPlanningOptions, type StoryTreeOptions,
 } from '../story-workflow/index.js'
 import { bindSceneContinuation, bindSceneDirector, bindSceneDirectorInspection, readSceneDirectorNarration, type SceneDirectorConfig } from './agents/scene-director.js'
@@ -46,6 +46,14 @@ export function runStoryDecision(options: Parameters<typeof runDecision>[0] &
   Pick<StoryPlanningOptions, 'provider' | 'model' | 'adapter'> & StoryDirectorOutputOptions,
   task: StoryDecisionTask, signal?: AbortSignal) {
   return runDecision(options, task, scope => openStoryDirectors(options, scope), signal)
+}
+
+/** 在一个子故事导演轮内分派场景并接收回报。调用方持有故事树执行权。 */
+export function runDirectStory(options: Parameters<typeof runDirect>[0] &
+  Pick<StoryPlanningOptions, 'provider' | 'model' | 'adapter'> & StoryDirectorOutputOptions,
+  task: StoryDecisionTask, configure: ConfigureStoryScenes, signal?: AbortSignal) {
+  const { simulate } = bindStoryScenes(options, configure)
+  return runDirect(options, task, scope => openStoryDirectors(options, scope), simulate, signal)
 }
 
 /** 装配故事导演，生成并保存初步规划。 */

@@ -4,12 +4,18 @@ import type { z } from 'zod'
 import { reportSchema, storyCompletionSchema, storyDecisionSchema, type StoryNode, type StoryStep } from '../records/story-record-formats.js'
 import type { CollaborationStore } from '../records/story-store.js'
 import { openStory, readIfPresent, readStory, type StoryRoots } from './story-query.js'
+import { readStoryAssistance } from './story-assistance.js'
+import { openStoryRunRecords } from '../run/run-records.js'
 
 type Decision = z.infer<typeof storyDecisionSchema>
 type Report = z.infer<typeof reportSchema>
 type Assessment = z.infer<typeof storyCompletionSchema>
 type Supplement = Extract<Assessment, { status: 'supplement' }>
 type Target = Pick<StoryNode, 'runId' | 'storyId'>
+
+export function storyReceiptPrompt(node: StoryNode, parent: StoryNode, report: Report, assessment?: Exclude<Assessment, Supplement>) {
+  return `你是直接上级导演，请接收下级故事回报并简述进展，不编造已发生的事实：${JSON.stringify({ parent, node, report, assessment })}`
+}
 
 export async function saveStoryDecision(store: CollaborationStore, { runId, storyId }: Target, decision: Decision) {
   const value = decision.kind === 'split'
@@ -66,7 +72,17 @@ export async function submitStoryReport(roots: StoryRoots, { runId, storyId }: T
   }
   const scenes = await store.readSettledScenes(runId, storyId)
   if (!scenes.length) throw new Error('子故事缺少已核对的场景结算')
-  if (scenes.some(scene => scene.status === 'terminated') && !assessment) throw new Error('终止场景缺少对应的故事评估')
+  const terminated = scenes.find(scene => scene.status === 'terminated')
+  if (terminated && terminated !== scenes.at(-1)) throw new Error('子故事终止后仍有场景结算')
+  if (terminated && !assessment) {
+    const records = await openStoryRunRecords(roots.collaborationRoot, [roots.planRoot, ...roots.protectedRoots])
+    const notice = (await readStoryAssistance(records, store, { runId, storyId, parentStoryId: parent.storyId })).at(-1)
+    if (notice?.decision.action !== 'terminate' || notice.intent.sceneId !== terminated.sceneId) {
+      throw new Error('终止场景缺少对应的上级裁决')
+    }
+    signal.throwIfAborted()
+    await saveStoryAssessment(store, node, { status: 'terminated', reason: notice.decision.reason, report })
+  }
   signal.throwIfAborted()
   const receipt = await receive(node, parent, report, signal)
   signal.throwIfAborted()

@@ -7,14 +7,14 @@ export type OpenDirectors = () => Promise<DirectorScope>
 /** 在一次导演调用中传递取消，并等待作用域释放后再返回结果。 */
 export async function withStoryDirector<T>(
   openDirectors: OpenDirectors, signal: AbortSignal | undefined, cleanupMessage: string,
-  run: (agent: Agent) => Promise<T>,
+  run: (agent: Agent) => Promise<T>, role = 'director',
 ): Promise<T> {
   signal?.throwIfAborted()
   const scope = await openDirectors()
   let outcome: { ok: true; value: T } | { ok: false; error: unknown }
   try {
     signal?.throwIfAborted()
-    const agent = await scope.create('director')
+    const agent = await scope.create(role)
     const cancel = () => agent.cancel()
     signal?.addEventListener('abort', cancel, { once: true })
     try {
