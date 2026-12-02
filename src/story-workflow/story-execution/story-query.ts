@@ -1,4 +1,7 @@
 import { isDeepStrictEqual } from 'node:util'
+import { readdir } from 'node:fs/promises'
+import { join } from 'node:path'
+import { z } from 'zod'
 import { CollaborationStore, PlanStore } from '../records/story-store.js'
 import type { PlanRecord, StoryNode, StoryStep } from '../records/story-record-formats.js'
 import { readStoryReview } from '../records/story-review.js'
@@ -160,4 +163,35 @@ export async function readStory(options: Parameters<typeof openStory>[0], planId
     result: await readOutcome(store, node, decision),
     children: await Promise.all(children.map(child => readChildProgress(store, node, child))),
   }
+}
+
+/** 读取已有正式回报的直接演绎故事及其结算场景。运行中的故事和会话不进入素材列表。 */
+export async function readSettledStoryMaterials(options: StoryRoots) {
+  const { planRoot, collaborationRoot, protectedRoots } = options
+  await PlanStore.open(planRoot, [...protectedRoots, collaborationRoot])
+  await CollaborationStore.open(collaborationRoot, planRoot, protectedRoots)
+  const materials = []
+  const uuid = z.string().uuid()
+  for (const name of (await readdir(collaborationRoot)).sort()) {
+    const match = /^([^.]+)\.([^.]+)\.result\.story\.json$/.exec(name)
+    if (!match) continue
+    const path = join(collaborationRoot, name)
+    try {
+      const runId = uuid.parse(match[1])
+      const storyId = uuid.parse(match[2])
+      const { store, node, decision } = await openStory(options, runId, storyId)
+      const result = await readOutcome(store, node, decision)
+      if (!result) throw new Error('故事回报已失效')
+      if (decision?.kind !== 'direct') continue
+      const settled = result.formatVersion === 2 ? await store.readSettledScenes(runId, storyId) : []
+      const scenes = await Promise.all(settled.map(async scene => {
+        const { order, situation } = await store.readSceneSetup(runId, storyId, scene.sceneId)
+        return { sceneId: scene.sceneId, order, situation, status: scene.status, simulation: scene.simulation }
+      }))
+      materials.push({ runId, storyId, description: node.description, report: result.value, scenes })
+    } catch (error) {
+      throw new Error(`故事结算记录读取失败：${path}（${error instanceof Error ? error.message : String(error)}）`, { cause: error })
+    }
+  }
+  return materials
 }

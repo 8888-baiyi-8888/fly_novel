@@ -10,5 +10,5 @@
 - `story-assistance.ts`：场景上级协助请求与裁决重读。
 - `story-decision-output.ts`：按输入摘要保存与重用已核验的导演决定。
 - `story-progress.ts`：核对故事分支、恢复位置及暂停记录。
-- `story-query.ts`：只读核查故事身份、上级链、安排与完成结果。
+- `story-query.ts`：只读核查故事身份、上级链、安排与完成结果，并提供已结算的直接演绎素材。
 - `tools/`：故事导演调用故事执行的工具。

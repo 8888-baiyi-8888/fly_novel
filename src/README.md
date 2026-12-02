@@ -10,6 +10,7 @@
 | [app/](app/README.md) | 应用入口、模型配置组装、凭据命令与 Agent 示例。 |
 | [config/](config/README.md) | 固定应用数据路径、配置校验与本地凭据加密存储。 |
 | [llm/](llm/README.md) | 大语言模型调用接口与提供商适配。 |
+| [novel-writing/](novel-writing/ARCHITECTURE.md) | 小说工作区绑定、小说文件读写和已结算素材接入。 |
 | [story-workflow/](story-workflow/README.md) | 故事级规划与业务记录。 |
 | [tools/](tools/README.md) | 可直接调用的具体工具实现。 |
 | [util/](util/README.md) | 跨模块共用的基础工具。 |

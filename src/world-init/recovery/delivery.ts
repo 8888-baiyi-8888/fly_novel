@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto'
-import { lstat, realpath } from 'node:fs/promises'
+import { lstat, readFile, realpath } from 'node:fs/promises'
 import { isAbsolute, join, resolve } from 'node:path'
 import { parseDocument } from 'yaml'
 import { z } from 'zod'
@@ -27,6 +27,27 @@ export const deliverySchema = z.object({ formatVersion: z.literal(1), id: uuid, 
   review: deliveryReviewSchema }).strict()
 type DeliveryReview = z.infer<typeof deliveryReviewSchema>
 const hash = (value: string) => createHash('sha256').update(value).digest('hex')
+
+/** 从指定文件读取已交付的正文快照，核对身份、正文摘要和成果目标。 */
+export async function readDeliveredWorld(path: string) {
+  const info = await lstat(path)
+  const limit = 16 * 1024 * 1024
+  if (!info.isFile() || info.size > limit) throw new Error('交付记录必须是 16 MiB 以内的普通文件')
+  const bytes = await readFile(path)
+  if (bytes.length > limit) throw new Error('交付记录超过大小限制')
+  const text = new TextDecoder('utf-8', { fatal: true }).decode(bytes)
+  if (parseDocument(text, { uniqueKeys: true }).errors.length) throw new Error('交付记录格式无效')
+  const delivery = deliverySchema.parse(JSON.parse(text))
+  const { id, worldId, review } = delivery
+  if (review.id !== delivery.reviewId || review.worldId !== worldId || review.taskId !== delivery.taskId) {
+    throw new Error('交付与审阅身份不匹配')
+  }
+  const artifacts = review.artifacts.map(({ target, content, digest }) => {
+    if (hash(content) !== digest) throw new Error('交付正文摘要不匹配')
+    return { target: parseDiscussionTarget(target), content, digest }
+  })
+  return { id, worldId, artifacts }
+}
 const unique = (items: readonly string[]) => new Set(items).size === items.length
 const sameSet = (left: readonly string[], right: readonly string[]) => unique(left) && unique(right) && left.length === right.length && left.every(item => right.includes(item))
 const occupied = new Set<string>()

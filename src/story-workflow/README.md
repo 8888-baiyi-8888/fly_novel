@@ -10,6 +10,8 @@
 
 `readStory({ planRoot, collaborationRoot, protectedRoots }, planId, storyId?)` 查询多层推进记录。省略故事 ID 时返回根故事。结果包含保存的任务节点 `node`、直接上级 `parent`、从零开始的 `siblingIndex`、当前演绎或拆分安排 `decision`、可核实的回报 `result`，以及按拆分顺序排列、补充项在末尾的 `children`。根故事的上级和同层位置均为 `null`。
 
+`readSettledStoryMaterials({ planRoot, collaborationRoot, protectedRoots })` 从正式回报发现已结算的直接演绎故事，校验规划、故事归属和回报，并返回描述、回报正文及按场景顺序排列的结算素材。版本 1 回报提供故事正文；版本 2 回报还提供经引用核对的场景正文。子故事阅读稿在回报形成前便可生成，素材入口以正式回报为准。
+
 子项状态为 `planned`（安排存在，尚无推进决定或节点）、`cancelled`（上级已取消）、`incomplete`（开始推进但结算证据不足）或 `completed`（回报及其所需证据存在）。拆分故事核对评估与回报，直接演绎故事核对模拟经过与回报。目标节点缺失时可从上级的子项列表核查其安排。目标或上级记录缺失、身份或归属冲突、格式无效时抛错。该入口只检查所查故事的上级链及直接子项，不消费暂停批次。
 
 ### 保存和读取场景设置

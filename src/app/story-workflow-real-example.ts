@@ -1,12 +1,9 @@
-import { createHash } from 'node:crypto'
-import { lstat, mkdir, readFile, realpath } from 'node:fs/promises'
+import { mkdir, realpath } from 'node:fs/promises'
 import { basename, dirname, join, resolve } from 'node:path'
 import { CharacterStore } from '@fly-novel/character'
 import { isPathUnder } from '@fly-novel/fs-sandbox'
 import type { SceneCharacterCandidate } from '../story-workflow/index.js'
-import { parseStrictJson } from '../story-workflow/records/story-record-formats.js'
-import { parseDiscussionTarget } from '../world-init/discussion/service.js'
-import { deliverySchema } from '../world-init/recovery/delivery.js'
+import { readDeliveredWorld } from '../world-init/recovery/delivery.js'
 import { loadConfiguredAdapter } from './call-llm.js'
 import { createStoryPlan, openStoryExecution } from './story-workflow.js'
 
@@ -17,17 +14,9 @@ async function readExampleDelivery(path: string) {
   if (basename(folder) !== 'deliveries' || basename(deliveryRoot) !== 'delivery') {
     throw new Error('请选择初始化产物中 delivery/deliveries 下的交付 JSON')
   }
-  const info = await lstat(source)
-  if (!info.isFile() || info.size > 16 * 1024 * 1024) throw new Error('交付记录必须是 16 MiB 以内的普通文件')
-  const delivery = deliverySchema.parse(parseStrictJson(new TextDecoder('utf-8', { fatal: true }).decode(await readFile(source))))
-  const { review } = delivery
-  if (basename(source) !== `${delivery.id}.json` || review.id !== delivery.reviewId ||
-    review.worldId !== delivery.worldId || review.taskId !== delivery.taskId) throw new Error('交付与审阅身份不匹配')
-  const artifacts = review.artifacts.map(({ target, content, digest }) => {
-    if (createHash('sha256').update(content).digest('hex') !== digest) throw new Error('交付正文摘要不匹配')
-    return { target: parseDiscussionTarget(target), content, digest }
-  })
-  return { id: delivery.id, root: dirname(deliveryRoot), artifacts }
+  const { id, artifacts } = await readDeliveredWorld(source)
+  if (basename(source) !== `${id}.json`) throw new Error('交付文件名与交付身份不匹配')
+  return { id, root: dirname(deliveryRoot), artifacts }
 }
 
 async function makeDirectory(path: string) {

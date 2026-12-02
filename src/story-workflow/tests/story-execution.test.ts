@@ -5,6 +5,7 @@ import { mkdir, readdir } from 'node:fs/promises'
 import { join } from 'node:path'
 import { LlmAdapter, type GenerateOptions, type StreamChunk, type ToolCallId } from '@fly-novel/llm'
 import type { ToolDefinition } from '@fly-novel/tools'
+import { readSettledStoryMaterials } from '../index.js'
 import { bindStoryScenes } from '../../app/story-workflow.js'
 import { openStoryDirectors } from '../../app/agents/story-director.js'
 import { bindStorySceneExecution } from '../story-execution/story-execution.js'
@@ -99,6 +100,7 @@ test('故事工具由导演工厂注册，并按当前任务校验和保存决�
   assert.equal(receipts, 0)
   const scene = await createStoryScene(roots, runId, first.id, { order: 1, situation: '北门', preparation: '与守卫讨论' })
   await store.saveSceneResult(runId, first.id, scene.sceneId, { status: 'completed', simulation })
+  assert.deepEqual(await readSettledStoryMaterials(roots), [])
   await store.saveStoryStep({ formatVersion: 1, ...direct, kind: 'simulation', value: simulation })
   const [reported, repeatedReport] = await callStoryTool(roots, reportTool, reportProposal, reportProposal)
   assert.equal(reported?.isError, false)
@@ -107,6 +109,10 @@ test('故事工具由导演工厂注册，并按当前任务校验和保存决�
   const result = (await readStory(roots, runId, first.id)).result
   assert.equal(result?.receipt, '直属上级已接收')
   assert.deepEqual(result?.formatVersion === 2 && result.sceneIds, [scene.sceneId])
+  assert.deepEqual(await readSettledStoryMaterials(roots), [{
+    runId, storyId: first.id, description: first.description, report: reportProposal,
+    scenes: [{ sceneId: scene.sceneId, order: 1, situation: '北门', status: 'completed', simulation }],
+  }])
 
   const assessmentTool = createStoryAssessmentTool(roots, parent)
   const assessment = JSON.parse(achieved)

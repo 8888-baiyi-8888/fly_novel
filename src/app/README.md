@@ -165,3 +165,9 @@ pnpm run world-initialization-full-example -- --resume "D:\路径\world-initiali
 ```
 
 入口复用任务、世界身份及原 Session，并读取已有资料；第一版中已有文件或旧 Session 的专用模块默认禁止再次委派写入，人物索引经校验为空且无其他成果时允许继续。目录和 Session 只是查找线索，未委派模块是否完成仍需核查。已有候选、报告、审阅和确认按身份复用；已完成发布须核对正文，不会重复发布。已保存总览但没有第一版判断、讨论结果不确定、发布尚未结束或交付审阅存在但交付结果不明时，入口停止并提示核查；不会自动清理、覆盖或继续不确定写入。该机制仅协调单个可信写入进程，不是跨进程锁。
+
+## 小说工作区
+
+可信应用通过 [`openNovelWorkspace`](novel-writing.ts) 绑定三个现有位置，分别传入 `novelDirectory`、`worldDeliveryPath` 和 `storyRunDirectory`。新小说可使用预先建立的空目录。相对路径以调用进程的当前目录解析。故事运行目录使用既有的 `plans/` 和 `stories/` 布局。
+
+对已绑定工作区调用 `readWorld()`、`readSettledStories()` 或 `readNovelFile(relativePath)` 获取资料。将工作区传给 `createWriterAgent(workspace)` 后，Agent 可使用 `read_novel_workspace` 从当前小说读取文件，或先列出已获准的素材再按标识读取。小说文件状态、独占写入和素材范围见[小说写作架构](../novel-writing/ARCHITECTURE.md#小说工作区)。
