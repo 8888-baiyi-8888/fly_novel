@@ -1,5 +1,5 @@
 export { createNovel } from './create-novel.js'
-export { advanceChapterBatch, confirmChapterBatch, inspectChapterBatch, prepareChapterBatch } from './create-chapters.js'
+export { advanceChapterBatch, confirmChapterBatch, inspectChapterBatch, prepareChapterBatch, validateChapterStyles } from './create-chapters.js'
 export { openNovelWorkspace } from './workspace.js'
 export { readSynopsis } from './synopsis/index.js'
 export { readChapterMaterial } from './chapter/index.js'

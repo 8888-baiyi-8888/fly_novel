@@ -202,7 +202,7 @@ test('创建小说可重开读取书名、简介和空目录，并拒绝并发�
   const reopened = await openNovelWorkspace(options)
   assert.deepEqual(reopened.state, { status: 'existing', title, cover: null })
   assert.equal(await readNovelSynopsis(reopened), `${synopsis}\n`)
-  assert.deepEqual(JSON.parse(await reopened.readNovelFile('contents.json')), { formatVersion: 1, chapters: [] })
+  assert.deepEqual(JSON.parse(await reopened.readNovelFile('contents.json')), { formatVersion: 2, chapters: [] })
   assert.deepEqual(await readdir(join(first, 'chapters')), [])
   const files = await readdir(first)
   assert.deepEqual(files, ['chapters', 'contents.json', 'novel.json', 'synopsis.md'])

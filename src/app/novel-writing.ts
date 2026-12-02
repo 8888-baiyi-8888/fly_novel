@@ -1,10 +1,10 @@
 import type { ToolDefinition } from '@fly-novel/tools'
-import { advanceChapterBatch as advanceBatch, createNovel as createNovelInWorkspace, prepareChapterBatch as prepareBatch, readChapterMaterial } from '../novel-writing/index.js'
+import { advanceChapterBatch as advanceBatch, createNovel as createNovelInWorkspace, prepareChapterBatch as prepareBatch, readChapterMaterial, validateChapterStyles } from '../novel-writing/index.js'
 import type { ChapterBatchOptions, ChapterBatchResult, ChapterMaterial, ChapterMaterialSelection, ChapterWritingChoices, CreatedNovel, EvaluatedChapterDraft, NovelWorkspace, NovelWorkspaceReader } from '../novel-writing/index.js'
 import { generateEvaluatedChapterDraft } from '../novel-writing/chapter/index.js'
 import { generateSynopsis } from '../novel-writing/synopsis/index.js'
 import { generateTitle } from '../novel-writing/title/index.js'
-import { createSubmitChapterTool, createSubmitSynopsisTool, createSubmitTitleTool } from '../tools/novel-writing/index.js'
+import { createSubmitChapterStylesTool, createSubmitChapterTool, createSubmitSynopsisTool, createSubmitTitleTool } from '../tools/novel-writing/index.js'
 import { createWriterAgent } from './agents/writer.js'
 import type { WriterTask } from './agents/writer.js'
 import { runAgentTurn } from './agents/run-agent-turn.js'
@@ -52,18 +52,21 @@ export function prepareChapterBatch(workspace: NovelWorkspace, options: ChapterB
   return prepareBatch(workspace, options, async (material, world, protagonists) => {
     signal?.throwIfAborted()
     const reader = { ...bindChapterReader(workspace, material), readWorld: async () => world }
-    const writer = await createWriterAgent(reader, {
-      instructions: '你负责根据本批次已结算故事、相关前文和已交付世界资料拟定不同的写作风格。使用工作区读取工具查阅本次素材。输出有序的 JSON 字符串数组，每项为读者可区分的风格描述，第一项为默认建议。',
+    let submitted: string[] | undefined
+    const tool = createSubmitChapterStylesTool(styles => {
+      if (submitted) throw new Error('本次风格候选已提交')
+      submitted = validateChapterStyles(styles)
     })
     const stories = material.stories.map(({ storyId, description }) => ({ storyId, description }))
     const previous = material.previousChapters.map(({ entry }) => ({ title: entry.title, path: entry.path }))
     try {
-      const content = await runAgentTurn(writer, `请生成写作风格候选。素材索引：${JSON.stringify({ stories, previous, protagonists })}`, signal)
-      return JSON.parse(content)
+      await runWriterTask(reader, tool,
+        '你负责根据本批次已结算故事、相关前文和已交付世界资料拟定不同的写作风格。使用工作区读取工具查阅本次素材，再调用 submit_chapter_styles 提交按优先顺序排列的候选。每项是读者可区分的风格描述，第一项为默认建议。工具确认后结束任务。',
+        `请生成并提交写作风格候选。素材索引：${JSON.stringify({ stories, previous, protagonists })}`, signal)
+      if (!submitted) throw new Error('写作 Agent 未通过 submit_chapter_styles 提交风格候选')
+      return submitted
     } catch (error) {
       throw new Error(`写作风格候选生成失败：${error instanceof Error ? error.message : String(error)}`, { cause: error })
-    } finally {
-      await writer.dispose()
     }
   }, signal)
 }
@@ -83,7 +86,7 @@ export async function generateNovelChapterDraft(workspace: NovelWorkspace, selec
   const previous = previousChapters.map(({ entry }) => ({ title: entry.title, path: entry.path }))
   const writingBasis = choices ? ` 本批次已确认的主角和写作风格：${JSON.stringify(choices)}。请围绕这些主角并采用该风格。` : ''
   return generateEvaluatedChapterDraft((submit, record) => runWriterTask(context, createSubmitChapterTool(submit),
-    '根据获准的结算故事和前文写一章小说，遵守已确定的人物、事件和叙述视角。将完整标题和正文交给 evaluate_chapter，等待报告后再提交。改动标题或正文后须重新送评。用 submit_chapter 提交最终稿，工具确认后结束任务。',
+    '根据获准的结算故事和前文写一章小说，遵守已确定的人物、事件和叙述视角。章首接住前文章末。场景转换用动作、对话或时间地点的叙述自然承接；写清上一场的结果为什么引出下一场。正文只用自然段，禁止 Markdown 分隔线。素材中尚未决定的事保持未决。用 evaluate_chapter 评估完整稿件，解决阻碍阅读的连贯性问题，改动后重新送评，再用 submit_chapter 提交最终稿。',
     `请撰写并提交一章草稿。结算故事 ID：${JSON.stringify(stories.map(story => story.storyId))}。相关前文：${JSON.stringify(previous)}。${writingBasis}`,
     signal, { material, record }))
 }

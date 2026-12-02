@@ -1,6 +1,7 @@
 export { createSubmitTitleTool } from './submit-title.js'
 export { createSubmitSynopsisTool } from './submit-synopsis.js'
 export { createSubmitChapterTool } from './submit-chapter.js'
+export { createSubmitChapterStylesTool } from './submit-chapter-styles.js'
 export { createNovelWorkspaceReadTool } from './read-workspace.js'
 export { createNovelOperationTool } from './create-novel.js'
 export { createChaptersOperationTool } from './create-chapters.js'

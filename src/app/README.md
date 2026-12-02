@@ -192,7 +192,7 @@ pnpm run world-initialization-full-example -- --resume "D:\路径\world-initiali
 
 用 `workspace.chapters.save(draft, draft.evaluation)` 保存正文和评估。报告包含稿件版本与问题行号。存储接口从可信调用方接收已有 Markdown 报告的用法仍可用。
 
-重开后用 `workspace.chapters.list()` 查看按阅读顺序排列的目录，使用 `read(id)` 读取正文和报告。保存中断时可用 `inspect()` 核对待提交记录和缺失文件。格式和发布顺序见[小说写作架构](../novel-writing/ARCHITECTURE.md#章节草稿与存储)。
+重开后用 `workspace.chapters.list()` 查看按阅读顺序排列的目录，使用 `read(id)` 读取正文和报告。新保存的正文和报告在 `chapters/` 中使用章号和标题，例如 `第001章-涨头.md`。保存中断时可用 `inspect()` 核对待提交记录和缺失文件。格式和发布顺序见[小说写作架构](../novel-writing/ARCHITECTURE.md#章节草稿与存储)。
 
 ### 确认并推进章节批次
 

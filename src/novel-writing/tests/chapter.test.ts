@@ -34,6 +34,7 @@ test('评估子 Agent 核对结算场景和前文，改稿后重新送评并保�
     { name: 'read_novel_workspace', args: { source: 'novel', item: first.path } },
     { name: 'submit_chapter', args: { title: '灯火', body: ' ' } },
     { name: 'evaluate_chapter', args: initial },
+    { name: 'submit_chapter', args: initial },
     { name: 'submit_chapter', args: revised },
     { name: 'evaluate_chapter', args: revised },
     { name: 'submit_chapter', args: revised },
@@ -53,7 +54,7 @@ test('评估子 Agent 核对结算场景和前文，改稿后重新送评并保�
         assert.equal(prompt?.type, 'text')
         assert.deepEqual(JSON.parse(prompt.text).draft, expected)
         evaluatorDrafts.push(expected.body)
-        const issue = expected === initial ? { line: 1, problem: '素材中守卫没有开门' } : { line: 2, problem: '灯火出现可衔接商队视角' }
+        const issue = expected === initial ? { line: 1, problem: '素材中守卫没有开门', blocking: true } : { line: 2, problem: '灯火出现可衔接商队视角' }
         yield { type: 'block-end', index: 0, block: { type: 'text', text: JSON.stringify({ issues: [issue] }) } }
         yield { type: 'finish', reason: { kind: 'stop' } }
         return
@@ -67,12 +68,13 @@ test('评估子 Agent 核对结算场景和前文，改稿后重新送评并保�
         yield { type: 'finish', reason: { kind: 'tool-calls' } }
         return
       }
-      assert.deepEqual(results.map(item => item.isError), [false, false, true, false, true, false, false])
+      assert.deepEqual(results.map(item => item.isError), [false, false, true, false, true, true, false, false])
       assert.match(JSON.stringify(results[0]), /守卫点亮了城门上的灯/)
       assert.match(JSON.stringify(results[1]), /他们已经走了一夜/)
       assert.match(JSON.stringify(results[3]), /素材中守卫没有开门/)
-      assert.match(JSON.stringify(results[4]), /当前稿件版本尚未评估/)
-      assert.match(JSON.stringify(results[5]), /灯火出现可衔接商队视角/)
+      assert.match(JSON.stringify(results[4]), /阻碍阅读的连贯性问题/)
+      assert.match(JSON.stringify(results[5]), /当前稿件版本尚未评估/)
+      assert.match(JSON.stringify(results[6]), /灯火出现可衔接商队视角/)
       firstVersion = JSON.stringify(results[3]).match(/[a-f0-9]{64}/)?.[0]
       yield { type: 'block-end', index: 0, block: { type: 'text', text: '已提交' } }
       yield { type: 'finish', reason: { kind: 'stop' } }
@@ -87,6 +89,9 @@ test('评估子 Agent 核对结算场景和前文，改稿后重新送评并保�
   assert.deepEqual(await workspace.chapters.list(), [first])
   await assert.rejects(workspace.chapters.save(initial, draft.evaluation), /评估版本与待保存稿件不一致/)
   const second = await workspace.chapters.save(draft, draft.evaluation)
+  assert.equal(first.path, 'chapters/第001章-夜路.md')
+  assert.equal(second.path, 'chapters/第002章-灯火.md')
+  assert.equal(second.reportPath, 'chapters/第002章-灯火.evaluation.md')
   const reopened = await openNovelWorkspace(options)
   assert.deepEqual(await reopened.chapters.list(), [first, second])
   assert.deepEqual(await reopened.chapters.read(first.id), { entry: first, body: '他们已经走了一夜。\n', report: '开场明确。\n' })
@@ -126,8 +131,28 @@ test('目录更新中断时保留正文和报告，重开可核查待提交记�
 test('拒绝未知目录版本和以章节 ID 冒用的正文路径', async t => {
   const { options, workspace } = await chapterFixture(t)
   const path = join(options.novelDirectory, 'contents.json')
-  await fs.writeFile(path, '{"formatVersion":2,"chapters":[]}')
+  await fs.writeFile(path, '{"formatVersion":3,"chapters":[]}')
   await assert.rejects(workspace.chapters.list(), /章节目录格式无效/)
   await fs.writeFile(path, JSON.stringify({ formatVersion: 1, chapters: [{ id: randomUUID(), title: '标题', path: 'synopsis.md', reportPath: null }] }))
-  await assert.rejects(workspace.chapters.list(), /章节文件路径与 ID 不匹配/)
+  await assert.rejects(workspace.chapters.list(), /章节文件路径与 ID 或章序不匹配/)
+})
+
+test('旧 UUID 文件仍可读取，继续写作沿用目录章序并清理标题中的文件名非法字符', async t => {
+  const { options, workspace } = await chapterFixture(t)
+  const id = randomUUID()
+  const legacy = { id, title: '旧章', path: `chapters/${id}.md`, reportPath: null }
+  await workspace.createNovelFile(legacy.path, '旧章正文。\n')
+  await fs.writeFile(join(options.novelDirectory, 'contents.json'), JSON.stringify({ formatVersion: 1, chapters: [legacy] }))
+  assert.equal((await workspace.chapters.read(id)).body, '旧章正文。\n')
+  const next = await workspace.chapters.save({ title: '北门：河/堤?', body: '新章正文。' })
+  assert.equal(next.path, 'chapters/第002章-北门：河 堤.md')
+  const reopened = await openNovelWorkspace(options)
+  assert.deepEqual(await reopened.chapters.list(), [legacy, next])
+  assert.equal(JSON.parse(await reopened.readNovelFile('contents.json')).formatVersion, 2)
+})
+
+test('阻止把 Markdown 分隔线作为章节正文保存', async t => {
+  const { workspace } = await chapterFixture(t)
+  await assert.rejects(workspace.chapters.save({ title: '过渡', body: '顾潮下城。\n\n---\n\n议厅开了门。' }), /不能使用分隔线/)
+  assert.deepEqual(await workspace.chapters.list(), [])
 })

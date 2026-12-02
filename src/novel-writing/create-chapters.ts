@@ -10,6 +10,7 @@ const timestamp = z.number().int().nonnegative()
 const unique = <T>(values: readonly T[]) => new Set(values).size === values.length
 const ids = z.array(id).refine(unique, 'ID 不能重复')
 const stylesSchema = z.array(label).min(1).refine(unique, '风格候选不能重复')
+export function validateChapterStyles(value: unknown): string[] { return stylesSchema.parse(value) }
 const optionsSchema = z.object({
   chapterCount: z.number().int().positive().default(1),
   confirmationTimeoutMs: z.number().int().positive().default(5 * 60_000),

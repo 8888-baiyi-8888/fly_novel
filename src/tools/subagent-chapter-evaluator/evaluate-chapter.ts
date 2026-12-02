@@ -1,7 +1,7 @@
 import { chapterEvaluatorPreset } from '@fly-novel/agents'
 import type { Agent } from '@fly-novel/agents'
 import { defineTool } from '@fly-novel/tools'
-import { normalizeChapterDraft, parseChapterEvaluation } from '../../novel-writing/chapter/index.js'
+import { assertChapterBodyFormat, normalizeChapterDraft, parseChapterEvaluation } from '../../novel-writing/chapter/index.js'
 import type { ChapterEvaluation, ChapterMaterial } from '../../novel-writing/chapter/index.js'
 
 /** 绑定写作 Agent 和本章素材，将模型送审的确切版本交给专用子 Agent。 */
@@ -23,6 +23,7 @@ export function createEvaluateChapterTool(writer: Agent, material: ChapterMateri
       signal.throwIfAborted()
       const draft = normalizeChapterDraft({ title, body })
       if (!draft) throw new Error('送评标题和正文均须有内容')
+      assertChapterBodyFormat(draft.body)
       const run = await writer.context.subagents.start('spawn', {
         parent: writer, presetId: chapterEvaluatorPreset.id, signal,
         prompt: JSON.stringify({ draft, sources }),

@@ -1,11 +1,11 @@
 import { randomUUID } from 'node:crypto'
 import { z } from 'zod'
-import { formatChapterEvaluation } from './chapter-evaluation.js'
+import { assertChapterBodyFormat, formatChapterEvaluation } from './chapter-evaluation.js'
 import type { ChapterDraft, ChapterEntry, ChapterEvaluation, ChapterFiles, ChapterInspection, ChapterStore } from './types.js'
 
 export const chapterContentsPath = 'contents.json'
 export const chapterPendingPath = 'chapters/.pending.json'
-export const emptyChapterContents = { formatVersion: 1, chapters: [] } as const
+export const emptyChapterContents = { formatVersion: 2, chapters: [] } as const
 
 const text = z.string().trim().min(1)
 const entrySchema = z.object({
@@ -13,14 +13,26 @@ const entrySchema = z.object({
   title: text,
   path: z.string(),
   reportPath: z.string().nullable(),
-}).strict().refine(entry => entry.path === bodyPath(entry.id) &&
-  (entry.reportPath === null || entry.reportPath === evaluationPath(entry.id)), '章节文件路径与 ID 不匹配')
-const contentsSchema = z.object({ formatVersion: z.literal(1), chapters: z.array(entrySchema) }).strict()
+}).strict()
+const contentsSchema = z.object({ formatVersion: z.union([z.literal(1), z.literal(2)]), chapters: z.array(entrySchema) }).strict()
   .refine(contents => new Set(contents.chapters.map(chapter => chapter.id)).size === contents.chapters.length, '章节 ID 重复')
-const pendingSchema = z.object({ formatVersion: z.literal(1), entry: entrySchema }).strict()
+  .refine(({ formatVersion, chapters }) => chapters.every((entry, index) => matchesStem(entry, `chapters/${entry.id}`) ||
+    (formatVersion === 2 && matchesStem(entry, chapterStem(index + 1, entry.title)))), '章节文件路径与 ID 或章序不匹配')
+const pendingSchema = z.discriminatedUnion('formatVersion', [
+  z.object({ formatVersion: z.literal(1), entry: entrySchema }).strict(),
+  z.object({ formatVersion: z.literal(2), number: z.number().int().positive(), entry: entrySchema }).strict(),
+]).refine(record => matchesStem(record.entry, record.formatVersion === 1
+  ? `chapters/${record.entry.id}` : chapterStem(record.number, record.entry.title)), '待提交章节路径不匹配')
 
-function bodyPath(id: string) { return `chapters/${id}.md` }
-function evaluationPath(id: string) { return `chapters/${id}.evaluation.md` }
+function chapterStem(number: number, title: string) {
+  const safe = title.replace(/[<>:"/\\|?*\x00-\x1f\x7f]+/g, ' ').replace(/\s+/g, ' ').trim()
+  const short = Array.from(safe).slice(0, 40).join('').replace(/[. ]+$/, '')
+  return `chapters/第${String(number).padStart(3, '0')}章${short ? `-${short}` : ''}`
+}
+
+function matchesStem(entry: ChapterEntry, stem: string) {
+  return entry.path === `${stem}.md` && (entry.reportPath === null || entry.reportPath === `${stem}.evaluation.md`)
+}
 function json(value: unknown) { return `${JSON.stringify(value, null, 2)}\n` }
 
 function isMissing(error: unknown): boolean {
@@ -75,12 +87,14 @@ export function bindChapterStore(files: ChapterFiles): ChapterStore {
   async function save(draft: ChapterDraft, report?: string | ChapterEvaluation, requestedId?: string): Promise<ChapterEntry> {
     const title = text.parse(draft.title)
     const body = text.parse(draft.body)
+    assertChapterBodyFormat(body)
     const evaluation = typeof report === 'object' ? formatChapterEvaluation({ title, body }, report) : report === undefined ? undefined : text.parse(report)
     const id = requestedId === undefined ? randomUUID() : z.uuid().parse(requestedId)
-    const entry = { id, title, path: bodyPath(id), reportPath: evaluation === undefined ? null : evaluationPath(id) }
-    await list()
+    const number = (await list()).length + 1
+    const stem = chapterStem(number, title)
+    const entry = { id, title, path: `${stem}.md`, reportPath: evaluation === undefined ? null : `${stem}.evaluation.md` }
     try {
-      await files.create(chapterPendingPath, json({ formatVersion: 1, entry }))
+      await files.create(chapterPendingPath, json({ formatVersion: 2, number, entry }))
     } catch (error) {
       throw new Error(`无法取得章节写入权，请核查 ${chapterPendingPath}（${error instanceof Error ? error.message : String(error)}）`, { cause: error })
     }
@@ -88,14 +102,15 @@ export function bindChapterStore(files: ChapterFiles): ChapterStore {
     try {
       const chapters = await list()
       if (chapters.some(chapter => chapter.id === id)) throw new Error(`章节 ID 已登记：${id}`)
+      if (chapters.length + 1 !== number) throw new Error('章节目录已更新，请重试保存')
       for (const chapter of chapters) {
         await files.check(chapter.path)
         if (chapter.reportPath) await files.check(chapter.reportPath)
       }
       writing = true
       await files.create(entry.path, `${body}\n`)
-      if (evaluation !== undefined) await files.create(evaluationPath(id), `${evaluation}\n`)
-      await files.replaceContents(json({ formatVersion: 1, chapters: [...chapters, entry] }))
+      if (entry.reportPath !== null && evaluation !== undefined) await files.create(entry.reportPath, `${evaluation}\n`)
+      await files.replaceContents(json({ formatVersion: 2, chapters: [...chapters, entry] }))
     } catch (error) {
       if (!writing) await files.clearPending()
       throw new Error(`章节保存失败：${entry.id}（${error instanceof Error ? error.message : String(error)}）`, { cause: error })

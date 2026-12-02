@@ -125,6 +125,7 @@ export async function openStory(
   let current = node
   let parent: StoryNode | null = null
   let siblingIndex: number | null = null
+  const readingOrder: number[] = []
   const seen = new Set<string>()
   while (current.storyId !== rootId) {
     if (current.parentStoryId === null || seen.has(current.storyId)) {
@@ -138,6 +139,7 @@ export async function openStory(
     if (!child || child.description !== current.description) throw new Error(`故事与上级安排不匹配：${current.storyId}`)
     const choice = await readChildChoice(store, upper, child)
     if (!choice || choice.decision === 'cancel') throw new Error(`故事缺少有效的上级推进决定：${current.storyId}`)
+    readingOrder.push(index)
     if (current === node) {
       parent = upper
       siblingIndex = index
@@ -146,7 +148,7 @@ export async function openStory(
   }
 
   const { decision, children, review } = node === root ? rootArrangement : await readArrangement(store, node)
-  return { store, plan, node, parent, siblingIndex, decision, children, review }
+  return { store, plan, node, parent, siblingIndex, decision, children, review, readingOrder: readingOrder.reverse() }
 }
 
 /**
@@ -179,7 +181,7 @@ export async function readSettledStoryMaterials(options: StoryRoots) {
     try {
       const runId = uuid.parse(match[1])
       const storyId = uuid.parse(match[2])
-      const { store, node, decision } = await openStory(options, runId, storyId)
+      const { store, node, decision, readingOrder } = await openStory(options, runId, storyId)
       const result = await readOutcome(store, node, decision)
       if (!result) throw new Error('故事回报已失效')
       if (decision?.kind !== 'direct') continue
@@ -188,10 +190,19 @@ export async function readSettledStoryMaterials(options: StoryRoots) {
         const { order, situation } = await store.readSceneSetup(runId, storyId, scene.sceneId)
         return { sceneId: scene.sceneId, order, situation, status: scene.status, simulation: scene.simulation }
       }))
-      materials.push({ runId, storyId, description: node.description, report: result.value, scenes })
+      materials.push({ readingOrder, material: { runId, storyId, description: node.description, report: result.value, scenes } })
     } catch (error) {
       throw new Error(`故事结算记录读取失败：${path}（${error instanceof Error ? error.message : String(error)}）`, { cause: error })
     }
   }
-  return materials
+  materials.sort((left, right) => {
+    const run = left.material.runId.localeCompare(right.material.runId)
+    if (run) return run
+    for (let level = 0; level < Math.min(left.readingOrder.length, right.readingOrder.length); level++) {
+      const difference = left.readingOrder[level]! - right.readingOrder[level]!
+      if (difference) return difference
+    }
+    return left.readingOrder.length - right.readingOrder.length
+  })
+  return materials.map(({ material }) => material)
 }

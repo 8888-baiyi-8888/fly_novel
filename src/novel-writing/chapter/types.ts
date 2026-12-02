@@ -9,7 +9,7 @@ export type SubmitChapter = (draft: ChapterDraft) => ChapterDraft
 
 export interface ChapterEvaluation {
   readonly draftVersion: string
-  readonly issues: readonly { readonly line: number; readonly problem: string }[]
+  readonly issues: readonly { readonly line: number; readonly problem: string; readonly blocking?: boolean }[]
 }
 
 export interface EvaluatedChapterDraft extends ChapterDraft {

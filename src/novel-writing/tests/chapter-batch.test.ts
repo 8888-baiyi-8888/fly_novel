@@ -45,8 +45,15 @@ function model(t: TestContext, storyId: string, failSecond = false) {
             return
           }
           assert.match(JSON.stringify(results[0]), /守卫点亮了城门上的灯/)
+          if (results.length === 1) {
+            yield { type: 'block-end', index: 0, block: { type: 'tool-call', id: 'submit-styles' as ToolCallId,
+              name: 'submit_chapter_styles', arguments: JSON.stringify({ styles }) } }
+            yield { type: 'finish', reason: { kind: 'tool-calls' } }
+            return
+          }
+          assert.equal(results[1]?.isError, false)
           stylesGenerated++
-          yield { type: 'block-end', index: 0, block: { type: 'text', text: JSON.stringify(styles) } }
+          yield { type: 'block-end', index: 0, block: { type: 'text', text: '候选已根据素材提交。' } }
         } else {
           if (!results.length) {
             writingPrompts.push(messages)

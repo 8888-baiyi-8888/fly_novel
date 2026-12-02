@@ -55,8 +55,10 @@ function mockModel(t: TestContext) {
         assert.match(JSON.stringify(options.messages), /商队抵达城门/)
         evaluated++
         yield end('{"issues":[]}')
-      } else if (names.length === 1) {
-        yield end('["简洁白描","悬疑节奏"]')
+      } else if (names.includes('submit_chapter_styles') && !results.length) {
+        yield call('submit_chapter_styles', { styles: ['简洁白描', '悬疑节奏'] })
+        yield { type: 'finish', reason: { kind: 'tool-calls' } }
+        return
       } else {
         assert.ok(results.every(result => !result.isError))
         yield end('已提交')
