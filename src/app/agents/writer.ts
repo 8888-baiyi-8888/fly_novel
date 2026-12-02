@@ -10,7 +10,7 @@ import { configureChapterEvaluator } from './chapter-evaluator.js'
 
 export interface WriterTask {
   readonly instructions: string
-  readonly tool: ToolDefinition
+  readonly tool?: ToolDefinition
   readonly evaluation?: {
     readonly material: ChapterMaterial
     readonly record: (report: ChapterEvaluation) => void
@@ -55,7 +55,7 @@ export async function createWriterAgent(
       if (!tools) throw new Error('Agent 未装配工具服务')
       if (workspace) tools.register(createNovelWorkspaceReadTool(workspace))
       if (task) {
-        tools.register(task.tool)
+        if (task.tool) tools.register(task.tool)
         if (task.evaluation) tools.register(createEvaluateChapterTool(agent, task.evaluation.material, task.evaluation.record))
         agent.context.effect(() => agent.context.systemPrompt.section({
           name: 'writer:task',

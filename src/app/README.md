@@ -191,3 +191,9 @@ pnpm run world-initialization-full-example -- --resume "D:\路径\world-initiali
 用 `workspace.chapters.save(draft, draft.evaluation)` 保存正文和评估。报告包含稿件版本与问题行号。存储接口从可信调用方接收已有 Markdown 报告的用法仍可用。
 
 重开后用 `workspace.chapters.list()` 查看按阅读顺序排列的目录，使用 `read(id)` 读取正文和报告。保存中断时可用 `inspect()` 核对待提交记录和缺失文件。格式和发布顺序见[小说写作架构](../novel-writing/ARCHITECTURE.md#章节草稿与存储)。
+
+### 确认并推进章节批次
+
+从 [`novel-writing.ts`](novel-writing.ts) 调用 `prepareChapterBatch(workspace, { chapterCount, confirmationTimeoutMs })` 获取批次 ID、按序候选和 Unix 毫秒确认期限。选项可省略，默认为一章、五分钟。使用 `confirmChapterBatch(workspace, id, { protagonistIds, style })` 确认一项或两项，主角可多选，风格使用候选中的一个完整字符串。重开后用 `inspectChapterBatch(workspace, id)` 查看已保存的候选、选择和章节进度。
+
+`advanceChapterBatch(workspace, id)` 在两项均确认后逐章推进。期限以前缺少确认时返回 `awaiting-confirmation`，到期后的推进仅补齐未确认项。推进失败返回 `failed`、失败原因和已发布章节，同一批次 ID 可继续推进。批次持久化及恢复规则见[小说写作架构](../novel-writing/ARCHITECTURE.md#章节创作批次)。

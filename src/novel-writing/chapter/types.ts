@@ -38,8 +38,8 @@ export interface ChapterInspection {
 export interface ChapterStore {
   list(): Promise<readonly ChapterEntry[]>
   read(id: string): Promise<SavedChapter>
-  /** 发布正文及可选报告，并在目录末尾追加一条记录。 */
-  save(draft: ChapterDraft, report?: string | ChapterEvaluation): Promise<ChapterEntry>
+  /** 发布正文及可选报告。批次可提供稳定的章节 ID，重复 ID 会被拒绝。 */
+  save(draft: ChapterDraft, report?: string | ChapterEvaluation, id?: string): Promise<ChapterEntry>
   inspect(): Promise<ChapterInspection>
 }
 

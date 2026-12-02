@@ -72,11 +72,11 @@ export function bindChapterStore(files: ChapterFiles): ChapterStore {
     return { chapters, pending, issues }
   }
 
-  async function save(draft: ChapterDraft, report?: string | ChapterEvaluation): Promise<ChapterEntry> {
+  async function save(draft: ChapterDraft, report?: string | ChapterEvaluation, requestedId?: string): Promise<ChapterEntry> {
     const title = text.parse(draft.title)
     const body = text.parse(draft.body)
     const evaluation = typeof report === 'object' ? formatChapterEvaluation({ title, body }, report) : report === undefined ? undefined : text.parse(report)
-    const id = randomUUID()
+    const id = requestedId === undefined ? randomUUID() : z.uuid().parse(requestedId)
     const entry = { id, title, path: bodyPath(id), reportPath: evaluation === undefined ? null : evaluationPath(id) }
     await list()
     try {
@@ -87,6 +87,7 @@ export function bindChapterStore(files: ChapterFiles): ChapterStore {
     let writing = false
     try {
       const chapters = await list()
+      if (chapters.some(chapter => chapter.id === id)) throw new Error(`章节 ID 已登记：${id}`)
       for (const chapter of chapters) {
         await files.check(chapter.path)
         if (chapter.reportPath) await files.check(chapter.reportPath)

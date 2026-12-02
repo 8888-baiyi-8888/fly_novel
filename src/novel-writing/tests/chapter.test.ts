@@ -6,9 +6,7 @@ import { test } from 'node:test'
 import { LlmAdapter, type GenerateOptions, type StreamChunk, type ToolCallId } from '@fly-novel/llm'
 import configured = require('../../app/call-llm.js')
 import { generateNovelChapterDraft, openNovelWorkspace, readChapterMaterial } from '../../app/novel-writing.js'
-import { CollaborationStore, PlanStore } from '../../story-workflow/records/story-store.js'
-import { createPlanRecord } from '../../story-workflow/records/story-record-formats.js'
-import { fixture } from './workspace-fixture.js'
+import { fixture, settleStory } from './workspace-fixture.js'
 import type { TestContext } from 'node:test'
 
 async function chapterFixture(t: TestContext) {
@@ -17,36 +15,6 @@ async function chapterFixture(t: TestContext) {
   const workspace = await openNovelWorkspace(options)
   await workspace.initializeNovel(async () => ({ title: '城门以北', synopsis: '入夜前最后一辆马车赶来。' }))
   return { options, workspace }
-}
-
-async function settleStory(storyRunDirectory: string) {
-  const planRoot = join(storyRunDirectory, 'plans')
-  const collaborationRoot = join(storyRunDirectory, 'stories')
-  const input = { task: '处理入城请求', facts: ['夜间关闭城门'], directions: [] }
-  const plan = createPlanRecord(input, { kind: 'planned', events: ['商队抵达城门'] })
-  assert.equal(plan.outcome.kind, 'planned')
-  const planStore = await PlanStore.open(planRoot, [collaborationRoot])
-  await planStore.save(plan)
-  const store = await CollaborationStore.open(collaborationRoot, planRoot, [])
-  const runId = plan.id
-  const root = randomUUID()
-  const event = plan.outcome.events[0]!
-  const storyId = event.id
-  const task = { goal: input.task, background: JSON.stringify({ facts: input.facts, directions: input.directions }), constraints: [] }
-  await store.startSiblings(runId, root)
-  await store.saveStoryNode({ formatVersion: 1, runId, storyId: root, parentStoryId: null, description: input.task, task })
-  await store.saveStoryStep({ formatVersion: 1, runId, storyId: root, kind: 'decision', value: { kind: 'split', children: plan.outcome.events } })
-  await store.saveStoryChoice({ formatVersion: 1, runId, parentStoryId: root, childStoryId: storyId,
-    description: event.description, decision: 'continue', reason: '推进任务' })
-  await store.saveStoryNode({ formatVersion: 1, runId, storyId, parentStoryId: root, description: event.description, task })
-  await store.saveStoryStep({ formatVersion: 1, runId, storyId, kind: 'decision', value: { kind: 'direct', preparation: '与守卫交涉' } })
-  const report = { summary: '守卫点亮了城门上的灯。', changes: [], unresolved: [], evidence: '守卫举起灯。' }
-  const simulation = { kind: 'simulation' as const, ...report }
-  const scene = await store.saveSceneSetup({ runId, storyId, order: 1, situation: '商队到达城门外', preparation: '守卫交涉' })
-  await store.saveSceneResult(runId, storyId, scene.sceneId, { status: 'completed', simulation })
-  await store.saveStoryStep({ formatVersion: 1, runId, storyId, kind: 'simulation', value: simulation })
-  await store.saveStoryStep({ formatVersion: 2, runId, storyId, kind: 'result', value: report, receipt: '已接收', sceneIds: [scene.sceneId] })
-  return storyId
 }
 
 test('评估子 Agent 核对结算场景和前文，改稿后重新送评并保存新版报告', async t => {

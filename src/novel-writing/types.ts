@@ -1,6 +1,6 @@
 import type { readSettledStoryMaterials } from '../story-workflow/index.js'
 import type { readDeliveredWorld } from '../world-init/recovery/delivery.js'
-import type { ChapterStore } from './chapter/index.js'
+import type { ChapterEntry, ChapterStore } from './chapter/index.js'
 
 export interface NovelWorkspaceOptions {
   novelDirectory: string
@@ -42,3 +42,38 @@ export interface NovelWorkspace extends NovelWorkspaceReader {
   /** 仅在初始化路径均空闲时生成并发布小说，最后提交元数据。 */
   initializeNovel(generate: () => Promise<NovelDraft>): Promise<CreatedNovel>
 }
+
+export interface ChapterBatchOptions {
+  readonly chapterCount?: number
+  readonly confirmationTimeoutMs?: number
+}
+
+export interface ProtagonistCandidate {
+  readonly id: string
+  readonly name: string
+}
+
+export interface ChapterBatchChoice {
+  readonly protagonistIds?: readonly string[]
+  readonly style?: string
+}
+
+export interface ChapterWritingChoices {
+  readonly protagonists: readonly ProtagonistCandidate[]
+  readonly style: string
+}
+
+export interface ChapterBatchProgress {
+  readonly id: string
+  readonly chapterCount: number
+  readonly deadline: number
+  readonly protagonists: readonly ProtagonistCandidate[]
+  readonly styles: readonly string[]
+  readonly choices: ChapterBatchChoice
+  readonly completedChapters: readonly ChapterEntry[]
+}
+
+export type ChapterBatchResult = ChapterBatchProgress & (
+  | { readonly status: 'awaiting-confirmation' | 'ready' | 'completed' }
+  | { readonly status: 'failed'; readonly error: string }
+)

@@ -1,6 +1,8 @@
 export { createNovel } from './create-novel.js'
+export { advanceChapterBatch, confirmChapterBatch, inspectChapterBatch, prepareChapterBatch } from './create-chapters.js'
 export { openNovelWorkspace } from './workspace.js'
 export { readSynopsis } from './synopsis/index.js'
 export { readChapterMaterial } from './chapter/index.js'
 export type { ChapterDraft, ChapterEntry, ChapterEvaluation, ChapterInspection, ChapterMaterial, ChapterMaterialSelection, ChapterStore, EvaluatedChapterDraft, SavedChapter } from './chapter/index.js'
 export type { CreatedNovel, NovelDraft, NovelStoryMaterial, NovelWorkspace, NovelWorkspaceOptions, NovelWorkspaceReader, NovelWorkspaceState, NovelWorldMaterial } from './types.js'
+export type { ChapterBatchChoice, ChapterBatchOptions, ChapterBatchResult, ChapterWritingChoices, ProtagonistCandidate } from './types.js'
