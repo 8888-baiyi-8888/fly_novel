@@ -1,0 +1,44 @@
+# 小说写作模块架构
+
+## 1. 功能实现逻辑
+
+**小说工作区。** 每个工作区对应一本小说，应用打开时绑定工作区目录。Agent 自行读取该小说的资料、目录、相关章节及应用提供的只读世界资料和演绎素材。创建小说和创作章节的工具由应用绑定到当前工作区，工具参数只接收章数等操作输入。
+
+1. **创建小说。** 写作 Agent 使用题目和简介工具生成初始信息。创建流程写入 `novel.json`（题目与封面引用）、`synopsis.md`（简介）、`contents.json`（空目录列表），并创建空的 `chapters/` 正文目录。封面引用先置为空，图片生成后续再开发。
+2. **创作章节。** 用户指定本次创作章数（正整数，默认 1）。流程按顺序逐章调用写作 Agent，每章写完后通过 `evaluate_chapter` 委派评估子 Agent，达到指定数量后结束本次创作。每章独立保存为 `chapters/<章节ID>.md`，评估报告按章保存。`contents.json` 按阅读顺序记录章节 ID、标题和正文的相对路径。
+
+**操作入口。** 人类在小说工作台打开工作区，使用「创建小说」或「创作章节」操作，并查看同一工作区的目录、正文和评估报告。Agent 通过 `create_novel` 和 `create_chapters` 调用这两条流程。界面和工具共用业务逻辑与文件存储。
+
+## 2. 代码布局
+
+```text
+src/
+├─ novel-writing/
+│  ├─ index.ts                    # 导出两条流程的入口和公共类型
+│  ├─ create-novel.ts             # 创建小说资料和章节存储目录
+│  ├─ create-chapters.ts          # 按指定章数编排逐章创作、评估和保存
+│  ├─ title/                      # 小说题目生成
+│  ├─ synopsis/                   # 小说简介生成
+│  ├─ cover/                      # 小说封面生成，后续实现时建立
+│  ├─ chapter/
+│  │  ├─ chapter-material.ts      # 整理已结算的演绎素材和相关前文
+│  │  └─ chapter-store.ts         # 保存正文和评估报告，更新 contents.json
+│  └─ tests/                      # 小说创建与章节创作测试
+├─ agents/
+│  ├─ writer/                     # 写作 Agent 的 Preset 和职责提示词
+│  └─ chapter-evaluator/          # 章节评估 Agent 的 Preset 和职责提示词
+├─ tools/
+│  ├─ novel-writing/
+│  │  ├─ create-novel.ts          # 操作 Agent 发起创建小说
+│  │  ├─ create-chapters.ts       # 操作 Agent 发起指定章数的创作
+│  │  ├─ submit-title.ts          # 写作 Agent 提交书名
+│  │  ├─ submit-synopsis.ts       # 写作 Agent 提交简介
+│  │  └─ submit-chapter.ts        # 写作 Agent 提交章节草稿
+│  └─ subagent-chapter-evaluator/
+│     └─ evaluate-chapter.ts      # 写作 Agent 委派评估子 Agent
+└─ app/
+   ├─ novel-writing.ts            # 打开并绑定工作区，向两条流程提供小说目录和可读素材
+   └─ agents/
+      ├─ writer.ts                # 创建写作 Agent，按流程注册提交和评估工具
+      └─ chapter-evaluator.ts     # 创建受委派的章节评估 Agent
+```
