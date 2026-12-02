@@ -168,6 +168,8 @@ pnpm run world-initialization-full-example -- --resume "D:\路径\world-initiali
 
 ## 小说工作区
 
+要在终端创建小说和创作章节，见[小说终端工作台](#小说终端工作台)。
+
 可信应用通过 [`openNovelWorkspace`](novel-writing.ts) 绑定三个现有位置，分别传入 `novelDirectory`、`worldDeliveryPath` 和 `storyRunDirectory`。新小说可使用预先建立的空目录。相对路径以调用进程的当前目录解析。故事运行目录使用既有的 `plans/` 和 `stories/` 布局。
 
 对已绑定工作区调用 `readWorld()`、`readSettledStories()` 或 `readNovelFile(relativePath)` 获取资料。将工作区传给 `createWriterAgent(workspace)` 后，Agent 可使用 `read_novel_workspace` 从当前小说读取文件，或先列出已获准的素材再按标识读取。小说文件状态、独占写入和素材范围见[小说写作架构](../novel-writing/ARCHITECTURE.md#小说工作区)。
@@ -197,3 +199,27 @@ pnpm run world-initialization-full-example -- --resume "D:\路径\world-initiali
 从 [`novel-writing.ts`](novel-writing.ts) 调用 `prepareChapterBatch(workspace, { chapterCount, confirmationTimeoutMs })` 获取批次 ID、按序候选和 Unix 毫秒确认期限。选项可省略，默认为一章、五分钟。使用 `confirmChapterBatch(workspace, id, { protagonistIds, style })` 确认一项或两项，主角可多选，风格使用候选中的一个完整字符串。重开后用 `inspectChapterBatch(workspace, id)` 查看已保存的候选、选择和章节进度。
 
 `advanceChapterBatch(workspace, id)` 在两项均确认后逐章推进。期限以前缺少确认时返回 `awaiting-confirmation`，到期后的推进仅补齐未确认项。推进失败返回 `failed`、失败原因和已发布章节，同一批次 ID 可继续推进。批次持久化及恢复规则见[小说写作架构](../novel-writing/ARCHITECTURE.md#章节创作批次)。
+
+## 小说终端工作台
+
+先用 `pnpm run novel-workbench -- --help` 查看命令。构建后可直接运行应用入口，按顺序传入现有小说目录、世界交付 JSON、故事演绎运行目录和命令。新书可使用空目录。生成与 Agent 命令使用[本机模型配置](../config/README.md)，阅读和人工确认命令可直接运行。
+
+| 命令 | 操作 |
+| --- | --- |
+| `status` 或 `list` | 查看书名、简介和章节目录，或仅查看目录 |
+| `create` | 生成书名与简介，创建小说 |
+| `prepare [章数]` | 准备候选，返回批次 ID、主角 ID 和风格 |
+| `confirm <批次ID> --protagonist <角色ID> --style "<候选风格>"` | 确认其中一项或两项，可重复使用 `--protagonist` 多选 |
+| `advance <批次ID>` 或 `batch <批次ID>` | 推进批次或查看确认与进度 |
+| `read <章节ID>` | 查看正文与同章评估报告 |
+| `agent "<操作要求>"` | 让 Agent 创建小说、准备或继续批次，或查看成果 |
+
+例如，用以下 PowerShell 命令打开工作区并查看状态，将三处路径换为实际位置。
+
+```powershell
+pnpm run build
+$paths = @('D:\小说\北城', 'D:\世界交付\delivery.json', 'D:\演绎\run')
+node dist/app/novel-workbench-cli.js @paths status
+```
+
+后续命令沿用同一组路径。Agent 准备批次后会返回候选和批次 ID，用户可在终端确认，再由终端或 Agent 推进。需要取消正在进行的生成时按 Ctrl+C，已发布章节可用 `batch` 和 `read` 核对。

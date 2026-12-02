@@ -109,8 +109,9 @@ export async function openNovelWorkspace(options: NovelWorkspaceOptions): Promis
   }
 
   const metadataPath = join(root, 'novel.json')
+  const readNovelState = () => atSource('小说元数据', metadataPath, () => readState(metadataPath))
   const [state] = await Promise.all([
-    atSource('小说元数据', metadataPath, () => readState(metadataPath)),
+    readNovelState(),
     readWorld(),
     readSettledStories(),
   ])
@@ -167,7 +168,8 @@ export async function openNovelWorkspace(options: NovelWorkspaceOptions): Promis
     },
   })
 
-  async function initializeNovel(generate: () => Promise<NovelDraft>): Promise<CreatedNovel> {
+  async function initializeNovel(generate: () => Promise<NovelDraft>, signal?: AbortSignal): Promise<CreatedNovel> {
+    signal?.throwIfAborted()
     const key = process.platform === 'win32' ? root.toLowerCase() : root
     if (creatingRoots.has(key)) throw new Error(`当前小说目录已有创建任务在运行：${root}`)
     creatingRoots.add(key)
@@ -179,12 +181,14 @@ export async function openNovelWorkspace(options: NovelWorkspaceOptions): Promis
         if (occupied.length) throw new Error(`创建目标已有小说资料，请核查：${occupied.join('、')}`)
       }
       await atSource('创建小说前检查失败', root, checkInitialPaths)
+      signal?.throwIfAborted()
       const draft = await generate()
       const metadata = metadataSchema.parse({ formatVersion: 1, title: draft.title, cover: null })
       const synopsis = draft.synopsis.trim()
       if (!synopsis) throw new Error('创建小说失败：简介不能为空')
       return await atSource('创建小说保存失败', root, async () => {
         await checkInitialPaths()
+        signal?.throwIfAborted()
         // 先独占发布简介，同一目录的并行创建只有一方可以继续保存。
         await createNovelFile('synopsis.md', `${synopsis}\n`)
         await createNovelFile(chapterContentsPath, `${JSON.stringify(emptyChapterContents, null, 2)}\n`)
@@ -204,6 +208,7 @@ export async function openNovelWorkspace(options: NovelWorkspaceOptions): Promis
 
   return Object.freeze({
     state: Object.freeze(state),
+    readState: readNovelState,
     chapters,
     readWorld,
     readSettledStories,

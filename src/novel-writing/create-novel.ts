@@ -5,6 +5,7 @@ export function createNovel(
   workspace: NovelWorkspace,
   generateTitle: (workspace: NovelWorkspaceReader) => Promise<string>,
   generateSynopsis: (workspace: NovelWorkspaceReader, title: string) => Promise<string>,
+  signal?: AbortSignal,
 ): Promise<CreatedNovel> {
   return workspace.initializeNovel(async () => {
     let title: string
@@ -15,5 +16,5 @@ export function createNovel(
     }
     const synopsis = await generateSynopsis(workspace, title)
     return { title, synopsis }
-  })
+  }, signal)
 }

@@ -5,6 +5,8 @@
 - `README.md`：目录职责和使用说明。
 - `agents/`：各类 Agent 的应用层创建入口。
 - `novel-writing.ts`：打开小说工作区，提供创建小说、初始资料生成、单章草稿和章节批次入口。
+- `novel-workbench.ts`：绑定当前工作区并提供人和 Agent 共用的小说操作。
+- `novel-workbench-cli.ts`：小说终端工作台命令和 Agent 操作入口。
 - `story-workflow.ts`：装配故事和场景导演、独立故事任务、Scene Runtime Manager 及受管故事入口。
 - `story-workflow-real-example.ts`：读取初始化交付，用正式入口和真实模型分批演绎。
 - `tests/`：所属模块的自动化测试。

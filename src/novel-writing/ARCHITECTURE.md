@@ -17,7 +17,7 @@
 1. **创建小说。** 写作 Agent 使用题目和简介工具生成初始信息。创建流程写入 `novel.json`（题目与封面引用）、`synopsis.md`（简介）、`contents.json`（空目录列表），并创建空的 `chapters/` 正文目录。封面引用先置为空，图片生成后续再开发。
 2. **创作章节。** 用户指定本次创作章数（正整数，默认 1），从素材中的角色选择一位或多位主角，并确认 AI 根据素材生成的一种写作风格。确认超时后，未确认的项目采用各自的第一项。写作 Agent 围绕选定的主角按确认的风格逐章写作，每章写完后通过 `evaluate_chapter` 委派评估子 Agent，达到指定章数后结束。每章独立保存为 `chapters/<章节ID>.md`，评估报告按章保存。`contents.json` 按阅读顺序记录章节 ID、标题和正文的相对路径。
 
-**操作入口。** 人类在小说工作台打开工作区，使用「创建小说」或「创作章节」操作，并查看同一工作区的目录、正文和评估报告。Agent 通过 `create_novel` 和 `create_chapters` 调用这两条流程。界面和工具共用业务逻辑与文件存储。
+**操作入口。** 可信应用先绑定工作区，再将同一个 `NovelOperations` 实例提供给终端工作台命令或操作 Agent。工作台可以创建小说、准备批次、确认选项、推进和读取成果。Agent 通过 `create_novel`、`create_chapters` 和 `read_novel` 操作，参数只包含章数和业务 ID。主角和风格由工作台确认，批次到期时沿用统一推进规则。两种入口从同一工作区重读文件与批次进度。
 
 ### 创建小说
 
@@ -84,6 +84,7 @@ src/
 │  ├─ novel-writing/
 │  │  ├─ create-novel.ts          # 操作 Agent 发起创建小说
 │  │  ├─ create-chapters.ts       # 操作 Agent 发起指定章数的创作
+│  │  ├─ read-novel.ts            # 按业务 ID 查看小说、章节与批次
 │  │  ├─ index.ts                 # 导出已实现的小说工具
 │  │  ├─ read-workspace.ts        # 读取当前小说工作区的获准资料
 │  │  ├─ submit-title.ts          # 写作 Agent 提交书名
@@ -93,7 +94,10 @@ src/
 │     └─ evaluate-chapter.ts      # 写作 Agent 委派评估子 Agent
 └─ app/
    ├─ novel-writing.ts            # 打开工作区，创建小说，生成和读取初始资料
+   ├─ novel-workbench.ts          # 绑定工作区与统一操作
+   ├─ novel-workbench-cli.ts      # 终端命令和操作 Agent 入口
    └─ agents/
+      ├─ novel-operator.ts        # 装配绑定当前工作区的操作 Agent
       ├─ writer.ts                # 创建写作 Agent，按流程注册提交和评估工具
       └─ chapter-evaluator.ts     # 创建受委派的章节评估 Agent
 ```

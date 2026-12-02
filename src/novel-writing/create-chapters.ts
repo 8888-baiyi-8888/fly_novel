@@ -119,7 +119,9 @@ async function progress(workspace: NovelWorkspace, plan: z.infer<typeof planSche
 /** 生成风格候选，按交付顺序保存角色候选，并在候选齐备后开始计时。 */
 export async function prepareChapterBatch(workspace: NovelWorkspace, options: ChapterBatchOptions,
   generateStyles: (material: ChapterMaterial, world: NovelWorldMaterial, protagonists: readonly ProtagonistCandidate[]) => Promise<unknown>,
+  signal?: AbortSignal,
 ): Promise<ChapterBatchResult> {
+  signal?.throwIfAborted()
   const { chapterCount, confirmationTimeoutMs } = optionsSchema.parse(options)
   await workspace.readNovelFile('novel.json')
   const [world, stories, chapters] = await Promise.all([workspace.readWorld(), workspace.readSettledStories(), workspace.chapters.list()])
@@ -129,6 +131,7 @@ export async function prepareChapterBatch(workspace: NovelWorkspace, options: Ch
   const last = chapters.at(-1)
   const previousChapters = last ? [await workspace.chapters.read(last.id)] : []
   const styles = stylesSchema.parse(await generateStyles({ stories, previousChapters }, world, protagonists))
+  signal?.throwIfAborted()
   const openedAt = Date.now()
   const plan = planSchema.parse({
     formatVersion: 1, id: randomUUID(), chapterCount, openedAt, deadline: openedAt + confirmationTimeoutMs, worldDeliveryId: world.id,
@@ -165,9 +168,12 @@ export async function confirmChapterBatch(workspace: NovelWorkspace, batchId: st
 /** 从持久进度续写。每次评估及保存完成后才推进下一章。 */
 export async function advanceChapterBatch(workspace: NovelWorkspace, batchId: string,
   generate: (selection: ChapterMaterialSelection, choices: ChapterWritingChoices) => Promise<EvaluatedChapterDraft>,
+  signal?: AbortSignal,
 ): Promise<ChapterBatchResult> {
+  signal?.throwIfAborted()
   const plan = await readPlan(workspace, batchId)
   let state = await progress(workspace, plan)
+  signal?.throwIfAborted()
   if (state.status === 'completed') return state
   const at = Date.now()
   if (state.status === 'awaiting-confirmation' && at >= plan.deadline) {
@@ -177,6 +183,7 @@ export async function advanceChapterBatch(workspace: NovelWorkspace, batchId: st
     ] as const
     for (const { kind, confirmed, value } of defaults) {
       if (confirmed !== undefined) continue
+      signal?.throwIfAborted()
       try {
         await workspace.createNovelFile(choicePath(batchId, kind), json({ formatVersion: 1, batchId, at, source: 'timeout', value }))
       } catch (error) {
@@ -194,12 +201,15 @@ export async function advanceChapterBatch(workspace: NovelWorkspace, batchId: st
     const world = await workspace.readWorld()
     if (world.id !== plan.worldDeliveryId) throw new Error('当前世界交付与批次准备时不一致')
     for (let number = completed.length + 1; number <= plan.chapterCount; number++) {
+      signal?.throwIfAborted()
       const previous = completed.at(-1)
       const draft = await generate({ storyIds: plan.storyIds, previousChapterIds: previous ? [previous.id] : plan.previousChapterIds }, choices)
+      signal?.throwIfAborted()
       completed.push(await workspace.chapters.save(draft, draft.evaluation, batchChapterId(batchId, number)))
     }
     return { ...state, completedChapters: completed, status: 'completed' }
   } catch (error) {
+    signal?.throwIfAborted()
     let message = error instanceof Error ? error.message : String(error)
     try { state = await progress(workspace, plan) }
     catch (inspection) {

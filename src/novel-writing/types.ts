@@ -1,6 +1,6 @@
 import type { readSettledStoryMaterials } from '../story-workflow/index.js'
 import type { readDeliveredWorld } from '../world-init/recovery/delivery.js'
-import type { ChapterEntry, ChapterStore } from './chapter/index.js'
+import type { ChapterEntry, ChapterStore, SavedChapter } from './chapter/index.js'
 
 export interface NovelWorkspaceOptions {
   novelDirectory: string
@@ -37,10 +37,11 @@ export interface NovelWorkspace extends NovelWorkspaceReader {
   readonly chapters: ChapterStore
   /** 打开时观察到的小说状态，重开可刷新。 */
   readonly state: NovelWorkspaceState
+  readState(): Promise<NovelWorkspaceState>
   /** 在当前小说目录内已有的父目录中独占发布文件。 */
   createNovelFile(path: string, content: string): Promise<void>
   /** 仅在初始化路径均空闲时生成并发布小说，最后提交元数据。 */
-  initializeNovel(generate: () => Promise<NovelDraft>): Promise<CreatedNovel>
+  initializeNovel(generate: () => Promise<NovelDraft>, signal?: AbortSignal): Promise<CreatedNovel>
 }
 
 export interface ChapterBatchOptions {
@@ -77,3 +78,18 @@ export type ChapterBatchResult = ChapterBatchProgress & (
   | { readonly status: 'awaiting-confirmation' | 'ready' | 'completed' }
   | { readonly status: 'failed'; readonly error: string }
 )
+
+export type NovelOverview =
+  | { readonly status: 'uncreated' }
+  | { readonly status: 'existing'; readonly title: string; readonly cover: string | null;
+      readonly synopsis: string; readonly chapters: readonly ChapterEntry[] }
+
+/** 可信调用方打开工作区后交给工作台和操作 Agent 的共同能力。 */
+export interface NovelOperations {
+  createNovel(signal?: AbortSignal): Promise<CreatedNovel>
+  createChapters(request?: { readonly chapterCount?: number; readonly batchId?: string }, signal?: AbortSignal): Promise<ChapterBatchResult>
+  confirmChapterBatch(id: string, choice: ChapterBatchChoice): Promise<ChapterBatchResult>
+  inspectChapterBatch(id: string): Promise<ChapterBatchResult>
+  readNovel(): Promise<NovelOverview>
+  readChapter(id: string): Promise<SavedChapter>
+}

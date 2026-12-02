@@ -15,7 +15,9 @@
 - `initial-situation-agent.ts`：初始局势 Agent 的独立应用装配与生命周期入口。
 - `loop-options.ts`：应用层 Agent Loop 步数限制校验。
 - `map-agent.ts`：地图 Agent 的独立应用装配与生命周期入口。
+- `novel-operator.ts`：绑定小说工作台操作并运行一次用户请求。
 - `organization-agent.ts`：组织 Agent 的独立应用装配与生命周期入口。
+- `run-agent-turn.ts`：把应用取消信号传给当前 Agent 轮次。
 - `scene-director.ts`：场景导演的模型、JSONL Session、工具、续场计划与运行恢复装配。
 - `story-director.ts`：故事级导演的实例创建、模型装配、会话后端和工具注册。
 - `world-basics.ts`：世界基础信息 Agent 的独立应用装配与受控成果保存入口。
