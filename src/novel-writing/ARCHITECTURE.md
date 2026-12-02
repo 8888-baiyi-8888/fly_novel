@@ -23,6 +23,10 @@
 
 `title/` 管理单次书名生成任务。应用为该任务装配题目提示词，并为写作 Agent 绑定素材读取工具和 `submit_title`。提交移除书名首尾空白，空书名可更正，每次任务只接受首个合法提交。正常结束时仍无有效提交则报错，提示空书名或缺少提交。调用方取得生成的书名，文件保存由创建小说流程负责。
 
+### 小说简介
+
+`synopsis/` 根据调用方提供的书名和当前工作区的获准素材生成简介。应用为该任务装配独立的简介提示词以及素材读取工具和 `submit_synopsis`。提交沿用题目任务的非空校验与首个有效提交规则，保留简介内部的段落。生成失败时标明简介生成阶段。生成接口返回正文，已保存的 `synopsis.md` 可独立读取并保留文件格式。
+
 ## 2. 代码布局
 
 ```text
@@ -31,10 +35,11 @@ src/
 │  ├─ index.ts                    # 导出工作区及后续流程的入口和公共类型
 │  ├─ types.ts                    # 工作区绑定、小说状态和公共接口
 │  ├─ workspace.ts                # 绑定三个位置，约束读写并检查小说状态
+│  ├─ text-submission.ts          # 书名和简介共用的单次提交校验
 │  ├─ create-novel.ts             # 创建小说资料和章节存储目录
 │  ├─ create-chapters.ts          # 确认主角和风格，按章数编排创作、评估和保存
 │  ├─ title/                      # 小说题目生成
-│  ├─ synopsis/                   # 小说简介生成
+│  ├─ synopsis/                   # 小说简介生成与读取
 │  ├─ cover/                      # 小说封面生成，后续实现时建立
 │  ├─ chapter/
 │  │  ├─ chapter-material.ts      # 整理已结算的演绎素材和相关前文
@@ -55,7 +60,7 @@ src/
 │  └─ subagent-chapter-evaluator/
 │     └─ evaluate-chapter.ts      # 写作 Agent 委派评估子 Agent
 └─ app/
-   ├─ novel-writing.ts            # 打开工作区并运行书名生成任务
+   ├─ novel-writing.ts            # 打开工作区，生成书名和简介，读取简介
    └─ agents/
       ├─ writer.ts                # 创建写作 Agent，按流程注册提交和评估工具
       └─ chapter-evaluator.ts     # 创建受委派的章节评估 Agent

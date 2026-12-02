@@ -175,3 +175,7 @@ pnpm run world-initialization-full-example -- --resume "D:\路径\world-initiali
 ### 生成小说书名
 
 从 [`novel-writing.ts`](novel-writing.ts) 调用 `await generateNovelTitle(workspace)`，使用本机配置的写作模型生成书名。返回值来自写作 Agent 的 `submit_title` 提交。正常结束时如果只提交了空书名或缺少工具提交，调用会抛出相应错误。书名任务通过工作区读取素材，文件保存由创建小说流程负责。
+
+### 生成与读取小说简介
+
+从 [`novel-writing.ts`](novel-writing.ts) 调用 `await generateNovelSynopsis(workspace, title)`，使用指定书名及工作区获准素材生成简介。返回值来自写作 Agent 的 `submit_synopsis` 提交。空书名、无有效提交及模型执行问题均以「简介生成失败」开头说明原因。文件保存由创建小说流程负责。已有简介可通过 `await readNovelSynopsis(workspace)` 直接读取。
