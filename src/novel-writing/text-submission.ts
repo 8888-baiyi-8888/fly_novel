@@ -1,18 +1,27 @@
 /** 返回一次任务的首个非空提交。无效提交可重试，任务退出后关闭提交入口。 */
-export async function runTextSubmission(
+export function runTextSubmission(
   label: string,
   toolName: string,
   run: (submit: (value: string) => string) => Promise<void>,
 ): Promise<string> {
-  let submitted: string | undefined
+  return runSubmission(label, toolName, run, value => value.trim() || undefined)
+}
+
+export async function runSubmission<T>(
+  label: string,
+  toolName: string,
+  run: (submit: (value: T) => T) => Promise<void>,
+  normalize: (value: T) => T | undefined,
+): Promise<T> {
+  let submitted: T | undefined
   let active = true
   let rejectedEmpty = false
   try {
     await run(value => {
       if (!active) throw new Error(`本次${label}任务已结束`)
       if (submitted !== undefined) throw new Error(`本次${label}已提交`)
-      const normalized = value.trim()
-      if (!normalized) {
+      const normalized = normalize(value)
+      if (normalized === undefined) {
         rejectedEmpty = true
         throw new Error(`${label}不能为空`)
       }

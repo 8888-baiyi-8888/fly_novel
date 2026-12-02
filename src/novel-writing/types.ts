@@ -1,5 +1,6 @@
 import type { readSettledStoryMaterials } from '../story-workflow/index.js'
 import type { readDeliveredWorld } from '../world-init/recovery/delivery.js'
+import type { ChapterStore } from './chapter/index.js'
 
 export interface NovelWorkspaceOptions {
   novelDirectory: string
@@ -33,6 +34,7 @@ export interface NovelWorkspaceReader {
 }
 
 export interface NovelWorkspace extends NovelWorkspaceReader {
+  readonly chapters: ChapterStore
   /** 打开时观察到的小说状态，重开可刷新。 */
   readonly state: NovelWorkspaceState
   /** 在当前小说目录内已有的父目录中独占发布文件。 */

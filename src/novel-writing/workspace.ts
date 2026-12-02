@@ -1,11 +1,12 @@
 import { randomUUID } from 'node:crypto'
 import { constants } from 'node:fs'
-import { access, link, lstat, mkdir, open, readFile, realpath, unlink } from 'node:fs/promises'
+import { access, link, lstat, mkdir, open, readFile, realpath, rename, unlink } from 'node:fs/promises'
 import { dirname, join, relative, resolve } from 'node:path'
 import { isPathUnder } from '@fly-novel/fs-sandbox'
 import { z } from 'zod'
 import { readSettledStoryMaterials } from '../story-workflow/index.js'
 import { readDeliveredWorld } from '../world-init/recovery/delivery.js'
+import { bindChapterStore, chapterContentsPath, chapterPendingPath, emptyChapterContents } from './chapter/index.js'
 import type { CreatedNovel, NovelDraft, NovelWorkspace, NovelWorkspaceOptions, NovelWorkspaceState } from './types.js'
 
 const metadataSchema = z.object({
@@ -15,7 +16,7 @@ const metadataSchema = z.object({
 }).strict()
 
 const creatingRoots = new Set<string>()
-const initialPaths = ['novel.json', 'synopsis.md', 'contents.json', 'chapters'] as const
+const initialPaths = ['novel.json', 'synopsis.md', chapterContentsPath, 'chapters'] as const
 
 async function exists(path: string): Promise<boolean> {
   try {
@@ -58,9 +59,13 @@ function novelFilePath(root: string, path: string): string {
   return join(root, ...parts)
 }
 
-async function readNovelText(path: string): Promise<string> {
+async function checkNovelFile(path: string): Promise<void> {
   await identify(path, false)
   if ((await lstat(path)).nlink !== 1) throw new Error('小说文件不能使用硬链接')
+}
+
+async function readNovelText(path: string): Promise<string> {
+  await checkNovelFile(path)
   return new TextDecoder('utf-8', { fatal: true }).decode(await readFile(path))
 }
 
@@ -110,21 +115,57 @@ export async function openNovelWorkspace(options: NovelWorkspaceOptions): Promis
     readSettledStories(),
   ])
 
-  async function createNovelFile(path: string, content: string) {
+  async function publishNovelFile(path: string, content: string, replace: boolean) {
     const file = novelFilePath(root, path)
     return atSource('小说文件写入失败', file, async () => {
       const directory = await identify(dirname(file), true)
       const temporary = join(directory, `.novel-${randomUUID()}.tmp`)
       const handle = await open(temporary, 'wx')
+      let renamed = false
       try {
         try { await handle.writeFile(content, 'utf8') }
         finally { await handle.close() }
-        await link(temporary, file)
+        if (replace) {
+          await checkNovelFile(file)
+          await rename(temporary, file)
+          renamed = true
+        } else {
+          await link(temporary, file)
+        }
       } finally {
-        await unlink(temporary)
+        if (!renamed) await unlink(temporary)
       }
     })
   }
+
+  function createNovelFile(path: string, content: string) { return publishNovelFile(path, content, false) }
+
+  async function readNovelFile(path: string) {
+    const file = novelFilePath(root, path)
+    return atSource('小说文件读取失败', file, () => readNovelText(file))
+  }
+
+  const chapters = bindChapterStore({
+    read: readNovelFile,
+    async create(path, content) {
+      if (path === chapterPendingPath && (await atSource('小说元数据', metadataPath, () => readState(metadataPath))).status !== 'existing') {
+        throw new Error(`保存章节前须创建小说：${metadataPath}`)
+      }
+      await createNovelFile(path, content)
+    },
+    check(path) {
+      const file = novelFilePath(root, path)
+      return atSource('章节文件检查失败', file, () => checkNovelFile(file))
+    },
+    replaceContents: content => publishNovelFile(chapterContentsPath, content, true),
+    clearPending() {
+      const file = novelFilePath(root, chapterPendingPath)
+      return atSource('章节待提交记录清理失败', file, async () => {
+        await checkNovelFile(file)
+        await unlink(file)
+      })
+    },
+  })
 
   async function initializeNovel(generate: () => Promise<NovelDraft>): Promise<CreatedNovel> {
     const key = process.platform === 'win32' ? root.toLowerCase() : root
@@ -146,7 +187,7 @@ export async function openNovelWorkspace(options: NovelWorkspaceOptions): Promis
         await checkInitialPaths()
         // 先独占发布简介，同一目录的并行创建只有一方可以继续保存。
         await createNovelFile('synopsis.md', `${synopsis}\n`)
-        await createNovelFile('contents.json', `${JSON.stringify({ formatVersion: 1, chapters: [] }, null, 2)}\n`)
+        await createNovelFile(chapterContentsPath, `${JSON.stringify(emptyChapterContents, null, 2)}\n`)
         const chaptersPath = join(root, 'chapters')
         await atSource('章节目录创建失败', chaptersPath, async () => {
           await identify(root, true)
@@ -163,12 +204,10 @@ export async function openNovelWorkspace(options: NovelWorkspaceOptions): Promis
 
   return Object.freeze({
     state: Object.freeze(state),
+    chapters,
     readWorld,
     readSettledStories,
-    async readNovelFile(path: string) {
-      const file = novelFilePath(root, path)
-      return atSource('小说文件读取失败', file, () => readNovelText(file))
-    },
+    readNovelFile,
     createNovelFile,
     initializeNovel,
   })

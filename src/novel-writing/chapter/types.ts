@@ -1,0 +1,54 @@
+import type { NovelStoryMaterial } from '../types.js'
+
+export interface ChapterDraft {
+  readonly title: string
+  readonly body: string
+}
+
+export type SubmitChapter = (draft: ChapterDraft) => ChapterDraft
+
+export interface ChapterEntry {
+  readonly id: string
+  readonly title: string
+  readonly path: string
+  readonly reportPath: string | null
+}
+
+export interface SavedChapter {
+  readonly entry: ChapterEntry
+  readonly body: string
+  readonly report: string | null
+}
+
+export interface ChapterInspection {
+  readonly chapters: readonly ChapterEntry[]
+  readonly pending: ChapterEntry | null
+  readonly issues: readonly { readonly path: string; readonly message: string }[]
+}
+
+export interface ChapterStore {
+  list(): Promise<readonly ChapterEntry[]>
+  read(id: string): Promise<SavedChapter>
+  /** 发布正文及可选报告，并在目录末尾追加一条记录。 */
+  save(draft: ChapterDraft, report?: string): Promise<ChapterEntry>
+  inspect(): Promise<ChapterInspection>
+}
+
+export interface ChapterMaterialSelection {
+  readonly storyIds: readonly string[]
+  readonly previousChapterIds: readonly string[]
+}
+
+export interface ChapterMaterial {
+  readonly stories: readonly NovelStoryMaterial[]
+  readonly previousChapters: readonly SavedChapter[]
+}
+
+/** 工作区向章节存储提供的受限文件操作。 */
+export interface ChapterFiles {
+  read(path: string): Promise<string>
+  create(path: string, content: string): Promise<void>
+  check(path: string): Promise<void>
+  replaceContents(content: string): Promise<void>
+  clearPending(): Promise<void>
+}

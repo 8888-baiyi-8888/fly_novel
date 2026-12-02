@@ -183,3 +183,9 @@ pnpm run world-initialization-full-example -- --resume "D:\路径\world-initiali
 ### 创建小说
 
 从 [`novel-writing.ts`](novel-writing.ts) 调用 `await createNovel(workspace)`，在当前小说目录创建初始资料。成功后返回 `status: 'created'`、书名、简介与空封面引用。重开工作区后可从 `state` 读取书名，从 `readNovelSynopsis(workspace)` 读取简介，并通过 `readNovelFile('contents.json')` 读取空章节目录。初始化路径、保存顺序和失败行为见[小说写作架构](../novel-writing/ARCHITECTURE.md#创建小说)。
+
+### 生成和保存单章
+
+从 [`novel-writing.ts`](novel-writing.ts) 调用 `readChapterMaterial(workspace, { storyIds, previousChapterIds })` 可查看本章素材。使用同样的选择调用 `generateNovelChapterDraft(workspace, selection)`，返回写作 Agent 经 `submit_chapter` 提交的标题和正文。可信调用方可以用 `workspace.chapters.save(draft, report?)` 保存，其中报告参数是调用方已有的 Markdown 内容。
+
+重开后用 `workspace.chapters.list()` 查看按阅读顺序排列的目录，使用 `read(id)` 读取正文和报告。保存中断时可用 `inspect()` 核对待提交记录和缺失文件。格式和发布顺序见[小说写作架构](../novel-writing/ARCHITECTURE.md#章节草稿与存储)。
