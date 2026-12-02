@@ -4,6 +4,7 @@
 
 - [世界初始化工作流](word-initialization/world-initialization.md)：世界方案从用户构想到审阅、优化与交付的整体流程。
 - [故事级工作流](story-workflow/story-workflow.md)：基于当前世界状态组织事件演化、角色互动和小说写作的业务规划。
+- [小说写作开发计划](novel-writing/novel-writing-development-plan.md)：小说创建、章节创作与评估的开发顺序和验收条件。
 
 每篇工作流文档按以下顺序编写：
 
