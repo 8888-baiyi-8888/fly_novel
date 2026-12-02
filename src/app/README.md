@@ -171,3 +171,7 @@ pnpm run world-initialization-full-example -- --resume "D:\路径\world-initiali
 可信应用通过 [`openNovelWorkspace`](novel-writing.ts) 绑定三个现有位置，分别传入 `novelDirectory`、`worldDeliveryPath` 和 `storyRunDirectory`。新小说可使用预先建立的空目录。相对路径以调用进程的当前目录解析。故事运行目录使用既有的 `plans/` 和 `stories/` 布局。
 
 对已绑定工作区调用 `readWorld()`、`readSettledStories()` 或 `readNovelFile(relativePath)` 获取资料。将工作区传给 `createWriterAgent(workspace)` 后，Agent 可使用 `read_novel_workspace` 从当前小说读取文件，或先列出已获准的素材再按标识读取。小说文件状态、独占写入和素材范围见[小说写作架构](../novel-writing/ARCHITECTURE.md#小说工作区)。
+
+### 生成小说书名
+
+从 [`novel-writing.ts`](novel-writing.ts) 调用 `await generateNovelTitle(workspace)`，使用本机配置的写作模型生成书名。返回值来自写作 Agent 的 `submit_title` 提交。正常结束时如果只提交了空书名或缺少工具提交，调用会抛出相应错误。书名任务通过工作区读取素材，文件保存由创建小说流程负责。

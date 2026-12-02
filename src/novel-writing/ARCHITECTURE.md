@@ -19,6 +19,10 @@
 
 **操作入口。** 人类在小说工作台打开工作区，使用「创建小说」或「创作章节」操作，并查看同一工作区的目录、正文和评估报告。Agent 通过 `create_novel` 和 `create_chapters` 调用这两条流程。界面和工具共用业务逻辑与文件存储。
 
+### 小说题目
+
+`title/` 管理单次书名生成任务。应用为该任务装配题目提示词，并为写作 Agent 绑定素材读取工具和 `submit_title`。提交移除书名首尾空白，空书名可更正，每次任务只接受首个合法提交。正常结束时仍无有效提交则报错，提示空书名或缺少提交。调用方取得生成的书名，文件保存由创建小说流程负责。
+
 ## 2. 代码布局
 
 ```text
@@ -43,13 +47,15 @@ src/
 │  ├─ novel-writing/
 │  │  ├─ create-novel.ts          # 操作 Agent 发起创建小说
 │  │  ├─ create-chapters.ts       # 操作 Agent 发起指定章数的创作
+│  │  ├─ index.ts                 # 导出已实现的小说工具
+│  │  ├─ read-workspace.ts        # 读取当前小说工作区的获准资料
 │  │  ├─ submit-title.ts          # 写作 Agent 提交书名
 │  │  ├─ submit-synopsis.ts       # 写作 Agent 提交简介
 │  │  └─ submit-chapter.ts        # 写作 Agent 提交章节草稿
 │  └─ subagent-chapter-evaluator/
 │     └─ evaluate-chapter.ts      # 写作 Agent 委派评估子 Agent
 └─ app/
-   ├─ novel-writing.ts            # 打开并绑定工作区，向两条流程提供小说目录和可读素材
+   ├─ novel-writing.ts            # 打开工作区并运行书名生成任务
    └─ agents/
       ├─ writer.ts                # 创建写作 Agent，按流程注册提交和评估工具
       └─ chapter-evaluator.ts     # 创建受委派的章节评估 Agent

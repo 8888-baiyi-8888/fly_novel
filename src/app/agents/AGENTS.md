@@ -20,4 +20,4 @@
 - `world-basics.ts`：世界基础信息 Agent 的独立应用装配与受控成果保存入口。
 - `world-development-agent.ts`：世界发展规划 Agent 的独立应用装配与生命周期入口。
 - `world-specific-agent.ts`：世界专有内容 Agent 的独立应用装配与生命周期入口。
-- `writer.ts`：写作 Agent 的应用装配与小说工作区读取工具注册。
+- `writer.ts`：写作 Agent 的应用装配、工作区读取和题目任务工具注册。
