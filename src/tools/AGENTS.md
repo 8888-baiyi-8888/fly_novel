@@ -10,6 +10,7 @@
 - `scene/`：场景导演的角色调用、续场计划和上级协助工具。
 - `skill/`：Skill 加载工具及其文件系统提供方。
 - `subagent-character/`：角色专用工具实现。
+- `subagent-chapter-evaluator/`：绑定特定稿件和本章素材的评估委派工具。
 - `subagent-history/`：历史 Agent 的专用委派工具。
 - `subagent-initial-situation/`：初始局势 Agent 的专用委派工具。
 - `subagent-organization/`：组织 Agent 的专用委派工具。

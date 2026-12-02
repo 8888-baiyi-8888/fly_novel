@@ -186,6 +186,8 @@ pnpm run world-initialization-full-example -- --resume "D:\路径\world-initiali
 
 ### 生成和保存单章
 
-从 [`novel-writing.ts`](novel-writing.ts) 调用 `readChapterMaterial(workspace, { storyIds, previousChapterIds })` 可查看本章素材。使用同样的选择调用 `generateNovelChapterDraft(workspace, selection)`，返回写作 Agent 经 `submit_chapter` 提交的标题和正文。可信调用方可以用 `workspace.chapters.save(draft, report?)` 保存，其中报告参数是调用方已有的 Markdown 内容。
+从 [`novel-writing.ts`](novel-writing.ts) 调用 `readChapterMaterial(workspace, { storyIds, previousChapterIds })` 可查看本章素材。使用同样的选择调用 `generateNovelChapterDraft(workspace, selection)`，返回标题、正文和对应版本的 `evaluation`。写作 Agent 在提交前通过 `evaluate_chapter` 委派评估，修改标题或正文后须重新送评。
+
+用 `workspace.chapters.save(draft, draft.evaluation)` 保存正文和评估。报告包含稿件版本与问题行号。存储接口从可信调用方接收已有 Markdown 报告的用法仍可用。
 
 重开后用 `workspace.chapters.list()` 查看按阅读顺序排列的目录，使用 `read(id)` 读取正文和报告。保存中断时可用 `inspect()` 核对待提交记录和缺失文件。格式和发布顺序见[小说写作架构](../novel-writing/ARCHITECTURE.md#章节草稿与存储)。

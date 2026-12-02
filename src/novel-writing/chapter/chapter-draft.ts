@@ -1,11 +1,27 @@
 import { runSubmission } from '../text-submission.js'
-import type { ChapterDraft, SubmitChapter } from './types.js'
+import { chapterDraftVersion, normalizeChapterDraft } from './chapter-evaluation.js'
+import type { ChapterDraft, ChapterEvaluation, EvaluatedChapterDraft, SubmitChapter } from './types.js'
 
 /** 捕获一次合法的章节草稿提交，标题和正文均须有内容。 */
 export function generateChapterDraft(run: (submitChapter: SubmitChapter) => Promise<void>): Promise<ChapterDraft> {
-  return runSubmission('章节草稿', 'submit_chapter', run, draft => {
-    const title = draft.title.trim()
-    const body = draft.body.trim()
-    return title && body ? { title, body } : undefined
-  })
+  return runSubmission('章节草稿', 'submit_chapter', run, normalizeChapterDraft)
+}
+
+/** 要求提交的最终版本已送评。同一任务内可以分别评估多个版本。 */
+export async function generateEvaluatedChapterDraft(
+  run: (submitChapter: SubmitChapter, recordEvaluation: (evaluation: ChapterEvaluation) => void) => Promise<void>,
+): Promise<EvaluatedChapterDraft> {
+  const evaluations = new Map<string, ChapterEvaluation>()
+  let accepted: ChapterEvaluation | undefined
+  const draft = await generateChapterDraft(submit => run(candidate => {
+    const normalized = normalizeChapterDraft(candidate)
+    if (!normalized) return submit(candidate)
+    const evaluation = evaluations.get(chapterDraftVersion(normalized))
+    if (!evaluation) throw new Error('当前稿件版本尚未评估，请先调用 evaluate_chapter')
+    const result = submit(normalized)
+    accepted = evaluation
+    return result
+  }, evaluation => evaluations.set(evaluation.draftVersion, evaluation)))
+  if (!accepted) throw new Error('章节草稿缺少对应版本的评估')
+  return { ...draft, evaluation: accepted }
 }

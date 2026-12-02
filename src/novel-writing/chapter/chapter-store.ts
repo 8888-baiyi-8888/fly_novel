@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { z } from 'zod'
-import type { ChapterDraft, ChapterEntry, ChapterFiles, ChapterInspection, ChapterStore } from './types.js'
+import { formatChapterEvaluation } from './chapter-evaluation.js'
+import type { ChapterDraft, ChapterEntry, ChapterEvaluation, ChapterFiles, ChapterInspection, ChapterStore } from './types.js'
 
 export const chapterContentsPath = 'contents.json'
 export const chapterPendingPath = 'chapters/.pending.json'
@@ -71,10 +72,10 @@ export function bindChapterStore(files: ChapterFiles): ChapterStore {
     return { chapters, pending, issues }
   }
 
-  async function save(draft: ChapterDraft, report?: string): Promise<ChapterEntry> {
+  async function save(draft: ChapterDraft, report?: string | ChapterEvaluation): Promise<ChapterEntry> {
     const title = text.parse(draft.title)
     const body = text.parse(draft.body)
-    const evaluation = report === undefined ? undefined : text.parse(report)
+    const evaluation = typeof report === 'object' ? formatChapterEvaluation({ title, body }, report) : report === undefined ? undefined : text.parse(report)
     const id = randomUUID()
     const entry = { id, title, path: bodyPath(id), reportPath: evaluation === undefined ? null : evaluationPath(id) }
     await list()

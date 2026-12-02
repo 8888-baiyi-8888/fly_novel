@@ -5,6 +5,7 @@
 - `agent-output.ts`：从当前 Agent 的会话事件读取助手正文，按名称交给应用展示。
 - `character-creator.ts`：角色创建 Agent 的独立应用装配与生命周期入口。
 - `character.ts`：角色 Agent 装配、按场复用角色会话及自然语言互动。
+- `chapter-evaluator.ts`：为当前章节任务配置独立的评估子 Agent。
 - `discussion-subagent.ts`：局部讨论专用 Agent 的只读装配与生命周期。
 - `discussion-tools.ts`：绑定讨论目标的读取和候选工具。
 - `director.ts`：导演 Agent 的基础应用创建入口。
@@ -20,4 +21,4 @@
 - `world-basics.ts`：世界基础信息 Agent 的独立应用装配与受控成果保存入口。
 - `world-development-agent.ts`：世界发展规划 Agent 的独立应用装配与生命周期入口。
 - `world-specific-agent.ts`：世界专有内容 Agent 的独立应用装配与生命周期入口。
-- `writer.ts`：写作 Agent 的应用装配、工作区读取及题目和简介任务工具注册。
+- `writer.ts`：写作 Agent 的应用装配、工作区读取、提交工具和章节评估委派注册。

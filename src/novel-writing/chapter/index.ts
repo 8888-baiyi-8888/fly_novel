@@ -1,4 +1,5 @@
 export { bindChapterStore, chapterContentsPath, chapterPendingPath, emptyChapterContents } from './chapter-store.js'
 export { readChapterMaterial } from './chapter-material.js'
-export { generateChapterDraft } from './chapter-draft.js'
-export type { ChapterDraft, ChapterEntry, ChapterInspection, ChapterMaterial, ChapterMaterialSelection, ChapterStore, SavedChapter, SubmitChapter } from './types.js'
+export { generateEvaluatedChapterDraft } from './chapter-draft.js'
+export { normalizeChapterDraft, parseChapterEvaluation } from './chapter-evaluation.js'
+export type { ChapterDraft, ChapterEntry, ChapterEvaluation, ChapterInspection, ChapterMaterial, ChapterMaterialSelection, ChapterStore, EvaluatedChapterDraft, SavedChapter, SubmitChapter } from './types.js'

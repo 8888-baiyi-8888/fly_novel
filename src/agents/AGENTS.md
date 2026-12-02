@@ -5,6 +5,7 @@
 - `README.md`：目录职责和使用说明。
 - `character-creator/`：角色创建 Agent。
 - `character/`：角色 Agent。
+- `chapter-evaluator/`：章节评估子 Agent 的 Preset 和职责提示词。
 - `core/`：Harness 契约与注册。
 - `director/`：导演 Agent。
 - `generic-subagent/`：通用子 Agent 的 Preset 和职责提示词插件。

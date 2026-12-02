@@ -7,6 +7,15 @@ export interface ChapterDraft {
 
 export type SubmitChapter = (draft: ChapterDraft) => ChapterDraft
 
+export interface ChapterEvaluation {
+  readonly draftVersion: string
+  readonly issues: readonly { readonly line: number; readonly problem: string }[]
+}
+
+export interface EvaluatedChapterDraft extends ChapterDraft {
+  readonly evaluation: ChapterEvaluation
+}
+
 export interface ChapterEntry {
   readonly id: string
   readonly title: string
@@ -30,7 +39,7 @@ export interface ChapterStore {
   list(): Promise<readonly ChapterEntry[]>
   read(id: string): Promise<SavedChapter>
   /** 发布正文及可选报告，并在目录末尾追加一条记录。 */
-  save(draft: ChapterDraft, report?: string): Promise<ChapterEntry>
+  save(draft: ChapterDraft, report?: string | ChapterEvaluation): Promise<ChapterEntry>
   inspect(): Promise<ChapterInspection>
 }
 

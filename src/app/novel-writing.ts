@@ -1,14 +1,15 @@
 import type { ToolDefinition } from '@fly-novel/tools'
 import { createNovel as createNovelInWorkspace, readChapterMaterial } from '../novel-writing/index.js'
-import type { ChapterDraft, ChapterMaterialSelection, CreatedNovel, NovelWorkspace, NovelWorkspaceReader } from '../novel-writing/index.js'
-import { generateChapterDraft } from '../novel-writing/chapter/index.js'
+import type { ChapterMaterialSelection, CreatedNovel, EvaluatedChapterDraft, NovelWorkspace, NovelWorkspaceReader } from '../novel-writing/index.js'
+import { generateEvaluatedChapterDraft } from '../novel-writing/chapter/index.js'
 import { generateSynopsis } from '../novel-writing/synopsis/index.js'
 import { generateTitle } from '../novel-writing/title/index.js'
 import { createSubmitChapterTool, createSubmitSynopsisTool, createSubmitTitleTool } from '../tools/novel-writing/index.js'
 import { createWriterAgent } from './agents/writer.js'
+import type { WriterTask } from './agents/writer.js'
 
 export { openNovelWorkspace, readChapterMaterial, readSynopsis as readNovelSynopsis } from '../novel-writing/index.js'
-export type { ChapterDraft, ChapterEntry, ChapterInspection, ChapterMaterial, ChapterMaterialSelection, CreatedNovel, NovelWorkspace, NovelWorkspaceOptions, NovelWorkspaceReader, SavedChapter } from '../novel-writing/index.js'
+export type { ChapterDraft, ChapterEntry, ChapterEvaluation, ChapterInspection, ChapterMaterial, ChapterMaterialSelection, CreatedNovel, EvaluatedChapterDraft, NovelWorkspace, NovelWorkspaceOptions, NovelWorkspaceReader, SavedChapter } from '../novel-writing/index.js'
 
 /** 生成书名与简介，并在当前小说工作区发布初始化文件。 */
 export function createNovel(workspace: NovelWorkspace): Promise<CreatedNovel> {
@@ -29,9 +30,10 @@ export function generateNovelSynopsis(workspace: NovelWorkspaceReader, title: st
     `请生成并提交小说简介。书名：${JSON.stringify(bookTitle)}`))
 }
 
-/** 在指定结算故事和前文范围内生成一章，返回草稿。 */
-export async function generateNovelChapterDraft(workspace: NovelWorkspace, selection: ChapterMaterialSelection): Promise<ChapterDraft> {
-  const { stories, previousChapters } = await readChapterMaterial(workspace, selection)
+/** 生成单章草稿并返回对应版本的评估。 */
+export async function generateNovelChapterDraft(workspace: NovelWorkspace, selection: ChapterMaterialSelection): Promise<EvaluatedChapterDraft> {
+  const material = await readChapterMaterial(workspace, selection)
+  const { stories, previousChapters } = material
   const context: NovelWorkspaceReader = {
     readWorld: () => workspace.readWorld(),
     readSettledStories: async () => [...stories],
@@ -43,13 +45,15 @@ export async function generateNovelChapterDraft(workspace: NovelWorkspace, selec
     },
   }
   const previous = previousChapters.map(({ entry }) => ({ title: entry.title, path: entry.path }))
-  return generateChapterDraft(submit => runWriterTask(context, createSubmitChapterTool(submit),
-    '根据获准的结算故事和前文写一章小说，遵守已确定的人物、事件和叙述视角。通过读取工具取得素材，将标题和 Markdown 正文分别交给 submit_chapter。工具确认后结束任务。',
-    `请撰写并提交一章草稿。结算故事 ID：${JSON.stringify(stories.map(story => story.storyId))}。相关前文：${JSON.stringify(previous)}。`))
+  return generateEvaluatedChapterDraft((submit, record) => runWriterTask(context, createSubmitChapterTool(submit),
+    '根据获准的结算故事和前文写一章小说，遵守已确定的人物、事件和叙述视角。将完整标题和正文交给 evaluate_chapter，等待报告后再提交。改动标题或正文后须重新送评。用 submit_chapter 提交最终稿，工具确认后结束任务。',
+    `请撰写并提交一章草稿。结算故事 ID：${JSON.stringify(stories.map(story => story.storyId))}。相关前文：${JSON.stringify(previous)}。`,
+    { material, record }))
 }
 
-async function runWriterTask(workspace: NovelWorkspaceReader, tool: ToolDefinition, instructions: string, prompt: string): Promise<void> {
-  const writer = await createWriterAgent(workspace, { instructions, tool })
+async function runWriterTask(workspace: NovelWorkspaceReader, tool: ToolDefinition, instructions: string, prompt: string,
+  evaluation?: WriterTask['evaluation']): Promise<void> {
+  const writer = await createWriterAgent(workspace, { instructions, tool, evaluation })
   try {
     await writer.run({ prompt })
   } finally {
