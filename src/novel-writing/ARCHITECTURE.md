@@ -19,6 +19,12 @@
 
 **操作入口。** 人类在小说工作台打开工作区，使用「创建小说」或「创作章节」操作，并查看同一工作区的目录、正文和评估报告。Agent 通过 `create_novel` 和 `create_chapters` 调用这两条流程。界面和工具共用业务逻辑与文件存储。
 
+### 创建小说
+
+应用通过 `createNovel(workspace)` 先生成书名，再用该书名生成简介。两项成功后才写文件。工作区在生成前和保存前检查四个初始化路径，在进程内对同一目录只运行一个创建任务。保存从独占发布 `synopsis.md` 开始，随后写入 `contents.json` 并建立空的 `chapters/`，最后发布 `novel.json`。目录文件初始格式为 `{"formatVersion":1,"chapters":[]}`。后续目录读取须明确处理格式版本。
+
+已有初始化路径会导致创建失败并列出冲突。保存失败保留已发布项目，并报告失败路径。未写入 `novel.json` 的工作区重开时仍显示 `uncreated`，再次创建会报告已存在的初始化路径，供调用方核查。
+
 ### 小说题目
 
 `title/` 管理单次书名生成任务。应用为该任务装配题目提示词，并为写作 Agent 绑定素材读取工具和 `submit_title`。提交移除书名首尾空白，空书名可更正，每次任务只接受首个合法提交。正常结束时仍无有效提交则报错，提示空书名或缺少提交。调用方取得生成的书名，文件保存由创建小说流程负责。
@@ -60,7 +66,7 @@ src/
 │  └─ subagent-chapter-evaluator/
 │     └─ evaluate-chapter.ts      # 写作 Agent 委派评估子 Agent
 └─ app/
-   ├─ novel-writing.ts            # 打开工作区，生成书名和简介，读取简介
+   ├─ novel-writing.ts            # 打开工作区，创建小说，生成和读取初始资料
    └─ agents/
       ├─ writer.ts                # 创建写作 Agent，按流程注册提交和评估工具
       └─ chapter-evaluator.ts     # 创建受委派的章节评估 Agent

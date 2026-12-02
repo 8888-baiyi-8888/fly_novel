@@ -1,12 +1,18 @@
 import type { ToolDefinition } from '@fly-novel/tools'
-import type { NovelWorkspaceReader } from '../novel-writing/index.js'
+import { createNovel as createNovelInWorkspace } from '../novel-writing/index.js'
+import type { CreatedNovel, NovelWorkspace, NovelWorkspaceReader } from '../novel-writing/index.js'
 import { generateSynopsis } from '../novel-writing/synopsis/index.js'
 import { generateTitle } from '../novel-writing/title/index.js'
 import { createSubmitSynopsisTool, createSubmitTitleTool } from '../tools/novel-writing/index.js'
 import { createWriterAgent } from './agents/writer.js'
 
 export { openNovelWorkspace, readSynopsis as readNovelSynopsis } from '../novel-writing/index.js'
-export type { NovelWorkspace, NovelWorkspaceOptions, NovelWorkspaceReader } from '../novel-writing/index.js'
+export type { CreatedNovel, NovelWorkspace, NovelWorkspaceOptions, NovelWorkspaceReader } from '../novel-writing/index.js'
+
+/** 生成书名与简介，并在当前小说工作区发布初始化文件。 */
+export function createNovel(workspace: NovelWorkspace): Promise<CreatedNovel> {
+  return createNovelInWorkspace(workspace, generateNovelTitle, generateNovelSynopsis)
+}
 
 /** 在绑定的工作区为小说拟定书名，校验工具提交后返回书名。 */
 export function generateNovelTitle(workspace: NovelWorkspaceReader): Promise<string> {

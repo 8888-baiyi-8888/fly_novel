@@ -14,6 +14,16 @@ export type NovelWorkspaceState =
 export type NovelWorldMaterial = Awaited<ReturnType<typeof readDeliveredWorld>>
 export type NovelStoryMaterial = Awaited<ReturnType<typeof readSettledStoryMaterials>>[number]
 
+export interface NovelDraft {
+  readonly title: string
+  readonly synopsis: string
+}
+
+export interface CreatedNovel extends NovelDraft {
+  readonly status: 'created'
+  readonly cover: null
+}
+
 export interface NovelWorkspaceReader {
   /** 读取当前小说目录内的 UTF-8 普通文件，参数为相对路径。 */
   readNovelFile(path: string): Promise<string>
@@ -27,4 +37,6 @@ export interface NovelWorkspace extends NovelWorkspaceReader {
   readonly state: NovelWorkspaceState
   /** 在当前小说目录内已有的父目录中独占发布文件。 */
   createNovelFile(path: string, content: string): Promise<void>
+  /** 仅在初始化路径均空闲时生成并发布小说，最后提交元数据。 */
+  initializeNovel(generate: () => Promise<NovelDraft>): Promise<CreatedNovel>
 }

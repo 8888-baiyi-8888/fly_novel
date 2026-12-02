@@ -179,3 +179,7 @@ pnpm run world-initialization-full-example -- --resume "D:\路径\world-initiali
 ### 生成与读取小说简介
 
 从 [`novel-writing.ts`](novel-writing.ts) 调用 `await generateNovelSynopsis(workspace, title)`，使用指定书名及工作区获准素材生成简介。返回值来自写作 Agent 的 `submit_synopsis` 提交。空书名、无有效提交及模型执行问题均以「简介生成失败」开头说明原因。文件保存由创建小说流程负责。已有简介可通过 `await readNovelSynopsis(workspace)` 直接读取。
+
+### 创建小说
+
+从 [`novel-writing.ts`](novel-writing.ts) 调用 `await createNovel(workspace)`，在当前小说目录创建初始资料。成功后返回 `status: 'created'`、书名、简介与空封面引用。重开工作区后可从 `state` 读取书名，从 `readNovelSynopsis(workspace)` 读取简介，并通过 `readNovelFile('contents.json')` 读取空章节目录。初始化路径、保存顺序和失败行为见[小说写作架构](../novel-writing/ARCHITECTURE.md#创建小说)。

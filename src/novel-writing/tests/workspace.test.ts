@@ -4,10 +4,11 @@ import { link, mkdir, mkdtemp, readFile, readdir, realpath, rm, rmdir, symlink, 
 import { join } from 'node:path'
 import { test } from 'node:test'
 import type { TestContext } from 'node:test'
+import fs = require('node:fs/promises')
 import { LlmAdapter, type GenerateOptions, type StreamChunk, type ToolCallId } from '@fly-novel/llm'
 import configured = require('../../app/call-llm.js')
 import { createWriterAgent } from '../../app/agents/writer.js'
-import { generateNovelSynopsis, openNovelWorkspace, readNovelSynopsis } from '../../app/novel-writing.js'
+import { createNovel, generateNovelSynopsis, openNovelWorkspace, readNovelSynopsis } from '../../app/novel-writing.js'
 
 async function fixture(t: TestContext) {
   const tmp = join(await realpath('.'), 'tmp')
@@ -186,4 +187,89 @@ test('简介生成错误能区分原因并保留已有资料', async t => {
       assert.deepEqual(await readdir(first), ['novel.json', 'synopsis.md'])
     })
   }
+})
+
+function stubNovelCreation(t: TestContext, failSynopsis = false) {
+  const title = '城门以北'
+  const synopsis = '夜幕将落，商队仍在寻路。'
+  let taskIndex = 0
+  const load = t.mock.method(configured, 'loadConfiguredAdapter', async () => {
+    const kind = taskIndex++ % 2 === 0 ? 'title' : 'synopsis'
+    return { provider: 'deepseek', model: 'fixed', adapter: new class extends LlmAdapter {
+      override async *stream(options: GenerateOptions): AsyncIterable<StreamChunk> {
+        const tool = `submit_${kind}`
+        assert.deepEqual(options.tools?.map(item => item.name), ['read_novel_workspace', tool])
+        if (kind === 'synopsis') assert.match(JSON.stringify(options.messages), /城门以北/)
+        const submitted = options.messages.some(message => message.content.some(block => block.type === 'tool-result'))
+        if (!submitted && !(failSynopsis && kind === 'synopsis')) {
+          yield { type: 'block-end', index: 0, block: { type: 'tool-call', id: kind as ToolCallId,
+            name: tool, arguments: JSON.stringify({ [kind]: kind === 'title' ? title : synopsis }) } }
+          yield { type: 'finish', reason: { kind: 'tool-calls' } }
+          return
+        }
+        yield { type: 'block-end', index: 0, block: { type: 'text', text: '结束' } }
+        yield { type: 'finish', reason: { kind: 'stop' } }
+      }
+    }() }
+  })
+  return { title, synopsis, load }
+}
+
+test('创建小说可重开读取书名、简介和空目录，并拒绝并发和重复创建', async t => {
+  const { first, second, worldDeliveryPath, storyRunDirectory } = await fixture(t)
+  const options = { novelDirectory: first, worldDeliveryPath, storyRunDirectory }
+  const a = await openNovelWorkspace(options)
+  const b = await openNovelWorkspace(options)
+  const { title, synopsis, load } = stubNovelCreation(t)
+  const pending = createNovel(a)
+  await assert.rejects(createNovel(b), /已有创建任务在运行/)
+  assert.deepEqual(await pending, { status: 'created', title, synopsis, cover: null })
+  const reopened = await openNovelWorkspace(options)
+  assert.deepEqual(reopened.state, { status: 'existing', title, cover: null })
+  assert.equal(await readNovelSynopsis(reopened), `${synopsis}\n`)
+  assert.deepEqual(JSON.parse(await reopened.readNovelFile('contents.json')), { formatVersion: 1, chapters: [] })
+  assert.deepEqual(await readdir(join(first, 'chapters')), [])
+  const files = await readdir(first)
+  assert.deepEqual(files, ['chapters', 'contents.json', 'novel.json', 'synopsis.md'])
+  const before = await Promise.all(files.slice(1).map(file => readFile(join(first, file))))
+  await assert.rejects(createNovel(a), /创建目标已有小说资料.*novel\.json/)
+  assert.equal(load.mock.callCount(), 2)
+  assert.deepEqual(await Promise.all(files.slice(1).map(file => readFile(join(first, file)))), before)
+  assert.deepEqual(await readdir(second), [])
+})
+
+test('简介生成失败时尚无初始化写入', async t => {
+  const { first, worldDeliveryPath, storyRunDirectory } = await fixture(t)
+  const options = { novelDirectory: first, worldDeliveryPath, storyRunDirectory }
+  const workspace = await openNovelWorkspace(options)
+  stubNovelCreation(t, true)
+  await assert.rejects(createNovel(workspace), /简介生成失败/)
+  assert.deepEqual(await readdir(first), [])
+  assert.equal((await openNovelWorkspace(options)).state.status, 'uncreated')
+})
+
+test('保存中途失败保留已发布文件，重试指出冲突路径', async t => {
+  const { first, worldDeliveryPath, storyRunDirectory } = await fixture(t)
+  const options = { novelDirectory: first, worldDeliveryPath, storyRunDirectory }
+  const workspace = await openNovelWorkspace(options)
+  const { synopsis, load } = stubNovelCreation(t)
+  const chapters = join(first, 'chapters')
+  const mkdirMock = t.mock.method(fs, 'mkdir', async (path: string) => {
+    assert.equal(path, chapters)
+    throw new Error('测试中断创建目录')
+  })
+  try {
+    await assert.rejects(createNovel(workspace), error => error instanceof Error &&
+      error.message.includes('创建小说保存失败') && error.message.includes(chapters) && error.message.includes('测试中断创建目录'))
+  } finally {
+    mkdirMock.mock.restore()
+  }
+  assert.deepEqual(await readdir(first), ['contents.json', 'synopsis.md'])
+  assert.equal(await readNovelSynopsis(workspace), `${synopsis}\n`)
+  const contents = await workspace.readNovelFile('contents.json')
+  assert.equal((await openNovelWorkspace(options)).state.status, 'uncreated')
+  await assert.rejects(createNovel(workspace), error => error instanceof Error &&
+    error.message.includes(join(first, 'contents.json')) && error.message.includes(join(first, 'synopsis.md')))
+  assert.equal(load.mock.callCount(), 2)
+  assert.equal(await workspace.readNovelFile('contents.json'), contents)
 })
