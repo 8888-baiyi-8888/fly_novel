@@ -3,5 +3,9 @@
 ## 仓库结构
 
 - [`README.md`](README.md) 说明浏览器端职责和应用接入边界。
+- `index.html` 承载平台布局和首页入口。
+- `tsconfig.json` 单独编译浏览器 TypeScript。
+- `copy-assets.mjs` 将 HTML 和静态资源复制到浏览器构建输出。
+- `src/` 按启动入口、HTTP API 和页面分组维护浏览器代码。
 
 浏览器端源码采用独立编译配置。小说写作、工作区文件操作和模型凭据由 Node.js 应用层管理。

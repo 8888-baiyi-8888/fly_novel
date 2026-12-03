@@ -15,6 +15,8 @@
     "world-initialization-files-debug": "pnpm run build && node dist/app/world-initialization-files-debug.js",
     "writer-agent-example": "pnpm run build && node dist/app/writer-agent-example.js",
     "novel-workbench": "pnpm run build && node dist/app/novel-workbench-cli.js",
+    "build:web": "tsc -p clients/web/tsconfig.json && node clients/web/copy-assets.mjs",
+    "web": "node dist/app/web/index.js",
     "init-encryption-key": "pnpm run build && node dist/app/init-encryption-key.js",
     "typecheck": "tsc -p tsconfig.json",
     "test": "pnpm run build:tests && node --test .test-dist/*/tests/**/*.test.js",

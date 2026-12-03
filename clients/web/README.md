@@ -1,8 +1,42 @@
-# 小说 Web 工作台
+# Fly Novel Web 工作台
 
-本目录用于开发小说工作台的浏览器界面，呈现小说简介、章节目录、正文和评估报告，并提供创建小说、确认主角及风格、推进章节批次的操作。
+平台首页以宇宙星图显示 Node.js 绑定的世界。每个世界对应一颗可选择的星星。搜索名称或标识会高亮匹配项，回车可打开首个匹配项的详情。近期查看的世界保存在当前浏览器中。世界总览、世界创建、演绎、小说管理等入口在对应页面接入前显示状态提示。
 
-小说操作复用现有的工作台服务。接入时由 Node.js 应用绑定工作区并向浏览器提供操作接口，目录访问、模型调用与凭据留在应用层。当前已初始化目录，前端框架和运行入口待界面开发时确定。 [现有工作台服务](../../src/app/novel-workbench.ts) · [小说写作架构](../../src/novel-writing/ARCHITECTURE.md)
+## 本地启动
+
+在仓库根目录构建 Node.js 应用和浏览器资源。
+
+```sh
+pnpm run build
+pnpm run build:web
+pnpm run web
+```
+
+打开服务打印的地址，默认是 `http://127.0.0.1:4310/`。可用 `--port` 指定其他端口。未传入配置时，首页显示空列表。
+
+## 绑定已有世界
+
+在 `.fly-novel/web.local.json` 写入世界列表，例如本机已有青河谷交付时可以使用下列配置。
+
+```json
+{
+  "worlds": [
+    {
+      "deliveryPath": "../tmp/world-initialization-example-1fyf8t/delivery/deliveries/46fa8526-f8a5-4cbe-834d-73a386d109a2.json",
+      "name": "青河谷",
+      "description": "以青河为生、资源有限的河谷城邦世界。"
+    }
+  ]
+}
+```
+
+```sh
+pnpm run web --config .fly-novel/web.local.json
+```
+
+每个世界绑定一份已交付的 JSON。相对路径以配置文件所在目录为基准。名称和简介由本地配置提供，省略名称时使用交付中的世界标识。服务启动时读取配置，每次加载列表时只读校验交付。交付失效时，首页提示对应来源和原因，终端保留具体路径和诊断。
+
+## 设计文档
 
 平台、世界和小说工作空间的页面规划见 [Web 页面信息架构](../../docs/modules/clients/web/PAGE-ARCHITECTURE.md)。
 

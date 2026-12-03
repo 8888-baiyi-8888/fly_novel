@@ -24,6 +24,6 @@ pnpm test
 - [故事执行与恢复](src/app/README.md#故事执行与恢复)
 - [打开小说工作区](src/app/README.md#小说工作区)
 - [小说终端工作台](src/app/README.md#小说终端工作台)
-- [小说 Web 工作台目录](clients/web/README.md)
+- [Web 工作台启动与世界绑定](clients/web/README.md)
 
 真实模型完整流程样例可通过 `pnpm run world-initialization-full-example` 启动；输入字符串与确认动作可在[样例源码](src/app/world-initialization-full-example.ts)中修改。样例使用隔离目录并模拟用户确认，具体范围及限制见[应用说明](src/app/README.md)。

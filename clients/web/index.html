@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>宇宙星图 · Fly Novel</title>
+    <link rel="stylesheet" href="/pages/platform/world-list/styles.css">
+    <script type="module" src="/app/index.js"></script>
+  </head>
+  <body>
+    <header class="platform-header">
+      <a class="brand" href="/"><span class="brand-star" aria-hidden="true">✦</span>Fly Novel</a>
+      <form id="world-search-form" class="search" role="search">
+        <span class="search-icon" aria-hidden="true"></span>
+        <input id="world-search" type="search" aria-label="搜索世界" placeholder="搜索世界名称或标识" disabled>
+        <kbd aria-hidden="true">Ctrl K</kbd>
+      </form>
+      <nav class="platform-actions" aria-label="平台操作">
+        <button class="create-button" type="button" data-platform-action="create">＋ 创建世界</button>
+        <button type="button" data-platform-action="tasks">任务中心</button>
+        <button type="button" data-platform-action="settings">设置</button>
+        <button class="user-button" type="button" data-platform-action="user" aria-label="用户入口">人</button>
+      </nav>
+    </header>
+    <main class="workspace">
+      <section class="atlas" aria-labelledby="atlas-title">
+        <div class="atlas-header">
+          <h1 id="atlas-title">宇宙星图</h1>
+          <p id="world-count" class="world-count"></p>
+        </div>
+        <div id="atlas-view" class="atlas-view" aria-label="星图视野">
+          <div id="star-surface" class="star-surface">
+            <canvas id="starfield" width="1600" height="1000" aria-hidden="true"></canvas>
+            <ul id="world-list" class="world-stars" aria-label="世界星星"></ul>
+          </div>
+        </div>
+        <div id="atlas-state" class="atlas-state">
+          <p id="world-status" role="status">正在读取世界…</p>
+          <button id="retry-worlds" type="button" hidden>重试</button>
+          <button class="create-button" type="button" id="empty-create" data-platform-action="create" hidden>＋ 创建世界</button>
+          <noscript>请启用 JavaScript 以查看星图。</noscript>
+        </div>
+        <div class="atlas-bottom">
+          <section id="recent-worlds" class="recent" aria-label="最近访问世界" hidden>
+            <span>最近访问</span>
+            <ul id="recent-list"></ul>
+          </section>
+          <button id="reset-atlas" class="reset-button" type="button" aria-label="重置星图视角">⌾ <span>重置视角</span></button>
+        </div>
+        <details id="world-errors" class="world-errors" hidden>
+          <summary id="world-error-heading">部分世界读取失败</summary>
+          <ul id="world-error-list"></ul>
+          <button id="retry-issues" type="button">重试</button>
+        </details>
+        <p id="platform-notice" class="platform-notice" role="status" hidden></p>
+        <p id="search-status" class="visually-hidden" role="status"></p>
+      </section>
+      <aside id="world-details" class="world-details" aria-labelledby="detail-name" inert>
+        <div class="detail-content">
+          <button id="close-details" class="close-details" type="button" aria-label="关闭世界详情">×</button>
+          <div class="detail-hero"><span class="stellar-core" aria-hidden="true"></span></div>
+          <h2 id="detail-name"></h2>
+          <p id="detail-description" class="detail-description"></p>
+          <dl class="detail-facts">
+            <div><dt>初始化</dt><dd>已交付</dd></div>
+            <div><dt>当前交付</dt><dd>已绑定</dd></div>
+            <div class="detail-version"><dt>交付版本</dt><dd id="detail-delivery"></dd></div>
+            <div><dt>最近活动</dt><dd>暂无数据</dd></div>
+            <div><dt>故事演绎</dt><dd>暂无数据</dd></div>
+            <div><dt>小说</dt><dd>暂无数据</dd></div>
+          </dl>
+          <div class="detail-actions">
+            <button type="button" class="enter-world" data-world-action="overview">进入世界</button>
+            <button type="button" data-world-action="initialization">继续初始化</button>
+            <button type="button" data-world-action="stories">故事演绎</button>
+            <button type="button" data-world-action="novels">小说管理</button>
+          </div>
+          <p id="detail-notice" class="detail-notice" role="status" hidden></p>
+        </div>
+      </aside>
+    </main>
+  </body>
+</html>

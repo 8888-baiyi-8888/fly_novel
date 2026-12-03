@@ -12,7 +12,7 @@
 
 **平台首页**
 
-世界列表 · 最近访问 · 全局任务
+宇宙星图 · 最近访问 · 全局任务
 
 **世界工作空间**
 
@@ -60,35 +60,13 @@
 
 ## 二、平台级页面
 
-### 1. 世界列表首页
+### 1. 宇宙星图首页
 
-[Reband: Modern Dark Project Management Dashboard by NICKELFOX on Dribbble](https://images.openai.com/static-rsc-4/ja4tp371Q3O4RaEgq5r1zGVNHsYypcEmWhvbG1KBZFxS8_w2wFb2WF9PlK02f8msHbUOTHmBc7zsDCPZOfd91iinC4Z7_BO3H2hMXP5lzznoKkVIGirgAjR9frcOkK5Dn3Tnl6mBQwLrXmfG9TGHnTPTkeyybb4JoSfHixsi23Q?purpose=inline)
+首页为全屏深色星图。每个世界是一颗带名称的星星，悬停显示简介，选中后展开右侧详情。详情显示世界简介、交付状态和版本，最近活动、演绎与小说统计随各模块的数据接入。点击星图空白处或按 Esc 可关闭详情。
 
-[dribbble.com](https://dribbble.com/shots/27788004-Reband-Modern-Dark-Project-Management-Dashboard?utm_source=chatgpt.com)
+顶部导航提供世界搜索、创建世界、任务中心、设置和用户入口。搜索按世界名称或标识定位并高亮星星，回车打开首个匹配世界。星图底部提供世界最近访问和重置视角。未绑定世界、无搜索结果和来源失效各有对应提示。
 
-这是打开 Fly Novel 后的默认页面。
-
-| 页面区域 | 功能模块            |
-| ---- | --------------- |
-| 顶部导航 | Logo、搜索、任务中心、设置 |
-| 操作区域 | 创建世界、导入或使用已有资料  |
-| 世界列表 | 世界卡片、搜索、排序、筛选   |
-| 最近访问 | 最近打开的世界及小说      |
-| 全局任务 | 正在运行、等待确认、失败的任务 |
-
-世界卡片展示：
-
-- 世界名称和封面。
-- 世界简介。
-- 当前交付版本。
-- 小说数量。
-- 最近更新时间。
-
-**跳转：**
-
-- 点击世界卡片 → 世界总览。
-- 点击创建世界 → 世界初始化。
-- 点击最近访问的小说 → 对应小说工作空间。
+世界详情中的进入世界、继续初始化、故事演绎和小说管理使用各自的页面入口。对应路由接入前，按钮显示当前状态。创建流程接入后，创建成功的新世界应加入星图并自动选中。
 
 ## 三、世界工作空间
 
@@ -417,7 +395,7 @@
 
 ```mermaid
 flowchart TD
-    Home[平台首页 · 世界列表] --> World[世界总览]
+    Home[平台首页 · 宇宙星图] --> World[世界总览]
     Home --> Init[世界初始化]
     Home --> Tasks[全局任务中心]
     Home --> Novel[小说总览]
