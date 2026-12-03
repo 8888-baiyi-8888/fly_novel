@@ -9,8 +9,19 @@ import { StoryRunError, type WebStoryRuns } from './story-runs/index.js'
 import { createStoryRunSchema, storyActionSchema } from './story-runs/types.js'
 import { NovelBindingError, type WebNovels } from './novels/index.js'
 import { createNovelSchema } from './novels/types.js'
+import { ChapterBatchError } from './novels/batches.js'
 
-const worldApi = /^\/api\/worlds\/([^/]+)(?:\/(resources|initialization|deliveries|story-runs|novels)(?:\/([^/]+))?)?(?:\/chapters\/([^/]+))?\/?$/
+const worldApi = /^\/api\/worlds\/([^/]+)(?:\/(resources|initialization|deliveries|story-runs|novels)(?:\/([^/]+))?)?(?:\/(chapters|batches)(?:\/([^/]+))?)?\/?$/
+const preparationSchema = z.discriminatedUnion('action', [
+  z.object({ action: z.literal('prepare'), chapterCount: z.number().int().positive().optional() }).strict(),
+  z.object({ action: z.literal('cancel') }).strict(),
+])
+const batchActionSchema = z.discriminatedUnion('action', [
+  z.object({ action: z.literal('advance') }).strict(),
+  z.object({ action: z.literal('cancel') }).strict(),
+  z.object({ action: z.literal('confirm'), protagonistIds: z.array(z.uuid()).min(1).optional(),
+    style: z.string().min(1).optional() }).strict().refine(input => input.protagonistIds !== undefined || input.style !== undefined),
+])
 const createSchema = z.object({
   name: z.string().trim().min(1).max(120),
   idea: z.string().trim().min(1).max(12000),
@@ -45,7 +56,7 @@ async function handle(request: IncomingMessage, response: ServerResponse, path: 
   const { storage } = initialization
   const route = worldApi.exec(path)
   const subpage = route?.[2]
-  const allowPost = !route || subpage === 'story-runs' || (subpage === 'novels' && !route[4] && route[3] !== 'new') ||
+  const allowPost = !route || subpage === 'story-runs' || (subpage === 'novels' && route[4] !== 'chapters' && route[3] !== 'new') ||
     (subpage === 'initialization' && (!route[3] || route[3] === 'cancel'))
   if (request.method !== 'GET' && (request.method !== 'POST' || !allowPost)) {
     response.setHeader('Allow', allowPost ? 'GET, POST' : 'GET')
@@ -70,15 +81,18 @@ async function handle(request: IncomingMessage, response: ServerResponse, path: 
   }
   let worldId: string
   let recordId: string | undefined
-  let chapterId: string | undefined
+  const novelSection = route[4]
+  let itemId: string | undefined
   try {
     worldId = decodeURIComponent(route[1])
     recordId = route[3] === undefined ? undefined : decodeURIComponent(route[3])
-    chapterId = route[4] === undefined ? undefined : decodeURIComponent(route[4])
+    itemId = route[5] === undefined ? undefined : decodeURIComponent(route[5])
   } catch {
     throw new RequestError(400, '链接中的标识格式无效。')
   }
-  if (chapterId !== undefined && (subpage !== 'novels' || !recordId || recordId === 'new')) throw new RequestError(404, '找不到章节入口。')
+  if (novelSection && (subpage !== 'novels' || !recordId || recordId === 'new' || (novelSection === 'chapters' && !itemId))) {
+    throw new RequestError(404, '找不到对应的小说入口。')
+  }
   if (subpage === 'novels') {
     if (recordId === 'new') {
       const sources = await novels.sources(worldId)
@@ -88,10 +102,35 @@ async function handle(request: IncomingMessage, response: ServerResponse, path: 
     if (recordId) {
       const novel = await novels.get(worldId, recordId)
       if (!novel) throw new RequestError(404, '当前世界没有这本小说。')
-      if (chapterId !== undefined) {
-        const chapter = await novels.chapter(novel, chapterId)
+      if (novelSection === 'chapters' && itemId) {
+        const chapter = await novels.chapter(novel, itemId)
         if (!chapter) throw new RequestError(404, '当前小说没有这一章。')
         return json(response, 200, chapter)
+      }
+      if (novelSection === 'batches') {
+        const context = await novels.batchContext(novel)
+        const batches = novels.batches
+        if (!itemId) {
+          if (request.method === 'GET') return json(response, 200, await batches.history(context))
+          const input = preparationSchema.safeParse(await body(request))
+          if (!input.success) throw new RequestError(400, '请选择有效章数。')
+          if (input.data.action === 'cancel') batches.cancel(context)
+          else batches.prepare(context, input.data.chapterCount)
+          return json(response, 202, {})
+        }
+        const detail = await batches.detail(context, itemId)
+        if (!detail) throw new RequestError(404, '当前小说没有这个批次。')
+        if (request.method === 'GET') return json(response, 200, detail)
+        const input = batchActionSchema.safeParse(await body(request))
+        if (!input.success) throw new RequestError(400, '批次操作或确认选项无效。')
+        if (input.data.action === 'confirm') {
+          const { protagonistIds, style } = input.data
+          await batches.confirm(context, itemId, { protagonistIds, style })
+          return json(response, 200, {})
+        }
+        if (input.data.action === 'cancel') batches.cancel(context, itemId)
+        else await batches.advance(context, itemId)
+        return json(response, 202, {})
       }
       if (request.method === 'GET') return json(response, 200, await novels.detail(novel))
       const retry = z.object({ action: z.literal('retry') }).strict().safeParse(await body(request))
@@ -179,6 +218,7 @@ export async function handleWorldApi(request: IncomingMessage, response: ServerR
     else if (error instanceof InitializationConflict) json(response, 409, { error: error.message })
     else if (error instanceof StoryRunError) json(response, 409, { error: error.message })
     else if (error instanceof NovelBindingError) json(response, 409, { error: error.message })
+    else if (error instanceof ChapterBatchError) json(response, 409, { error: error.message })
     else {
       console.error(error)
       json(response, 500, { error: '世界工作区暂时无法读取，请查看服务终端。' })

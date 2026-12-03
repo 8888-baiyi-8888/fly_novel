@@ -21,6 +21,7 @@ const assets = new Map([
   ['/api/initialization.js', ['api/initialization.js', 'text/javascript']],
   ['/api/story-runs.js', ['api/story-runs.js', 'text/javascript']],
   ['/api/novels.js', ['api/novels.js', 'text/javascript']],
+  ['/api/novel-batches.js', ['api/novel-batches.js', 'text/javascript']],
   ['/pages/platform/world-list/index.js', ['pages/platform/world-list/index.js', 'text/javascript']],
   ['/pages/platform/world-list/styles.css', ['pages/platform/world-list/styles.css', 'text/css']],
   ['/pages/world/styles.css', ['pages/world/styles.css', 'text/css']],
@@ -40,10 +41,13 @@ const assets = new Map([
   ['/pages/novel/chapter-editor/index.js', ['pages/novel/chapter-editor/index.js', 'text/javascript']],
   ['/pages/novel/chapter-evaluation/index.js', ['pages/novel/chapter-evaluation/index.js', 'text/javascript']],
   ['/pages/novel/material-binding/index.js', ['pages/novel/material-binding/index.js', 'text/javascript']],
+  ['/pages/novel/writing/index.js', ['pages/novel/writing/index.js', 'text/javascript']],
+  ['/pages/novel/batch-history/index.js', ['pages/novel/batch-history/index.js', 'text/javascript']],
+  ['/pages/novel/batch-detail/index.js', ['pages/novel/batch-detail/index.js', 'text/javascript']],
   ['/pages/novel/styles.css', ['pages/novel/styles.css', 'text/css']],
 ] as const)
 
-const worldPage = /^\/worlds\/[^/]+(?:\/(?:resources|deliveries|story-runs)(?:\/[^/]+)?|\/(?:initialization|delivery-review)|\/novels(?:\/[^/]+(?:\/(?:materials|chapters(?:\/[^/]+(?:\/evaluation)?)?))?)?)?\/?$/
+const worldPage = /^\/worlds\/[^/]+(?:\/(?:resources|deliveries|story-runs)(?:\/[^/]+)?|\/(?:initialization|delivery-review)|\/novels(?:\/[^/]+(?:\/(?:materials|writing|batches(?:\/[^/]+)?|chapters(?:\/[^/]+(?:\/evaluation)?)?))?)?)?\/?$/
 
 async function main() {
   const { values } = parseArgs({ options: {

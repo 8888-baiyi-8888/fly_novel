@@ -35,6 +35,8 @@ export interface NovelWorkspaceReader {
 
 export interface NovelWorkspace extends NovelWorkspaceReader {
   readonly chapters: ChapterStore
+  /** 枚举小说目录中的普通文件名，供可信工作台发现已保存的批次。 */
+  listNovelFiles(): Promise<string[]>
   /** 打开时观察到的小说状态，重开可刷新。 */
   readonly state: NovelWorkspaceState
   readState(): Promise<NovelWorkspaceState>
@@ -67,6 +69,7 @@ export interface ChapterWritingChoices {
 export interface ChapterBatchProgress {
   readonly id: string
   readonly chapterCount: number
+  readonly openedAt: number
   readonly deadline: number
   readonly protagonists: readonly ProtagonistCandidate[]
   readonly styles: readonly string[]
@@ -90,6 +93,7 @@ export interface NovelOperations {
   createChapters(request?: { readonly chapterCount?: number; readonly batchId?: string }, signal?: AbortSignal): Promise<ChapterBatchResult>
   confirmChapterBatch(id: string, choice: ChapterBatchChoice): Promise<ChapterBatchResult>
   inspectChapterBatch(id: string): Promise<ChapterBatchResult>
+  listChapterBatches(): Promise<readonly ChapterBatchResult[]>
   readNovel(): Promise<NovelOverview>
   readChapter(id: string): Promise<SavedChapter>
 }

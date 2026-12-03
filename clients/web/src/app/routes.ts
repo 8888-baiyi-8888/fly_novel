@@ -46,3 +46,12 @@ export function chaptersHref(worldId: string, novelId: string, chapterId?: strin
 export function chapterLabel(number: number, title: string): string {
   return `第${String(number).padStart(3, '0')}章 ${title}`
 }
+
+export function batchesHref(worldId: string, novelId: string, batchId?: string): string {
+  const base = `${novelsHref(worldId, novelId)}/batches`
+  return batchId ? `${base}/${encodeURIComponent(batchId)}` : base
+}
+
+export function writingHref(worldId: string, novelId: string): string {
+  return `${novelsHref(worldId, novelId)}/writing`
+}

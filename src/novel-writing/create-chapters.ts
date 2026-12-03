@@ -110,6 +110,7 @@ async function progress(workspace: NovelWorkspace, plan: z.infer<typeof planSche
   if (completedChapters.length && (!protagonists || !style)) throw new Error(`批次已有章节但确认记录缺失：${plan.id}`)
   return {
     id: plan.id, chapterCount: plan.chapterCount, deadline: plan.deadline,
+    openedAt: plan.openedAt,
     protagonists: plan.protagonists, styles: plan.styles,
     choices: { protagonistIds: protagonists?.value, style: style?.value },
     completedChapters,
@@ -145,6 +146,17 @@ export async function prepareChapterBatch(workspace: NovelWorkspace, options: Ch
 /** 读取原候选、期限、确认与目录进度。 */
 export async function inspectChapterBatch(workspace: NovelWorkspace, batchId: string): Promise<ChapterBatchResult> {
   return progress(workspace, await readPlan(workspace, batchId))
+}
+
+/** 只读取小说目录下正式的批次计划，候选记录和临时文件不纳入列表。 */
+export async function listChapterBatches(workspace: NovelWorkspace): Promise<ChapterBatchResult[]> {
+  const plans = []
+  for (const file of await workspace.listNovelFiles()) {
+    const batchId = /^\.chapter-batch-([0-9a-f-]+)\.json$/i.exec(file)?.[1]
+    if (batchId && id.safeParse(batchId).success) plans.push(await readPlan(workspace, batchId))
+  }
+  plans.sort((a, b) => b.openedAt - a.openedAt || b.id.localeCompare(a.id))
+  return Promise.all(plans.map(plan => progress(workspace, plan)))
 }
 
 /** 独立确认一项或两项。已经确认的选择保持固定。 */

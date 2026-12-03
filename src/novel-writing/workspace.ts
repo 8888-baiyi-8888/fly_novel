@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { constants } from 'node:fs'
-import { access, link, lstat, mkdir, open, readFile, realpath, rename, unlink } from 'node:fs/promises'
+import { access, link, lstat, mkdir, open, readdir, readFile, realpath, rename, unlink } from 'node:fs/promises'
 import { dirname, join, relative, resolve } from 'node:path'
 import { isPathUnder } from '@fly-novel/fs-sandbox'
 import { z } from 'zod'
@@ -213,6 +213,10 @@ export async function openNovelWorkspace(options: NovelWorkspaceOptions): Promis
     readWorld,
     readSettledStories,
     readNovelFile,
+    listNovelFiles: () => atSource('小说目录读取失败', root, async () => {
+      await identify(root, true)
+      return (await readdir(root, { withFileTypes: true })).filter(entry => entry.isFile()).map(entry => entry.name)
+    }),
     createNovelFile,
     initializeNovel,
   })

@@ -19,7 +19,8 @@ function source(value: unknown): value is NovelSource {
 }
 
 function detail(value: unknown): value is NovelDetail {
-  if (!record(value) || !text(value, 'id', 'worldId') || typeof value.managed !== 'boolean' || !source(value.sources)) return false
+  if (!record(value) || !text(value, 'id', 'worldId') || typeof value.managed !== 'boolean' ||
+    typeof value.writable !== 'boolean' || !source(value.sources)) return false
   const { novel, operation } = value
   if (operation !== undefined && (typeof operation !== 'string' || !['running', 'completed', 'failed', 'cancelled'].includes(operation))) return false
   return record(novel) && (novel.status === 'uncreated' ||

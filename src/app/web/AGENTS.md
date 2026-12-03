@@ -8,4 +8,4 @@
 - `world-storage.ts`、`world-initialization.ts` 管理 Web 创建的世界和初始化操作。
 - `world-list.ts`、`world-deliveries.ts`、`world-resources.ts` 读取获准的世界交付并生成目录。
 - `story-runs/` 将世界交付、持久故事运行和结算素材装配到 Web。
-- `novels/` 管理 Web 小说目录和已有小说绑定，复用小说工作台操作。
+- `novels/` 管理 Web 小说目录、已有小说绑定和章节批次，复用小说工作台操作。

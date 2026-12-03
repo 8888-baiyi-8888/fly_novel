@@ -1,6 +1,6 @@
 import { readNovel, retryNovel } from '../../../api/novels.js'
 import type { NovelDetail } from '../../../api/types.js'
-import { chapterLabel, chaptersHref, novelsHref } from '../../../app/routes.js'
+import { batchesHref, chapterLabel, chaptersHref, novelsHref, writingHref } from '../../../app/routes.js'
 
 export function mountNovelOverview(page: HTMLElement, initial: NovelDetail, signal: AbortSignal): void {
   const document = page.ownerDocument
@@ -34,6 +34,20 @@ export function mountNovelOverview(page: HTMLElement, initial: NovelDetail, sign
       materials.href = `${novelsHref(worldId, id)}/materials`
       materials.textContent = '素材绑定'
       links.append(chapters, materials)
+      const batches = document.createElement('a')
+      batches.href = batchesHref(worldId, id)
+      batches.textContent = '查看创作批次'
+      links.append(batches)
+      if (detail.writable) {
+        const writing = document.createElement('a')
+        writing.href = writingHref(worldId, id)
+        writing.textContent = '开始章节创作'
+        links.append(writing)
+        const writingNav = document.getElementById('nav-novel-writing')
+        if (writingNav) writingNav.hidden = false
+      }
+      const batchNav = document.getElementById('nav-novel-batches')
+      if (batchNav) batchNav.hidden = false
       const latest = novel.chapters.at(-1)
       if (latest) {
         const link = document.createElement('a')

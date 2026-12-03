@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import { mkdir, readdir } from 'node:fs/promises'
+import { mkdir, readdir, realpath } from 'node:fs/promises'
 import { join } from 'node:path'
 import { z } from 'zod'
 import { inspectSavedChapterEvaluation, type NovelOverview, type NovelWorkspaceOptions } from '../../../novel-writing/index.js'
@@ -9,6 +9,7 @@ import { openNovelWorkbench } from '../../novel-workbench.js'
 import { type WebStoryRuns } from '../story-runs/index.js'
 import { isMissing, requireDirectory } from '../world-storage.js'
 import { managedNovelSchema, type CreateNovelInput, type ExistingNovelBinding, type ManagedNovel } from './types.js'
+import { WebChapterBatches } from './batches.js'
 
 type Entry = { managed: true; value: ManagedNovel; directory: string } | { managed: false; value: ExistingNovelBinding }
 type Job = { status: 'running' | 'completed' | 'failed' | 'cancelled'; controller: AbortController; done?: Promise<void> }
@@ -18,10 +19,13 @@ export class NovelBindingError extends Error {}
 
 export class WebNovels {
   private readonly jobs = new Map<string, Job>()
+  readonly batches: WebChapterBatches
   private closing = false
 
   constructor(private readonly root: string, private readonly existing: readonly ExistingNovelBinding[],
-    private readonly stories: WebStoryRuns, private readonly timeout: number) {}
+    private readonly stories: WebStoryRuns, private readonly timeout: number) {
+    this.batches = new WebChapterBatches(timeout)
+  }
 
   async sources(worldId: string) {
     const result = []
@@ -88,7 +92,17 @@ export class WebNovels {
       status: overview.status, title: overview.title, synopsis: overview.synopsis,
       chapters: overview.chapters.map(({ id, title, reportPath }, index) => ({ id, title, number: index + 1, hasEvaluation: reportPath !== null })),
     } : overview
-    return { id: entry.value.id, worldId: entry.value.worldId, managed: entry.managed, sources, novel, operation: status }
+    return { id: entry.value.id, worldId: entry.value.worldId, managed: entry.managed,
+      writable: entry.managed || entry.value.writable === true, sources, novel, operation: status }
+  }
+
+  async batchContext(entry: Entry) {
+    const { paths } = await this.binding(entry)
+    const workbench = await openNovelWorkbench(paths)
+    if ((await workbench.readNovel()).status !== 'existing') throw new NovelBindingError('请先完成小说创建。')
+    const directory = await realpath(paths.novelDirectory)
+    const key = process.platform === 'win32' ? directory.toLowerCase() : directory
+    return { directory, key, workbench, writable: entry.managed || entry.value.writable === true }
   }
 
   async list(worldId: string) {
@@ -151,6 +165,6 @@ export class WebNovels {
   async close(): Promise<void> {
     this.closing = true
     for (const job of this.jobs.values()) if (job.status === 'running') job.controller.abort()
-    await Promise.all([...this.jobs.values()].map(job => job.done))
+    await Promise.all([this.batches.close(), ...[...this.jobs.values()].map(job => job.done)])
   }
 }

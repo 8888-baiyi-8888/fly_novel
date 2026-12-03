@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import type { NovelOperations, NovelWorkspaceOptions } from '../novel-writing/index.js'
+import { listChapterBatches } from '../novel-writing/index.js'
 import { advanceChapterBatch, confirmChapterBatch, createNovel, inspectChapterBatch, openNovelWorkspace, prepareChapterBatch, readNovelSynopsis } from './novel-writing.js'
 
 const chapterRequest = z.object({ chapterCount: z.number().int().positive().optional(), batchId: z.uuid().optional() }).strict()
@@ -19,6 +20,7 @@ export async function openNovelWorkbench(options: NovelWorkspaceOptions): Promis
     },
     confirmChapterBatch: (id, choice) => confirmChapterBatch(workspace, id, choice),
     inspectChapterBatch: id => inspectChapterBatch(workspace, id),
+    listChapterBatches: () => listChapterBatches(workspace),
     async readNovel() {
       const state = await workspace.readState()
       if (state.status === 'uncreated') return state

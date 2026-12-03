@@ -136,7 +136,7 @@ p { color: var(--muted); }
   background: var(--panel);
 }
 .world-form label { display: block; width: 100%; }
-.world-form textarea, .world-form select, .world-form input:not([type="checkbox"]) {
+.world-form textarea, .world-form select, .world-form input:not([type="checkbox"], [type="radio"]) {
   display: block;
   width: 100%;
   margin-top: .38rem;
@@ -148,7 +148,7 @@ p { color: var(--muted); }
   font: inherit;
 }
 .world-form textarea { min-height: 7rem; resize: vertical; }
-.world-form input[type="checkbox"] { margin-right: .55rem; accent-color: #bcaaff; }
+.world-form input:is([type="checkbox"], [type="radio"]) { margin-right: .55rem; accent-color: #bcaaff; }
 .world-form button:disabled { opacity: .55; cursor: progress; }
 .snapshot-document, .delivery-list li, .review-diff {
   margin: .75rem 0;

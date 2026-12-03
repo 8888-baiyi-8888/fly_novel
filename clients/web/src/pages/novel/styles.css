@@ -36,6 +36,14 @@
 .novel-bindings { display: grid; grid-template-columns: minmax(7rem, 12rem) minmax(0, 1fr); max-width: 46rem; }
 .novel-bindings dt, .novel-bindings dd { margin: 0; padding: .7rem .5rem; border-bottom: 1px solid var(--border); overflow-wrap: anywhere; }
 .novel-bindings dt { color: var(--muted); }
+.batch-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(20rem, 100%), 1fr)); gap: 1rem; }
+.batch-options .world-form { margin: 0; min-width: 0; }
+.batch-options fieldset { min-width: 0; width: 100%; border: 0; padding: 0; margin: 0; }
+.batch-options legend { margin-bottom: .6rem; font-weight: 650; }
+.batch-options label { padding: .34rem 0; overflow-wrap: anywhere; }
+.batch-options button { margin-top: .75rem; }
+.batch-actions button:disabled { opacity: .55; cursor: not-allowed; }
+.batch-reason { white-space: pre-wrap; overflow-wrap: anywhere; color: #e9bfd7; }
 @media (max-width: 700px) {
   .chapter-lines { padding: 1rem .65rem; font-size: 1rem; }
   .chapter-lines:has(li:target) { padding-inline-start: 2.3rem; }

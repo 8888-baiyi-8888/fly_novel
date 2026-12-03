@@ -122,9 +122,36 @@ export interface NovelDetail {
   id: string
   worldId: string
   managed: boolean
+  writable: boolean
   sources: NovelSource
   operation?: 'running' | 'completed' | 'failed' | 'cancelled'
   novel: { status: 'uncreated' } | { status: 'existing'; title: string; synopsis: string; chapters: NovelChapterSummary[] }
+}
+
+export interface NovelBatch {
+  id: string
+  chapterCount: number
+  openedAt: number
+  deadline: number
+  protagonists: { id: string; name: string }[]
+  styles: string[]
+  choices: { protagonistIds?: string[]; style?: string }
+  completedChapters: { id: string; title: string }[]
+  status: 'awaiting-confirmation' | 'ready' | 'running' | 'completed' | 'failed' | 'cancelled'
+  reason?: string
+}
+
+export interface NovelBatchHistory {
+  batches: NovelBatch[]
+  writable: boolean
+  serverTime: number
+  preparation?: { status: 'running' | 'completed' | 'failed' | 'cancelled'; batchId?: string; reason?: string }
+}
+
+export interface NovelBatchDetail {
+  batch: NovelBatch
+  writable: boolean
+  serverTime: number
 }
 
 export interface NovelListItem {

@@ -16,32 +16,46 @@ import { mountChapterDirectory } from '../pages/novel/chapter-directory/index.js
 import { mountChapterReader } from '../pages/novel/chapter-editor/index.js'
 import { mountChapterEvaluation } from '../pages/novel/chapter-evaluation/index.js'
 import { mountNovelBinding } from '../pages/novel/material-binding/index.js'
-import { chaptersHref, deliveriesHref, initializationHref, novelsHref, resourcesHref, storyRunsHref, worldHref } from './routes.js'
+import { mountWriting } from '../pages/novel/writing/index.js'
+import { mountBatchHistory } from '../pages/novel/batch-history/index.js'
+import { mountBatchDetail } from '../pages/novel/batch-detail/index.js'
+import { batchesHref, chaptersHref, deliveriesHref, initializationHref, novelsHref, resourcesHref, storyRunsHref, worldHref, writingHref } from './routes.js'
 
 const page = document.getElementById('world-page')!
-const match = /^\/worlds\/([^/]+)(?:\/(resources|deliveries|initialization|delivery-review|story-runs|novels)(?:\/([^/]+))?)?(?:\/(materials|chapters)(?:\/([^/]+)(?:\/(evaluation))?)?)?\/?$/.exec(location.pathname)
+const match = /^\/worlds\/([^/]+)(?:\/(resources|deliveries|initialization|delivery-review|story-runs|novels)(?:\/([^/]+))?)?(?:\/(materials|chapters|writing|batches)(?:\/([^/]+)(?:\/(evaluation))?)?)?\/?$/.exec(location.pathname)
 const controller = new AbortController()
 window.addEventListener('pagehide', event => {
   if (!event.persisted) controller.abort()
 }, { signal: controller.signal })
 
-async function openNovel(worldId: string, id: string, section?: string, chapterId?: string, evaluation = false) {
+async function openNovel(worldId: string, id: string, section?: string, itemId?: string, evaluation = false) {
   const signal = controller.signal
   const detail = await readNovel(worldId, id, signal)
   const overview = document.querySelector<HTMLAnchorElement>('#nav-novel-overview')!
   const chapters = document.querySelector<HTMLAnchorElement>('#nav-novel-chapters')!
   const materials = document.querySelector<HTMLAnchorElement>('#nav-novel-materials')!
+  const writing = document.querySelector<HTMLAnchorElement>('#nav-novel-writing')!
+  const batches = document.querySelector<HTMLAnchorElement>('#nav-novel-batches')!
   document.querySelector<HTMLAnchorElement>('#nav-novel-list')!.href = novelsHref(worldId)
   overview.href = novelsHref(worldId, id)
   chapters.href = chaptersHref(worldId, id)
   materials.href = `${novelsHref(worldId, id)}/materials`
-  const current = section === 'materials' ? materials : section === 'chapters' ? chapters : overview
+  writing.href = writingHref(worldId, id)
+  writing.hidden = !detail.writable || detail.novel.status !== 'existing'
+  batches.href = batchesHref(worldId, id)
+  batches.hidden = detail.novel.status !== 'existing'
+  const current = section === 'materials' ? materials : section === 'chapters' ? chapters :
+    section === 'writing' ? writing : section === 'batches' ? batches : overview
   current.setAttribute('aria-current', 'page')
   document.getElementById('novel-nav')!.hidden = false
   if (detail.novel.status === 'existing') document.title = `${detail.novel.title} · Fly Novel`
   if (section === 'materials') mountNovelBinding(page, detail)
-  else if (section === 'chapters' && chapterId) {
-    const chapter = await readNovelChapter(worldId, id, chapterId, signal)
+  else if (section === 'writing') await mountWriting(page, detail, signal)
+  else if (section === 'batches') {
+    if (itemId) await mountBatchDetail(page, detail, itemId, signal)
+    else await mountBatchHistory(page, detail, signal)
+  } else if (section === 'chapters' && itemId) {
+    const chapter = await readNovelChapter(worldId, id, itemId, signal)
     if (evaluation) mountChapterEvaluation(page, detail, chapter)
     else mountChapterReader(page, detail, chapter)
   } else if (section === 'chapters') mountChapterDirectory(page, detail)

@@ -5,7 +5,8 @@ import { z } from 'zod'
 const text = z.string().trim().min(1)
 const configSchema = z.object({
   worlds: z.array(z.object({ deliveryPath: text, name: text.optional(), description: text.optional() }).strict()).default([]),
-  novels: z.array(z.object({ id: z.uuid(), worldId: text, novelDirectory: text, worldDeliveryPath: text, storyRunDirectory: text }).strict()).default([]),
+  novels: z.array(z.object({ id: z.uuid(), worldId: text, novelDirectory: text, worldDeliveryPath: text, storyRunDirectory: text,
+    writable: z.boolean().optional() }).strict()).default([]),
 }).strict()
 
 export async function loadWebConfig(configPath: string | undefined) {
