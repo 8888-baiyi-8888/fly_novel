@@ -1,5 +1,5 @@
 import { copyFile } from 'node:fs/promises'
 
-for (const path of ['index.html', 'src/pages/platform/world-list/styles.css']) {
+for (const path of ['index.html', 'workspace.html', 'src/pages/platform/world-list/styles.css', 'src/pages/world/styles.css']) {
   await copyFile(new URL(path, import.meta.url), new URL(`dist/${path.replace(/^src\//, '')}`, import.meta.url))
 }

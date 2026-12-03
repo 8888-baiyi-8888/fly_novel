@@ -1,5 +1,6 @@
 import { readWorldList } from '../../../api/index.js'
 import type { WorldSummary } from '../../../api/types.js'
+import { worldHref } from '../../../app/routes.js'
 
 const recentKey = 'fly-novel:recent-worlds'
 const starColors = ['#b8caff', '#b3e7fa', '#f6cbb0', '#d7b5ff', '#f8badb']
@@ -10,7 +11,6 @@ const platformMessages: Record<string, string> = {
   user: '用户页面尚未接入。',
 }
 const worldMessages: Record<string, string> = {
-  overview: '世界总览将在下一步接入。',
   initialization: '世界初始化工作台尚未接入。',
   stories: '故事演绎页面尚未接入。',
   novels: '小说管理页面尚未接入。',
@@ -178,6 +178,7 @@ export function mountWorldList(document: Document): void {
     element('detail-name').textContent = star.world.name
     element('detail-description').textContent = star.world.description ?? '暂无简介'
     element('detail-delivery').textContent = star.world.deliveryId
+    element<HTMLAnchorElement>('enter-world').href = worldHref(star.world.id)
     details.style.setProperty('--star-color', star.item.style.getPropertyValue('--star-color'))
     detailNotice.hidden = true
     details.inert = false

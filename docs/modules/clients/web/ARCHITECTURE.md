@@ -35,6 +35,7 @@ Node.js 启动入口负责读取配置、绑定获准的工作区并启动 HTTP 
 ```text
 clients/web/
 ├─ index.html                 # 浏览器入口和平台首页布局
+├─ workspace.html             # 世界工作区布局
 ├─ copy-assets.mjs            # 复制浏览器静态资源
 ├─ tsconfig.json              # 浏览器编译选项
 └─ src/
@@ -77,6 +78,8 @@ src/app/
 `app/` 通过页面的 `index.ts` 装配路由。页面入口、该页专用的组件、表单状态、样式和类型跟随页面目录维护。以 `pages/novel/writing/` 为例，主角选择、风格选择和批次进度都放在这里。演绎详情的 Tab 与审阅面板放在 `story-run-detail/`。当另一个页面实际复用某个界面组件时，再将该组件提取为共用组件。
 
 页面间通过路由和业务 ID 跳转，页面专用代码依赖本页组件和 `api/`。平台首页通过 `GET /api/worlds` 获取已绑定世界和逐来源读取问题。世界名与简介取自本地配置，世界和交付 ID 取自经校验的交付。星图背景使用 Canvas，世界节点和详情使用原生 DOM 控件，最近查看记录保存在浏览器。浏览器输出到 `clients/web/dist/`，Node.js 构建继续使用根目录的 `dist/`。启动与配置见 [Web 工作台使用说明](../../../../clients/web/README.md)。
+
+世界总览和资料目录共享 `GET /api/worlds/:worldId`，正文通过 `GET /api/worlds/:worldId/resources/:resourceId` 单独获取。世界 ID 只能匹配应用显式绑定的交付。资源标识由世界 ID 和交付目标生成，正文直接从交付快照读取。资料分类保存在目录链接中，详情链接保留所属世界和资料标识。
 
 ## 3. 实施顺序
 

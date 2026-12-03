@@ -1,17 +1,32 @@
 import { once } from 'node:events'
 import { readFile } from 'node:fs/promises'
 import { createServer } from 'node:http'
+import type { ServerResponse } from 'node:http'
 import { resolve } from 'node:path'
 import { parseArgs } from 'node:util'
 import { listWorlds, loadWorldBindings } from './world-list.js'
+import { openWorldResources } from './world-resources.js'
 
 const assets = new Map([
   ['/', ['index.html', 'text/html']],
+  ['/workspace.html', ['workspace.html', 'text/html']],
   ['/app/index.js', ['app/index.js', 'text/javascript']],
+  ['/app/world.js', ['app/world.js', 'text/javascript']],
+  ['/app/routes.js', ['app/routes.js', 'text/javascript']],
   ['/api/index.js', ['api/index.js', 'text/javascript']],
   ['/pages/platform/world-list/index.js', ['pages/platform/world-list/index.js', 'text/javascript']],
   ['/pages/platform/world-list/styles.css', ['pages/platform/world-list/styles.css', 'text/css']],
+  ['/pages/world/styles.css', ['pages/world/styles.css', 'text/css']],
+  ['/pages/world/overview/index.js', ['pages/world/overview/index.js', 'text/javascript']],
+  ['/pages/world/resources/index.js', ['pages/world/resources/index.js', 'text/javascript']],
 ] as const)
+
+const worldPage = /^\/worlds\/[^/]+(?:\/resources(?:\/[^/]+)?)?\/?$/
+const worldApi = /^\/api\/worlds\/([^/]+)(?:\/resources\/([^/]+))?\/?$/
+
+function json(response: ServerResponse, status: number, data: unknown): void {
+  response.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8' }).end(JSON.stringify(data))
+}
 
 async function main() {
   const { values } = parseArgs({ options: {
@@ -43,16 +58,31 @@ async function main() {
       return
     }
     const path = request.url?.split('?')[0] ?? ''
-    if (path === '/api/worlds') {
-      void listWorlds(bindings).then(result => {
-        response.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' }).end(JSON.stringify(result))
-      }).catch(error => {
+    const api = worldApi.exec(path)
+    if (path === '/api/worlds' || api) {
+      void (async () => {
+        if (!api) return json(response, 200, await listWorlds(bindings))
+        let worldId: string
+        let resourceId: string | undefined
+        try {
+          worldId = decodeURIComponent(api[1])
+          resourceId = api[2] === undefined ? undefined : decodeURIComponent(api[2])
+        } catch {
+          return json(response, 400, { error: '链接中的标识格式无效。' })
+        }
+        const workspace = await openWorldResources(bindings, worldId)
+        if (!workspace) return json(response, 404, { error: '找不到该世界，或该世界当前没有可读取的绑定。' })
+        if (resourceId === undefined) return json(response, 200, workspace.catalog)
+        const resource = workspace.resources.get(resourceId)
+        if (!resource) return json(response, 404, { error: '当前世界的交付中找不到这份资料。' })
+        json(response, 200, resource)
+      })().catch(error => {
         console.error(error)
-        response.writeHead(500).end()
+        json(response, 500, { error: '世界资料暂时无法读取，请重试。' })
       })
       return
     }
-    const file = files.get(path)
+    const file = files.get(worldPage.test(path) ? '/workspace.html' : path)
     if (file) response.writeHead(200, { 'Content-Type': `${file.contentType}; charset=utf-8` }).end(file.body)
     else response.writeHead(404).end()
   })

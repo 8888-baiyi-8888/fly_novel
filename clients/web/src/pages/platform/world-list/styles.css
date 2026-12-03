@@ -104,7 +104,7 @@ button { color: inherit; cursor: pointer; }
 }
 .platform-actions { display: flex; justify-self: end; align-items: center; gap: .35rem; }
 .platform-actions button, .reset-button, .recent button, .atlas-state button,
-.world-errors button, .detail-actions button, .close-details {
+.world-errors button, .detail-actions button, .detail-actions a, .close-details {
   border: 1px solid transparent;
   border-radius: .52rem;
   padding: .46rem .7rem;
@@ -374,7 +374,7 @@ button.reset-button:hover { background: #252642; }
 .detail-actions { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: 1.25rem; }
 .detail-actions button { flex: 1; border-color: var(--edge); background: #1e2139; }
 .detail-actions button:hover { background: #32294f; }
-.detail-actions .enter-world { flex-basis: 100%; }
+.detail-actions .enter-world { flex-basis: 100%; text-align: center; text-decoration: none; }
 .detail-notice { color: #e4ccff; margin: .7rem 0 0; font-size: .9rem; }
 
 @media (max-width: 900px) {

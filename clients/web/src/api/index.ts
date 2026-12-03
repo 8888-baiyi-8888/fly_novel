@@ -1,4 +1,4 @@
-import type { WorldList, WorldSummary } from './types.js'
+import type { ResourceCategory, ResourceSummary, WorldCatalog, WorldList, WorldResource, WorldSummary } from './types.js'
 
 function isWorld(value: unknown): value is WorldSummary {
   return typeof value === 'object' && value !== null &&
@@ -24,4 +24,57 @@ export async function readWorldList(signal: AbortSignal): Promise<WorldList> {
     throw new Error('世界列表响应格式无效。')
   }
   return { worlds: data.worlds, issues: data.issues }
+}
+
+function isResource(value: unknown): value is ResourceSummary {
+  return typeof value === 'object' && value !== null &&
+    'id' in value && typeof value.id === 'string' &&
+    'title' in value && typeof value.title === 'string' &&
+    (!('summary' in value) || typeof value.summary === 'string')
+}
+
+function isCategory(value: unknown): value is ResourceCategory {
+  return typeof value === 'object' && value !== null &&
+    'id' in value && typeof value.id === 'string' &&
+    'label' in value && typeof value.label === 'string' &&
+    'resources' in value && Array.isArray(value.resources) && value.resources.every(isResource)
+}
+
+async function readWorldApi(path: string, signal: AbortSignal): Promise<unknown> {
+  const response = await fetch(path, { signal })
+  const data: unknown = await response.json()
+  if (!response.ok) {
+    if (typeof data === 'object' && data !== null && 'error' in data && typeof data.error === 'string') {
+      throw new Error(data.error)
+    }
+    throw new Error('暂时无法读取世界资料，请重试。')
+  }
+  return data
+}
+
+export async function readWorldCatalog(id: string, signal: AbortSignal): Promise<WorldCatalog> {
+  const data = await readWorldApi(`/api/worlds/${encodeURIComponent(id)}`, signal)
+  if (typeof data !== 'object' || data === null ||
+    !('world' in data) || !isWorld(data.world) ||
+    !('categories' in data) || !Array.isArray(data.categories) || !data.categories.every(isCategory)) {
+    throw new Error('世界资料目录格式无效。')
+  }
+  return { world: data.world, categories: data.categories }
+}
+
+export async function readWorldResource(id: string, resourceId: string, signal: AbortSignal): Promise<WorldResource> {
+  const data = await readWorldApi(`/api/worlds/${encodeURIComponent(id)}/resources/${encodeURIComponent(resourceId)}`, signal)
+  if (!isResource(data) ||
+    !('categoryId' in data) || typeof data.categoryId !== 'string' ||
+    !('format' in data) || (data.format !== 'text' && data.format !== 'markdown' && data.format !== 'json') ||
+    !('content' in data) || typeof data.content !== 'string') {
+    throw new Error('世界资料正文格式无效。')
+  }
+  const readingText = 'readingText' in data ? data.readingText : undefined
+  if (readingText !== undefined && typeof readingText !== 'string') throw new Error('世界资料预览格式无效。')
+  return {
+    id: data.id, title: data.title, summary: data.summary,
+    categoryId: data.categoryId, format: data.format, content: data.content,
+    readingText,
+  }
 }
