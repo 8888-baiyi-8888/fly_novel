@@ -52,7 +52,8 @@ export async function readDeliveredWorldSnapshot(path: string) {
     if (hash(content) !== digest) throw new Error('交付正文摘要不匹配')
     return { target: parseDiscussionTarget(target), content, digest }
   })
-  return { id, worldId, artifacts, createdAt: delivery.createdAt, reviewId: delivery.reviewId }
+  return { id, worldId, artifacts, createdAt: delivery.createdAt, reviewId: delivery.reviewId,
+    snapshotDigest: createHash('sha256').update(bytes).digest('hex') }
 }
 const unique = (items: readonly string[]) => new Set(items).size === items.length
 const sameSet = (left: readonly string[], right: readonly string[]) => unique(left) && unique(right) && left.length === right.length && left.every(item => right.includes(item))

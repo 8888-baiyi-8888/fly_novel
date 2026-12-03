@@ -14,3 +14,13 @@ export function deliveriesHref(id: string, deliveryId?: string): string {
   const base = `${worldHref(id)}/deliveries`
   return deliveryId ? `${base}/${encodeURIComponent(deliveryId)}` : base
 }
+
+export function storyRunsHref(worldId: string, runId?: string): string {
+  const base = `${worldHref(worldId)}/story-runs`
+  return runId ? `${base}/${encodeURIComponent(runId)}` : base
+}
+
+export function createStoryRunHref(worldId: string, deliveryId?: string): string {
+  const base = storyRunsHref(worldId, 'new')
+  return deliveryId ? `${base}?delivery=${encodeURIComponent(deliveryId)}` : base
+}

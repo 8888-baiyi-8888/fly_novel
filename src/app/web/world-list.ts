@@ -22,7 +22,7 @@ export async function loadWorldBindings(configPath: string): Promise<WorldBindin
 export async function readBoundWorld(binding: WorldBinding) {
   const source = binding.name ?? basename(binding.deliveryPath)
   try {
-    const delivery = await readDeliveredWorldSnapshot(binding.deliveryPath)
+    const delivery = { ...await readDeliveredWorldSnapshot(binding.deliveryPath), sourcePath: binding.deliveryPath }
     const world: WorldSummary = {
       id: delivery.worldId, name: binding.name ?? delivery.worldId,
       description: binding.description, deliveryId: delivery.id,

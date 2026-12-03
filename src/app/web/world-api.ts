@@ -2,10 +2,13 @@ import type { IncomingMessage, ServerResponse } from 'node:http'
 import { z } from 'zod'
 import type { WorldBinding } from './types.js'
 import { actionSchema, InitializationConflict, type WebWorldInitialization } from './world-initialization.js'
-import { listWorlds, readBoundWorld } from './world-list.js'
+import { listWorlds } from './world-list.js'
 import { projectWorldResources } from './world-resources.js'
+import { findWorldDeliveries } from './world-deliveries.js'
+import { StoryRunError, type WebStoryRuns } from './story-runs/index.js'
+import { createStoryRunSchema, storyActionSchema } from './story-runs/types.js'
 
-const worldApi = /^\/api\/worlds\/([^/]+)(?:\/(resources|initialization|deliveries)(?:\/([^/]+))?)?\/?$/
+const worldApi = /^\/api\/worlds\/([^/]+)(?:\/(resources|initialization|deliveries|story-runs)(?:\/([^/]+))?)?\/?$/
 const createSchema = z.object({
   name: z.string().trim().min(1).max(120),
   idea: z.string().trim().min(1).max(12000),
@@ -36,11 +39,11 @@ class RequestError extends Error {
   constructor(readonly status: number, message: string) { super(message) }
 }
 
-async function handle(request: IncomingMessage, response: ServerResponse, path: string, bindings: WorldBinding[], initialization: WebWorldInitialization) {
+async function handle(request: IncomingMessage, response: ServerResponse, path: string, bindings: WorldBinding[], initialization: WebWorldInitialization, storyRuns: WebStoryRuns) {
   const { storage } = initialization
   const route = worldApi.exec(path)
   const subpage = route?.[2]
-  const allowPost = !route || (subpage === 'initialization' && (!route[3] || route[3] === 'cancel'))
+  const allowPost = !route || subpage === 'story-runs' || (subpage === 'initialization' && (!route[3] || route[3] === 'cancel'))
   if (request.method !== 'GET' && (request.method !== 'POST' || !allowPost)) {
     response.setHeader('Allow', allowPost ? 'GET, POST' : 'GET')
     throw new RequestError(405, '该入口不接受此请求方法。')
@@ -70,8 +73,22 @@ async function handle(request: IncomingMessage, response: ServerResponse, path: 
   } catch {
     throw new RequestError(400, '链接中的标识格式无效。')
   }
-  const managed = await storage.get(worldId)
+  if (subpage === 'story-runs' && recordId) {
+    const run = await storyRuns.get(worldId, recordId)
+    if (!run) throw new RequestError(404, '当前世界没有这次演绎。')
+    if (request.method === 'GET') return json(response, 200, await storyRuns.detail(run))
+    const input = await body(request)
+    if (typeof input === 'object' && input !== null && 'action' in input && input.action === 'pause') {
+      if (!storyRuns.cancel(recordId)) throw new RequestError(409, '当前没有可暂停的演绎操作。')
+    } else {
+      const action = storyActionSchema.safeParse(input)
+      if (!action.success) throw new RequestError(400, '演绎操作或审阅选择无效。')
+      if (!storyRuns.start(run, action.data)) throw new RequestError(409, '已有演绎操作正在运行。')
+    }
+    return json(response, 202, {})
+  }
   if (subpage === 'initialization') {
+    const managed = await storage.get(worldId)
     if (!managed) throw new RequestError(404, '找不到可写的世界初始化工作区。')
     if (request.method === 'GET' && !recordId) return json(response, 200, await initialization.state(managed))
     if (request.method === 'POST' && recordId === 'cancel') {
@@ -86,21 +103,19 @@ async function handle(request: IncomingMessage, response: ServerResponse, path: 
     }
     throw new RequestError(404, '找不到初始化操作。')
   }
-  let world
-  let deliveries
-  if (managed) {
-    deliveries = await storage.deliveries(worldId, managed.directory)
-    world = { id: worldId, name: managed.value.name, description: managed.value.idea, managed: true, deliveryId: deliveries[0]?.id }
-  } else {
-    for (const binding of bindings) {
-      const bound = await readBoundWorld(binding)
-      if (bound.issue || bound.world.id !== worldId) continue
-      world = bound.world
-      deliveries = [bound.delivery]
-      break
-    }
+  const existingRuns = subpage === 'story-runs' && request.method === 'GET' ? await storyRuns.list(worldId) : undefined
+  if (existingRuns?.length) return json(response, 200, existingRuns)
+  const workspace = await findWorldDeliveries(storage, bindings, worldId)
+  if (!workspace) throw new RequestError(404, '找不到该世界，或该世界当前没有可读取的绑定。')
+  const { world, deliveries } = workspace
+  if (subpage === 'story-runs') {
+    if (existingRuns) return json(response, 200, existingRuns)
+    const input = createStoryRunSchema.safeParse(await body(request))
+    if (!input.success) throw new RequestError(400, '请填写有效的演绎名称、任务和交付版本。')
+    const selected = deliveries.find(delivery => delivery.id === input.data.deliveryId)
+    if (!selected) throw new RequestError(404, '当前世界没有这份交付。')
+    return json(response, 201, { id: await storyRuns.create(worldId, input.data, selected) })
   }
-  if (!world || !deliveries) throw new RequestError(404, '找不到该世界，或该世界当前没有可读取的绑定。')
   if (subpage === 'deliveries') {
     const summarize = (delivery: typeof deliveries[number]) => ({
       id: delivery.id, createdAt: delivery.createdAt, resourceCount: delivery.artifacts.length,
@@ -113,20 +128,21 @@ async function handle(request: IncomingMessage, response: ServerResponse, path: 
     }))
     return json(response, 200, { ...summarize(delivery), artifacts })
   }
-  const workspace = projectWorldResources(world, deliveries[0])
-  if (!recordId) return json(response, 200, workspace.catalog)
-  const resource = workspace.resources.get(recordId)
+  const resources = projectWorldResources(world, deliveries[0])
+  if (!recordId) return json(response, 200, resources.catalog)
+  const resource = resources.resources.get(recordId)
   if (!resource) throw new RequestError(404, '当前世界的交付中找不到这份资料。')
   json(response, 200, resource)
 }
 
 export async function handleWorldApi(request: IncomingMessage, response: ServerResponse, path: string,
-  bindings: WorldBinding[], initialization: WebWorldInitialization): Promise<void> {
+  bindings: WorldBinding[], initialization: WebWorldInitialization, storyRuns: WebStoryRuns): Promise<void> {
   try {
-    await handle(request, response, path, bindings, initialization)
+    await handle(request, response, path, bindings, initialization, storyRuns)
   } catch (error) {
     if (error instanceof RequestError) json(response, error.status, { error: error.message })
     else if (error instanceof InitializationConflict) json(response, 409, { error: error.message })
+    else if (error instanceof StoryRunError) json(response, 409, { error: error.message })
     else {
       console.error(error)
       json(response, 500, { error: '世界工作区暂时无法读取，请查看服务终端。' })

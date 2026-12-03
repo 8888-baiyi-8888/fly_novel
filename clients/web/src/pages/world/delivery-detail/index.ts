@@ -1,6 +1,6 @@
 import { readDelivery } from '../../../api/initialization.js'
 import type { SnapshotDocument } from '../../../api/types.js'
-import { deliveriesHref } from '../../../app/routes.js'
+import { createStoryRunHref, deliveriesHref } from '../../../app/routes.js'
 
 export function appendSnapshot(container: HTMLElement, documents: SnapshotDocument[]): void {
   const document = container.ownerDocument
@@ -28,6 +28,13 @@ export async function mountDeliveryDetail(page: HTMLElement, worldId: string, de
   back.textContent = '返回交付记录'
   const meta = document.createElement('p')
   meta.textContent = `${new Date(createdAt).toLocaleString('zh-CN')} · ${deliveryId} · 交付快照`
-  page.replaceChildren(title, back, meta)
+  const create = document.createElement('a')
+  create.className = 'primary-link'
+  create.href = createStoryRunHref(worldId, deliveryId)
+  create.textContent = '从此交付新建演绎'
+  const actions = document.createElement('div')
+  actions.className = 'overview-actions'
+  actions.append(create, back)
+  page.replaceChildren(title, actions, meta)
   appendSnapshot(page, artifacts)
 }

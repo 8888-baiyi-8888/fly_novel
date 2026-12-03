@@ -61,3 +61,45 @@ export interface InitializationState {
     scopes: { reportId: string; name: string; status: string; reason: string }[] }
   delivery?: { id: string; version: string; artifacts: SnapshotDocument[]; deferred: { id: string; summary: string }[]; uncovered: string[] }
 }
+
+export interface StoryRunInput {
+  deliveryId: string
+  name: string
+  task: string
+  facts: string[]
+  directions: string[]
+}
+
+export interface StoryRunSummary extends StoryRunInput {
+  id: string
+  worldId: string
+  createdAt: string
+}
+
+export interface StoryRunListItem extends StoryRunSummary {
+  status: string
+  completedCount: number
+}
+
+export interface StoryReport {
+  summary: string
+  changes: string[]
+  unresolved: string[]
+  evidence: string
+}
+
+export interface StoryRunDetail {
+  run: StoryRunSummary
+  status: string
+  completedCount: number
+  reason?: string
+  operation?: { action: string; status: string; reason?: string }
+  plan?: { kind: 'planned'; events: { id: string; description: string }[] } | { kind: 'no_events'; reason: string }
+  nodes?: { id: string; parentId: string | null; description: string; status: string }[]
+  scenes?: { storyId: string; sceneId: string; order: number; situation: string; status: string;
+    settlement?: { simulation: StoryReport }; actions: { characterId?: string; task: string; status: string; text: string }[] }[]
+  reports?: { counted: boolean; result: { storyId: string; value: StoryReport; receipt: string } }[]
+  materials?: { runId: string; storyId: string; description: string }[]
+  review?: { storyId: string; reviewId: string; children: { id: string; description: string }[];
+    options: { id: string; label: string; order: string[] }[] }
+}

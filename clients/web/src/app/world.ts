@@ -5,10 +5,13 @@ import { mountCreateWorld, mountInitialization } from '../pages/world/initializa
 import { mountDeliveries } from '../pages/world/deliveries/index.js'
 import { mountDeliveryReview } from '../pages/world/delivery-review/index.js'
 import { mountDeliveryDetail } from '../pages/world/delivery-detail/index.js'
-import { deliveriesHref, initializationHref, resourcesHref, worldHref } from './routes.js'
+import { mountStoryRuns } from '../pages/world/story-runs/index.js'
+import { mountStoryRunCreate } from '../pages/world/story-run-create/index.js'
+import { mountStoryRunDetail } from '../pages/world/story-run-detail/index.js'
+import { deliveriesHref, initializationHref, resourcesHref, storyRunsHref, worldHref } from './routes.js'
 
 const page = document.getElementById('world-page')!
-const match = /^\/worlds\/([^/]+)(?:\/(resources|deliveries|initialization|delivery-review)(?:\/([^/]+))?)?\/?$/.exec(location.pathname)
+const match = /^\/worlds\/([^/]+)(?:\/(resources|deliveries|initialization|delivery-review|story-runs)(?:\/([^/]+))?)?\/?$/.exec(location.pathname)
 const controller = new AbortController()
 window.addEventListener('pagehide', event => {
   if (!event.persisted) controller.abort()
@@ -24,30 +27,41 @@ async function load() {
     const worldId = decodeURIComponent(match[1])
     const subpage = match[2]
     const recordId = match[3] === undefined ? undefined : decodeURIComponent(match[3])
-    const catalog = await readWorldCatalog(worldId, controller.signal)
-    document.title = `${catalog.world.name} · 世界工作区 · Fly Novel`
+    const savedStories = subpage === 'story-runs' && recordId !== 'new'
+    const catalog = await readWorldCatalog(worldId, controller.signal).catch(error => {
+      if (savedStories && !controller.signal.aborted) return undefined
+      throw error
+    })
+    if (catalog) document.title = `${catalog.world.name} · 世界工作区 · Fly Novel`
     const overview = document.querySelector<HTMLAnchorElement>('#nav-overview')!
     const resources = document.querySelector<HTMLAnchorElement>('#nav-resources')!
     const initialization = document.querySelector<HTMLAnchorElement>('#nav-initialization')!
     const deliveries = document.querySelector<HTMLAnchorElement>('#nav-deliveries')!
+    const stories = document.querySelector<HTMLAnchorElement>('#nav-story-runs')!
     overview.href = worldHref(worldId)
     resources.href = resourcesHref(worldId)
     initialization.href = initializationHref(worldId)
-    initialization.hidden = !catalog.world.managed
+    initialization.hidden = !catalog?.world.managed
     deliveries.href = deliveriesHref(worldId)
+    stories.href = storyRunsHref(worldId)
     const current = subpage === 'resources' ? resources : subpage === 'deliveries' || subpage === 'delivery-review' ? deliveries :
-      subpage === 'initialization' ? initialization : overview
+      subpage === 'story-runs' ? stories : subpage === 'initialization' ? initialization : overview
     current.setAttribute('aria-current', 'page')
     document.getElementById('world-nav')!.hidden = false
     switch (subpage) {
-      case 'resources': await mountResources(page, catalog, new URLSearchParams(location.search).get('category'), recordId, controller.signal); break
+      case 'resources': if (catalog) await mountResources(page, catalog, new URLSearchParams(location.search).get('category'), recordId, controller.signal); break
       case 'initialization': await mountInitialization(page, worldId, controller.signal); break
       case 'delivery-review': await mountDeliveryReview(page, worldId, controller.signal); break
       case 'deliveries':
         if (recordId) await mountDeliveryDetail(page, worldId, recordId, controller.signal)
         else await mountDeliveries(page, worldId, controller.signal)
         break
-      default: mountOverview(page, catalog)
+      case 'story-runs':
+        if (recordId === 'new') await mountStoryRunCreate(page, worldId, new URLSearchParams(location.search).get('delivery'), controller.signal)
+        else if (recordId) await mountStoryRunDetail(page, worldId, recordId, controller.signal)
+        else await mountStoryRuns(page, worldId, controller.signal)
+        break
+      default: if (catalog) mountOverview(page, catalog)
     }
   } catch (error) {
     if (controller.signal.aborted) return

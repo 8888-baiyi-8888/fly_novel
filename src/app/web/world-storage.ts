@@ -66,7 +66,7 @@ export class ManagedWorldStorage {
       if (!name.endsWith('.json') || !uuid.safeParse(name.slice(0, -5)).success) throw new Error('交付目录存在未知记录')
       const delivery = await readDeliveredWorldSnapshot(join(folder, name))
       if (delivery.worldId !== id || name !== `${delivery.id}.json`) throw new Error('交付标识或所属世界不匹配')
-      snapshots.push(delivery)
+      snapshots.push({ ...delivery, sourcePath: join(folder, name) })
     }
     return snapshots.sort((a, b) => b.createdAt.localeCompare(a.createdAt) || b.id.localeCompare(a.id))
   }

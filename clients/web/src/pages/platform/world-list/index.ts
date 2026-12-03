@@ -1,6 +1,6 @@
 import { readWorldList } from '../../../api/index.js'
 import type { WorldSummary } from '../../../api/types.js'
-import { initializationHref, worldHref } from '../../../app/routes.js'
+import { initializationHref, storyRunsHref, worldHref } from '../../../app/routes.js'
 
 const recentKey = 'fly-novel:recent-worlds'
 const starColors = ['#b8caff', '#b3e7fa', '#f6cbb0', '#d7b5ff', '#f8badb']
@@ -10,7 +10,6 @@ const platformMessages: Record<string, string> = {
   user: '用户页面尚未接入。',
 }
 const worldMessages: Record<string, string> = {
-  stories: '故事演绎页面尚未接入。',
   novels: '小说管理页面尚未接入。',
 }
 
@@ -179,6 +178,7 @@ export function mountWorldList(document: Document): void {
     element('detail-initialization').textContent = star.world.initializing ? '任务运行中' : star.world.deliveryId ? '已交付' : '待完成'
     element('detail-delivery-state').textContent = star.world.deliveryId ? '可读取' : '待交付'
     element<HTMLAnchorElement>('enter-world').href = worldHref(star.world.id)
+    element<HTMLAnchorElement>('world-story-runs').href = storyRunsHref(star.world.id)
     const continuation = element<HTMLAnchorElement>('continue-initialization')
     continuation.hidden = !star.world.managed
     continuation.href = initializationHref(star.world.id)
