@@ -7,3 +7,5 @@
 平台、世界和小说工作空间的页面规划见 [Web 页面信息架构](../../docs/modules/clients/web/PAGE-ARCHITECTURE.md)。
 
 浏览器代码布局、Node.js 接入和任务恢复见 [Web 客户端代码架构](../../docs/modules/clients/web/ARCHITECTURE.md)。
+
+各页面接入顺序和验收条件见 [Web 页面开发计划](../../docs/modules/clients/web/DEVELOPMENT-PLAN.md)。
