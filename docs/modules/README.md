@@ -11,3 +11,4 @@
 | [写作 Agent 详细设计](agents/writer-agent.md) | 事实材料、叙述视角、正文生成、局部改稿及草稿保存。 |
 | [评估 Agent 详细设计](agents/evaluator-agent.md) | 标准与证据、问题定位、无法判断项、修订复评及报告保存。 |
 | [Web 工作台页面信息架构](clients/web/PAGE-ARCHITECTURE.md) | 平台、世界和小说的页面层级、功能模块与导航。 |
+| [Web 客户端代码架构](clients/web/ARCHITECTURE.md) | 浏览器模块、Node.js 接入、任务恢复及代码布局。 |
