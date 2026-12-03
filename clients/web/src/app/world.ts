@@ -1,10 +1,14 @@
 import { readWorldCatalog } from '../api/index.js'
 import { mountOverview } from '../pages/world/overview/index.js'
 import { mountResources } from '../pages/world/resources/index.js'
-import { resourcesHref, worldHref } from './routes.js'
+import { mountCreateWorld, mountInitialization } from '../pages/world/initialization/index.js'
+import { mountDeliveries } from '../pages/world/deliveries/index.js'
+import { mountDeliveryReview } from '../pages/world/delivery-review/index.js'
+import { mountDeliveryDetail } from '../pages/world/delivery-detail/index.js'
+import { deliveriesHref, initializationHref, resourcesHref, worldHref } from './routes.js'
 
 const page = document.getElementById('world-page')!
-const match = /^\/worlds\/([^/]+)(\/resources(?:\/([^/]+))?)?\/?$/.exec(location.pathname)
+const match = /^\/worlds\/([^/]+)(?:\/(resources|deliveries|initialization|delivery-review)(?:\/([^/]+))?)?\/?$/.exec(location.pathname)
 const controller = new AbortController()
 window.addEventListener('pagehide', event => {
   if (!event.persisted) controller.abort()
@@ -12,23 +16,38 @@ window.addEventListener('pagehide', event => {
 
 async function load() {
   try {
+    if (location.pathname === '/create-world') {
+      mountCreateWorld(page, controller.signal)
+      return
+    }
     if (!match) throw new Error('找不到该世界页面。')
     const worldId = decodeURIComponent(match[1])
-    const isResources = match[2] !== undefined
-    const resourceId = match[3] === undefined ? undefined : decodeURIComponent(match[3])
+    const subpage = match[2]
+    const recordId = match[3] === undefined ? undefined : decodeURIComponent(match[3])
     const catalog = await readWorldCatalog(worldId, controller.signal)
-    document.title = `${catalog.world.name} · ${isResources ? '世界资料' : '世界总览'} · Fly Novel`
+    document.title = `${catalog.world.name} · 世界工作区 · Fly Novel`
     const overview = document.querySelector<HTMLAnchorElement>('#nav-overview')!
     const resources = document.querySelector<HTMLAnchorElement>('#nav-resources')!
+    const initialization = document.querySelector<HTMLAnchorElement>('#nav-initialization')!
+    const deliveries = document.querySelector<HTMLAnchorElement>('#nav-deliveries')!
     overview.href = worldHref(worldId)
     resources.href = resourcesHref(worldId)
-    const current = isResources ? resources : overview
+    initialization.href = initializationHref(worldId)
+    initialization.hidden = !catalog.world.managed
+    deliveries.href = deliveriesHref(worldId)
+    const current = subpage === 'resources' ? resources : subpage === 'deliveries' || subpage === 'delivery-review' ? deliveries :
+      subpage === 'initialization' ? initialization : overview
     current.setAttribute('aria-current', 'page')
     document.getElementById('world-nav')!.hidden = false
-    if (isResources) {
-      await mountResources(page, catalog, new URLSearchParams(location.search).get('category'), resourceId, controller.signal)
-    } else {
-      mountOverview(page, catalog)
+    switch (subpage) {
+      case 'resources': await mountResources(page, catalog, new URLSearchParams(location.search).get('category'), recordId, controller.signal); break
+      case 'initialization': await mountInitialization(page, worldId, controller.signal); break
+      case 'delivery-review': await mountDeliveryReview(page, worldId, controller.signal); break
+      case 'deliveries':
+        if (recordId) await mountDeliveryDetail(page, worldId, recordId, controller.signal)
+        else await mountDeliveries(page, worldId, controller.signal)
+        break
+      default: mountOverview(page, catalog)
     }
   } catch (error) {
     if (controller.signal.aborted) return

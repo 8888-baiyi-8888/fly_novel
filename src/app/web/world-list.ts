@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises'
 import { basename, dirname, resolve } from 'node:path'
 import { z } from 'zod'
-import { readDeliveredWorld } from '../../world-init/recovery/delivery.js'
+import { readDeliveredWorldSnapshot } from '../../world-init/recovery/delivery.js'
 import type { WorldBinding, WorldList, WorldSummary } from './types.js'
 
 const text = z.string().trim().min(1)
@@ -22,7 +22,7 @@ export async function loadWorldBindings(configPath: string): Promise<WorldBindin
 export async function readBoundWorld(binding: WorldBinding) {
   const source = binding.name ?? basename(binding.deliveryPath)
   try {
-    const delivery = await readDeliveredWorld(binding.deliveryPath)
+    const delivery = await readDeliveredWorldSnapshot(binding.deliveryPath)
     const world: WorldSummary = {
       id: delivery.worldId, name: binding.name ?? delivery.worldId,
       description: binding.description, deliveryId: delivery.id,

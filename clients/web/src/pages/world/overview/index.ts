@@ -1,5 +1,5 @@
 import type { WorldCatalog } from '../../../api/types.js'
-import { resourcesHref } from '../../../app/routes.js'
+import { deliveriesHref, initializationHref, resourcesHref } from '../../../app/routes.js'
 
 export function mountOverview(page: HTMLElement, catalog: WorldCatalog): void {
   const document = page.ownerDocument
@@ -24,6 +24,16 @@ export function mountOverview(page: HTMLElement, catalog: WorldCatalog): void {
   deliveryLink.href = '#delivery'
   deliveryLink.textContent = '当前交付'
   actions.append(browse, deliveryLink)
+  const history = document.createElement('a')
+  history.href = deliveriesHref(world.id)
+  history.textContent = '交付记录'
+  actions.append(history)
+  if (world.managed) {
+    const initialization = document.createElement('a')
+    initialization.href = initializationHref(world.id)
+    initialization.textContent = '继续初始化'
+    actions.append(initialization)
+  }
   hero.append(actions)
 
   const materials = document.createElement('section')
@@ -50,7 +60,7 @@ export function mountOverview(page: HTMLElement, catalog: WorldCatalog): void {
   const deliveryTitle = document.createElement('h2')
   deliveryTitle.textContent = '当前交付'
   const version = document.createElement('code')
-  version.textContent = world.deliveryId
+  version.textContent = world.deliveryId ?? '尚未交付'
   delivery.append(deliveryTitle, version)
   page.replaceChildren(hero, materials, delivery)
   if (document.defaultView?.location.hash === '#delivery') delivery.scrollIntoView()

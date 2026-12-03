@@ -103,7 +103,7 @@ button { color: inherit; cursor: pointer; }
   font-size: .72rem;
 }
 .platform-actions { display: flex; justify-self: end; align-items: center; gap: .35rem; }
-.platform-actions button, .reset-button, .recent button, .atlas-state button,
+.platform-actions button, .platform-actions a, .reset-button, .recent button, .atlas-state button,
 .world-errors button, .detail-actions button, .detail-actions a, .close-details {
   border: 1px solid transparent;
   border-radius: .52rem;
@@ -116,14 +116,16 @@ button { color: inherit; cursor: pointer; }
   border-color: var(--edge);
   background: #252642;
 }
-button.create-button, .detail-actions .enter-world {
+a.create-button, .detail-actions .enter-world {
   border: 1px solid #9e8cf2;
   border-radius: .52rem;
   padding: .46rem .75rem;
   color: #fff;
   background: #443777;
+  text-decoration: none;
+  display: inline-block;
 }
-button.create-button:hover, .detail-actions .enter-world:hover { background: #56458f; }
+.create-button:hover, .detail-actions .enter-world:hover { background: #56458f; }
 .platform-actions .user-button {
   border-color: var(--edge);
   background: #24203e;
@@ -289,6 +291,7 @@ button.create-button:hover, .detail-actions .enter-world:hover { background: #56
 }
 .atlas-state p { margin: 0; }
 .atlas-state button { margin-top: .75rem; border-color: var(--edge); }
+.atlas-state .create-button { margin-top: .75rem; }
 .atlas-state button:hover, .world-errors button:hover { background: #332953; }
 .atlas-bottom {
   position: absolute;
@@ -374,6 +377,7 @@ button.reset-button:hover { background: #252642; }
 .detail-actions { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: 1.25rem; }
 .detail-actions button { flex: 1; border-color: var(--edge); background: #1e2139; }
 .detail-actions button:hover { background: #32294f; }
+.detail-actions a:not(.enter-world) { flex: 1; text-align: center; color: inherit; border-color: var(--edge); background: #1e2139; text-decoration: none; }
 .detail-actions .enter-world { flex-basis: 100%; text-align: center; text-decoration: none; }
 .detail-notice { color: #e4ccff; margin: .7rem 0 0; font-size: .9rem; }
 
@@ -385,7 +389,7 @@ button.reset-button:hover { background: #252642; }
   :root { --header-height: 7.3rem; }
   .platform-header { grid-template-columns: 1fr auto; gap: .4rem; padding-block: .65rem; }
   .search { grid-row: 2; grid-column: 1 / -1; height: 2.45rem; }
-  .platform-actions button { padding-inline: .32rem; font-size: .75rem; }
+  .platform-actions button, .platform-actions a { padding-inline: .32rem; font-size: .75rem; }
   .brand { font-size: .92rem; gap: .22rem; }
   .brand-star { font-size: 1.22rem; }
   .workspace { flex-direction: column; }

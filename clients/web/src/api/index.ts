@@ -4,7 +4,9 @@ function isWorld(value: unknown): value is WorldSummary {
   return typeof value === 'object' && value !== null &&
     'id' in value && typeof value.id === 'string' &&
     'name' in value && typeof value.name === 'string' &&
-    'deliveryId' in value && typeof value.deliveryId === 'string' &&
+    (!('deliveryId' in value) || typeof value.deliveryId === 'string') &&
+    (!('managed' in value) || typeof value.managed === 'boolean') &&
+    (!('initializing' in value) || typeof value.initializing === 'boolean') &&
     (!('description' in value) || typeof value.description === 'string')
 }
 
@@ -40,8 +42,10 @@ function isCategory(value: unknown): value is ResourceCategory {
     'resources' in value && Array.isArray(value.resources) && value.resources.every(isResource)
 }
 
-async function readWorldApi(path: string, signal: AbortSignal): Promise<unknown> {
-  const response = await fetch(path, { signal })
+export async function readWorldApi(path: string, signal: AbortSignal, input?: object): Promise<unknown> {
+  const response = await fetch(path, input === undefined ? { signal } : {
+    signal, method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(input),
+  })
   const data: unknown = await response.json()
   if (!response.ok) {
     if (typeof data === 'object' && data !== null && 'error' in data && typeof data.error === 'string') {

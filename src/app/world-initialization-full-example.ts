@@ -14,7 +14,8 @@ import { judgmentSchema } from '../world-init/recovery/task-store.js'
 import { impactReportSchema } from '../world-init/impact/service.js'
 import { confirmationSchema, reviewSchema } from '../world-init/impact/review.js'
 import { batchSchema } from '../world-init/impact/batch-commit.js'
-import { inspectInitialSampleResume, sampleOwnerIds, sampleRoots, sampleWorld } from './world-initialization-resume.js'
+import { initializationDirectories, initializationOwners as ownerIds, initializationRoots, initializationWorld } from './world-initialization-layout.js'
+import { inspectInitialWorkspaceResume } from './world-initialization-resume.js'
 
 /** 修改这些字符串即可替换样例中的用户输入；确认均为程序模拟。 */
 export const sampleInput = {
@@ -39,31 +40,20 @@ async function runTurn(agent: Agent, prompt: string, timeoutMs: number, write: (
 
 export type WorldInitializationSampleInput = { readonly [K in keyof typeof sampleInput]: string }
 
-const ownerIds = sampleOwnerIds
-const subdirectories = [
-  'world/main', 'world/confirmed', 'world/catalog', 'world/basics', 'world/characters', 'world/map/places', 'world/map/connections',
-  'world/organization/organizations', 'world/organization/relations', 'world/organization/memberships', 'world/history/events', 'world/history/candidates',
-  'world/situation/overviews', 'world/situation/situations', 'world/situation/candidates', 'world/specific/topics', 'world/specific/items', 'world/specific/candidates',
-  ...['macro-development/blueprints', 'macro-development/directions', 'macro-development/proposals', 'storylines/stories', 'storylines/growth-lines',
-    'character-growth/blueprints', 'character-growth/items', 'candidates'].map(name => `world/development/${name}`),
-  'sessions', 'discussion/discussions', 'discussion/candidates', 'impact', 'review/reviews', 'review/confirmations',
-  'commit', 'batch', 'task/tasks', 'task/first-versions', 'delivery/reviews', 'delivery/deliveries',
-]
-
 /** 在新建隔离目录运行完整示例；成功与失败都保留资料供核查。 */
 export async function runWorldInitializationFullExample(input: WorldInitializationSampleInput = sampleInput, write: (message: string) => void = console.log,
   options: { readonly resumeRoot?: string } = {}) {
-  const resumed = options.resumeRoot ? await inspectInitialSampleResume(options.resumeRoot) : undefined
+  const resumed = options.resumeRoot ? await inspectInitialWorkspaceResume(options.resumeRoot) : undefined
   const parent = resolve('tmp')
   if (!resumed) await mkdir(parent, { recursive: true })
   const root = resumed?.root ?? await realpath(await mkdtemp(join(parent, 'world-initialization-example-')))
   write(`样例目录：${root}`)
   write('本样例中的用户输入和确认均由文件顶部的字符串模拟，不代表实际用户审阅。')
-  if (!resumed) for (const name of subdirectories) await mkdir(join(root, name), { recursive: true })
+  if (!resumed) for (const name of initializationDirectories) await mkdir(join(root, name), { recursive: true })
   const view = join(root, 'world'); const sessionRoot = join(root, 'sessions')
-  const world = resumed?.world ?? sampleWorld(root, randomUUID())
+  const world = resumed?.world ?? initializationWorld(root, randomUUID())
   if (!resumed) await initializeCatalog(world.catalogRoot, world.worldId)
-  const roots = sampleRoots(root)
+  const roots = initializationRoots(root)
   const context = new Context(); const backend = await context.plugin(LocalFileSystem, { cwd: root })
   if (!(context.fs instanceof LocalFileSystem)) { await backend.dispose(); throw new Error('样例需要本机文件后端') }
   const base: DiscussionTargetAdapter = { async read() { throw new Error('此样例只装配文件读取') },

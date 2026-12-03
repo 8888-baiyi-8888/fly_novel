@@ -30,6 +30,12 @@ const hash = (value: string) => createHash('sha256').update(value).digest('hex')
 
 /** 从指定文件读取已交付的正文快照，核对身份、正文摘要和成果目标。 */
 export async function readDeliveredWorld(path: string) {
+  const { id, worldId, artifacts } = await readDeliveredWorldSnapshot(path)
+  return { id, worldId, artifacts }
+}
+
+/** 和正文快照一起读取交付时间，用于展示历史版本。 */
+export async function readDeliveredWorldSnapshot(path: string) {
   const info = await lstat(path)
   const limit = 16 * 1024 * 1024
   if (!info.isFile() || info.size > limit) throw new Error('交付记录必须是 16 MiB 以内的普通文件')
@@ -46,7 +52,7 @@ export async function readDeliveredWorld(path: string) {
     if (hash(content) !== digest) throw new Error('交付正文摘要不匹配')
     return { target: parseDiscussionTarget(target), content, digest }
   })
-  return { id, worldId, artifacts }
+  return { id, worldId, artifacts, createdAt: delivery.createdAt, reviewId: delivery.reviewId }
 }
 const unique = (items: readonly string[]) => new Set(items).size === items.length
 const sameSet = (left: readonly string[], right: readonly string[]) => unique(left) && unique(right) && left.length === right.length && left.every(item => right.includes(item))

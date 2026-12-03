@@ -8,22 +8,11 @@ import { parseDocument } from 'yaml'
 import { taskSchema } from '../world-init/recovery/task-store.js'
 import { mainSessionPersistenceId } from '../world-init/recovery/main-session-id.js'
 import { readCatalog } from '../world-init/workspace/catalog/format.js'
+import { initializationOwners, initializationRoots, initializationWorld } from './world-initialization-layout.js'
 
-export const sampleOwnerIds = ['basics', 'characters', 'map', 'organization', 'history', 'situation', 'development', 'specific'] as const
-export type SampleOwner = typeof sampleOwnerIds[number]
-const prefixes: Record<SampleOwner, string> = { basics: 'world-basics', characters: 'character-creator', map: 'map-agent', organization: 'organization-agent',
+type InitializationOwner = typeof initializationOwners[number]
+const prefixes: Record<InitializationOwner, string> = { basics: 'world-basics', characters: 'character-creator', map: 'map-agent', organization: 'organization-agent',
   history: 'history-agent', situation: 'initial-situation-agent', development: 'world-development-agent', specific: 'world-specific-agent' }
-
-/** 样例使用固定的负责人目录；身份最终由已有任务和资料目录交叉校验。 */
-export function sampleWorld(root: string, worldId: string) {
-  const view = join(root, 'world')
-  return { worldId, readRoot: view, confirmedRoot: join(view, 'confirmed'), catalogRoot: join(view, 'catalog'),
-    mainAgent: { agentId: 'main', writableRoot: join(view, 'main') }, agents: sampleOwnerIds.map(agentId => ({ agentId, writableRoot: join(view, agentId) })) }
-}
-export function sampleRoots(root: string) {
-  return { task: join(root, 'task'), discussion: join(root, 'discussion'), impact: join(root, 'impact'), review: join(root, 'review'),
-    commit: join(root, 'commit'), batch: join(root, 'batch'), delivery: join(root, 'delivery') }
-}
 
 async function existingDirectory(path: string) {
   const info = await lstat(path)
@@ -53,10 +42,10 @@ async function readTask(root: string) {
 }
 
 /** 只读核查样例中断现场；不创建目录、补造判断或恢复写入。 */
-export async function inspectInitialSampleResume(path: string) {
+export async function inspectInitialWorkspaceResume(path: string) {
   if (!isAbsolute(path)) throw new Error('续跑目录必须使用绝对路径')
   const root = resolve(path); await existingDirectory(root)
-  const task = await readTask(root); const world = sampleWorld(root, task.worldId); const roots = sampleRoots(root)
+  const task = await readTask(root); const world = initializationWorld(root, task.worldId); const roots = initializationRoots(root)
   await readCatalog(world, 16 * 1024 * 1024)
   const hasJudgment = await hasFiles(join(root, 'task', 'first-versions'))
   if (!hasJudgment && await hasFiles(world.mainAgent.writableRoot)) throw new Error('主 Agent 目录已有成果或总览；不能自动判定第一版完整，也不能覆盖，请先核查')
@@ -65,7 +54,7 @@ export async function inspectInitialSampleResume(path: string) {
   }
   const sessionRoot = join(root, 'sessions'); await existingDirectory(sessionRoot)
   const context = new Context(); const backend = await context.plugin(jsonlSessionPersistencePlugin, { root: sessionRoot })
-  const modes: Record<SampleOwner, 'create' | 'resume'> = { basics: 'create', characters: 'create', map: 'create', organization: 'create',
+  const modes: Record<InitializationOwner, 'create' | 'resume'> = { basics: 'create', characters: 'create', map: 'create', organization: 'create',
     history: 'create', situation: 'create', development: 'create', specific: 'create' }
   let discussionSessionExists = false
   try {
@@ -97,15 +86,15 @@ export async function inspectInitialSampleResume(path: string) {
     }
     if (!await check(mainSessionPersistenceId(world.worldId, 'main', 'initial', 'initialization'))) throw new Error('缺少原主 Agent Session，不能自动续跑')
     discussionSessionExists = await check(mainSessionPersistenceId(world.worldId, 'main', 'overview-discussion', 'discussion'))
-    for (const owner of sampleOwnerIds) {
+    for (const owner of initializationOwners) {
       const id = `${prefixes[owner]}-${createHash('sha256').update(JSON.stringify([world.worldId, owner, owner])).digest('hex')}`
       if (await check(id)) modes[owner] = 'resume'
     }
   } finally { await backend.dispose() }
 
   // 只允许没有现有成果且没有旧 Session 的专用 Agent 继续创建，避免盲目重复创建。
-  const enabled = new Set<SampleOwner>()
-  for (const owner of sampleOwnerIds.filter(item => item !== 'characters')) {
+  const enabled = new Set<InitializationOwner>()
+  for (const owner of initializationOwners.filter(item => item !== 'characters')) {
     if (modes[owner] === 'create' && !await hasFiles(join(world.readRoot, owner))) enabled.add(owner)
   }
   const characterRoot = join(world.readRoot, 'characters'); await existingDirectory(characterRoot)

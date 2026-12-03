@@ -1,17 +1,15 @@
 import { readWorldList } from '../../../api/index.js'
 import type { WorldSummary } from '../../../api/types.js'
-import { worldHref } from '../../../app/routes.js'
+import { initializationHref, worldHref } from '../../../app/routes.js'
 
 const recentKey = 'fly-novel:recent-worlds'
 const starColors = ['#b8caff', '#b3e7fa', '#f6cbb0', '#d7b5ff', '#f8badb']
 const platformMessages: Record<string, string> = {
-  create: '世界创建流程尚未接入。可在本地应用配置中绑定已有交付，再重新启动 Web 工作台。',
   tasks: '任务中心尚未接入。',
   settings: '设置页面尚未接入。',
   user: '用户页面尚未接入。',
 }
 const worldMessages: Record<string, string> = {
-  initialization: '世界初始化工作台尚未接入。',
   stories: '故事演绎页面尚未接入。',
   novels: '小说管理页面尚未接入。',
 }
@@ -87,7 +85,7 @@ function createStar(document: Document, world: WorldSummary, index: number, coun
   preview.setAttribute('aria-hidden', 'true')
   const previewTitle = document.createElement('strong')
   previewTitle.textContent = world.name
-  const description = world.description ?? '已绑定世界交付'
+  const description = world.description ?? (world.deliveryId ? '已绑定世界交付' : '世界尚待交付')
   preview.append(previewTitle, description.length > 110 ? description.slice(0, 110) + '…' : description)
   item.append(button, preview)
   return { world, item, button }
@@ -177,8 +175,13 @@ export function mountWorldList(document: Document): void {
     star.button.setAttribute('aria-expanded', 'true')
     element('detail-name').textContent = star.world.name
     element('detail-description').textContent = star.world.description ?? '暂无简介'
-    element('detail-delivery').textContent = star.world.deliveryId
+    element('detail-delivery').textContent = star.world.deliveryId ?? '尚未交付'
+    element('detail-initialization').textContent = star.world.initializing ? '任务运行中' : star.world.deliveryId ? '已交付' : '待完成'
+    element('detail-delivery-state').textContent = star.world.deliveryId ? '可读取' : '待交付'
     element<HTMLAnchorElement>('enter-world').href = worldHref(star.world.id)
+    const continuation = element<HTMLAnchorElement>('continue-initialization')
+    continuation.hidden = !star.world.managed
+    continuation.href = initializationHref(star.world.id)
     details.style.setProperty('--star-color', star.item.style.getPropertyValue('--star-color'))
     detailNotice.hidden = true
     details.inert = false
@@ -235,7 +238,12 @@ export function mountWorldList(document: Document): void {
       element('world-error-heading').textContent = stars.length ? '部分世界读取失败' : '世界交付读取失败'
       renderRecent()
       search.disabled = stars.length === 0
-      if (stars.length) filter()
+      if (stars.length) {
+        filter()
+        const requested = new URLSearchParams(view.location.search).get('world')
+        const match = stars.find(star => star.world.id === requested)
+        if (match) select(match)
+      }
       else if (errors.length) {
         status.textContent = '已配置的世界暂不可读取。'
         retry.hidden = false

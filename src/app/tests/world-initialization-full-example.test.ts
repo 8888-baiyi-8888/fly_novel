@@ -10,7 +10,7 @@ import { LlmAdapter, type GenerateOptions, type StreamChunk, type ToolCallId } f
 import configured = require('../call-llm.js')
 import type { WorldInitializationWorkflow as Workflow } from '../world-initialization-workflow.js'
 import { runWorldInitializationFullExample, sampleInput } from '../world-initialization-full-example.js'
-import { inspectInitialSampleResume } from '../world-initialization-resume.js'
+import { inspectInitialWorkspaceResume } from '../world-initialization-resume.js'
 
 class ScriptedModel extends LlmAdapter {
   private step = 0
@@ -103,7 +103,7 @@ test('第一版中断后复用原任务与会话，保留已有模块资料并�
   const sessionContext = new Context(); const backend = await sessionContext.plugin(jsonlSessionPersistencePlugin, { root: join(root, 'sessions') })
   const id = `character-creator-${createHash('sha256').update(JSON.stringify([task.worldId, 'characters', 'characters'])).digest('hex')}`
   const handle = await sessionContext.sessionPersistence.create({ id, createdAt: new Date().toISOString() }); await handle.close(); await backend.dispose()
-  const inspected = await inspectInitialSampleResume(root)
+  const inspected = await inspectInitialWorkspaceResume(root)
   assert.equal(inspected.modes.characters, 'resume')
   assert.equal(inspected.initializeCharacters, false)
   assert.equal(inspected.enabled.has('characters'), true)
@@ -232,7 +232,7 @@ test('续跑遇到不完整的 Session 尾行时拒绝并保留原文件', { tim
   const path = join(root, 'sessions', folder, 'session.v2.jsonl')
   await appendFile(path, '{"incomplete":')
   const before = await readFile(path)
-  await assert.rejects(inspectInitialSampleResume(root), /未完成的尾行/)
+  await assert.rejects(inspectInitialWorkspaceResume(root), /未完成的尾行/)
   assert.deepEqual(await readFile(path), before)
 })
 

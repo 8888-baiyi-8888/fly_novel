@@ -1,0 +1,135 @@
+import type { IncomingMessage, ServerResponse } from 'node:http'
+import { z } from 'zod'
+import type { WorldBinding } from './types.js'
+import { actionSchema, InitializationConflict, type WebWorldInitialization } from './world-initialization.js'
+import { listWorlds, readBoundWorld } from './world-list.js'
+import { projectWorldResources } from './world-resources.js'
+
+const worldApi = /^\/api\/worlds\/([^/]+)(?:\/(resources|initialization|deliveries)(?:\/([^/]+))?)?\/?$/
+const createSchema = z.object({
+  name: z.string().trim().min(1).max(120),
+  idea: z.string().trim().min(1).max(12000),
+}).strict()
+
+export function isWorldApi(path: string): boolean {
+  return path === '/api/worlds' || worldApi.test(path)
+}
+
+export function json(response: ServerResponse, status: number, data: unknown): void {
+  response.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8' }).end(JSON.stringify(data))
+}
+
+async function body(request: IncomingMessage): Promise<unknown> {
+  if (request.headers['content-type']?.split(';')[0].trim() !== 'application/json') throw new RequestError(415, '请求必须使用 JSON。')
+  const chunks: Buffer[] = []
+  let length = 0
+  for await (const chunk of request.iterator({ destroyOnReturn: false }) as AsyncIterable<Buffer>) {
+    length += chunk.length
+    if (length > 128 * 1024) { request.resume(); throw new RequestError(413, '请求内容过长。') }
+    chunks.push(chunk)
+  }
+  try { return JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(Buffer.concat(chunks))) }
+  catch { throw new RequestError(400, '请求内容格式无效。') }
+}
+
+class RequestError extends Error {
+  constructor(readonly status: number, message: string) { super(message) }
+}
+
+async function handle(request: IncomingMessage, response: ServerResponse, path: string, bindings: WorldBinding[], initialization: WebWorldInitialization) {
+  const { storage } = initialization
+  const route = worldApi.exec(path)
+  const subpage = route?.[2]
+  const allowPost = !route || (subpage === 'initialization' && (!route[3] || route[3] === 'cancel'))
+  if (request.method !== 'GET' && (request.method !== 'POST' || !allowPost)) {
+    response.setHeader('Allow', allowPost ? 'GET, POST' : 'GET')
+    throw new RequestError(405, '该入口不接受此请求方法。')
+  }
+  if (request.method === 'POST' && request.headers.origin !== undefined && request.headers.origin !== `http://${request.headers.host}`) {
+    throw new RequestError(403, '请从当前 Web 工作台发起操作。')
+  }
+  if (!route) {
+    if (request.method === 'POST') {
+      const data = createSchema.safeParse(await body(request))
+      if (!data.success) throw new RequestError(400, '填写世界名称和构想后再创建。')
+      const world = await storage.create(data.data.name, data.data.idea)
+      return json(response, 201, { id: world.id })
+    }
+    const external = await listWorlds(bindings)
+    const managed = await storage.summaries()
+    const ids = new Set(managed.worlds.map(world => world.id))
+    return json(response, 200, { worlds: [...managed.worlds.map(world => ({ ...world, initializing: initialization.running(world.id) })),
+      ...external.worlds.filter(world => !ids.has(world.id))],
+      issues: [...managed.issues, ...external.issues] })
+  }
+  let worldId: string
+  let recordId: string | undefined
+  try {
+    worldId = decodeURIComponent(route[1])
+    recordId = route[3] === undefined ? undefined : decodeURIComponent(route[3])
+  } catch {
+    throw new RequestError(400, '链接中的标识格式无效。')
+  }
+  const managed = await storage.get(worldId)
+  if (subpage === 'initialization') {
+    if (!managed) throw new RequestError(404, '找不到可写的世界初始化工作区。')
+    if (request.method === 'GET' && !recordId) return json(response, 200, await initialization.state(managed))
+    if (request.method === 'POST' && recordId === 'cancel') {
+      if (!initialization.cancel(worldId)) throw new RequestError(409, '当前没有可取消的操作。')
+      return json(response, 202, {})
+    }
+    if (request.method === 'POST' && !recordId) {
+      const data = actionSchema.safeParse(await body(request))
+      if (!data.success) throw new RequestError(400, '操作缺少有效的输入或确认项。')
+      if (!initialization.start(managed, data.data)) throw new RequestError(409, '已有操作正在运行。')
+      return json(response, 202, {})
+    }
+    throw new RequestError(404, '找不到初始化操作。')
+  }
+  let world
+  let deliveries
+  if (managed) {
+    deliveries = await storage.deliveries(worldId, managed.directory)
+    world = { id: worldId, name: managed.value.name, description: managed.value.idea, managed: true, deliveryId: deliveries[0]?.id }
+  } else {
+    for (const binding of bindings) {
+      const bound = await readBoundWorld(binding)
+      if (bound.issue || bound.world.id !== worldId) continue
+      world = bound.world
+      deliveries = [bound.delivery]
+      break
+    }
+  }
+  if (!world || !deliveries) throw new RequestError(404, '找不到该世界，或该世界当前没有可读取的绑定。')
+  if (subpage === 'deliveries') {
+    const summarize = (delivery: typeof deliveries[number]) => ({
+      id: delivery.id, createdAt: delivery.createdAt, resourceCount: delivery.artifacts.length,
+    })
+    if (!recordId) return json(response, 200, deliveries.map(summarize))
+    const delivery = deliveries.find(item => item.id === recordId)
+    if (!delivery) throw new RequestError(404, '当前世界没有这份交付。')
+    const artifacts = delivery.artifacts.map(({ target, content }) => ({
+      title: target.kind === 'file' ? target.path : ('id' in target ? `${target.kind} · ${target.id}` : target.kind), content,
+    }))
+    return json(response, 200, { ...summarize(delivery), artifacts })
+  }
+  const workspace = projectWorldResources(world, deliveries[0])
+  if (!recordId) return json(response, 200, workspace.catalog)
+  const resource = workspace.resources.get(recordId)
+  if (!resource) throw new RequestError(404, '当前世界的交付中找不到这份资料。')
+  json(response, 200, resource)
+}
+
+export async function handleWorldApi(request: IncomingMessage, response: ServerResponse, path: string,
+  bindings: WorldBinding[], initialization: WebWorldInitialization): Promise<void> {
+  try {
+    await handle(request, response, path, bindings, initialization)
+  } catch (error) {
+    if (error instanceof RequestError) json(response, error.status, { error: error.message })
+    else if (error instanceof InitializationConflict) json(response, 409, { error: error.message })
+    else {
+      console.error(error)
+      json(response, 500, { error: '世界工作区暂时无法读取，请查看服务终端。' })
+    }
+  }
+}

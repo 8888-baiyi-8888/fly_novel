@@ -8,7 +8,9 @@ export interface WorldSummary {
   id: string
   name: string
   description?: string
-  deliveryId: string
+  deliveryId?: string
+  managed?: boolean
+  initializing?: boolean
 }
 
 export interface WorldList {
@@ -38,4 +40,24 @@ export interface WorldResource extends ResourceSummary {
   format: 'text' | 'markdown' | 'json'
   content: string
   readingText?: string
+}
+
+export interface ManagedWorld {
+  formatVersion: 1
+  id: string
+  name: string
+  idea: string
+  createdAt: string
+}
+
+export interface DeliverySummary {
+  id: string
+  createdAt: string
+  resourceCount: number
+}
+
+export interface OperationState {
+  status: 'running' | 'completed' | 'failed' | 'cancelled'
+  action: string
+  messages: string[]
 }

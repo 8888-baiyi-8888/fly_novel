@@ -2,7 +2,8 @@ import { createHash } from 'node:crypto'
 import { posix } from 'node:path'
 import { parseCharacterDocument } from '@fly-novel/character'
 import type { DiscussionTarget } from '../../world-init/discussion/service.js'
-import type { WorldBinding, WorldCatalog, WorldResource } from './types.js'
+import type { readDeliveredWorld } from '../../world-init/recovery/delivery.js'
+import type { WorldBinding, WorldCatalog, WorldResource, WorldSummary } from './types.js'
 import { readBoundWorld } from './world-list.js'
 
 const categories = {
@@ -90,21 +91,24 @@ export async function openWorldResources(bindings: readonly WorldBinding[], worl
   for (const binding of bindings) {
     const bound = await readBoundWorld(binding)
     if (bound.issue || bound.world.id !== worldId) continue
-    const { world, delivery } = bound
-    const resources = new Map(delivery.artifacts.map(({ target, content }) => {
-      const resource = describeResource(worldId, target, content)
-      return [resource.id, resource] as const
-    }))
-    const catalog: WorldCatalog = { world, categories: [] }
-    for (const [id, label] of Object.entries(categories)) {
-      const entries = [...resources.values()].filter(resource => resource.categoryId === id)
-      if (entries.length) {
-        catalog.categories.push({
-          id, label, resources: entries.map(({ id, title, summary }) => ({ id, title, summary })),
-        })
-      }
-    }
-    return { catalog, resources }
+    return projectWorldResources(bound.world, bound.delivery)
   }
   return undefined
+}
+
+export function projectWorldResources(world: WorldSummary, delivery?: Awaited<ReturnType<typeof readDeliveredWorld>>) {
+  const resources = new Map(delivery?.artifacts.map(({ target, content }) => {
+    const resource = describeResource(world.id, target, content)
+    return [resource.id, resource] as const
+  }))
+  const catalog: WorldCatalog = { world, categories: [] }
+  for (const [id, label] of Object.entries(categories)) {
+    const entries = [...resources.values()].filter(resource => resource.categoryId === id)
+    if (entries.length) {
+      catalog.categories.push({
+        id, label, resources: entries.map(({ id, title, summary }) => ({ id, title, summary })),
+      })
+    }
+  }
+  return { catalog, resources }
 }
