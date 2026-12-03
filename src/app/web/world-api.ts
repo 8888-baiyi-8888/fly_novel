@@ -7,8 +7,10 @@ import { projectWorldResources } from './world-resources.js'
 import { findWorldDeliveries } from './world-deliveries.js'
 import { StoryRunError, type WebStoryRuns } from './story-runs/index.js'
 import { createStoryRunSchema, storyActionSchema } from './story-runs/types.js'
+import { NovelBindingError, type WebNovels } from './novels/index.js'
+import { createNovelSchema } from './novels/types.js'
 
-const worldApi = /^\/api\/worlds\/([^/]+)(?:\/(resources|initialization|deliveries|story-runs)(?:\/([^/]+))?)?\/?$/
+const worldApi = /^\/api\/worlds\/([^/]+)(?:\/(resources|initialization|deliveries|story-runs|novels)(?:\/([^/]+))?)?(?:\/chapters\/([^/]+))?\/?$/
 const createSchema = z.object({
   name: z.string().trim().min(1).max(120),
   idea: z.string().trim().min(1).max(12000),
@@ -39,11 +41,12 @@ class RequestError extends Error {
   constructor(readonly status: number, message: string) { super(message) }
 }
 
-async function handle(request: IncomingMessage, response: ServerResponse, path: string, bindings: WorldBinding[], initialization: WebWorldInitialization, storyRuns: WebStoryRuns) {
+async function handle(request: IncomingMessage, response: ServerResponse, path: string, bindings: WorldBinding[], initialization: WebWorldInitialization, storyRuns: WebStoryRuns, novels: WebNovels) {
   const { storage } = initialization
   const route = worldApi.exec(path)
   const subpage = route?.[2]
-  const allowPost = !route || subpage === 'story-runs' || (subpage === 'initialization' && (!route[3] || route[3] === 'cancel'))
+  const allowPost = !route || subpage === 'story-runs' || (subpage === 'novels' && !route[4] && route[3] !== 'new') ||
+    (subpage === 'initialization' && (!route[3] || route[3] === 'cancel'))
   if (request.method !== 'GET' && (request.method !== 'POST' || !allowPost)) {
     response.setHeader('Allow', allowPost ? 'GET, POST' : 'GET')
     throw new RequestError(405, '该入口不接受此请求方法。')
@@ -67,11 +70,43 @@ async function handle(request: IncomingMessage, response: ServerResponse, path: 
   }
   let worldId: string
   let recordId: string | undefined
+  let chapterId: string | undefined
   try {
     worldId = decodeURIComponent(route[1])
     recordId = route[3] === undefined ? undefined : decodeURIComponent(route[3])
+    chapterId = route[4] === undefined ? undefined : decodeURIComponent(route[4])
   } catch {
     throw new RequestError(400, '链接中的标识格式无效。')
+  }
+  if (chapterId !== undefined && (subpage !== 'novels' || !recordId || recordId === 'new')) throw new RequestError(404, '找不到章节入口。')
+  if (subpage === 'novels') {
+    if (recordId === 'new') {
+      const sources = await novels.sources(worldId)
+      if (!sources.length && !await findWorldDeliveries(storage, bindings, worldId)) throw new RequestError(404, '找不到有可用素材的世界。')
+      return json(response, 200, sources)
+    }
+    if (recordId) {
+      const novel = await novels.get(worldId, recordId)
+      if (!novel) throw new RequestError(404, '当前世界没有这本小说。')
+      if (chapterId !== undefined) {
+        const chapter = await novels.chapter(novel, chapterId)
+        if (!chapter) throw new RequestError(404, '当前小说没有这一章。')
+        return json(response, 200, chapter)
+      }
+      if (request.method === 'GET') return json(response, 200, await novels.detail(novel))
+      const retry = z.object({ action: z.literal('retry') }).strict().safeParse(await body(request))
+      if (!retry.success) throw new RequestError(400, '小说操作无效。')
+      if (!novels.start(novel)) throw new RequestError(409, '当前小说不可重新创建或已有操作运行。')
+      return json(response, 202, {})
+    }
+    if (request.method === 'POST') {
+      const input = createNovelSchema.safeParse(await body(request))
+      if (!input.success) throw new RequestError(400, '请选择交付和已结算演绎，并确认素材绑定。')
+      return json(response, 201, { id: await novels.create(worldId, input.data) })
+    }
+    const items = await novels.list(worldId)
+    if (!items.length && !await findWorldDeliveries(storage, bindings, worldId)) throw new RequestError(404, '找不到该世界。')
+    return json(response, 200, items)
   }
   if (subpage === 'story-runs' && recordId) {
     const run = await storyRuns.get(worldId, recordId)
@@ -136,13 +171,14 @@ async function handle(request: IncomingMessage, response: ServerResponse, path: 
 }
 
 export async function handleWorldApi(request: IncomingMessage, response: ServerResponse, path: string,
-  bindings: WorldBinding[], initialization: WebWorldInitialization, storyRuns: WebStoryRuns): Promise<void> {
+  bindings: WorldBinding[], initialization: WebWorldInitialization, storyRuns: WebStoryRuns, novels: WebNovels): Promise<void> {
   try {
-    await handle(request, response, path, bindings, initialization, storyRuns)
+    await handle(request, response, path, bindings, initialization, storyRuns, novels)
   } catch (error) {
     if (error instanceof RequestError) json(response, error.status, { error: error.message })
     else if (error instanceof InitializationConflict) json(response, 409, { error: error.message })
     else if (error instanceof StoryRunError) json(response, 409, { error: error.message })
+    else if (error instanceof NovelBindingError) json(response, 409, { error: error.message })
     else {
       console.error(error)
       json(response, 500, { error: '世界工作区暂时无法读取，请查看服务终端。' })

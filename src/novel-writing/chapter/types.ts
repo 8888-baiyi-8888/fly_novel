@@ -29,6 +29,12 @@ export interface SavedChapter {
   readonly report: string | null
 }
 
+export interface SavedChapterEvaluation {
+  readonly text: string
+  readonly versionStatus: 'current' | 'stale' | 'unversioned'
+  readonly issues: ChapterEvaluation['issues']
+}
+
 export interface ChapterInspection {
   readonly chapters: readonly ChapterEntry[]
   readonly pending: ChapterEntry | null

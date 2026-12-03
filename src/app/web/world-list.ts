@@ -1,23 +1,6 @@
-import { readFile } from 'node:fs/promises'
-import { basename, dirname, resolve } from 'node:path'
-import { z } from 'zod'
+import { basename } from 'node:path'
 import { readDeliveredWorldSnapshot } from '../../world-init/recovery/delivery.js'
 import type { WorldBinding, WorldList, WorldSummary } from './types.js'
-
-const text = z.string().trim().min(1)
-const configSchema = z.object({
-  worlds: z.array(z.object({ deliveryPath: text, name: text.optional(), description: text.optional() }).strict()),
-}).strict()
-
-export async function loadWorldBindings(configPath: string): Promise<WorldBinding[]> {
-  const path = resolve(configPath)
-  try {
-    const config = configSchema.parse(JSON.parse(await readFile(path, 'utf8')))
-    return config.worlds.map(world => ({ ...world, deliveryPath: resolve(dirname(path), world.deliveryPath) }))
-  } catch (cause) {
-    throw new Error(`无法加载 Web 工作区配置 ${path}`, { cause })
-  }
-}
 
 export async function readBoundWorld(binding: WorldBinding) {
   const source = binding.name ?? basename(binding.deliveryPath)

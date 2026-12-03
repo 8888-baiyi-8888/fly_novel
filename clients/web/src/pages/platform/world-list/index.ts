@@ -1,6 +1,6 @@
 import { readWorldList } from '../../../api/index.js'
 import type { WorldSummary } from '../../../api/types.js'
-import { initializationHref, storyRunsHref, worldHref } from '../../../app/routes.js'
+import { initializationHref, novelsHref, storyRunsHref, worldHref } from '../../../app/routes.js'
 
 const recentKey = 'fly-novel:recent-worlds'
 const starColors = ['#b8caff', '#b3e7fa', '#f6cbb0', '#d7b5ff', '#f8badb']
@@ -8,9 +8,6 @@ const platformMessages: Record<string, string> = {
   tasks: '任务中心尚未接入。',
   settings: '设置页面尚未接入。',
   user: '用户页面尚未接入。',
-}
-const worldMessages: Record<string, string> = {
-  novels: '小说管理页面尚未接入。',
 }
 
 function drawStarfield(canvas: HTMLCanvasElement) {
@@ -110,7 +107,6 @@ export function mountWorldList(document: Document): void {
   const create = element('empty-create')
   const state = element('atlas-state')
   const details = element('world-details')
-  const detailNotice = element('detail-notice')
   const platformNotice = element('platform-notice')
   const recent = element('recent-worlds')
   const issues = element<HTMLDetailsElement>('world-errors')
@@ -179,11 +175,11 @@ export function mountWorldList(document: Document): void {
     element('detail-delivery-state').textContent = star.world.deliveryId ? '可读取' : '待交付'
     element<HTMLAnchorElement>('enter-world').href = worldHref(star.world.id)
     element<HTMLAnchorElement>('world-story-runs').href = storyRunsHref(star.world.id)
+    element<HTMLAnchorElement>('world-novels').href = novelsHref(star.world.id)
     const continuation = element<HTMLAnchorElement>('continue-initialization')
     continuation.hidden = !star.world.managed
     continuation.href = initializationHref(star.world.id)
     details.style.setProperty('--star-color', star.item.style.getPropertyValue('--star-color'))
-    detailNotice.hidden = true
     details.inert = false
     details.classList.add('is-open')
     if (!wasOpen) element('close-details').focus({ preventScroll: true })
@@ -298,11 +294,6 @@ export function mountWorldList(document: Document): void {
     const platformMessage = platformMessages[action?.dataset.platformAction ?? '']
     platformNotice.hidden = !platformMessage
     if (platformMessage) platformNotice.textContent = platformMessage
-    const worldMessage = worldMessages[action?.dataset.worldAction ?? '']
-    if (worldMessage) {
-      detailNotice.hidden = false
-      detailNotice.textContent = worldMessage
-    }
   }, { signal })
   view.addEventListener('resize', () => centerOn(selected ?? searchTarget()), { signal })
   details.addEventListener('transitionend', event => {

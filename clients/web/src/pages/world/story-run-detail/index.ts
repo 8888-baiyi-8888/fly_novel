@@ -1,6 +1,6 @@
 import { readStoryRun, storyAction, storyStatus } from '../../../api/story-runs.js'
 import type { StoryReport, StoryRunDetail } from '../../../api/types.js'
-import { deliveriesHref, storyRunsHref } from '../../../app/routes.js'
+import { createNovelHref, deliveriesHref, storyRunsHref } from '../../../app/routes.js'
 
 const sections = { overview: '演绎总览', plan: '故事规划', scenes: '演绎过程', reports: '正式回报' } as const
 type Tab = keyof typeof sections
@@ -137,6 +137,11 @@ export async function mountStoryRunDetail(page: HTMLElement, worldId: string, id
         heading.textContent = `可供小说绑定的结算素材 · ${data.materials.length} 项`
         content.append(heading)
         list(content, '已正式结算的子故事', data.materials.map(material => material.description))
+        const create = document.createElement('a')
+        create.className = 'primary-link'
+        create.href = createNovelHref(worldId, id, data.run.deliveryId)
+        create.textContent = '使用这些素材创建小说'
+        content.append(create)
       }
     }
   }

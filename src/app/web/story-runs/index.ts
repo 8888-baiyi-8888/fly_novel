@@ -243,8 +243,12 @@ export class WebStoryRuns {
     if (!entry) return undefined
     await readPinnedDelivery(entry)
     const roots = paths(entry.directory)
-    if (!(await readSettledStoryMaterials(roots)).length) return undefined
-    return { worldDeliveryPath: roots.deliveryPath, storyRunDirectory: entry.directory }
+    const materials = await readSettledStoryMaterials(roots)
+    if (!materials.length) return undefined
+    return {
+      worldDeliveryPath: roots.deliveryPath, storyRunDirectory: entry.directory,
+      deliveryId: entry.value.deliveryId, storyRunId: id, storyName: entry.value.name, materialCount: materials.length,
+    }
   }
 
   start(entry: Entry, action: StoryAction): boolean {

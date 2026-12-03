@@ -1,0 +1,17 @@
+import { z } from 'zod'
+import type { NovelWorkspaceOptions } from '../../../novel-writing/index.js'
+
+export interface ExistingNovelBinding extends NovelWorkspaceOptions {
+  id: string
+  worldId: string
+}
+
+export const createNovelSchema = z.object({ storyRunId: z.uuid(), deliveryId: z.uuid(), confirm: z.literal(true) }).strict()
+
+export const managedNovelSchema = z.object({
+  formatVersion: z.literal(1), id: z.uuid(), worldId: z.string().trim().min(1),
+  storyRunId: z.uuid(), deliveryId: z.uuid(), createdAt: z.iso.datetime(),
+}).strict()
+
+export type ManagedNovel = z.infer<typeof managedNovelSchema>
+export type CreateNovelInput = z.infer<typeof createNovelSchema>

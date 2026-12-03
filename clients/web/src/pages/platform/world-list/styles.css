@@ -379,7 +379,6 @@ button.reset-button:hover { background: #252642; }
 .detail-actions button:hover { background: #32294f; }
 .detail-actions a:not(.enter-world) { flex: 1; text-align: center; color: inherit; border-color: var(--edge); background: #1e2139; text-decoration: none; }
 .detail-actions .enter-world { flex-basis: 100%; text-align: center; text-decoration: none; }
-.detail-notice { color: #e4ccff; margin: .7rem 0 0; font-size: .9rem; }
 
 @media (max-width: 900px) {
   .platform-header { grid-template-columns: auto minmax(8rem, 1fr) auto; gap: .75rem; }

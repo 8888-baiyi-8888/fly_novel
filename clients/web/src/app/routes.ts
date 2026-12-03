@@ -24,3 +24,25 @@ export function createStoryRunHref(worldId: string, deliveryId?: string): string
   const base = storyRunsHref(worldId, 'new')
   return deliveryId ? `${base}?delivery=${encodeURIComponent(deliveryId)}` : base
 }
+
+export function novelsHref(worldId: string, novelId?: string): string {
+  const base = `${worldHref(worldId)}/novels`
+  return novelId ? `${base}/${encodeURIComponent(novelId)}` : base
+}
+
+export function createNovelHref(worldId: string, storyRunId?: string, deliveryId?: string): string {
+  const query = new URLSearchParams()
+  if (storyRunId) query.set('story', storyRunId)
+  if (deliveryId) query.set('delivery', deliveryId)
+  return `${novelsHref(worldId, 'new')}${query.size ? '?' + query : ''}`
+}
+
+export function chaptersHref(worldId: string, novelId: string, chapterId?: string, evaluation = false): string {
+  const base = `${novelsHref(worldId, novelId)}/chapters`
+  if (!chapterId) return base
+  return `${base}/${encodeURIComponent(chapterId)}${evaluation ? '/evaluation' : ''}`
+}
+
+export function chapterLabel(number: number, title: string): string {
+  return `第${String(number).padStart(3, '0')}章 ${title}`
+}

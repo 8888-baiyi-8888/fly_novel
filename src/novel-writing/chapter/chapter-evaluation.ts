@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto'
 import { z } from 'zod'
-import type { ChapterDraft, ChapterEvaluation } from './types.js'
+import type { ChapterDraft, ChapterEvaluation, SavedChapter, SavedChapterEvaluation } from './types.js'
 
 const issuesSchema = z.array(z.object({ line: z.number().int().positive(), problem: z.string().trim().min(1), blocking: z.boolean().optional() }).strict())
 const responseSchema = z.object({ issues: issuesSchema }).strict()
@@ -42,4 +42,19 @@ export function formatChapterEvaluation(draft: ChapterDraft, report: ChapterEval
   if (issues.some(issue => issue.blocking)) throw new Error('稿件仍有阻碍阅读的连贯性问题，请修改后重新送评')
   const lines = issues.length ? issues.map(issue => `- 第 ${issue.line} 行：${issue.problem.replace(/\s*\r?\n\s*/g, ' ')}`) : ['未发现问题。']
   return ['# 章节评估', '', `稿件版本：${report.draftVersion}`, '', ...lines].join('\n')
+}
+
+/** 读取现有报告，只有可与正文对应的行号进入定位列表。 */
+export function inspectSavedChapterEvaluation(chapter: SavedChapter): SavedChapterEvaluation | null {
+  if (chapter.report === null) return null
+  const version = /^稿件版本：([^\r\n]*)/m.exec(chapter.report)?.[1].trim()
+  const versionStatus = version === undefined ? 'unversioned' :
+    version === chapterDraftVersion({ title: chapter.entry.title, body: chapter.body }) ? 'current' : 'stale'
+  const lineCount = chapter.body.trim().split(/\r\n|\r|\n/).length
+  const matches = versionStatus === 'stale' ? [] : [...chapter.report.matchAll(/^- 第[ \t]+(\d+)[ \t]+行[：:][ \t]*(\S[^\r\n]*)/gm)]
+  const issues = matches.flatMap(match => {
+    const line = Number(match[1])
+    return Number.isSafeInteger(line) && line > 0 && line <= lineCount ? [{ line, problem: match[2].trim() }] : []
+  })
+  return { text: chapter.report, versionStatus, issues }
 }

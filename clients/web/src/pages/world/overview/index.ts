@@ -1,5 +1,5 @@
 import type { WorldCatalog } from '../../../api/types.js'
-import { deliveriesHref, initializationHref, resourcesHref, storyRunsHref } from '../../../app/routes.js'
+import { deliveriesHref, initializationHref, novelsHref, resourcesHref, storyRunsHref } from '../../../app/routes.js'
 
 export function mountOverview(page: HTMLElement, catalog: WorldCatalog): void {
   const document = page.ownerDocument
@@ -32,6 +32,10 @@ export function mountOverview(page: HTMLElement, catalog: WorldCatalog): void {
   storyRuns.href = storyRunsHref(world.id)
   storyRuns.textContent = '故事演绎'
   actions.append(storyRuns)
+  const novels = document.createElement('a')
+  novels.href = novelsHref(world.id)
+  novels.textContent = '小说管理'
+  actions.append(novels)
   if (world.managed) {
     const initialization = document.createElement('a')
     initialization.href = initializationHref(world.id)

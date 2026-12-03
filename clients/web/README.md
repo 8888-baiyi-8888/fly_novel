@@ -54,6 +54,26 @@ pnpm run web --config .fly-novel/web.local.json
 
 演绎默认保存在 `data/web-story-runs/`。可通过 `--story-root` 指定独立运行根，通过 `--story-timeout-ms` 调整单次操作时限。
 
+## 小说管理与阅读
+
+从世界的「小说管理」新建小说，也可从演绎详情的「正式回报」点「使用这些素材创建小说」。确认交付和对应的已结算演绎后，现有小说工作台使用本机 DeepSeek 配置生成书名和简介。默认在 `data/web-novels/` 下为每本书建立独立目录，可用 `--novel-root` 指定运行根，用 `--novel-timeout-ms` 指定创建时限。
+
+已有小说可在同一份本机 Web 配置中，通过顶层 `novels` 数组登记。每项提供稳定的 UUID `id`、所属 `worldId`、`novelDirectory`、`worldDeliveryPath` 和 `storyRunDirectory`。三处路径均以配置文件所在目录为基准。可一并保留对应的 `worlds` 绑定，以便从星图导航。已有绑定用于浏览简介、章节和评估。
+
+例如把《河不等人》登记到青河谷，在 `novels` 数组加入以下条目。
+
+```json
+{
+  "id": "35031eec-31d3-40fd-800f-d56cc754180b",
+  "worldId": "0912e69d-b9b4-4309-a777-37a1bbbf5e55",
+  "novelDirectory": "../tmp/novel-real-4OF351",
+  "worldDeliveryPath": "../tmp/world-initialization-example-1fyf8t/delivery/deliveries/46fa8526-f8a5-4cbe-834d-73a386d109a2.json",
+  "storyRunDirectory": "../tmp/story-workflow-real/46fa8526-f8a5-4cbe-834d-73a386d109a2"
+}
+```
+
+目录按保存的阅读顺序显示章号。评估有可用行号时，可跳到同一章正文；报告对应旧稿时会标明版本状态。章节创作与稿件编辑随对应阶段接入。
+
 ## 设计文档
 
 平台、世界和小说工作空间的页面规划见 [Web 页面信息架构](../../docs/modules/clients/web/PAGE-ARCHITECTURE.md)。

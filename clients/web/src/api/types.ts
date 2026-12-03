@@ -103,3 +103,41 @@ export interface StoryRunDetail {
   review?: { storyId: string; reviewId: string; children: { id: string; description: string }[];
     options: { id: string; label: string; order: string[] }[] }
 }
+
+export interface NovelSource {
+  deliveryId: string
+  storyRunId?: string
+  storyName?: string
+  materialCount?: number
+}
+
+export interface NovelChapterSummary {
+  id: string
+  title: string
+  number: number
+  hasEvaluation: boolean
+}
+
+export interface NovelDetail {
+  id: string
+  worldId: string
+  managed: boolean
+  sources: NovelSource
+  operation?: 'running' | 'completed' | 'failed' | 'cancelled'
+  novel: { status: 'uncreated' } | { status: 'existing'; title: string; synopsis: string; chapters: NovelChapterSummary[] }
+}
+
+export interface NovelListItem {
+  id: string
+  status: 'existing' | 'uncreated' | 'running' | 'unavailable'
+  title?: string
+  chapterCount: number
+}
+
+export interface NovelChapter {
+  id: string
+  title: string
+  number: number
+  body: string
+  evaluation: { text: string; versionStatus: 'current' | 'stale' | 'unversioned'; issues: { line: number; problem: string }[] } | null
+}

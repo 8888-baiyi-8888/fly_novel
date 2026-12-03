@@ -1,4 +1,5 @@
 import { readWorldCatalog } from '../api/index.js'
+import { readNovel, readNovelChapter } from '../api/novels.js'
 import { mountOverview } from '../pages/world/overview/index.js'
 import { mountResources } from '../pages/world/resources/index.js'
 import { mountCreateWorld, mountInitialization } from '../pages/world/initialization/index.js'
@@ -8,14 +9,44 @@ import { mountDeliveryDetail } from '../pages/world/delivery-detail/index.js'
 import { mountStoryRuns } from '../pages/world/story-runs/index.js'
 import { mountStoryRunCreate } from '../pages/world/story-run-create/index.js'
 import { mountStoryRunDetail } from '../pages/world/story-run-detail/index.js'
-import { deliveriesHref, initializationHref, resourcesHref, storyRunsHref, worldHref } from './routes.js'
+import { mountNovels } from '../pages/world/novels/index.js'
+import { mountNovelCreation } from '../pages/world/novel-create/index.js'
+import { mountNovelOverview } from '../pages/novel/overview/index.js'
+import { mountChapterDirectory } from '../pages/novel/chapter-directory/index.js'
+import { mountChapterReader } from '../pages/novel/chapter-editor/index.js'
+import { mountChapterEvaluation } from '../pages/novel/chapter-evaluation/index.js'
+import { mountNovelBinding } from '../pages/novel/material-binding/index.js'
+import { chaptersHref, deliveriesHref, initializationHref, novelsHref, resourcesHref, storyRunsHref, worldHref } from './routes.js'
 
 const page = document.getElementById('world-page')!
-const match = /^\/worlds\/([^/]+)(?:\/(resources|deliveries|initialization|delivery-review|story-runs)(?:\/([^/]+))?)?\/?$/.exec(location.pathname)
+const match = /^\/worlds\/([^/]+)(?:\/(resources|deliveries|initialization|delivery-review|story-runs|novels)(?:\/([^/]+))?)?(?:\/(materials|chapters)(?:\/([^/]+)(?:\/(evaluation))?)?)?\/?$/.exec(location.pathname)
 const controller = new AbortController()
 window.addEventListener('pagehide', event => {
   if (!event.persisted) controller.abort()
 }, { signal: controller.signal })
+
+async function openNovel(worldId: string, id: string, section?: string, chapterId?: string, evaluation = false) {
+  const signal = controller.signal
+  const detail = await readNovel(worldId, id, signal)
+  const overview = document.querySelector<HTMLAnchorElement>('#nav-novel-overview')!
+  const chapters = document.querySelector<HTMLAnchorElement>('#nav-novel-chapters')!
+  const materials = document.querySelector<HTMLAnchorElement>('#nav-novel-materials')!
+  document.querySelector<HTMLAnchorElement>('#nav-novel-list')!.href = novelsHref(worldId)
+  overview.href = novelsHref(worldId, id)
+  chapters.href = chaptersHref(worldId, id)
+  materials.href = `${novelsHref(worldId, id)}/materials`
+  const current = section === 'materials' ? materials : section === 'chapters' ? chapters : overview
+  current.setAttribute('aria-current', 'page')
+  document.getElementById('novel-nav')!.hidden = false
+  if (detail.novel.status === 'existing') document.title = `${detail.novel.title} · Fly Novel`
+  if (section === 'materials') mountNovelBinding(page, detail)
+  else if (section === 'chapters' && chapterId) {
+    const chapter = await readNovelChapter(worldId, id, chapterId, signal)
+    if (evaluation) mountChapterEvaluation(page, detail, chapter)
+    else mountChapterReader(page, detail, chapter)
+  } else if (section === 'chapters') mountChapterDirectory(page, detail)
+  else mountNovelOverview(page, detail, signal)
+}
 
 async function load() {
   try {
@@ -27,9 +58,13 @@ async function load() {
     const worldId = decodeURIComponent(match[1])
     const subpage = match[2]
     const recordId = match[3] === undefined ? undefined : decodeURIComponent(match[3])
+    if (subpage === 'novels' && recordId && recordId !== 'new') {
+      await openNovel(worldId, recordId, match[4], match[5] && decodeURIComponent(match[5]), match[6] === 'evaluation')
+      return
+    }
     const savedStories = subpage === 'story-runs' && recordId !== 'new'
     const catalog = await readWorldCatalog(worldId, controller.signal).catch(error => {
-      if (savedStories && !controller.signal.aborted) return undefined
+      if ((savedStories || subpage === 'novels') && !controller.signal.aborted) return undefined
       throw error
     })
     if (catalog) document.title = `${catalog.world.name} · 世界工作区 · Fly Novel`
@@ -38,14 +73,16 @@ async function load() {
     const initialization = document.querySelector<HTMLAnchorElement>('#nav-initialization')!
     const deliveries = document.querySelector<HTMLAnchorElement>('#nav-deliveries')!
     const stories = document.querySelector<HTMLAnchorElement>('#nav-story-runs')!
+    const novels = document.querySelector<HTMLAnchorElement>('#nav-novels')!
     overview.href = worldHref(worldId)
     resources.href = resourcesHref(worldId)
     initialization.href = initializationHref(worldId)
     initialization.hidden = !catalog?.world.managed
     deliveries.href = deliveriesHref(worldId)
     stories.href = storyRunsHref(worldId)
+    novels.href = novelsHref(worldId)
     const current = subpage === 'resources' ? resources : subpage === 'deliveries' || subpage === 'delivery-review' ? deliveries :
-      subpage === 'story-runs' ? stories : subpage === 'initialization' ? initialization : overview
+      subpage === 'story-runs' ? stories : subpage === 'novels' ? novels : subpage === 'initialization' ? initialization : overview
     current.setAttribute('aria-current', 'page')
     document.getElementById('world-nav')!.hidden = false
     switch (subpage) {
@@ -60,6 +97,10 @@ async function load() {
         if (recordId === 'new') await mountStoryRunCreate(page, worldId, new URLSearchParams(location.search).get('delivery'), controller.signal)
         else if (recordId) await mountStoryRunDetail(page, worldId, recordId, controller.signal)
         else await mountStoryRuns(page, worldId, controller.signal)
+        break
+      case 'novels':
+        if (recordId === 'new') await mountNovelCreation(page, worldId, new URLSearchParams(location.search), controller.signal)
+        else await mountNovels(page, worldId, controller.signal)
         break
       default: if (catalog) mountOverview(page, catalog)
     }
