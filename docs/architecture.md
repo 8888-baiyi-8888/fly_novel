@@ -17,6 +17,7 @@ Story Workflow 的 Scene Runtime 提供已保存场景的独立启动和状态�
 | 目录或文件 | 用途 |
 | --- | --- |
 | `src/` | 项目源码与所属模块的测试，包含应用入口、配置管理、Agent 和工具。详见[源码目录说明](../src/README.md)。 |
+| `clients/` | 小说工作台的客户端，浏览器端的应用接入边界见 [Web 工作台说明](../clients/web/README.md)。 |
 | `src/agents/` | Harness 按 Agent 隔离插件服务；文件后端、观察策略与修改策略由可信调用方显式装配。[人物包](../src/agents/plugins/character/README.md)、[地图包](../src/agents/plugins/map/README.md)、[组织包](../src/agents/plugins/organization/README.md)、[历史包](../src/agents/plugins/history/README.md)、[初始局势包](../src/agents/plugins/initial-situation/README.md)、[世界发展规划包](../src/agents/plugins/world-development/README.md)和[世界专有内容包](../src/agents/plugins/world-specific/README.md)提供相应业务格式、存储、查询与工具。世界初始化入口和 Session 装配见[应用说明](../src/app/README.md)和 [Agent 包说明](../src/agents/README.md)。 |
 | `src/world-init/` | 世界初始化业务能力的源码归属，包含世界工作区配置、进程内身份占用及资料目录服务。应用入口为主子 Agent 绑定目录权限，见[模块说明](../src/world-init/README.md)和[应用说明](../src/app/README.md)。 |
 | `src/story-workflow/` | 故事级规划、多层模拟演绎、分批推进和整轮结果核查。导演由可信应用装配，见[模块说明](../src/story-workflow/README.md)。 |
