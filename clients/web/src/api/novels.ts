@@ -64,14 +64,35 @@ export async function retryNovel(world: string, id: string, signal: AbortSignal)
 }
 
 export async function readNovelChapter(world: string, id: string, chapter: string, signal: AbortSignal): Promise<NovelChapter> {
-  const value = await readWorldApi(`${path(world, id)}/chapters/${encodeURIComponent(chapter)}`, signal)
-  if (!record(value) || !text(value, 'id', 'title', 'body') || typeof value.number !== 'number') throw new Error('章节格式无效。')
+  return parseChapter(await readWorldApi(chapterPath(world, id, chapter), signal))
+}
+
+const chapterPath = (world: string, id: string, chapter: string) => `${path(world, id)}/chapters/${encodeURIComponent(chapter)}`
+
+function parseChapter(value: unknown): NovelChapter {
+  if (!record(value) || !text(value, 'id', 'title', 'body', 'version') ||
+    !/^[a-f0-9]{64}$/.test(value.version) || typeof value.number !== 'number' || !validOperation(value.evaluationOperation)) {
+    throw new Error('章节格式无效。')
+  }
   const evaluation = value.evaluation
   if (evaluation !== null && !validEvaluation(evaluation)) throw new Error('章节评估格式无效。')
   return {
     id: value.id, title: value.title, body: value.body, number: value.number,
-    evaluation,
+    version: value.version, evaluation, evaluationOperation: value.evaluationOperation,
   }
+}
+
+function validOperation(value: unknown): value is NovelChapter['evaluationOperation'] {
+  return value === undefined || value === 'running' || value === 'completed' || value === 'cancelled' || value === 'failed'
+}
+
+export async function saveNovelChapter(world: string, id: string, chapter: NovelChapter, body: string, signal: AbortSignal): Promise<NovelChapter> {
+  return parseChapter(await readWorldApi(chapterPath(world, id, chapter.id), signal, { action: 'save', version: chapter.version, body }))
+}
+
+export async function evaluateNovelChapter(world: string, id: string, chapter: NovelChapter, cancel: boolean, signal: AbortSignal): Promise<void> {
+  await readWorldApi(chapterPath(world, id, chapter.id), signal,
+    cancel ? { action: 'cancel-evaluation' } : { action: 'evaluate', version: chapter.version })
 }
 
 function validEvaluation(value: unknown): value is NonNullable<NovelChapter['evaluation']> {

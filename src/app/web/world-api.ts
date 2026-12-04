@@ -8,8 +8,10 @@ import { findWorldDeliveries } from './world-deliveries.js'
 import { StoryRunError, type WebStoryRuns } from './story-runs/index.js'
 import { createStoryRunSchema, storyActionSchema } from './story-runs/types.js'
 import { NovelBindingError, type WebNovels } from './novels/index.js'
-import { createNovelSchema } from './novels/types.js'
+import { chapterActionSchema, createNovelSchema } from './novels/types.js'
 import { ChapterBatchError } from './novels/batches.js'
+import { ChapterRevisionConflict } from '../../novel-writing/index.js'
+import { listWebTasks } from './tasks.js'
 
 const worldApi = /^\/api\/worlds\/([^/]+)(?:\/(resources|initialization|deliveries|story-runs|novels)(?:\/([^/]+))?)?(?:\/(chapters|batches)(?:\/([^/]+))?)?\/?$/
 const preparationSchema = z.discriminatedUnion('action', [
@@ -28,7 +30,7 @@ const createSchema = z.object({
 }).strict()
 
 export function isWorldApi(path: string): boolean {
-  return path === '/api/worlds' || worldApi.test(path)
+  return path === '/api/worlds' || path === '/api/tasks' || worldApi.test(path)
 }
 
 export function json(response: ServerResponse, status: number, data: unknown): void {
@@ -54,9 +56,16 @@ class RequestError extends Error {
 
 async function handle(request: IncomingMessage, response: ServerResponse, path: string, bindings: WorldBinding[], initialization: WebWorldInitialization, storyRuns: WebStoryRuns, novels: WebNovels) {
   const { storage } = initialization
+  if (path === '/api/tasks') {
+    if (request.method !== 'GET') {
+      response.setHeader('Allow', 'GET')
+      throw new RequestError(405, '该入口不接受此请求方法。')
+    }
+    return json(response, 200, await listWebTasks(bindings, initialization, storyRuns, novels))
+  }
   const route = worldApi.exec(path)
   const subpage = route?.[2]
-  const allowPost = !route || subpage === 'story-runs' || (subpage === 'novels' && route[4] !== 'chapters' && route[3] !== 'new') ||
+  const allowPost = !route || subpage === 'story-runs' || (subpage === 'novels' && route[3] !== 'new') ||
     (subpage === 'initialization' && (!route[3] || route[3] === 'cancel'))
   if (request.method !== 'GET' && (request.method !== 'POST' || !allowPost)) {
     response.setHeader('Allow', allowPost ? 'GET, POST' : 'GET')
@@ -105,6 +114,14 @@ async function handle(request: IncomingMessage, response: ServerResponse, path: 
       if (novelSection === 'chapters' && itemId) {
         const chapter = await novels.chapter(novel, itemId)
         if (!chapter) throw new RequestError(404, '当前小说没有这一章。')
+        if (request.method === 'POST') {
+          const input = chapterActionSchema.safeParse(await body(request))
+          if (!input.success) throw new RequestError(400, '章稿操作需要有效的版本，保存时须提供正文。')
+          if ('version' in input.data && input.data.version !== chapter.version) throw new ChapterRevisionConflict('当前章节已更新，请保留修改并重新打开最新稿件。')
+          await novels.chapterAction(novel, itemId, input.data)
+          if (input.data.action !== 'save') return json(response, 202, { accepted: true })
+          return json(response, 200, await novels.chapter(novel, itemId))
+        }
         return json(response, 200, chapter)
       }
       if (novelSection === 'batches') {
@@ -219,6 +236,7 @@ export async function handleWorldApi(request: IncomingMessage, response: ServerR
     else if (error instanceof StoryRunError) json(response, 409, { error: error.message })
     else if (error instanceof NovelBindingError) json(response, 409, { error: error.message })
     else if (error instanceof ChapterBatchError) json(response, 409, { error: error.message })
+    else if (error instanceof ChapterRevisionConflict) json(response, 409, { error: error.message })
     else {
       console.error(error)
       json(response, 500, { error: '世界工作区暂时无法读取，请查看服务终端。' })

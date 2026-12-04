@@ -27,6 +27,7 @@ export interface SavedChapter {
   readonly entry: ChapterEntry
   readonly body: string
   readonly report: string | null
+  readonly reportFromOriginal?: boolean
 }
 
 export interface SavedChapterEvaluation {
@@ -44,8 +45,11 @@ export interface ChapterInspection {
 export interface ChapterStore {
   list(): Promise<readonly ChapterEntry[]>
   read(id: string): Promise<SavedChapter>
+  hasReview(id: string): Promise<boolean>
   /** 发布正文及可选报告。批次可提供稳定的章节 ID，重复 ID 会被拒绝。 */
   save(draft: ChapterDraft, report?: string | ChapterEvaluation, id?: string): Promise<ChapterEntry>
+  revise(id: string, expectedVersion: string, body: string): Promise<void>
+  saveReview(id: string, evaluation: ChapterEvaluation): Promise<void>
   inspect(): Promise<ChapterInspection>
 }
 
@@ -65,5 +69,6 @@ export interface ChapterFiles {
   create(path: string, content: string): Promise<void>
   check(path: string): Promise<void>
   replaceContents(content: string): Promise<void>
+  replace(path: string, content: string): Promise<void>
   clearPending(): Promise<void>
 }

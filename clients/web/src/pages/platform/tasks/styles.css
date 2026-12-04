@@ -1,0 +1,6 @@
+.task-groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr)); gap: 1rem; }
+.task-groups section { background: var(--panel); border: 1px solid var(--border); border-radius: .75rem; padding: 1rem; }
+.task-groups section ul { list-style: none; margin: 0; padding: 0; }
+.task-groups section li { display: grid; gap: .2rem; border-top: 1px solid var(--border); padding: .7rem 0; overflow-wrap: anywhere; }
+.task-groups section li span, .task-issues { color: var(--muted); font-size: .9rem; }
+.task-issues { grid-column: 1 / -1; }

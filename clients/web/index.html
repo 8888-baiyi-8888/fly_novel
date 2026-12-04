@@ -17,7 +17,7 @@
       </form>
       <nav class="platform-actions" aria-label="平台操作">
         <a class="create-button" href="/create-world">＋ 创建世界</a>
-        <button type="button" data-platform-action="tasks">任务中心</button>
+        <a id="platform-tasks" href="/tasks">任务中心</a>
         <button type="button" data-platform-action="settings">设置</button>
         <button class="user-button" type="button" data-platform-action="user" aria-label="用户入口">人</button>
       </nav>
@@ -42,8 +42,12 @@
         </div>
         <div class="atlas-bottom">
           <section id="recent-worlds" class="recent" aria-label="最近访问世界" hidden>
-            <span>最近访问</span>
+            <span>最近的世界</span>
             <ul id="recent-list"></ul>
+          </section>
+          <section id="recent-novels" class="recent" aria-label="最近访问小说" hidden>
+            <span>最近的小说</span>
+            <ul id="recent-novel-list"></ul>
           </section>
           <button id="reset-atlas" class="reset-button" type="button" aria-label="重置星图视角">⌾ <span>重置视角</span></button>
         </div>

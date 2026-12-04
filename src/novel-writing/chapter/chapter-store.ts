@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { z } from 'zod'
-import { assertChapterBodyFormat, formatChapterEvaluation } from './chapter-evaluation.js'
+import { assertChapterBodyFormat, chapterDraftVersion, formatChapterEvaluation } from './chapter-evaluation.js'
 import type { ChapterDraft, ChapterEntry, ChapterEvaluation, ChapterFiles, ChapterInspection, ChapterStore } from './types.js'
 
 export const chapterContentsPath = 'contents.json'
@@ -34,14 +34,24 @@ function matchesStem(entry: ChapterEntry, stem: string) {
   return entry.path === `${stem}.md` && (entry.reportPath === null || entry.reportPath === `${stem}.evaluation.md`)
 }
 function json(value: unknown) { return `${JSON.stringify(value, null, 2)}\n` }
+const archivePath = (id: string, hash: string) => `chapters/.${id}.draft-${hash}.md`
+const originalPath = (id: string) => `chapters/.${id}.original.md`
+const reviewPath = (id: string) => `chapters/.${id}.review.md`
 
-function isMissing(error: unknown): boolean {
+export class ChapterRevisionConflict extends Error {}
+
+function hasCode(error: unknown, code: string): boolean {
   if (!(error instanceof Error)) return false
-  return 'code' in error ? error.code === 'ENOENT' : isMissing(error.cause)
+  return 'code' in error ? error.code === code : hasCode(error.cause, code)
 }
 
 /** 版本化目录仅引用已发布的正文和报告。待提交记录跨进程互斥并保留中断线索。 */
 export function bindChapterStore(files: ChapterFiles): ChapterStore {
+  async function readOptional(path: string) {
+    try { return await files.read(path) }
+    catch (error) { if (hasCode(error, 'ENOENT')) return null; throw error }
+  }
+
   async function list() {
     const data = await files.read(chapterContentsPath)
     try {
@@ -54,11 +64,10 @@ export function bindChapterStore(files: ChapterFiles): ChapterStore {
   async function read(id: string) {
     const entry = (await list()).find(chapter => chapter.id === id)
     if (!entry) throw new Error(`章节未登记在 ${chapterContentsPath}：${id}`)
-    const [body, report] = await Promise.all([
-      files.read(entry.path),
-      entry.reportPath === null ? null : files.read(entry.reportPath),
-    ])
-    return { entry, body, report }
+    const [body, review] = await Promise.all([files.read(entry.path), readOptional(reviewPath(id))])
+    if (review !== null || entry.reportPath === null) return { entry, body, report: review }
+    const [report, original] = await Promise.all([files.read(entry.reportPath), readOptional(originalPath(id))])
+    return { entry, body, report, reportFromOriginal: original !== null && body.trim() !== original.trim() }
   }
 
   async function inspect(): Promise<ChapterInspection> {
@@ -68,7 +77,7 @@ export function bindChapterStore(files: ChapterFiles): ChapterStore {
       pending = pendingSchema.parse(JSON.parse(await files.read(chapterPendingPath))).entry
       issues.push({ path: chapterPendingPath, message: `章节保存尚有待提交记录：${pending.id}` })
     } catch (error) {
-      if (!isMissing(error)) issues.push({ path: chapterPendingPath, message: error instanceof Error ? error.message : String(error) })
+      if (!hasCode(error, 'ENOENT')) issues.push({ path: chapterPendingPath, message: error instanceof Error ? error.message : String(error) })
     }
     const chapters = await list()
     const entries = pending && !chapters.some(chapter => chapter.id === pending.id) ? [...chapters, pending] : chapters
@@ -119,5 +128,56 @@ export function bindChapterStore(files: ChapterFiles): ChapterStore {
     return entry
   }
 
-  return Object.freeze({ list, read, save, inspect })
+  async function withRevisionLock(id: string, task: () => Promise<void>) {
+    const chapters = await list()
+    const index = chapters.findIndex(entry => entry.id === id)
+    if (index === -1) throw new ChapterRevisionConflict('章节未登记。')
+    const entry = chapters[index]
+    const pending = matchesStem(entry, `chapters/${id}`) ? { formatVersion: 1, entry } : { formatVersion: 2, number: index + 1, entry }
+    try { await files.create(chapterPendingPath, json(pending)) }
+    catch (error) {
+      if (hasCode(error, 'EEXIST')) throw new ChapterRevisionConflict('当前小说有其他章节正在保存，或存在待核查的提交记录。')
+      throw error
+    }
+    try { await task() }
+    finally { await files.clearPending() }
+  }
+
+  async function revise(id: string, expectedVersion: string, body: string) {
+    const updated = text.safeParse(body.replace(/\r\n?/g, '\n'))
+    if (!updated.success) throw new ChapterRevisionConflict('正文不能为空。')
+    try { assertChapterBodyFormat(updated.data) }
+    catch (error) { throw new ChapterRevisionConflict(error instanceof Error ? error.message : String(error)) }
+    await withRevisionLock(id, async () => {
+      const current = await read(id)
+      const title = current.entry.title
+      if (chapterDraftVersion({ title, body: current.body }) !== expectedVersion) {
+        throw new ChapterRevisionConflict('当前章节已更新。请保留你的修改并重新打开最新稿件。')
+      }
+      const revision = chapterDraftVersion({ title, body: updated.data })
+      if (revision === expectedVersion) return
+      const original = originalPath(id)
+      if (current.entry.reportPath !== null && await readOptional(original) === null) await files.create(original, current.body)
+      const path = archivePath(id, expectedVersion)
+      const existing = await readOptional(path)
+      if (existing === null) await files.create(path, current.body)
+      else if (chapterDraftVersion({ title, body: existing }) !== expectedVersion) throw new Error(`稿件备份与版本不匹配：${path}`)
+      await files.replace(current.entry.path, `${updated.data}\n`)
+    })
+  }
+
+  async function saveReview(id: string, evaluation: ChapterEvaluation) {
+    await withRevisionLock(id, async () => {
+      const { entry, body } = await read(id)
+      const draft = { title: entry.title, body }
+      if (chapterDraftVersion(draft) !== evaluation.draftVersion) throw new ChapterRevisionConflict('送评后稿件已更新，请重新评估最新稿件。')
+      const path = reviewPath(id)
+      const content = `${formatChapterEvaluation(draft, evaluation, true)}\n`
+      if (await readOptional(path) === null) await files.create(path, content)
+      else await files.replace(path, content)
+    })
+  }
+
+  return Object.freeze({ list, read, save, inspect, revise, saveReview,
+    hasReview: async (id: string) => await readOptional(reviewPath(z.uuid().parse(id))) !== null })
 }

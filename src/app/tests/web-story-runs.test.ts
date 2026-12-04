@@ -6,6 +6,10 @@ import { setTimeout as delay } from 'node:timers/promises'
 import { test } from 'node:test'
 import configured = require('../call-llm.js')
 import { WebStoryRuns } from '../web/story-runs/index.js'
+import { WebNovels } from '../web/novels/index.js'
+import { listWebTasks } from '../web/tasks.js'
+import { WebWorldInitialization } from '../web/world-initialization.js'
+import { ManagedWorldStorage } from '../web/world-storage.js'
 import type { StoryAction } from '../web/story-runs/types.js'
 import { readDeliveredWorldSnapshot } from '../../world-init/recovery/delivery.js'
 import { openNovelWorkspace } from '../../novel-writing/workspace.js'
@@ -53,6 +57,12 @@ test('选定交付后可审阅、重开和推进，且只有正式结算交给�
   await runs.close()
   runs = new WebStoryRuns(root, 45000)
   assert.equal((await runs.detail(entry)).status, 'awaiting-review')
+  const worldInit = new WebWorldInitialization(new ManagedWorldStorage(join(sample.second, 'web-worlds')), { generate: 15000, discuss: 15000 })
+  const novels = new WebNovels(join(sample.second, 'web-novels'), [], runs, 15000)
+  const tasks = await listWebTasks([{ deliveryPath: sourcePath, name: '北门世界' }], worldInit, runs, novels)
+  assert.deepEqual(tasks.tasks, [{
+    kind: 'story', status: 'waiting', worldName: '北门世界', title: '城门交接', href: `/worlds/${delivery.worldId}/story-runs/${id}`,
+  }])
   await writeFile(sourcePath, '原交付路径失效')
   await complete({ action: 'review', storyId: waiting.review.storyId, reviewId: waiting.review.reviewId,
     choice: { kind: 'accept', optionId: 'original' } })

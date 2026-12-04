@@ -1,11 +1,11 @@
 import { readWorldList } from '../../../api/index.js'
+import { readTasks, taskLabels } from '../../../api/tasks.js'
 import type { WorldSummary } from '../../../api/types.js'
 import { initializationHref, novelsHref, storyRunsHref, worldHref } from '../../../app/routes.js'
+import { recentNovels, recentWorldIds, rememberWorld } from '../../../app/recent.js'
 
-const recentKey = 'fly-novel:recent-worlds'
 const starColors = ['#b8caff', '#b3e7fa', '#f6cbb0', '#d7b5ff', '#f8badb']
 const platformMessages: Record<string, string> = {
-  tasks: '任务中心尚未接入。',
   settings: '设置页面尚未接入。',
   user: '用户页面尚未接入。',
 }
@@ -39,16 +39,6 @@ function drawStarfield(canvas: HTMLCanvasElement) {
     context.arc(x, y, radius, 0, Math.PI * 2)
     context.fill()
   }
-}
-
-function readRecentIds(view: Window): string[] {
-  try {
-    const saved: unknown = JSON.parse(view.localStorage.getItem(recentKey) ?? '[]')
-    if (Array.isArray(saved)) return saved.filter((id): id is string => typeof id === 'string').slice(0, 3)
-  } catch {
-    // 存储不可用时，最近访问仍在当前页面有效。
-  }
-  return []
 }
 
 function createStar(document: Document, world: WorldSummary, index: number, count: number) {
@@ -112,7 +102,7 @@ export function mountWorldList(document: Document): void {
   const issues = element<HTMLDetailsElement>('world-errors')
   const controller = new AbortController()
   const { signal } = controller
-  const recentIds = readRecentIds(view)
+  let recentIds = recentWorldIds(view)
   let stars: ReturnType<typeof createStar>[] = []
   let matches: typeof stars = []
   let selected: typeof stars[number] | undefined
@@ -159,6 +149,17 @@ export function mountWorldList(document: Document): void {
     })
     element('recent-list').replaceChildren(...buttons)
     recent.hidden = buttons.length === 0
+    const novelLinks = recentNovels(view).flatMap(novel => {
+      if (!stars.some(star => star.world.id === novel.worldId)) return []
+      const item = document.createElement('li')
+      const link = document.createElement('a')
+      link.href = novelsHref(novel.worldId, novel.id)
+      link.textContent = novel.title
+      item.append(link)
+      return [item]
+    })
+    element('recent-novel-list').replaceChildren(...novelLinks)
+    element('recent-novels').hidden = novelLinks.length === 0
   }
 
   function select(star: typeof stars[number]) {
@@ -183,13 +184,7 @@ export function mountWorldList(document: Document): void {
     details.inert = false
     details.classList.add('is-open')
     if (!wasOpen) element('close-details').focus({ preventScroll: true })
-    const latest = [star.world.id, ...recentIds.filter(id => id !== star.world.id)].slice(0, 3)
-    recentIds.splice(0, recentIds.length, ...latest)
-    try {
-      view.localStorage.setItem(recentKey, JSON.stringify(recentIds))
-    } catch {
-      // 本次访问仍保留在内存中。
-    }
+    recentIds = rememberWorld(view, star.world.id, recentIds)
     renderRecent()
     centerOn(star)
   }
@@ -304,5 +299,27 @@ export function mountWorldList(document: Document): void {
     view.cancelAnimationFrame(focusFrame)
     controller.abort()
   }, { signal })
+  async function refreshTaskSummary() {
+    const link = element('platform-tasks')
+    try {
+      const { tasks, issues } = await readTasks(signal)
+      const summary = (['running', 'waiting', 'failed'] as const).flatMap(status => {
+        const count = tasks.filter(task => task.status === status).length
+        return count ? [`${taskLabels[status]} ${count}`] : []
+      }).join(' · ')
+      link.textContent = tasks.length ? `任务中心 ${tasks.length}` : '任务中心'
+      link.setAttribute('aria-label', ['任务中心', summary, issues.length ? '部分任务暂时无法读取' : ''].filter(Boolean).join('，'))
+      link.title = summary
+    } catch {
+      if (!signal.aborted) link.title = '暂时无法读取任务摘要'
+    }
+  }
+  view.addEventListener('pageshow', event => {
+    if (!event.persisted) return
+    recentIds = recentWorldIds(view)
+    renderRecent()
+    void refreshTaskSummary()
+  }, { signal })
   void load()
+  void refreshTaskSummary()
 }

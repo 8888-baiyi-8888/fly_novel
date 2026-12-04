@@ -200,8 +200,8 @@ export class WebStoryRuns {
     for (const id of names) {
       const entry = await this.get(worldId, id)
       if (!entry) continue
-      const { status, completedCount } = await this.progress(entry)
-      runs.push({ ...summary(entry), status, completedCount })
+      const { status, completedCount, operation } = await this.progress(entry)
+      runs.push({ ...summary(entry), status, completedCount, operation })
     }
     return runs.sort((a, b) => b.createdAt.localeCompare(a.createdAt))
   }

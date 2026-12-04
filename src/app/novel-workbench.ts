@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import type { NovelOperations, NovelWorkspaceOptions } from '../novel-writing/index.js'
-import { listChapterBatches } from '../novel-writing/index.js'
+import { chapterDraftVersion, ChapterRevisionConflict, listChapterBatches } from '../novel-writing/index.js'
+import { reviewSavedDraft } from './agents/chapter-evaluator.js'
 import { advanceChapterBatch, confirmChapterBatch, createNovel, inspectChapterBatch, openNovelWorkspace, prepareChapterBatch, readNovelSynopsis } from './novel-writing.js'
 
 const chapterRequest = z.object({ chapterCount: z.number().int().positive().optional(), batchId: z.uuid().optional() }).strict()
@@ -28,6 +29,20 @@ export async function openNovelWorkbench(options: NovelWorkspaceOptions): Promis
       return { ...state, synopsis, chapters }
     },
     readChapter: id => workspace.chapters.read(id),
+    hasChapterReview: id => workspace.chapters.hasReview(id),
+    reviseChapter: (id, version, body) => workspace.chapters.revise(id, version, body),
+    async reviewChapter(id, expectedVersion, signal) {
+      signal?.throwIfAborted()
+      const chapter = await workspace.chapters.read(id)
+      const draft = { title: chapter.entry.title, body: chapter.body.trim() }
+      if (chapterDraftVersion(draft) !== expectedVersion) throw new ChapterRevisionConflict('当前章节已更新，请刷新后送评。')
+      const [stories, chapters] = await Promise.all([workspace.readSettledStories(), workspace.chapters.list()])
+      const index = chapters.findIndex(entry => entry.id === id)
+      const previousChapters = index > 0 ? [await workspace.chapters.read(chapters[index - 1].id)] : []
+      const evaluation = await reviewSavedDraft(draft, { stories, previousChapters }, signal)
+      signal?.throwIfAborted()
+      await workspace.chapters.saveReview(id, evaluation)
+    },
   }
   return Object.freeze(operations)
 }

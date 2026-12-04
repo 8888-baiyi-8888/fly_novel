@@ -166,5 +166,20 @@ export interface NovelChapter {
   title: string
   number: number
   body: string
+  version: string
+  evaluationOperation?: 'running' | 'completed' | 'failed' | 'cancelled'
   evaluation: { text: string; versionStatus: 'current' | 'stale' | 'unversioned'; issues: { line: number; problem: string }[] } | null
+}
+
+export interface PlatformTask {
+  kind: 'world' | 'story' | 'novel'
+  status: 'running' | 'waiting' | 'failed'
+  worldName: string
+  title: string
+  href: string
+}
+
+export interface TaskOverview {
+  tasks: PlatformTask[]
+  issues: string[]
 }

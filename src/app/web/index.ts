@@ -17,11 +17,15 @@ const assets = new Map([
   ['/app/index.js', ['app/index.js', 'text/javascript']],
   ['/app/world.js', ['app/world.js', 'text/javascript']],
   ['/app/routes.js', ['app/routes.js', 'text/javascript']],
+  ['/app/recent.js', ['app/recent.js', 'text/javascript']],
   ['/api/index.js', ['api/index.js', 'text/javascript']],
   ['/api/initialization.js', ['api/initialization.js', 'text/javascript']],
   ['/api/story-runs.js', ['api/story-runs.js', 'text/javascript']],
   ['/api/novels.js', ['api/novels.js', 'text/javascript']],
   ['/api/novel-batches.js', ['api/novel-batches.js', 'text/javascript']],
+  ['/api/tasks.js', ['api/tasks.js', 'text/javascript']],
+  ['/pages/platform/tasks/index.js', ['pages/platform/tasks/index.js', 'text/javascript']],
+  ['/pages/platform/tasks/styles.css', ['pages/platform/tasks/styles.css', 'text/css']],
   ['/pages/platform/world-list/index.js', ['pages/platform/world-list/index.js', 'text/javascript']],
   ['/pages/platform/world-list/styles.css', ['pages/platform/world-list/styles.css', 'text/css']],
   ['/pages/world/styles.css', ['pages/world/styles.css', 'text/css']],
@@ -106,7 +110,7 @@ async function main() {
       response.writeHead(405, { Allow: 'GET' }).end()
       return
     }
-    const file = files.get(worldPage.test(path) || path === '/create-world' ? '/workspace.html' : path)
+    const file = files.get(worldPage.test(path) || path === '/create-world' || path === '/tasks' ? '/workspace.html' : path)
     if (file) response.writeHead(200, { 'Content-Type': `${file.contentType}; charset=utf-8` }).end(file.body)
     else response.writeHead(404).end()
   })

@@ -159,6 +159,7 @@ export async function openNovelWorkspace(options: NovelWorkspaceOptions): Promis
       return atSource('章节文件检查失败', file, () => checkNovelFile(file))
     },
     replaceContents: content => publishNovelFile(chapterContentsPath, content, true),
+    replace: (path, content) => publishNovelFile(path, content, true),
     clearPending() {
       const file = novelFilePath(root, chapterPendingPath)
       return atSource('章节待提交记录清理失败', file, async () => {

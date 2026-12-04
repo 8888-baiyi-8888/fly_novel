@@ -36,11 +36,11 @@ export function parseChapterEvaluation(draft: ChapterDraft, output: string): Cha
 }
 
 /** 写入前核对报告版本及问题位置。 */
-export function formatChapterEvaluation(draft: ChapterDraft, report: ChapterEvaluation): string {
+export function formatChapterEvaluation(draft: ChapterDraft, report: ChapterEvaluation, allowBlocking = false): string {
   if (report.draftVersion !== chapterDraftVersion(draft)) throw new Error('评估版本与待保存稿件不一致，请重新送评')
   const issues = validateIssues(draft, report.issues)
-  if (issues.some(issue => issue.blocking)) throw new Error('稿件仍有阻碍阅读的连贯性问题，请修改后重新送评')
-  const lines = issues.length ? issues.map(issue => `- 第 ${issue.line} 行：${issue.problem.replace(/\s*\r?\n\s*/g, ' ')}`) : ['未发现问题。']
+  if (!allowBlocking && issues.some(issue => issue.blocking)) throw new Error('稿件仍有阻碍阅读的连贯性问题，请修改后重新送评')
+  const lines = issues.length ? issues.map(issue => `- 第 ${issue.line} 行：${issue.blocking ? '【阻碍阅读】' : ''}${issue.problem.replace(/\s*\r?\n\s*/g, ' ')}`) : ['未发现问题。']
   return ['# 章节评估', '', `稿件版本：${report.draftVersion}`, '', ...lines].join('\n')
 }
 
@@ -48,7 +48,7 @@ export function formatChapterEvaluation(draft: ChapterDraft, report: ChapterEval
 export function inspectSavedChapterEvaluation(chapter: SavedChapter): SavedChapterEvaluation | null {
   if (chapter.report === null) return null
   const version = /^稿件版本：([^\r\n]*)/m.exec(chapter.report)?.[1].trim()
-  const versionStatus = version === undefined ? 'unversioned' :
+  const versionStatus = version === undefined ? chapter.reportFromOriginal ? 'stale' : 'unversioned' :
     version === chapterDraftVersion({ title: chapter.entry.title, body: chapter.body }) ? 'current' : 'stale'
   const lineCount = chapter.body.trim().split(/\r\n|\r|\n/).length
   const matches = versionStatus === 'stale' ? [] : [...chapter.report.matchAll(/^- 第[ \t]+(\d+)[ \t]+行[：:][ \t]*(\S[^\r\n]*)/gm)]

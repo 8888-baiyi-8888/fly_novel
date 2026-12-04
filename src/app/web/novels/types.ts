@@ -17,6 +17,20 @@ export const managedNovelSchema = z.object({
 export type ManagedNovel = z.infer<typeof managedNovelSchema>
 export type CreateNovelInput = z.infer<typeof createNovelSchema>
 
+const draftVersion = z.string().regex(/^[a-f0-9]{64}$/)
+export const chapterActionSchema = z.discriminatedUnion('action', [
+  z.object({ action: z.literal('save'), version: draftVersion, body: z.string().trim().min(1) }).strict(),
+  z.object({ action: z.literal('evaluate'), version: draftVersion }).strict(),
+  z.object({ action: z.literal('cancel-evaluation') }).strict(),
+])
+export type ChapterAction = z.infer<typeof chapterActionSchema>
+
+export interface ReviewJob {
+  status: 'running' | 'failed' | 'completed' | 'cancelled'
+  controller: AbortController
+  done: Promise<void>
+}
+
 export interface WebBatchContext {
   directory: string
   key: string

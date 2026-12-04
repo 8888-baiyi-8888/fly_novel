@@ -19,6 +19,8 @@ import { mountNovelBinding } from '../pages/novel/material-binding/index.js'
 import { mountWriting } from '../pages/novel/writing/index.js'
 import { mountBatchHistory } from '../pages/novel/batch-history/index.js'
 import { mountBatchDetail } from '../pages/novel/batch-detail/index.js'
+import { mountTasks } from '../pages/platform/tasks/index.js'
+import { rememberNovel, rememberWorld } from './recent.js'
 import { batchesHref, chaptersHref, deliveriesHref, initializationHref, novelsHref, resourcesHref, storyRunsHref, worldHref, writingHref } from './routes.js'
 
 const page = document.getElementById('world-page')!
@@ -48,7 +50,10 @@ async function openNovel(worldId: string, id: string, section?: string, itemId?:
     section === 'writing' ? writing : section === 'batches' ? batches : overview
   current.setAttribute('aria-current', 'page')
   document.getElementById('novel-nav')!.hidden = false
-  if (detail.novel.status === 'existing') document.title = `${detail.novel.title} · Fly Novel`
+  if (detail.novel.status === 'existing') {
+    document.title = `${detail.novel.title} · Fly Novel`
+    rememberNovel(window, worldId, id, detail.novel.title)
+  }
   if (section === 'materials') mountNovelBinding(page, detail)
   else if (section === 'writing') await mountWriting(page, detail, signal)
   else if (section === 'batches') {
@@ -56,14 +61,20 @@ async function openNovel(worldId: string, id: string, section?: string, itemId?:
     else await mountBatchHistory(page, detail, signal)
   } else if (section === 'chapters' && itemId) {
     const chapter = await readNovelChapter(worldId, id, itemId, signal)
-    if (evaluation) mountChapterEvaluation(page, detail, chapter)
-    else mountChapterReader(page, detail, chapter)
+    if (evaluation) mountChapterEvaluation(page, detail, chapter, signal)
+    else mountChapterReader(page, detail, chapter, signal)
   } else if (section === 'chapters') mountChapterDirectory(page, detail)
   else mountNovelOverview(page, detail, signal)
 }
 
 async function load() {
   try {
+    if (location.pathname === '/tasks') {
+      document.title = '任务中心 · Fly Novel'
+      document.getElementById('nav-tasks')!.setAttribute('aria-current', 'page')
+      mountTasks(page, controller.signal)
+      return
+    }
     if (location.pathname === '/create-world') {
       mountCreateWorld(page, controller.signal)
       return
@@ -74,6 +85,7 @@ async function load() {
     const recordId = match[3] === undefined ? undefined : decodeURIComponent(match[3])
     if (subpage === 'novels' && recordId && recordId !== 'new') {
       await openNovel(worldId, recordId, match[4], match[5] && decodeURIComponent(match[5]), match[6] === 'evaluation')
+      rememberWorld(window, worldId)
       return
     }
     const savedStories = subpage === 'story-runs' && recordId !== 'new'
@@ -81,7 +93,10 @@ async function load() {
       if ((savedStories || subpage === 'novels') && !controller.signal.aborted) return undefined
       throw error
     })
-    if (catalog) document.title = `${catalog.world.name} · 世界工作区 · Fly Novel`
+    if (catalog) {
+      document.title = `${catalog.world.name} · 世界工作区 · Fly Novel`
+      rememberWorld(window, worldId)
+    }
     const overview = document.querySelector<HTMLAnchorElement>('#nav-overview')!
     const resources = document.querySelector<HTMLAnchorElement>('#nav-resources')!
     const initialization = document.querySelector<HTMLAnchorElement>('#nav-initialization')!

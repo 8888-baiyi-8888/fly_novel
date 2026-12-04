@@ -313,7 +313,8 @@ button.reset-button:hover { background: #252642; }
 .recent { display: flex; align-items: center; flex-wrap: wrap; gap: .28rem .48rem; padding: .32rem .55rem; }
 .recent > span { color: var(--muted); font-size: .85rem; padding: 0 .32rem; }
 .recent ul { display: flex; flex-wrap: wrap; margin: 0; padding: 0; list-style: none; }
-.recent button { max-width: 8rem; overflow: hidden; text-overflow: ellipsis; }
+.recent button, .recent a { max-width: 8rem; overflow: hidden; text-overflow: ellipsis; }
+.recent a { display: block; padding: .35rem .55rem; white-space: nowrap; color: inherit; }
 .world-errors, .platform-notice {
   position: absolute;
   top: 1rem;

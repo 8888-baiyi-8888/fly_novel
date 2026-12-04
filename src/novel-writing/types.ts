@@ -96,4 +96,7 @@ export interface NovelOperations {
   listChapterBatches(): Promise<readonly ChapterBatchResult[]>
   readNovel(): Promise<NovelOverview>
   readChapter(id: string): Promise<SavedChapter>
+  hasChapterReview(id: string): Promise<boolean>
+  reviseChapter(id: string, expectedVersion: string, body: string): Promise<void>
+  reviewChapter(id: string, expectedVersion: string, signal?: AbortSignal): Promise<void>
 }

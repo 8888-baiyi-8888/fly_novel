@@ -61,3 +61,11 @@ export interface OperationState {
   action: string
   messages: string[]
 }
+
+export interface WebTask {
+  kind: 'world' | 'story' | 'novel'
+  status: 'running' | 'waiting' | 'failed'
+  worldName: string
+  title: string
+  href: string
+}
