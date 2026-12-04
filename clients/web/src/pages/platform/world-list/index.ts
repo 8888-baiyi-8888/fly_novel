@@ -6,7 +6,6 @@ import { recentNovels, recentWorldIds, rememberWorld } from '../../../app/recent
 
 const starColors = ['#b8caff', '#b3e7fa', '#f6cbb0', '#d7b5ff', '#f8badb']
 const platformMessages: Record<string, string> = {
-  settings: '设置页面尚未接入。',
   user: '用户页面尚未接入。',
 }
 
@@ -317,7 +316,7 @@ export function mountWorldList(document: Document): void {
   view.addEventListener('pageshow', event => {
     if (!event.persisted) return
     recentIds = recentWorldIds(view)
-    renderRecent()
+    void load()
     void refreshTaskSummary()
   }, { signal })
   void load()

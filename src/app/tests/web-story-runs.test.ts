@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { join } from 'node:path'
-import { copyFile, writeFile } from 'node:fs/promises'
+import { copyFile, mkdir, readdir, readFile, writeFile } from 'node:fs/promises'
 import { setTimeout as delay } from 'node:timers/promises'
 import { test } from 'node:test'
 import configured = require('../call-llm.js')
@@ -10,6 +10,7 @@ import { WebNovels } from '../web/novels/index.js'
 import { listWebTasks } from '../web/tasks.js'
 import { WebWorldInitialization } from '../web/world-initialization.js'
 import { ManagedWorldStorage } from '../web/world-storage.js'
+import { WebStorage } from '../web/storage-settings.js'
 import type { StoryAction } from '../web/story-runs/types.js'
 import { readDeliveredWorldSnapshot } from '../../world-init/recovery/delivery.js'
 import { openNovelWorkspace } from '../../novel-writing/workspace.js'
@@ -23,13 +24,14 @@ test('选定交付后可审阅、重开和推进，且只有正式结算交给�
   const sourcePath = join(sample.first, 'delivery.json')
   await copyFile(sample.worldDeliveryPath, sourcePath)
   const delivery = { ...await readDeliveredWorldSnapshot(sourcePath), sourcePath }
-  const root = join(sample.storyRunDirectory, 'runs')
+  const legacy = join(sample.storyRunDirectory, 'data')
+  const root = join(legacy, 'web-story-runs')
   let runs = new WebStoryRuns(root, 45000)
   t.after(async () => { await runs.close() })
   const input = { name: '城门交接', deliveryId: delivery.id, task: '核对商队通行', facts: ['天亮才开门'], directions: ['核对通行簿'] }
   await assert.rejects(runs.create('另一个世界', input, delivery), /不属于/)
   const id = await runs.create(delivery.worldId, input, delivery)
-  const entry = await runs.get(delivery.worldId, id)
+  let entry = await runs.get(delivery.worldId, id)
   assert.ok(entry)
   assert.equal(await runs.get('另一个世界', id), undefined)
   async function complete(action?: StoryAction) {
@@ -55,7 +57,18 @@ test('选定交付后可审阅、重开和推进，且只有正式结算交给�
   assert.ok('review' in waiting && waiting.review)
   assert.equal(waiting.review.children[0]?.description, '北门交接')
   await runs.close()
-  runs = new WebStoryRuns(root, 45000)
+  const records = join(root, id, 'stories')
+  const bindingName = (await readdir(records)).find(name => name.endsWith('.story-execution.session-root.run.json'))
+  assert.ok(bindingName)
+  const bindingPath = join(records, bindingName)
+  const sessionBinding = JSON.parse(await readFile(bindingPath, 'utf8'))
+  assert.equal(sessionBinding.value, 'story-sessions')
+  await writeFile(bindingPath, JSON.stringify({ ...sessionBinding, value: join(root, id, 'story-sessions') }))
+  const storage = await WebStorage.load(join(sample.second, 'storage.json'), legacy, {})
+  await storage.change(join(sample.second, 'moved'), 'move')
+  runs = new WebStoryRuns(storage.roots.stories, 45000)
+  entry = await runs.get(delivery.worldId, id)
+  assert.ok(entry)
   assert.equal((await runs.detail(entry)).status, 'awaiting-review')
   const worldInit = new WebWorldInitialization(new ManagedWorldStorage(join(sample.second, 'web-worlds')), { generate: 15000, discuss: 15000 })
   const novels = new WebNovels(join(sample.second, 'web-novels'), [], runs, 15000)
@@ -79,7 +92,9 @@ test('选定交付后可审阅、重开和推进，且只有正式结算交给�
   assert.match(done.reports?.[0]?.result.receipt ?? '', /已收到北门回报/)
   const binding = await runs.materialSource(delivery.worldId, id)
   assert.ok(binding)
-  const novel = await openNovelWorkspace({ ...binding, novelDirectory: sample.second })
+  const novelDirectory = join(sample.second, 'novel')
+  await mkdir(novelDirectory)
+  const novel = await openNovelWorkspace({ ...binding, novelDirectory })
   const materials = await novel.readSettledStories()
   assert.equal(materials.length, 1)
   assert.equal(materials[0]?.scenes.length, 1)

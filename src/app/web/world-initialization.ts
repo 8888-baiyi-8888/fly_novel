@@ -40,7 +40,7 @@ type Action = z.infer<typeof actionSchema>
 type Entry = { value: ManagedWorld; directory: string }
 
 async function open(entry: Entry) {
-  const world = initializationWorld(entry.directory, entry.value.id)
+  const world = { ...initializationWorld(entry.directory, entry.value.id), portableTaskBinding: true as const }
   const roots = initializationRoots(entry.directory)
   const sessionRoot = join(entry.directory, 'sessions')
   const context = new Context()
@@ -234,6 +234,8 @@ export class WebWorldInitialization {
   running(id: string): boolean {
     return this.operations.get(id)?.state.status === 'running'
   }
+
+  get busy(): boolean { return [...this.operations.values()].some(operation => operation.state.status === 'running') }
 
   async close(): Promise<void> {
     this.closing = true

@@ -20,6 +20,7 @@ import { isMissing, requireDirectory } from '../world-storage.js'
 import { storyRunSchema, type CreateStoryRun, type StoryRun, type StoryAction, type StoryDelivery } from './types.js'
 
 const uuid = z.uuid()
+export const webStorySessionBinding = 'story-sessions'
 const defaultReview = { policy: { mode: 'wait' as const } }
 const idleDirector = async (): Promise<never> => { throw new Error('只读检查不启动故事导演') }
 const recordAccess = {
@@ -276,6 +277,8 @@ export class WebStoryRuns {
     return true
   }
 
+  get busy(): boolean { return [...this.jobs.values()].some(job => job.status === 'running') }
+
   async close(): Promise<void> {
     this.closing = true
     for (const id of this.jobs.keys()) this.cancel(id)
@@ -300,7 +303,7 @@ export class WebStoryRuns {
     if (action.action === 'plan') {
       await createStoryPlan({ ...options, planningTaskId: entry.value.id }, context.input, signal)
     } else if (plan) {
-      const manager = await openStoryExecution({ ...options, limit: 2, review: defaultReview }, plan.id, () => ({
+      const manager = await openStoryExecution({ ...options, limit: 2, review: defaultReview, sessionRootBinding: webStorySessionBinding }, plan.id, () => ({
         director: { ...model, sessionRoot: roots.sceneSessionRoot,
           characters: context.candidates.length ? async () => ({ store: context.store, candidates: context.candidates, model }) : undefined },
       }))

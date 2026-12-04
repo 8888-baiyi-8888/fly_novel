@@ -135,9 +135,12 @@ async function prepareStoryTreeExecution(options: StoryTreeOptions, directors: O
         if (activeRuntime) {
           const key = 'story-execution.session-root'
           const savedRoot = await records.read(executionId, key, sessionSchema)
-          if (savedRoot !== undefined && savedRoot !== activeRuntime.sessionRoot) throw new Error('故事运行须使用原导演会话目录继续')
-          if (savedRoot === undefined && activeRuntime.sessionRoot !== undefined) {
-            await records.save(executionId, key, sessionSchema, activeRuntime.sessionRoot)
+          const expected = activeRuntime.sessionRootBinding ?? activeRuntime.sessionRoot
+          if (savedRoot !== undefined && savedRoot !== expected && savedRoot !== activeRuntime.sessionRoot) {
+            throw new Error('故事运行须使用原导演会话目录继续')
+          }
+          if (savedRoot === undefined && expected !== undefined) {
+            await records.save(executionId, key, sessionSchema, expected)
           }
         }
         if (!root) {

@@ -78,6 +78,7 @@ export interface StoryDiagnosticsOptions {
 export async function openStoryExecution(options: StoryRuntimeOptions & Pick<StoryTreeOptions, 'limit'> & {
   readonly review?: StoryReviewOptions
   readonly diagnostics?: StoryDiagnosticsOptions
+  readonly sessionRootBinding?: string
 },
   planId: string, configure: ConfigureStoryScenes) {
   const { simulate } = bindStoryScenes(options, configure)
@@ -87,6 +88,7 @@ export async function openStoryExecution(options: StoryRuntimeOptions & Pick<Sto
     ...bindSceneDirectorInspection(sceneDiagnostics, options) })
   return openStoryTreeExecution({ ...options, simulate }, open(), planId, {
     sessionRoot: options.storySessionRoot,
+    sessionRootBinding: options.sessionRootBinding,
     decide: (task, signal) => runDecision(options, task, open, signal, storage),
     perform: (task, signal) => runDirect(options, task, open, simulate, signal, storage),
     assess: (task, signal) => runStoryAssessment(options, task, open, signal, storage),

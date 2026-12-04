@@ -4,12 +4,13 @@ import { createServer } from 'node:http'
 import { resolve } from 'node:path'
 import { parseArgs } from 'node:util'
 import { isPathUnder } from '@fly-novel/fs-sandbox'
-import { handleWorldApi, isWorldApi } from './world-api.js'
+import { handleStorageApi, handleWorldApi, isWorldApi, json } from './world-api.js'
 import { WebWorldInitialization } from './world-initialization.js'
 import { loadWebConfig } from './config.js'
 import { ManagedWorldStorage } from './world-storage.js'
 import { WebStoryRuns } from './story-runs/index.js'
 import { WebNovels } from './novels/index.js'
+import { StorageError, WebStorage, type StorageRoots } from './storage-settings.js'
 
 const assets = new Map([
   ['/', ['index.html', 'text/html']],
@@ -24,6 +25,8 @@ const assets = new Map([
   ['/api/novels.js', ['api/novels.js', 'text/javascript']],
   ['/api/novel-batches.js', ['api/novel-batches.js', 'text/javascript']],
   ['/api/tasks.js', ['api/tasks.js', 'text/javascript']],
+  ['/api/storage.js', ['api/storage.js', 'text/javascript']],
+  ['/pages/platform/settings/index.js', ['pages/platform/settings/index.js', 'text/javascript']],
   ['/pages/platform/tasks/index.js', ['pages/platform/tasks/index.js', 'text/javascript']],
   ['/pages/platform/tasks/styles.css', ['pages/platform/tasks/styles.css', 'text/css']],
   ['/pages/platform/world-list/index.js', ['pages/platform/world-list/index.js', 'text/javascript']],
@@ -56,9 +59,9 @@ const worldPage = /^\/worlds\/[^/]+(?:\/(?:resources|deliveries|story-runs)(?:\/
 async function main() {
   const { values } = parseArgs({ options: {
     config: { type: 'string' },
-    'world-root': { type: 'string', default: 'data/web-worlds' },
-    'story-root': { type: 'string', default: 'data/web-story-runs' },
-    'novel-root': { type: 'string', default: 'data/web-novels' },
+    'world-root': { type: 'string' },
+    'story-root': { type: 'string' },
+    'novel-root': { type: 'string' },
     'novel-timeout-ms': { type: 'string', default: '600000' },
     'story-timeout-ms': { type: 'string', default: '1800000' },
     'generation-timeout-ms': { type: 'string', default: '7200000' },
@@ -74,16 +77,38 @@ async function main() {
   if ([generation, discussion, storyTimeout, novelTimeout].some(timeout => !Number.isInteger(timeout) || timeout < 1 || timeout > 2147483647)) {
     throw new Error('后台运行超时必须为 1 到 2147483647 毫秒的整数')
   }
-  const storyRoot = resolve(values['story-root'])
-  const worldRoot = resolve(values['world-root'])
-  const novelRoot = resolve(values['novel-root'])
-  for (const [left, right] of [[storyRoot, worldRoot], [novelRoot, worldRoot], [novelRoot, storyRoot]]) {
+  const config = await loadWebConfig(values.config)
+  const absolute = (path?: string) => path === undefined ? undefined : resolve(path)
+  const storage = await WebStorage.load(resolve(values.config ? values.config + '.storage.json' : '.fly-novel/web-storage.local.json'),
+    resolve('data'), { worlds: absolute(values['world-root']), stories: absolute(values['story-root']), novels: absolute(values['novel-root']) })
+  const { worlds, stories, novels } = storage.roots
+  for (const [left, right] of [[stories, worlds], [novels, worlds], [novels, stories]]) {
     if (await isPathUnder(left, right) || await isPathUnder(right, left)) throw new Error('世界、演绎和小说受管目录不得重叠')
   }
-  const storyRuns = new WebStoryRuns(storyRoot, storyTimeout)
-  const initialization = new WebWorldInitialization(new ManagedWorldStorage(worldRoot), { generate: generation, discuss: discussion })
-  const config = await loadWebConfig(values.config)
-  const novels = new WebNovels(novelRoot, config.novels, storyRuns, novelTimeout)
+  function openWorkspace(roots: StorageRoots) {
+    const stories = new WebStoryRuns(roots.stories, storyTimeout)
+    return {
+      stories,
+      initialization: new WebWorldInitialization(new ManagedWorldStorage(roots.worlds), { generate: generation, discuss: discussion }),
+      novels: new WebNovels(roots.novels, config.novels, stories, novelTimeout),
+    }
+  }
+  let workspace = openWorkspace(storage.roots)
+  let activeRequests = 0
+  let changing: Promise<void> | undefined
+  const close = (state: typeof workspace) => Promise.all([state.initialization.close(), state.stories.close(), state.novels.close()])
+  async function change(path: string, action: 'move' | 'open') {
+    const current = workspace
+    if (changing || activeRequests || current.initialization.busy || current.stories.busy || current.novels.busy) {
+      throw new StorageError('当前工作区正在读写或运行任务，请稍后再试。')
+    }
+    changing = storage.change(path, action).then(async roots => {
+      workspace = openWorkspace(roots)
+      await close(current)
+    })
+    try { await changing }
+    finally { changing = undefined }
+  }
   const dist = resolve(__dirname, '../../../clients/web/dist')
   const files = new Map<string, { body: Buffer; contentType: string }>()
   try {
@@ -102,15 +127,22 @@ async function main() {
       return
     }
     const path = request.url?.split('?')[0] ?? ''
+    if (path === '/api/settings/storage') {
+      void handleStorageApi(request, response, storage, change)
+      return
+    }
     if (isWorldApi(path)) {
-      void handleWorldApi(request, response, path, config.worlds, initialization, storyRuns, novels)
+      if (changing) return json(response, 503, { error: '正在切换数据目录，请稍后重试。' })
+      activeRequests++
+      void handleWorldApi(request, response, path, config.worlds, workspace.initialization, workspace.stories, workspace.novels,
+        () => storage.markCurrent()).finally(() => { activeRequests-- })
       return
     }
     if (request.method !== 'GET') {
       response.writeHead(405, { Allow: 'GET' }).end()
       return
     }
-    const file = files.get(worldPage.test(path) || path === '/create-world' || path === '/tasks' ? '/workspace.html' : path)
+    const file = files.get(worldPage.test(path) || path === '/create-world' || path === '/tasks' || path === '/settings' ? '/workspace.html' : path)
     if (file) response.writeHead(200, { 'Content-Type': `${file.contentType}; charset=utf-8` }).end(file.body)
     else response.writeHead(404).end()
   })
@@ -120,7 +152,10 @@ async function main() {
   if (!address || typeof address === 'string') throw new Error('无法读取 Web 服务端口')
   const authority = `${host}:${address.port}`
   console.log(`Fly Novel Web http://${authority}/`)
-  const stop = () => { server.close(); void Promise.all([initialization.close(), storyRuns.close(), novels.close()]) }
+  const stop = () => {
+    server.close()
+    void (changing ?? Promise.resolve()).then(() => close(workspace), () => close(workspace))
+  }
   process.once('SIGINT', stop)
   process.once('SIGTERM', stop)
 }

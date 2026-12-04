@@ -16,13 +16,16 @@ export interface WorldWorkspaceConfig {
   readonly catalogRoot: string
   readonly mainAgent: WorldWorkspaceAgent
   readonly agents: readonly WorldWorkspaceAgent[]
+  /** 由管理目录布局的可信应用启用，任务可随整个世界目录移动。 */
+  readonly portableTaskBinding?: true
 }
 
 /** 比较已校验的世界目录与完整身份绑定，不依赖特殊 Agent 的排列顺序。 */
 export function sameWorldWorkspace(left: WorldWorkspaceConfig, right: WorldWorkspaceConfig): boolean {
   const owners = (world: WorldWorkspaceConfig) => [world.mainAgent, ...world.agents].map(item => [item.agentId, item.writableRoot]).sort((a, b) => a[0]!.localeCompare(b[0]!))
   return left.worldId === right.worldId && left.readRoot === right.readRoot && left.confirmedRoot === right.confirmedRoot && left.catalogRoot === right.catalogRoot &&
-    left.mainAgent.agentId === right.mainAgent.agentId && JSON.stringify(owners(left)) === JSON.stringify(owners(right))
+    left.mainAgent.agentId === right.mainAgent.agentId && JSON.stringify(owners(left)) === JSON.stringify(owners(right)) &&
+    left.portableTaskBinding === right.portableTaskBinding
 }
 
 /** 固定已提供的目录及身份值；目录合法性仍由配置校验负责。 */
@@ -89,7 +92,8 @@ export async function validateWorldWorkspaceConfigs(configs: readonly WorldWorks
     for (const world of worlds) {
       if (await overlaps(readRoot, world.readRoot)) throw new Error('不同世界的读取根不能重叠')
     }
-    worlds.push(Object.freeze({ worldId: config.worldId, readRoot, confirmedRoot, catalogRoot, mainAgent, agents: Object.freeze(agents) }))
+    worlds.push(Object.freeze({ worldId: config.worldId, readRoot, confirmedRoot, catalogRoot, mainAgent, agents: Object.freeze(agents),
+      ...(config.portableTaskBinding === true && { portableTaskBinding: true as const }) }))
   }
   return Object.freeze(worlds)
 }

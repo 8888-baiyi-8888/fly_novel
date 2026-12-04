@@ -11,7 +11,7 @@ import { confirmationSchema, reviewSchema, validateReview } from '../impact/revi
 import { operationSchema } from '../impact/commit.js'
 import { batchSchema, validateBatch } from '../impact/batch-commit.js'
 import { mainSessionPersistenceId } from './main-session-id.js'
-import { taskSchema, judgmentSchema, worldBindingFingerprint } from './task-store.js'
+import { taskSchema, judgmentSchema, matchesTaskBinding } from './task-store.js'
 import { parseDiscussionTarget } from '../discussion/service.js'
 import { validateWorldWorkspaceConfigs, type WorldWorkspaceConfig } from '../workspace/config.js'
 
@@ -122,7 +122,7 @@ export async function discoverInitialization(options: {
           if (spec.kind === 'batch') validateBatch(batchSchema.parse(record))
           if (spec.kind === 'task') {
             const task = taskSchema.parse(record)
-            if (task.worldBinding !== worldBindingFingerprint(world) || new Set(task.sessionIds).size !== task.sessionIds.length) throw new Error('任务世界绑定或 Session 身份无效')
+            if (!matchesTaskBinding(world, task.worldBinding) || new Set(task.sessionIds).size !== task.sessionIds.length) throw new Error('任务世界绑定或 Session 身份无效')
           }
           if (spec.kind === 'judgment') {
             const judgment = judgmentSchema.parse(record)

@@ -224,6 +224,11 @@ export class WebNovels {
     return true
   }
 
+  get busy(): boolean {
+    return this.batches.busy || [...this.jobs.values()].some(job => job.status === 'running') ||
+      [...this.reviews.values()].some(jobs => [...jobs.values()].some(job => job.status === 'running'))
+  }
+
   async close(): Promise<void> {
     this.closing = true
     for (const job of this.jobs.values()) if (job.status === 'running') job.controller.abort()

@@ -149,6 +149,8 @@ export class WebChapterBatches {
     job.controller.abort()
   }
 
+  get busy(): boolean { return this.jobs.size > 0 }
+
   async close(): Promise<void> {
     this.closing = true
     for (const job of this.jobs.values()) if (job.action !== 'confirm') job.controller.abort()

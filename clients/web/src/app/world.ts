@@ -20,6 +20,7 @@ import { mountWriting } from '../pages/novel/writing/index.js'
 import { mountBatchHistory } from '../pages/novel/batch-history/index.js'
 import { mountBatchDetail } from '../pages/novel/batch-detail/index.js'
 import { mountTasks } from '../pages/platform/tasks/index.js'
+import { mountSettings } from '../pages/platform/settings/index.js'
 import { rememberNovel, rememberWorld } from './recent.js'
 import { batchesHref, chaptersHref, deliveriesHref, initializationHref, novelsHref, resourcesHref, storyRunsHref, worldHref, writingHref } from './routes.js'
 
@@ -69,6 +70,12 @@ async function openNovel(worldId: string, id: string, section?: string, itemId?:
 
 async function load() {
   try {
+    if (location.pathname === '/settings') {
+      document.title = '数据存储 · Fly Novel'
+      document.getElementById('nav-settings')!.setAttribute('aria-current', 'page')
+      await mountSettings(page, controller.signal)
+      return
+    }
     if (location.pathname === '/tasks') {
       document.title = '任务中心 · Fly Novel'
       document.getElementById('nav-tasks')!.setAttribute('aria-current', 'page')

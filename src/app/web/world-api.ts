@@ -12,6 +12,7 @@ import { chapterActionSchema, createNovelSchema } from './novels/types.js'
 import { ChapterBatchError } from './novels/batches.js'
 import { ChapterRevisionConflict } from '../../novel-writing/index.js'
 import { listWebTasks } from './tasks.js'
+import { StorageError, storageAction, type WebStorage } from './storage-settings.js'
 
 const worldApi = /^\/api\/worlds\/([^/]+)(?:\/(resources|initialization|deliveries|story-runs|novels)(?:\/([^/]+))?)?(?:\/(chapters|batches)(?:\/([^/]+))?)?\/?$/
 const preparationSchema = z.discriminatedUnion('action', [
@@ -54,7 +55,30 @@ class RequestError extends Error {
   constructor(readonly status: number, message: string) { super(message) }
 }
 
-async function handle(request: IncomingMessage, response: ServerResponse, path: string, bindings: WorldBinding[], initialization: WebWorldInitialization, storyRuns: WebStoryRuns, novels: WebNovels) {
+export async function handleStorageApi(request: IncomingMessage, response: ServerResponse, storage: WebStorage,
+  change: (path: string, action: 'move' | 'open') => Promise<void>) {
+  try {
+    if (request.method === 'GET') return json(response, 200, storage.info)
+    if (request.method !== 'POST') {
+      response.setHeader('Allow', 'GET, POST')
+      throw new RequestError(405, '该入口不接受此请求方法。')
+    }
+    if (request.headers.origin !== `http://${request.headers.host}`) throw new RequestError(403, '请从当前设置页发起操作。')
+    const input = storageAction.safeParse(await body(request))
+    if (!input.success) throw new RequestError(400, '请输入有效的数据目录路径。')
+    const { path, action } = input.data
+    if (action === 'inspect') return json(response, 200, await storage.inspect(path))
+    await change(path, action)
+    return json(response, 200, storage.info)
+  } catch (error) {
+    if (error instanceof RequestError) return json(response, error.status, { error: error.message })
+    if (error instanceof StorageError) return json(response, 409, { error: error.message })
+    console.error('数据目录操作失败', error)
+    json(response, 500, { error: '无法完成目录操作，请检查路径、磁盘空间和写入权限。' })
+  }
+}
+
+async function handle(request: IncomingMessage, response: ServerResponse, path: string, bindings: WorldBinding[], initialization: WebWorldInitialization, storyRuns: WebStoryRuns, novels: WebNovels, markStorage: () => Promise<void>) {
   const { storage } = initialization
   if (path === '/api/tasks') {
     if (request.method !== 'GET') {
@@ -78,6 +102,7 @@ async function handle(request: IncomingMessage, response: ServerResponse, path: 
     if (request.method === 'POST') {
       const data = createSchema.safeParse(await body(request))
       if (!data.success) throw new RequestError(400, '填写世界名称和构想后再创建。')
+      await markStorage()
       const world = await storage.create(data.data.name, data.data.idea)
       return json(response, 201, { id: world.id })
     }
@@ -158,6 +183,7 @@ async function handle(request: IncomingMessage, response: ServerResponse, path: 
     if (request.method === 'POST') {
       const input = createNovelSchema.safeParse(await body(request))
       if (!input.success) throw new RequestError(400, '请选择交付和已结算演绎，并确认素材绑定。')
+      await markStorage()
       return json(response, 201, { id: await novels.create(worldId, input.data) })
     }
     const items = await novels.list(worldId)
@@ -205,6 +231,7 @@ async function handle(request: IncomingMessage, response: ServerResponse, path: 
     if (!input.success) throw new RequestError(400, '请填写有效的演绎名称、任务和交付版本。')
     const selected = deliveries.find(delivery => delivery.id === input.data.deliveryId)
     if (!selected) throw new RequestError(404, '当前世界没有这份交付。')
+    await markStorage()
     return json(response, 201, { id: await storyRuns.create(worldId, input.data, selected) })
   }
   if (subpage === 'deliveries') {
@@ -227,9 +254,9 @@ async function handle(request: IncomingMessage, response: ServerResponse, path: 
 }
 
 export async function handleWorldApi(request: IncomingMessage, response: ServerResponse, path: string,
-  bindings: WorldBinding[], initialization: WebWorldInitialization, storyRuns: WebStoryRuns, novels: WebNovels): Promise<void> {
+  bindings: WorldBinding[], initialization: WebWorldInitialization, storyRuns: WebStoryRuns, novels: WebNovels, markStorage: () => Promise<void>): Promise<void> {
   try {
-    await handle(request, response, path, bindings, initialization, storyRuns, novels)
+    await handle(request, response, path, bindings, initialization, storyRuns, novels, markStorage)
   } catch (error) {
     if (error instanceof RequestError) json(response, error.status, { error: error.message })
     else if (error instanceof InitializationConflict) json(response, 409, { error: error.message })
@@ -237,6 +264,7 @@ export async function handleWorldApi(request: IncomingMessage, response: ServerR
     else if (error instanceof NovelBindingError) json(response, 409, { error: error.message })
     else if (error instanceof ChapterBatchError) json(response, 409, { error: error.message })
     else if (error instanceof ChapterRevisionConflict) json(response, 409, { error: error.message })
+    else if (error instanceof StorageError) json(response, 409, { error: error.message })
     else {
       console.error(error)
       json(response, 500, { error: '世界工作区暂时无法读取，请查看服务终端。' })

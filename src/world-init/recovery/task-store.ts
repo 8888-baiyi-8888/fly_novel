@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto'
 import { lstat, realpath } from 'node:fs/promises'
-import { isAbsolute, join, resolve } from 'node:path'
+import { isAbsolute, join, relative, resolve, sep } from 'node:path'
 import { parseDocument } from 'yaml'
 import { z } from 'zod'
 import type { FsVersion } from '@fly-novel/fs'
@@ -19,7 +19,21 @@ export const judgmentSchema = z.object({ formatVersion: z.literal(1), id: uuid, 
 export type InitializationTask = z.infer<typeof taskSchema>
 export type FirstVersionJudgment = z.infer<typeof judgmentSchema>
 const sha256 = (value: string) => createHash('sha256').update(value).digest('hex')
-export const worldBindingFingerprint = (world: WorldWorkspaceConfig) => sha256(JSON.stringify({ ...world, agents: [...world.agents].sort((a, b) => a.agentId.localeCompare(b.agentId)) }))
+export function worldBindingFingerprint({ portableTaskBinding: _portable, ...world }: WorldWorkspaceConfig) {
+  return sha256(JSON.stringify({ ...world, agents: [...world.agents].sort((a, b) => a.agentId.localeCompare(b.agentId)) }))
+}
+
+export function portableWorldBindingFingerprint(world: WorldWorkspaceConfig) {
+  const location = (path: string) => relative(world.readRoot, path).split(sep).join('/')
+  const owner = ({ agentId, writableRoot }: WorldWorkspaceConfig['mainAgent']) => [agentId, location(writableRoot)]
+  return sha256(JSON.stringify(['relative-v1', world.worldId, location(world.confirmedRoot), location(world.catalogRoot),
+    owner(world.mainAgent), [...world.agents].sort((a, b) => a.agentId.localeCompare(b.agentId)).map(owner)]))
+}
+
+export function matchesTaskBinding(world: WorldWorkspaceConfig, fingerprint: string) {
+  return (world.portableTaskBinding === true && portableWorldBindingFingerprint(world) === fingerprint) ||
+    worldBindingFingerprint(world) === fingerprint
+}
 const occupied = new Set<string>()
 
 /** 新增记录只在可信应用明确调用时写入；调用者负责协调全部同世界写入口。 */
@@ -87,7 +101,7 @@ export class InitializationTaskStore {
   }
   private async task(id: string) {
     const result = await this.read('tasks', id, taskSchema)
-    if (result.value.id !== id || result.value.worldId !== this.world.worldId || result.value.worldBinding !== worldBindingFingerprint(this.world)) throw new Error('任务身份或世界绑定不匹配')
+    if (result.value.id !== id || result.value.worldId !== this.world.worldId || !matchesTaskBinding(this.world, result.value.worldBinding)) throw new Error('任务身份或世界绑定不匹配')
     if (new Set(result.value.sessionIds).size !== result.value.sessionIds.length) throw new Error('任务 Session 身份重复')
     return result
   }
@@ -95,7 +109,12 @@ export class InitializationTaskStore {
   createTask(input: { id: string; sessionIds: readonly string[]; createdAt: string }) {
     this.check()
     return this.gate.run(async () => { if (this.closed) throw new Error('任务服务已关闭')
-      const value = taskSchema.parse({ formatVersion: 1, ...input, worldId: this.world.worldId, worldBinding: worldBindingFingerprint(this.world) })
+      let worldBinding = worldBindingFingerprint(this.world)
+      if (this.world.portableTaskBinding) {
+        const existing = await this.fs.stat(await this.file('tasks', input.id))
+        worldBinding = existing ? (await this.task(input.id)).value.worldBinding : portableWorldBindingFingerprint(this.world)
+      }
+      const value = taskSchema.parse({ formatVersion: 1, ...input, worldId: this.world.worldId, worldBinding })
       if (new Set(value.sessionIds).size !== value.sessionIds.length) throw new Error('任务 Session 身份重复')
       return this.save('tasks', value.id, value, taskSchema)
     })
