@@ -5,6 +5,7 @@ import { LlmError } from '@fly-novel/llm';
 import type { GenerateOptions, LlmAdapter } from '@fly-novel/llm';
 import { readSettings, readEncryptionKey } from "../config/settings";
 import { decryptSecret } from "../config/credentials";
+import { parseProviderSettings } from "../config/provider-settings";
 
 type ConfiguredLlmParameters = Omit<
   GenerateOptions,
@@ -21,23 +22,9 @@ export async function loadConfiguredAdapter(providerName: string, modelOverride?
   const createAdapter = getAdapterFactory(provider);
   const { settings, credentials } = await readSettings();
   if (!Object.hasOwn(settings, provider)) throw new Error(`缺少供应商配置：${provider}`);
-  const config = settings[provider];
-  if (typeof config !== "object" || config === null ||
-      !("baseURL" in config) || typeof config.baseURL !== "string" || !config.baseURL.trim() ||
-      !("model" in config) || typeof config.model !== "string" || !config.model.trim() ||
-      !("credentialRef" in config) || typeof config.credentialRef !== "string" || !config.credentialRef.trim()) {
-    throw new Error(`供应商 ${provider} 必须配置非空 baseURL、model 和 credentialRef`);
-  }
-  const baseURL = config.baseURL.trim();
-  let url: URL;
-  try { url = new URL(baseURL); }
-  catch { throw new Error("baseURL 必须是有效的 HTTP(S) URL"); }
-  if (!["https:", "http:"].includes(url.protocol) || url.username || url.password || url.search || url.hash) {
-    throw new Error("baseURL 必须使用 HTTP(S)，且不能包含凭据、查询参数或片段");
-  }
-  const model = modelOverride?.trim() ?? config.model.trim();
+  const { config, baseURL, credentialRef: ref, model: defaultModel } = parseProviderSettings(settings[provider], provider);
+  const model = modelOverride?.trim() ?? defaultModel;
   if (!model) throw new Error("model 必须是非空字符串");
-  const ref = config.credentialRef.trim();
   if (!Object.hasOwn(credentials, ref)) throw new Error("Credential reference was not found");
   const apiKey = decryptSecret(credentials[ref], await readEncryptionKey()).trim();
   if (!apiKey) throw new Error("API Key 必须是非空字符串");

@@ -13,6 +13,8 @@ import { ChapterBatchError } from './novels/batches.js'
 import { ChapterRevisionConflict } from '../../novel-writing/index.js'
 import { listWebTasks } from './tasks.js'
 import { StorageError, storageAction, type WebStorage } from './storage-settings.js'
+import { ModelCredentialError, readModelCredentials, changeModelCredential } from '../../config/model-credentials.js'
+import { registeredModelProviders } from '../llm-adapters.js'
 
 const worldApi = /^\/api\/worlds\/([^/]+)(?:\/(resources|initialization|deliveries|story-runs|novels)(?:\/([^/]+))?)?(?:\/(chapters|batches)(?:\/([^/]+))?)?\/?$/
 const preparationSchema = z.discriminatedUnion('action', [
@@ -53,6 +55,40 @@ async function body(request: IncomingMessage): Promise<unknown> {
 
 class RequestError extends Error {
   constructor(readonly status: number, message: string) { super(message) }
+}
+
+const modelKey = z.string().trim().min(1).max(4096).regex(/^[!-~]+$/)
+const modelConnection = z.object({
+  baseURL: z.string().trim().min(1).max(2048), model: z.string().trim().min(1).max(256),
+  credentialRef: z.string().trim().min(1).max(128).refine(value => !/[\x00-\x1f\x7f]/.test(value)),
+}).strict()
+const modelCredentialInput = z.discriminatedUnion('action', [
+  z.object({ provider: z.string(), action: z.literal('add'), apiKey: modelKey, connection: modelConnection }).strict(),
+  z.object({ provider: z.string(), action: z.literal('edit'), apiKey: modelKey.optional(), connection: modelConnection }).strict(),
+  z.object({ provider: z.string(), action: z.literal('delete') }).strict(),
+])
+
+export async function handleModelCredentialsApi(request: IncomingMessage, response: ServerResponse) {
+  try {
+    const providers = registeredModelProviders()
+    if (request.method === 'GET') return json(response, 200, { providers: await readModelCredentials(providers) })
+    if (request.method !== 'POST') {
+      response.setHeader('Allow', 'GET, POST')
+      throw new RequestError(405, '该入口不接受此请求方法。')
+    }
+    if (request.headers.origin !== 'http://' + request.headers.host) throw new RequestError(403, '请从当前设置页保存 API Key。')
+    const input = modelCredentialInput.safeParse(await body(request))
+    if (!input.success) throw new RequestError(400, '请填写有效的模型配置和 API Key。')
+    const { provider, ...edit } = input.data
+    if (!providers.includes(provider)) throw new RequestError(400, '该供应商的适配器尚未注册。')
+    await changeModelCredential(provider, edit)
+    const [updated] = await readModelCredentials([provider])
+    return json(response, 200, updated)
+  } catch (error) {
+    if (error instanceof RequestError) return json(response, error.status, { error: error.message })
+    if (error instanceof ModelCredentialError) return json(response, 409, { error: error.message })
+    return json(response, 500, { error: '无法读取或保存本机模型配置，请检查 .fly-novel 中的配置文件和写入权限。' })
+  }
 }
 
 export async function handleStorageApi(request: IncomingMessage, response: ServerResponse, storage: WebStorage,

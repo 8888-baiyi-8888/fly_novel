@@ -9,6 +9,10 @@ export async function readSettings(): Promise<{
 }> {
   const settings = await readDocument("settings.json");
   const document = await readDocument(".credentials.json");
+  return { settings, credentials: readCredentialRefs(document) };
+}
+
+export function readCredentialRefs(document: Record<string, unknown>): Record<string, string> {
   if (typeof document.refs !== "object" || document.refs === null || Array.isArray(document.refs)) {
     throw new Error("Credentials refs must be an object");
   }
@@ -17,7 +21,7 @@ export async function readSettings(): Promise<{
     if (typeof value !== "string") throw new Error("Credential values must be strings");
     Object.defineProperty(credentials, name, { value, enumerable: true });
   }
-  return { settings, credentials };
+  return credentials;
 }
 
 /** 需要加解密时单独读取本机密钥；缺失时报错，不自动生成或替换。 */
@@ -32,8 +36,8 @@ export async function readEncryptionKey(): Promise<string> {
   }
 }
 
-async function readDocument(filename: string): Promise<Record<string, unknown>> {
-  const content = await readFile(join(APP_HOME, filename), "utf8");
+export async function readDocument(filename: "settings.json" | ".credentials.json", home = APP_HOME): Promise<Record<string, unknown>> {
+  const content = await readFile(join(home, filename), "utf8");
   let document: unknown;
   try {
     document = JSON.parse(content);

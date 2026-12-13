@@ -37,3 +37,7 @@ export function getAdapterFactory(provider: string): AdapterFactory {
   }
   return factories[provider];
 }
+
+export function registeredModelProviders(): string[] {
+  return Object.keys(factories)
+}

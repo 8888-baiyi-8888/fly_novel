@@ -14,28 +14,7 @@ pnpm --version
 pnpm install
 ```
 
-## 2. 配置模型（按需）
-
-浏览已有的世界、故事和小说可以直接启动 Web。生成世界资料、演绎故事、创作或重新评估章节时，需要配置 DeepSeek。
-
-首次配置时，在 PowerShell 从样例创建本机配置，并初始化本机加密密钥。已有配置和密钥会保留。
-
-```powershell
-if (-not (Test-Path .fly-novel/settings.json)) {
-    Copy-Item .fly-novel/settings.example.json .fly-novel/settings.json
-}
-if (-not (Test-Path .fly-novel/.credentials.json)) {
-    Copy-Item .fly-novel/.credentials.example.json .fly-novel/.credentials.json
-}
-if (-not (Test-Path .fly-novel/.encryption-key)) {
-    pnpm run init-encryption-key
-}
-pnpm run credentials encrypt
-```
-
-按终端提示输入 DeepSeek API Key，把输出的密文填入 `.fly-novel/.credentials.json` 的 `refs.DEEPSEEK_API_KEY`。模型名称和接口地址在 `.fly-novel/settings.json` 的 `deepseek` 条目中设置。密钥与本机配置的保存方式见[配置说明](src/config/README.md)。
-
-## 3. 构建并启动 Web
+## 2. 构建并启动 Web
 
 在仓库根目录依次执行以下命令。
 
@@ -56,6 +35,10 @@ pnpm run web --config .fly-novel/web.local.json
 ```
 
 在 Web 的「设置 → 数据存储」可以查看和更改当前数据根目录。干净安装默认使用系统「文档」目录下的 `fly-novel`。如果仓库已有旧版受管数据，应用会继续读取原来的 `data/`，直到你确认迁移。详见[数据根目录说明](clients/web/README.md#数据根目录)。
+
+## 3. 配置模型（按需）
+
+打开「设置 → 模型凭据」，选择供应商并保存 API Key。目前可分别配置 DeepSeek 和 Qwen。只浏览已有项目时可跳过这一步。Web 的创作流程目前使用 DeepSeek。配置文件格式和终端操作见[模型配置说明](src/config/README.md)。
 
 ## 其他启动入口
 

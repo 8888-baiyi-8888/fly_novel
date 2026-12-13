@@ -4,7 +4,7 @@ import { createServer } from 'node:http'
 import { resolve } from 'node:path'
 import { parseArgs } from 'node:util'
 import { isPathUnder } from '@fly-novel/fs-sandbox'
-import { handleStorageApi, handleWorldApi, isWorldApi, json } from './world-api.js'
+import { handleModelCredentialsApi, handleStorageApi, handleWorldApi, isWorldApi, json } from './world-api.js'
 import { WebWorldInitialization } from './world-initialization.js'
 import { loadWebConfig } from './config.js'
 import { ManagedWorldStorage } from './world-storage.js'
@@ -26,7 +26,10 @@ const assets = new Map([
   ['/api/novel-batches.js', ['api/novel-batches.js', 'text/javascript']],
   ['/api/tasks.js', ['api/tasks.js', 'text/javascript']],
   ['/api/storage.js', ['api/storage.js', 'text/javascript']],
+  ['/api/model-credentials.js', ['api/model-credentials.js', 'text/javascript']],
+  ['/pages/platform/settings/model-credentials.js', ['pages/platform/settings/model-credentials.js', 'text/javascript']],
   ['/pages/platform/settings/index.js', ['pages/platform/settings/index.js', 'text/javascript']],
+  ['/pages/platform/settings/styles.css', ['pages/platform/settings/styles.css', 'text/css']],
   ['/pages/platform/tasks/index.js', ['pages/platform/tasks/index.js', 'text/javascript']],
   ['/pages/platform/tasks/styles.css', ['pages/platform/tasks/styles.css', 'text/css']],
   ['/pages/platform/world-list/index.js', ['pages/platform/world-list/index.js', 'text/javascript']],
@@ -127,6 +130,10 @@ async function main() {
       return
     }
     const path = request.url?.split('?')[0] ?? ''
+    if (path === '/api/settings/model-credentials') {
+      void handleModelCredentialsApi(request, response)
+      return
+    }
     if (path === '/api/settings/storage') {
       void handleStorageApi(request, response, storage, change)
       return

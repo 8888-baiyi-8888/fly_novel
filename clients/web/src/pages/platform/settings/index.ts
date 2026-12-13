@@ -1,16 +1,23 @@
 import { inspectStorage, readStorage } from '../../../api/storage.js'
 import type { StorageCheck, StorageInfo } from '../../../api/storage.js'
+import { mountModelCredentials } from './model-credentials.js'
 
 export async function mountSettings(page: HTMLElement, signal: AbortSignal): Promise<void> {
   const document = page.ownerDocument
   const heading = document.createElement('h1')
-  heading.textContent = '数据存储'
+  heading.textContent = '设置'
+  const storage = document.createElement('section')
+  const storageTitle = document.createElement('h2')
+  storageTitle.textContent = '数据存储'
+  const models = document.createElement('section')
+  models.className = 'model-credential-settings'
   const status = document.createElement('p')
   status.setAttribute('role', 'status')
   const current = document.createElement('dl')
   current.className = 'novel-bindings'
   const actions = document.createElement('div')
-  page.replaceChildren(heading, status, current, actions)
+  storage.append(storageTitle, status, current, actions)
+  page.replaceChildren(heading, storage, models)
 
   function button(label: string, type: 'button' | 'submit' = 'button') {
     const element = document.createElement('button')
@@ -130,5 +137,5 @@ export async function mountSettings(page: HTMLElement, signal: AbortSignal): Pro
       actions.append(retry)
     }
   }
-  await load()
+  await Promise.all([load(), mountModelCredentials(models, signal)])
 }
