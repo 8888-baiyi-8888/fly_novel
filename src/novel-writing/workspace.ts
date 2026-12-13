@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto'
 import { constants } from 'node:fs'
 import { access, link, lstat, mkdir, open, readdir, readFile, realpath, rename, unlink } from 'node:fs/promises'
 import { dirname, join, relative, resolve } from 'node:path'
+import { setTimeout as delay } from 'node:timers/promises'
 import { isPathUnder } from '@fly-novel/fs-sandbox'
 import { z } from 'zod'
 import { readSettledStoryMaterials } from '../story-workflow/index.js'
@@ -62,6 +63,20 @@ function novelFilePath(root: string, path: string): string {
 async function checkNovelFile(path: string): Promise<void> {
   await identify(path, false)
   if ((await lstat(path)).nlink !== 1) throw new Error('小说文件不能使用硬链接')
+}
+
+async function replaceNovelFile(temporary: string, file: string): Promise<void> {
+  for (const retryDelay of [25, 50, 100, 200, 0]) {
+    await checkNovelFile(file)
+    try {
+      await rename(temporary, file)
+      return
+    } catch (error) {
+      // Windows 上目标文件被短暂占用时，原子替换可能返回 EPERM。
+      if (!retryDelay || process.platform !== 'win32' || !(error instanceof Error) || !('code' in error) || error.code !== 'EPERM') throw error
+      await delay(retryDelay)
+    }
+  }
 }
 
 async function readNovelText(path: string): Promise<string> {
@@ -127,8 +142,7 @@ export async function openNovelWorkspace(options: NovelWorkspaceOptions): Promis
         try { await handle.writeFile(content, 'utf8') }
         finally { await handle.close() }
         if (replace) {
-          await checkNovelFile(file)
-          await rename(temporary, file)
+          await replaceNovelFile(temporary, file)
           renamed = true
         } else {
           await link(temporary, file)

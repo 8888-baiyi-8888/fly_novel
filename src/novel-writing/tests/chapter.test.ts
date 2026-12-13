@@ -103,6 +103,26 @@ test('评估子 Agent 核对结算场景和前文，改稿后重新送评并保�
   assert.deepEqual(await reopened.chapters.inspect(), { chapters: [first, second], pending: null, issues: [] })
 })
 
+test('Windows 短暂占用章节目录文件时重试原子替换', { skip: process.platform !== 'win32' }, async t => {
+  const { options, workspace } = await chapterFixture(t)
+  const contents = join(options.novelDirectory, 'contents.json')
+  const original = await fs.readFile(contents, 'utf8')
+  const rename = fs.rename
+  let blocked = false
+  const mock = t.mock.method(fs, 'rename', async (source: string, target: string) => {
+    assert.equal(target, contents)
+    if (!blocked) {
+      blocked = true
+      assert.equal(await fs.readFile(contents, 'utf8'), original)
+      throw Object.assign(new Error('测试模拟文件短暂占用'), { code: 'EPERM' })
+    }
+    await rename(source, target)
+  })
+  const chapter = await workspace.chapters.save({ title: '北门', body: '守卫推开了城门。' })
+  assert.equal(mock.mock.callCount(), 2)
+  assert.deepEqual(await workspace.chapters.inspect(), { chapters: [chapter], pending: null, issues: [] })
+})
+
 test('目录更新中断时保留正文和报告，重开可核查待提交记录及缺失文件', async t => {
   const { options, workspace } = await chapterFixture(t)
   const first = await workspace.chapters.save({ title: '先前章节', body: '先前正文。' })
