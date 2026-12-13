@@ -77,4 +77,5 @@
 - `decisions/`：工程决策记录。
 - `imgs/`：项目文档使用的截图和图片。
 - `modules/`：模块设计与接口说明。
+- [`release-versioning.md`](release-versioning.md)：产品版本号、Git 标签和 GitHub 发布约定。
 - `workflows/`：核心业务工作流及其规划。

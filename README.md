@@ -55,3 +55,4 @@ pnpm run web --config .fly-novel/web.local.json
 - [Agent Harness 和使用方式](src/agents/README.md)
 - [项目目录架构](docs/architecture.md)
 - [长期开发计划](docs/development-plan.md)
+- [版本与发布约定](docs/release-versioning.md)
