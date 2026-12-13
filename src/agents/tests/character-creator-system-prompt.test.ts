@@ -34,7 +34,7 @@ test('角色创建职责与配置进入模型请求并随作用域清理', async
     assert.match(system, /用户明确指定数量或其他要求时优先遵循/)
     assert.match(system, /第二、第三梯队只创建近期故事需要的人物/)
     assert.match(system, /资料仍不足时向调用方说明/)
-    assert.match(system, /不直接修改其他角色或世界资料/)
+    assert.match(system, /组织成员归组织维护，地图地点归地图维护.*可查阅已有资料，不直接修改/)
     assert.match(system, /不代表用户已确认/)
     assert.doesNotMatch(system, /角色扮演 Agent/)
     assert.match(JSON.stringify(request.messages), new RegExp(prompts[index]!))

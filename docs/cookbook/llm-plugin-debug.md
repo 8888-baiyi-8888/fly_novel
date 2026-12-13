@@ -108,7 +108,9 @@ Remove-Item Env:\FLY_NOVEL_REAL_LLM_TEST
 从仓库根目录运行：
 
 ```powershell
+$env:FLY_NOVEL_REAL_LLM_TEST = '1'
 node --test --test-isolation=none --test-name-pattern="真实 Agent Loop 调用 DeepSeek 模型" .test-dist/agents/tests/agent-loop.test.js
+Remove-Item Env:\FLY_NOVEL_REAL_LLM_TEST
 ```
 
-也可在 VS Code 的“运行和调试”中选择“调试 AgentLoop 真实模型请求（DeepSeek）”。该配置会编译测试并只运行这一项；需要有效的本机 DeepSeek 配置、凭据和网络。运行整个 `agent-loop.test.ts` 文件也会执行这条真实请求用例。
+用例需要有效的本机 DeepSeek 配置、凭据和网络。未显式启用时，普通测试会跳过实际请求。

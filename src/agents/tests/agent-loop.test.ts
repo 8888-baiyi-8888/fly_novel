@@ -68,7 +68,7 @@ describe('AgentLoop Runtime', () => {
     framework = undefined
   })
 
-  it('真实 Agent Loop 调用 DeepSeek 模型', async () => {
+  it('真实 Agent Loop 调用 DeepSeek 模型', { skip: process.env.FLY_NOVEL_REAL_LLM_TEST !== '1' }, async () => {
     const { provider, model, adapter } = await loadConfiguredAdapter('deepseek')
     framework = await bootstrapAgents()
     const agent = await framework.manager.create({

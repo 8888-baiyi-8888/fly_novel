@@ -31,7 +31,7 @@ test("写作 Agent 使用传入模型和写作提示词生成草稿", async (t) 
   assert.equal(options.model, model);
   const prompt = typeof options.systemPrompt === "string" ? options.systemPrompt : "";
   assert.match(prompt, /小说章节正文写手/);
-  assert.match(prompt, /禁止章节标题、编号、列表、JSON、Markdown 代码块/);
+  assert.match(prompt, /不添加章节标题、编号、列表、JSON、Markdown 代码块/);
   assert.equal(WRITE_BANS.length, 10);
   for (const ban of WRITE_BANS) assert.ok(prompt.includes(ban), `系统提示词应包含禁令：${ban.slice(0, 12)}…`);
   for (const guideline of WRITE_STYLE_GUIDE) assert.ok(prompt.includes(guideline), `系统提示词应包含文风要求：${guideline.slice(0, 12)}…`);

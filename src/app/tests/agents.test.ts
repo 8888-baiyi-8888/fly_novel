@@ -102,7 +102,7 @@ test('各 Agent 创建函数自行读取配置并创建独立实例', async (t) 
     })
     const read = result.results[0]?.result
     assert.ok(read && !read.isError)
-    assert.match(String(read.value), /fly_novel/)
+    assert.match(String(read.value), /^# Fly Novel\b/)
     assert.deepEqual(await character.run({ prompt: '你好' }), { content: '完成' })
   } finally {
     await world.dispose()

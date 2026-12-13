@@ -67,7 +67,8 @@ export function bindChapterStore(files: ChapterFiles): ChapterStore {
     const [body, review] = await Promise.all([files.read(entry.path), readOptional(reviewPath(id))])
     if (review !== null || entry.reportPath === null) return { entry, body, report: review }
     const [report, original] = await Promise.all([files.read(entry.reportPath), readOptional(originalPath(id))])
-    return { entry, body, report, reportFromOriginal: original !== null && body.trim() !== original.trim() }
+    const reportFromOriginal = original !== null && body.trim() !== original.trim()
+    return { entry, body, report, ...(reportFromOriginal && { reportFromOriginal }) }
   }
 
   async function inspect(): Promise<ChapterInspection> {
