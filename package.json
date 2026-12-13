@@ -1,6 +1,6 @@
 {
   "name": "fly_novel",
-  "version": "1.0.0",
+  "version": "0.1.0-alpha.1",
   "description": "fly_novel TypeScript project",
   "directories": {
     "doc": "docs"

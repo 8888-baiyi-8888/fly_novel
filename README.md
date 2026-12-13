@@ -56,6 +56,7 @@ pnpm run web --config .fly-novel/web.local.json
 - [项目目录架构](docs/architecture.md)
 - [长期开发计划](docs/development-plan.md)
 - [版本与发布约定](docs/release-versioning.md)
+- [版本变更记录](CHANGELOG.md)
 
 ## 许可证
 
