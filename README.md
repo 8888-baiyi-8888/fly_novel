@@ -47,11 +47,11 @@ pnpm run web --config .fly-novel/web.local.json
 
 ## 后续开发计划
 
-1.重新设计架构布局
-2.重新开发故事演绎模块
-3.针对各个模块进行精细化开发
-...
-n.deepseek harness 1代出来后，将其设计为dsh插件形式
+1. 重新设计架构布局
+2. 重新开发故事演绎模块
+3. 针对各个模块进行精细化开发
+
+DeepSeek Harness 第一代发布后，将 Fly Novel 设计为 DSH 插件。
 
 ## 文档入口
 
