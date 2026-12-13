@@ -66,7 +66,7 @@ async function checkNovelFile(path: string): Promise<void> {
 }
 
 async function replaceNovelFile(temporary: string, file: string): Promise<void> {
-  for (const retryDelay of [25, 50, 100, 200, 400, 800, 0]) {
+  for (const retryDelay of [25, 50, 100, 200, 400, 800, 1200, 0]) {
     await checkNovelFile(file)
     try {
       await rename(temporary, file)

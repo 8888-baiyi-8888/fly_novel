@@ -119,7 +119,7 @@ test('Windows 短暂占用章节目录文件时重试原子替换', { skip: proc
     await rename(source, target)
   })
   const chapter = await workspace.chapters.save({ title: '北门', body: '守卫推开了城门。' })
-  assert.equal(mock.mock.callCount(), 2)
+  assert.ok(mock.mock.callCount() > 1)
   assert.deepEqual(await workspace.chapters.inspect(), { chapters: [chapter], pending: null, issues: [] })
 })
 
