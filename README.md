@@ -56,3 +56,9 @@ pnpm run web --config .fly-novel/web.local.json
 - [项目目录架构](docs/architecture.md)
 - [长期开发计划](docs/development-plan.md)
 - [版本与发布约定](docs/release-versioning.md)
+
+## 许可证
+
+Fly Novel 的原创软件代码采用 [PolyForm Noncommercial License 1.0.0](LICENSE)。你可以按许可条款进行非商业使用、修改和再分发。商业使用须另行取得权利人授权。
+
+仓库中标有独立许可证的第三方代码继续适用其各自的许可和版权声明。

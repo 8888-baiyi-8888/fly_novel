@@ -27,6 +27,7 @@ docs/               开发文档
 src/                源码、应用入口与测试
 .gitignore          Git 忽略规则
 AGENTS.md           项目协作规则与根目录结构
+LICENSE             Fly Novel 原创软件代码的许可与版权声明
 package.json        项目依赖与脚本
 pnpm-lock.yaml      依赖锁文件
 pnpm-workspace.yaml 工作区成员清单
