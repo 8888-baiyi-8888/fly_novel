@@ -45,6 +45,14 @@ pnpm run web --config .fly-novel/web.local.json
 - **小说终端工作台**：运行 `pnpm run novel-workbench -- --help` 查看用法。打开一本小说时须提供小说目录、世界交付 JSON 和故事运行目录。操作示例见[小说终端工作台](src/app/README.md#小说终端工作台)。
 - **世界初始化完整样例**：运行 `pnpm run world-initialization-full-example`。此入口使用已配置的真实模型，在独立目录保存成果，并模拟用户确认。运行和恢复方式见[世界初始化完整流程样例](src/app/README.md#世界初始化完整流程样例)。
 
+## 后续开发计划
+
+1.重新设计架构布局
+2.重新开发故事演绎模块
+3.针对各个模块进行精细化开发
+...
+n.deepseek harness 1代出来后，将其设计为dsh插件形式
+
 ## 文档入口
 
 - [Web 工作台与项目操作](clients/web/README.md)
