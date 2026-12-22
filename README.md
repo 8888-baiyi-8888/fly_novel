@@ -47,11 +47,13 @@ pnpm run web --config .fly-novel/web.local.json
 
 ## 后续开发计划
 
-1. 重新设计架构布局
-2. 重新开发故事演绎模块
-3. 针对各个模块进行精细化开发
+Fly Novel 将保持独立运行，支持**人工操作、AI 自主操作和人机协同操作**。用户可以直接操作可视化工作台，也可以用自然语言指挥 DeepSeek Harness（DSH）、Codex 等外部 Agent，实时查看页面变化和任务进度，随时暂停或接管。
 
-DeepSeek Harness 第一代发布后，将 Fly Novel 设计为 DSH 插件。
+1. 先梳理现有架构，明确工作台、后端、内部 Agent Harness 和业务模块的职责。
+2. 以已有的[章节创作](clients/web/README.md#章节创作)为例，依次验证工作台交互、统一业务操作、Fly Novel MCP Server 和 DSH 小说创作模式插件。用户接管并修改内容后，Agent 应能根据最新状态继续创作。
+3. 人机协同验证通过后，重新开发故事演绎模块，逐项优化各业务模块，再扩展到更多外部 Agent 并完善产品体验。
+
+详见[八阶段开发计划与目标架构](docs/development-plan.md)。
 
 ## 文档入口
 
@@ -62,7 +64,7 @@ DeepSeek Harness 第一代发布后，将 Fly Novel 设计为 DSH 插件。
 - [应用入口与 Agent 调试](src/app/README.md)
 - [Agent Harness 和使用方式](src/agents/README.md)
 - [项目目录架构](docs/architecture.md)
-- [长期开发计划](docs/development-plan.md)
+- [后续开发计划](docs/development-plan.md)
 - [版本与发布约定](docs/release-versioning.md)
 - [版本变更记录](CHANGELOG.md)
 
