@@ -2,7 +2,7 @@
 
 历史文件可通过 `git show 54b352d:<路径>` 查阅。现行入口见[故事工作流说明](../../../src/story-workflow/README.md)。
 
-本文细化[总体开发计划](story-workflow-development-plan.md)的第四阶段，业务约定见[故事级工作流](story-workflow.md)。按[学习型开发要求](../../development-plan.md#学习型开发要求)逐步推进。每步先用曲水城示例核对输入、输出和拒绝条件，再确定所需接口、实现及验证。完成当前步骤后按用户指示继续。
+本文细化[总体开发计划](story-workflow-development-plan.md)的第四阶段，业务约定见[故事级工作流](story-workflow.md)。按[学习型开发要求](../../history/2026-12-23-development-plan.md#学习型开发要求)逐步推进。每步先用曲水城示例核对输入、输出和拒绝条件，再确定所需接口、实现及验证。完成当前步骤后按用户指示继续。
 
 ## 当前基础与阶段目标
 

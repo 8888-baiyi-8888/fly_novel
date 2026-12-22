@@ -1,6 +1,6 @@
 # Session 扩展能力开发计划
 
-本文细化[长期开发计划](../../development-plan.md#开发顺序)第 7 项，与[Session 基础开发顺序](session-development-plan.md)衔接。需要跨进程继续对话时，按本计划开发独立的 Session 持久化能力；长历史检索和上下文压缩仅在出现具体需求时另行设计。
+本文细化[长期开发计划](../../history/2026-12-23-development-plan.md#开发顺序)第 7 项，与[Session 基础开发顺序](session-development-plan.md)衔接。需要跨进程继续对话时，按本计划开发独立的 Session 持久化能力；长历史检索和上下文压缩仅在出现具体需求时另行设计。
 
 ## 目标与当前边界
 

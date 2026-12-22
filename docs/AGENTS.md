@@ -75,6 +75,8 @@
 - `AGENTS.md`：本目录结构和适用规则。
 - `cookbook/`：可重复执行的本地调试与验证步骤。
 - `decisions/`：工程决策记录。
+- [长期开发计划](development-plan.md) 记录项目当前的开发顺序与目标。
+- [历史文档](history/AGENTS.md) 收录已归档的项目计划。
 - `imgs/`：项目文档使用的截图和图片。
 - `modules/`：模块设计与接口说明。
 - [`release-versioning.md`](release-versioning.md)：产品版本号、Git 标签和 GitHub 发布约定。

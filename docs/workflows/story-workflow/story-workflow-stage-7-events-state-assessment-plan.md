@@ -2,7 +2,7 @@
 
 历史文件可通过 `git show 54b352d:<路径>` 查阅。现行入口见[故事工作流说明](../../../src/story-workflow/README.md)。
 
-本文细化[总体开发计划](story-workflow-development-plan.md)第七阶段，对应[判断结果并记录变化](story-workflow.md#6-判断结果并记录变化)和[评估子故事、父故事与故事线](story-workflow.md#7-评估子故事父故事与故事线)。按[学习型开发要求](../../development-plan.md#学习型开发要求)逐步实现和验收，接口和持久化格式细节在对应步骤确定。
+本文细化[总体开发计划](story-workflow-development-plan.md)第七阶段，对应[判断结果并记录变化](story-workflow.md#6-判断结果并记录变化)和[评估子故事、父故事与故事线](story-workflow.md#7-评估子故事父故事与故事线)。按[学习型开发要求](../../history/2026-12-23-development-plan.md#学习型开发要求)逐步实现和验收，接口和持久化格式细节在对应步骤确定。
 
 ## 实现路线
 

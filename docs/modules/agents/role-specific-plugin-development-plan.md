@@ -1,6 +1,6 @@
 # 角色专有插件与组合开发计划
 
-本文细化[长期开发计划](../../development-plan.md#开发顺序)中“角色专有插件与组合”的开发顺序。角色、导演等业务 Agent 的目标职责分别见[角色设计](character-agent.md)、[导演设计](director-agent.md)及[写作 Agent 总设计](agents.md)；这些设计中的目标契约不等同于当前可运行接口。
+本文细化[长期开发计划](../../history/2026-12-23-development-plan.md#开发顺序)中“角色专有插件与组合”的开发顺序。角色、导演等业务 Agent 的目标职责分别见[角色设计](character-agent.md)、[导演设计](director-agent.md)及[写作 Agent 总设计](agents.md)；这些设计中的目标契约不等同于当前可运行接口。
 
 ## 目标与现状
 

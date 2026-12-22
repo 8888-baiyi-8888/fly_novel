@@ -2,7 +2,7 @@
 
 历史文件可通过 `git show 54b352d:<路径>` 查阅。现行入口见[故事工作流说明](../../../src/story-workflow/README.md)。
 
-本文细化[总体开发计划](story-workflow-development-plan.md)第九阶段，对应[并行故事与角色时间](story-workflow.md#并行故事与角色时间)。按[学习型开发要求](../../development-plan.md#学习型开发要求)逐步实现和验收。首版在同一世界的一段有限时间内推进两条独立故事线，验证共享角色、地点可达性和一项共享状态的先后关系。
+本文细化[总体开发计划](story-workflow-development-plan.md)第九阶段，对应[并行故事与角色时间](story-workflow.md#并行故事与角色时间)。按[学习型开发要求](../../history/2026-12-23-development-plan.md#学习型开发要求)逐步实现和验收。首版在同一世界的一段有限时间内推进两条独立故事线，验证共享角色、地点可达性和一项共享状态的先后关系。
 
 ## 实现路线
 

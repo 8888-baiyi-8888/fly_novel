@@ -2,7 +2,7 @@
 
 历史文件可通过 `git show 54b352d:<路径>` 查阅。现行入口见[故事工作流说明](../../../src/story-workflow/README.md)。
 
-本文细化[总体开发计划](story-workflow-development-plan.md)的第五阶段，对应[故事级工作流](story-workflow.md)中的场景组织、提供角色认知与角色首次响应。每步按[学习型开发要求](../../development-plan.md#学习型开发要求)核对实际输入、输出和拒绝条件。接口、格式及验收数据在对应步骤确定。
+本文细化[总体开发计划](story-workflow-development-plan.md)的第五阶段，对应[故事级工作流](story-workflow.md)中的场景组织、提供角色认知与角色首次响应。每步按[学习型开发要求](../../history/2026-12-23-development-plan.md#学习型开发要求)核对实际输入、输出和拒绝条件。接口、格式及验收数据在对应步骤确定。
 
 ## 实现路线
 
