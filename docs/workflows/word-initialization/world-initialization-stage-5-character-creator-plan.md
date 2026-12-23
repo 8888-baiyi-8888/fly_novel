@@ -82,7 +82,7 @@ Agent 可在获授权的共享范围内读取所需资料；作为子 Agent 时�
 ### 3. 建立专用委派工具并装配主 Agent
 
 1. 可信应用向[世界初始化入口](../../../packages/agents/src/world/world-initialization/runtime.ts)提供角色创建配置，入口按需注册 `delegate_character_creator`；模型只提供任务，不授予身份、Session 或目录权限。
-2. 工具通过 `subagents.start('persistent', ...)` 和共享运行驱动等待结果、释放句柄；失败与取消行为见[工具说明](../../../src/tools/README.md)。通用 `delegate` 仍使用 `spawn`，角色扮演 `delegate_character` 保持独立。
+2. 工具通过 `subagents.start('persistent', ...)` 和共享运行驱动等待结果、释放句柄；失败与取消行为见[工具说明](../../../packages/agents/TOOLS.md)。通用 `delegate` 仍使用 `spawn`，角色扮演 `delegate_character` 保持独立。
 3. 角色根须位于读取视图内，并与主 Agent 草稿根及已确认根分离；完整的每 Agent 文件边界和跨世界隔离按工作区计划第 3 步实施。
 
 **验收**：主 Agent 的模型工具调用经过专用工具、`persistent` Provider 和子 Agent，结果返回主 Agent；无效输入、不可用 Provider 和释放行为有明确结果。

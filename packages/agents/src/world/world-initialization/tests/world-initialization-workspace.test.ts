@@ -6,7 +6,7 @@ import test from 'node:test'
 import { validateWorldInitializationWorkspace } from '../world-initialization-workspace.js'
 import { Context } from '@deepseek-ai/cordis'
 import { sandboxPolicyPlugin } from '@fly-novel/sandbox-policy'
-import { WorldInitializationDraftFileSystem } from '@fly-novel/agents'
+import { WorldInitializationDraftFileSystem } from '../../shared/world-initialization-draft-fs.js'
 import configured = require('@fly-novel/agents/model')
 import { LlmAdapter, type GenerateOptions, type StreamChunk, type ToolCallId } from '@fly-novel/llm'
 import { createWorldInitializationAgentWithWorkspace } from '../runtime.js'

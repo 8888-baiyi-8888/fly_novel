@@ -1,6 +1,6 @@
 import { parseArgs } from 'node:util'
 import type { ChapterBatchResult } from '@fly-novel/novel-writing'
-import { runNovelOperator } from './agents/novel-operator.js'
+import { runNovelOperator } from '@fly-novel/agents'
 import { openNovelWorkbench } from './novel-workbench.js'
 
 const usage = [

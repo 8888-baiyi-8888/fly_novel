@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { bootstrapAgents } from '../../bootstrap.js'
-import { chapterEvaluatorPreset, chapterEvaluatorPromptPlugin } from './index.js'
+import { chapterEvaluatorPreset, chapterEvaluatorPromptPlugin } from './preset.js'
 import { createSpawnAgentCreator } from '@fly-novel/harness'
 import type { AgentFramework, SpawnPresetConfigs } from '@fly-novel/harness'
 import { parseChapterEvaluation, type ChapterDraft, type ChapterMaterial } from '@fly-novel/novel-writing'

@@ -15,35 +15,23 @@ export { worldSpecificAgentPreset } from './world/world-specific/preset.js'
 export { directorAgentPreset } from './story/story-director/preset.js'
 export { sceneDirectorAgentPreset } from './story/scene-director/preset.js'
 export { writerAgentPreset } from './writing/writer/preset.js'
-export { chapterEvaluatorPreset, chapterEvaluatorPromptPlugin } from './writing/chapter-evaluator/index.js'
+export { chapterEvaluatorPreset, chapterEvaluatorPromptPlugin } from './writing/chapter-evaluator/preset.js'
 export { worldInitializationMainAgentPreset } from './world/world-initialization/preset.js'
 export { registeredModelProviders } from './shared/model/llm-adapters.js'
-export { validateAgentMaxSteps } from './shared/runtime/loop-options.js'
-export { createCharacterCreatorDelegationTool } from './shared/tools/delegate-character-creator.js'
-export { createHistoryDelegationTool } from './shared/tools/delegate-history.js'
-export { createInitialSituationDelegationTool } from './shared/tools/delegate-initial-situation.js'
-export { createOrganizationDelegationTool } from './shared/tools/delegate-organization.js'
-export { createWorldDevelopmentDelegationTool } from './shared/tools/delegate-world-development.js'
-export { createWorldSpecificDelegationTool } from './shared/tools/delegate-world-specific.js'
-export { createWorldBasicsDelegationTool } from './shared/tools/delegate-world-basics.js'
-export { createCatalogTools } from './world/shared/catalog-tools.js'
 export { createCharacterCreator, type CharacterCreatorConfig } from './world/character-creator/runtime.js'
-export { createMapAgent, createMapAgentWithCatalogBinding, type MapAgentConfig } from './world/map/runtime.js'
-export { createOrganizationAgent, createOrganizationAgentWithCatalogBinding, type OrganizationAgentConfig } from './world/organization/runtime.js'
-export { createHistoryAgent, createHistoryAgentWithCatalogBinding, type HistoryAgentConfig } from './world/history/runtime.js'
+export { createMapAgent, type MapAgentConfig } from './world/map/runtime.js'
+export { createOrganizationAgent, type OrganizationAgentConfig } from './world/organization/runtime.js'
+export { createHistoryAgent, type HistoryAgentConfig } from './world/history/runtime.js'
 export {
   createInitialSituationAgent,
-  createInitialSituationAgentWithCatalogBinding,
   type InitialSituationAgentConfig,
 } from './world/initial-situation/runtime.js'
-export { createWorldBasicsAgent, createWorldBasicsAgentWithCatalogBinding, type WorldBasicsConfig } from './world/world-basics/runtime.js'
+export { createWorldBasicsAgent, type WorldBasicsConfig } from './world/world-basics/runtime.js'
 export {
   createWorldDevelopmentAgent,
-  createWorldDevelopmentAgentWithCatalogBinding,
   type WorldDevelopmentAgentConfig,
 } from './world/world-development/runtime.js'
-export { WorldInitializationDraftFileSystem, worldInitializationDraftFsPluginDefinition } from './world/shared/world-initialization-draft-fs.js'
-export { createWorldSpecificAgent, createWorldSpecificAgentWithCatalogBinding, type WorldSpecificAgentConfig } from './world/world-specific/runtime.js'
+export { createWorldSpecificAgent, type WorldSpecificAgentConfig } from './world/world-specific/runtime.js'
 export {
   createWorldInitializationAgent,
   createWorldInitializationAgentWithWorkspace,
@@ -66,5 +54,5 @@ export { type AgentOutputListener } from './story/shared/agent-output.js'
 export { createSceneCharacterTool } from './story/scene-director/tools/call-scene-character.js'
 export { reviewSavedDraft } from './writing/chapter-evaluator/runtime.js'
 export { createWriterAgent } from './writing/writer/runtime.js'
-export { runAgentTurn } from './writing/shared/run-agent-turn.js'
 export { generateNovelTitle, generateNovelSynopsis, generateChapterStyles, writeChapterDraft } from './writing/writer/tasks.js'
+export { runNovelOperator } from './writing/novel-operator/runtime.js'

@@ -22,7 +22,7 @@ Story Workflow 的 Scene Runtime 提供已保存场景的独立启动和状态�
 | [scripts](../scripts/AGENTS.md) | 工作区依赖校验与测试发现。 |
 | `src/` | 项目源码与所属模块的测试，包含应用入口、Agent 和工具。详见[源码目录说明](../src/README.md)。 |
 | `clients/` | 小说工作台的客户端，浏览器端的应用接入边界见 [Web 工作台说明](../clients/web/README.md)。 |
-| `packages/agents/` | [领域装配](../packages/agents/src/bootstrap.ts)选择角色和插件。文件后端、观察策略与修改策略由可信调用方显式装配。[七个独立资料插件](../packages/agents/plugins/AGENTS.md)提供各自的格式、存储、查询与工具。业务模块按包名直接使用资料能力，插件不反向依赖工作流或领域装配。世界初始化入口和 Session 装配见[应用说明](../src/app/README.md)和 [Agent 包说明](../packages/agents/README.md)。 |
+| `packages/agents/` | [领域装配](../packages/agents/src/bootstrap.ts)选择角色和插件。[角色目录](../packages/agents/src/AGENTS.md)按领域组织，跨角色协作只使用目标角色的入口。注册清单直接读取预设与插件定义。共享层不能依赖角色或装配。类型检查同时检查这些方向及包内文件环。文件后端、观察策略与修改策略由可信调用方显式装配。[七个独立资料插件](../packages/agents/plugins/AGENTS.md)提供各自的格式、存储、查询与工具。业务模块按包名直接使用资料能力，插件不反向依赖工作流或领域装配。世界初始化入口和 Session 装配见[应用说明](../src/app/README.md)和 [Agent 包说明](../packages/agents/README.md)。 |
 | `packages/world-init/` | 通过 `@fly-novel/world-init` 使用世界工作区配置、进程内身份占用及资料目录服务。应用入口为主子 Agent 绑定目录权限，见[模块说明](../packages/world-init/README.md)和[应用说明](../src/app/README.md)。 |
 | `packages/novel-writing/` | [小说工作区](../packages/novel-writing/ARCHITECTURE.md)、章节和创作批次。读取交付和正式结算，按稿件版本核验评估。 |
 | `packages/story-workflow/` | 故事级规划、多层模拟演绎、分批推进和整轮结果核查。导演由可信应用装配，见[模块说明](../packages/story-workflow/README.md)。 |

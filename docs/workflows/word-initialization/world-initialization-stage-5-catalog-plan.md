@@ -1,6 +1,6 @@
 # 世界初始化第五阶段：资料目录与受控登记工具详细开发计划
 
-本计划细化[第五阶段工作区计划第 4 步](world-initialization-stage-5-workspace-plan.md#4-资料目录与受控登记工具)。[工作区首版契约](world-initialization-stage-5-workspace-plan.md#首版工作区契约与示例)规定世界隔离、持续身份和各自目录；[资料目录契约](world-initialization-stage-5-workspace-plan.md#资料目录版本与对齐)规定负责人、内容摘要、受控登记和对齐。本文记录首版设计、开发步骤与验证范围；当前接口和使用限制以[世界初始化模块](../../../packages/world-init/README.md)及[工具说明](../../../src/tools/README.md)为准。
+本计划细化[第五阶段工作区计划第 4 步](world-initialization-stage-5-workspace-plan.md#4-资料目录与受控登记工具)。[工作区首版契约](world-initialization-stage-5-workspace-plan.md#首版工作区契约与示例)规定世界隔离、持续身份和各自目录；[资料目录契约](world-initialization-stage-5-workspace-plan.md#资料目录版本与对齐)规定负责人、内容摘要、受控登记和对齐。本文记录首版设计、开发步骤与验证范围；当前接口和使用限制以[世界初始化模块](../../../packages/world-init/README.md)及[工具说明](../../../packages/agents/TOOLS.md)为准。
 
 ## 目标与现状
 

@@ -127,7 +127,7 @@ flowchart TD
 | Scene Runtime Manager、Scene Runtime、Scene Execution | [多场运行管理](../../../packages/story-workflow/src/scene-runtime-manager/AGENTS.md)、[单场运行](../../../packages/story-workflow/src/scene-runtime/AGENTS.md)及[场景业务操作](../../../packages/story-workflow/src/scene-execution/AGENTS.md)分别维护生命周期和业务状态。 |
 | Scene Tools | [场景工具](../../../src/tools/scene/AGENTS.md)接收应用绑定的角色调用、续场计划和上级协助能力。 |
 | Story Director Agent、Scene Director Agent | [故事导演装配](../../../packages/agents/src/story/story-director/runtime.ts)和[场景导演装配](../../../packages/agents/src/story/scene-director/runtime.ts)连接各自的模型、工具及运行配置。 |
-| Agent 能力调度、角色 Agent、世界构建 Agent | [Agent Harness](../../../packages/agents/README.md)提供运行及调度。角色和世界构建的实例由[应用 Agent 入口](../../../src/app/agents/AGENTS.md)装配。 |
+| Agent 能力调度、角色 Agent、世界构建 Agent | [Agent Harness](../../../packages/agents/README.md)提供运行及调度。角色和世界构建的实例由[应用 Agent 入口](../../../packages/agents/src/AGENTS.md)装配。 |
 | Story Tools | 接入点见[第八阶段](#第八阶段story-tools)。故事导演的现行决定仍由 Story Runtime 接收。 |
 
 ---

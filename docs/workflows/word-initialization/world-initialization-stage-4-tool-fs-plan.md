@@ -8,7 +8,7 @@
 
 快照直接依赖 `diff`、schemastery、补丁库和两个工具辅助库；peer 包括文件契约、Tools、LLM、Session、工作目录、系统提示、沙箱策略、用户审批和附件。入口默认注册读、写、编辑，补丁默认关闭，图片依赖附件；本阶段仅接入 `read`、`write`、`edit` 和显式启用的 `apply_patch`，不提前实现图片、审批升级或搜索。上游工具用事件 actor 发出观察及意图，并将意图交给后端；当前项目已有相应事件和 Session 上下文，但策略按 Agent 身份路由，须通过真实工具链验证。
 
-现有 [`read_file`](../../../src/tools/README.md) 以可信 `workingDirectory` 限定读取；[`fs-sandbox`](../../../packages/harness/plugins/fs/fs-sandbox/README.md) 只约束修改，且其上游语义允许平台临时根，不能当成读取授权或资料保护。`stat` 与读取分离可能在外部并发修改时产生内容和版本不一致，不能把先 `stat` 后读取直接称为原子快照。文件沙箱路径检查后仍有替换窗口，生产启用前须重新评估；本阶段不自动装配生产 Agent。
+现有 [`read_file`](../../../packages/agents/TOOLS.md) 以可信 `workingDirectory` 限定读取；[`fs-sandbox`](../../../packages/harness/plugins/fs/fs-sandbox/README.md) 只约束修改，且其上游语义允许平台临时根，不能当成读取授权或资料保护。`stat` 与读取分离可能在外部并发修改时产生内容和版本不一致，不能把先 `stat` 后读取直接称为原子快照。文件沙箱路径检查后仍有替换窗口，生产启用前须重新评估；本阶段不自动装配生产 Agent。
 
 ## 1. 核对上游、依赖及授权方案
 

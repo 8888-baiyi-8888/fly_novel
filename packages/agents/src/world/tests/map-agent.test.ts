@@ -7,7 +7,8 @@ import { Context } from '@deepseek-ai/cordis'
 import { LocalFileSystem } from '@fly-novel/fs-local'
 import { MapStore } from '@fly-novel/map'
 import configured = require('@fly-novel/agents/model')
-import { createMapAgent, createMapAgentWithCatalogBinding } from '@fly-novel/agents'
+import { createMapAgent } from '@fly-novel/agents'
+import { createMapAgentWithCatalogBinding } from '../map/runtime.js'
 import { createWorldInitializationAgentWithWorldWorkspaces } from '../world-initialization/runtime.js'
 import { initializeCatalog, SharedMapStorage, SharedCharacterStorage } from '@fly-novel/world-init'
 

@@ -70,3 +70,17 @@ test('独立插件按自己的清单检查方向、显式入口、跨包相对�
   b.dependencies = { a: 'workspace:*' }
   assert.throws(() => checkDependencies(all, [[a.dir + '/index.ts', ['b']], [b.dir + '/index.ts', ['a']]]), /循环依赖/)
 })
+
+test('领域装配拒绝共享层回读、跨角色内部引用、注册运行入口与文件环', () => {
+  const pkg = { name: '@fly-novel/agents', dir: 'packages/agents' }
+  const run = (...edges) => checkDependencies([pkg], edges.map(([file, spec]) => [pkg.dir + '/src/' + file, [spec]]))
+  const runtime = 'story/scene-director/runtime.ts'
+  run([runtime, '../character/index.js'])
+  assert.throws(() => run([runtime, '../character/runtime.js']), /跨角色/)
+  assert.throws(() => run(['story/shared/output.ts', '../character/index.js']), /共享层/)
+  assert.throws(() => run(['shared/model/a.ts', '../../bootstrap.js']), /共享层/)
+  assert.throws(() => run([runtime, '@fly-novel/agents']), /根入口/)
+  assert.throws(() => run(['bootstrap.ts', './story/character/index.js']), /注册清单/)
+  assert.throws(() => run([runtime, '../../bootstrap.js'], ['bootstrap.ts', './story/scene-director/preset.js'],
+    ['story/scene-director/preset.ts', './runtime.js']), /循环依赖/)
+})

@@ -7,4 +7,3 @@
 | 子目录 | 作用 |
 | --- | --- |
 | [app/](app/README.md) | 应用入口、模型配置组装、凭据命令与 Agent 示例。 |
-| [tools/](tools/README.md) | 可直接调用的具体工具实现。 |

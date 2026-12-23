@@ -63,9 +63,36 @@ const allowed = {
   web: ['contracts'],
 }
 
+
+// 角色按领域和角色目录识别。注册表只读定义，运行入口才可启动装配。
+function checkAgentImport(graph, file, spec, fail) {
+  const root = 'packages/agents/src/'
+  if (!file.startsWith(root) || file.includes('/tests/')) return
+  if (spec === '@fly-novel/agents') fail('包内引用 Agents 根入口', spec)
+  const from = file.slice(root.length)
+  let to
+  if (spec === '@fly-novel/agents/model') to = 'shared/model/call-llm.ts'
+  else if (spec.startsWith('.')) to = path.join(path.dirname(from), spec).replace(/\.js$/, '.ts')
+  else return
+  const role = name => name.match(/^(world|story|writing)\/(?!shared\/)([^/]+)\//)?.[0]
+  if (to === 'index.ts') fail('包内引用 Agents 根入口', spec)
+  if (/^(?:(?:world|story|writing)\/)?shared\//.test(from)
+    && (role(to) || to === 'bootstrap.ts' || to.startsWith('plugins/'))) fail('共享层反向依赖角色或装配', spec)
+  if (role(from) && role(to) && role(from) !== role(to) && to !== role(to) + 'index.ts') {
+    fail('跨角色引用内部实现', spec)
+  }
+  if ((from === 'bootstrap.ts' || from === 'plugins/index.ts') && role(to)
+    && !/\/(preset|system-prompt|system-prompt-plugin|plugins)\.ts$/.test(to)) {
+    fail('注册清单只能加载角色定义', spec)
+  }
+  if (!graph.has(from)) graph.set(from, new Set())
+  graph.get(from).add(to)
+}
+
 export function checkDependencies(packages, files) {
   const byName = new Map(packages.map(pkg => [pkg.name, pkg]))
   const graph = new Map()
+  const agents = new Map()
   for (const [file, specifiers] of files) {
     const pkg = owner(packages, file)
     if (!pkg) throw new Error('未登记工作区 ' + file)
@@ -73,6 +100,7 @@ export function checkDependencies(packages, files) {
     const deps = { ...pkg.dependencies, ...pkg.peerDependencies, ...(test ? pkg.devDependencies : {}) }
     const fail = (reason, spec) => { throw new Error(file + ' ' + reason + ' ' + spec) }
     for (const spec of specifiers) {
+      checkAgentImport(agents, file, spec, fail)
       if (spec.startsWith('.')) {
         const target = path.join(path.dirname(file), spec)
         if (owner(packages, target) !== pkg) fail('跨包相对路径', spec)
@@ -103,6 +131,7 @@ export function checkDependencies(packages, files) {
       }
     }
   }
+  checkCycles(agents)
   checkCycles(graph)
 }
 

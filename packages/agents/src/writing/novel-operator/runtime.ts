@@ -1,8 +1,11 @@
 import { randomUUID } from 'node:crypto'
-import { bootstrapAgents, runAgentTurn } from '@fly-novel/agents'
+import { bootstrapAgents } from '../../bootstrap.js'
+import { runAgentTurn } from '../shared/run-agent-turn.js'
 import { genericSubagentPreset } from '@fly-novel/harness'
 import type { NovelOperations } from '@fly-novel/novel-writing'
-import { createChaptersOperationTool, createNovelOperationTool, createReadNovelTool } from '../../tools/novel-writing/index.js'
+import { createChaptersOperationTool } from './tools/create-chapters.js'
+import { createNovelOperationTool } from './tools/create-novel.js'
+import { createReadNovelTool } from './tools/read-novel.js'
 import { loadConfiguredAdapter } from '@fly-novel/agents/model'
 
 /** 用当前工作区的操作能力运行一次面向用户的 Agent 任务。 */

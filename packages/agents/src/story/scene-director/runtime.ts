@@ -31,7 +31,7 @@ import {
 import { createSceneCharacterTool } from './tools/call-scene-character.js'
 import { createSceneContinuationTool } from './tools/plan-scene-continuation.js'
 import { createSceneAssistanceTool } from './tools/request-scene-assistance.js'
-import { bindSceneCharacter, type SceneCharacterModel } from '../character/runtime.js'
+import { bindSceneCharacter, type SceneCharacterModel } from '../character/index.js'
 import { observeAgentOutput, publishAgentOutput, type AgentOutputListener } from '../shared/agent-output.js'
 
 const worldDelegationTools = [

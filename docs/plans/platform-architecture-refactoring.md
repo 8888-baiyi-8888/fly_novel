@@ -40,7 +40,7 @@
 | 所属代码 | 已有能力 | 迁移要解决的问题 |
 | --- | --- | --- |
 | [Agents](../../packages/agents/README.md)、[插件目录](../../packages/agents/src/plugins/AGENTS.md) | Cordis 实例、注册表、Factory、Manager、Loop、Session、工具、子 Agent、小说角色和 Deep Agents 写作入口 | [bootstrap](../../packages/agents/src/bootstrap.ts) 直接列出 14 个预设，[注册清单](../../packages/agents/src/plugins/index.ts) 混合通用与角色插件，[AgentRole](../../packages/harness/src/core/contracts/agent.ts) 写入领域角色。直接移动整个 core 会把领域依赖带进 Harness |
-| [应用装配](../../src/app/README.md)、[Agent 创建入口](../../src/app/agents/AGENTS.md)、[具体工具](../../src/tools/README.md) | 实例创建、授权、工具注册、模型装配、业务流程、命令行和样例 | `src/tools` 与独立包 `@fly-novel/tools` 职责不同。领域装配散在三处，多处从相邻业务目录取内部类型或实现 |
+| [应用装配](../../src/app/README.md)、[Agent 创建入口](../../packages/agents/src/AGENTS.md)、[具体工具](../../packages/agents/TOOLS.md) | 实例创建、授权、工具注册、模型装配、业务流程、命令行和样例 | `src/tools` 与独立包 `@fly-novel/tools` 职责不同。领域装配散在三处，多处从相邻业务目录取内部类型或实现 |
 | [世界初始化](../../packages/world-init/README.md) | 工作区、资料目录、共享存储、讨论、影响检查、审阅、发布、发现与交付 | 缺少统一包入口。应用直接使用 `workspace/`、`storage/`、`impact/`、`recovery/`。确认和发布仅能由可信调用方执行 |
 | [故事运行](../../packages/story-workflow/README.md) | 故事与场景管理器、执行权、分批推进、审阅、恢复、结算和回报 | [故事导演运行](../../packages/story-workflow/src/story-runtime/story-director-runtime.ts)与[任务会话](../../packages/story-workflow/src/story-runtime/story-task-session.ts)从 Agents 导入 `Agent` 类型。反向的[导演装配](../../packages/agents/src/story/story-director/runtime.ts)依赖故事会话，[场景装配](../../packages/agents/src/story/scene-director/runtime.ts)依赖工具恢复。合包前须消除反向类型依赖 |
 | [小说创作](../../packages/novel-writing/ARCHITECTURE.md)、[小说工作台](../../src/app/novel-workbench.ts) | 工作区、书名、简介、章节、评估、批次与版本检查。已有 `NovelOperations` | [工作区](../../packages/novel-writing/src/workspace.ts)读取世界交付和正式结算。流程、写作工具、操作 Agent 与 Web/CLI 需要继续共用这套能力 |
@@ -163,7 +163,7 @@ flowchart TD
 ```
 
 - **Harness** 提供 Agent 句柄、注册表、生命周期、通用预设和插件。它与通用插件均不得导入领域包、配置文件、工作台或应用。插件按原有依赖装配，不默认授予文件、子进程或模型权限。LLM 保持独立，配置不依赖 Agent。
-- **Agents** 组合预设、提示词、通用插件和限定任务的工具，接受可信目录、授权及业务接口。使用三类业务包公开能力，禁止导入 Workbench。[CLI](../../src/app/novel-workbench-cli.ts) 将工作台返回的 `NovelOperations` 传给 [runNovelOperator](../../src/app/agents/novel-operator.ts)，接口声明仍归 [novel-writing](../../packages/novel-writing/src/types.ts)。
+- **Agents** 组合预设、提示词、通用插件和限定任务的工具，接受可信目录、授权及业务接口。使用三类业务包公开能力，禁止导入 Workbench。[CLI](../../src/app/novel-workbench-cli.ts) 将工作台返回的 `NovelOperations` 传给 [runNovelOperator](../../packages/agents/src/writing/novel-operator/runtime.ts)，接口声明仍归 [novel-writing](../../packages/novel-writing/src/types.ts)。
 - **三个业务包** 分别拥有世界成果与交付、演绎与回报、小说与章节。继续使用调用方提供的导演、模型及写作回调。业务包不依赖具体 Agent 预设或应用。保留对所需资料包、工具定义、Session 和文件能力的直接依赖。
 - **Workbench** 对可信调用方提供世界、故事、小说和受管工作区的现有操作。管理已打开的服务、当前任务、取消与关闭，恢复依据归原业务模块。读取和变更均用已绑定的业务身份，禁止把路由或浏览器状态作为业务依据。应用控制启动参数和进程生命周期。跨包错误保持同一构造函数，调用方通过公开入口取得，保留冲突及失败映射。
 - **Contracts** 只含浏览器与服务器确实共同使用的通信类型。浏览器通过 HTTP 访问服务，只对 Contracts 使用类型导入。保留现有运行时请求和响应校验。服务端在输出边界按契约检查字段，工作台不依赖页面、DOM、Node HTTP 对象或路由。
@@ -236,7 +236,7 @@ packages/agents/src/story/scene-director/
 
 #### 4.2.2 按领域核对角色与装配
 
-下表目标相对 `packages/agents/src/`。左列源码来自[原角色包](../../packages/agents/src/AGENTS.md)，装配文件相对 [src/app/agents](../../src/app/agents/AGENTS.md)。保留预设文件，创建函数通常落在角色的 `runtime.ts`。表中工具路径相对 [src/tools](../../src/tools/AGENTS.md)。
+下表目标相对 `packages/agents/src/`。左列源码来自[原角色包](../../packages/agents/src/AGENTS.md)，装配文件相对 [src/app/agents](../../packages/agents/src/AGENTS.md)。保留预设文件，创建函数通常落在角色的 `runtime.ts`。表中工具路径相对 [src/tools](../../packages/agents/TOOLS.md)。
 
 | 原角色目录或动态角色 | 原装配文件 | 目标模块 | 随迁内容和边界 |
 | --- | --- | --- | --- |
@@ -255,7 +255,7 @@ packages/agents/src/story/scene-director/
 | `character/` | `character.ts` | `story/character/` | `plugins.ts`、`example-memory-plugin.ts`、独立创建和按场绑定，以及 `subagent-character/delegate-character.ts`。不新增默认注册 |
 | `writer/` | `writer.ts` | `writing/writer/` | 保留 `writer-agent.ts`、`system-prompt.ts` 和 `system-prompt-plugin.ts`。专属工具取 `novel-writing/read-workspace.ts` 与四个 `submit-*.ts`，保持单次提交与评估约束 |
 | `chapter-evaluator/index.ts` | `chapter-evaluator.ts` | `writing/chapter-evaluator/` | 预设与提示词插件、`configureChapterEvaluator`、`reviewSavedDraft` 和 `subagent-chapter-evaluator/evaluate-chapter.ts`。写作方为当前任务注册委派工具，手动送评沿用独立会话 |
-| 动态 `novel-operator` | `novel-operator.ts` | `writing/novel-operator/` | [操作 Agent](../../src/app/agents/novel-operator.ts)沿用通用子 Agent 派生逻辑、身份提示词和 `novel-writing/{create-novel,create-chapters,read-novel}.ts`。只接收已绑定的 `NovelOperations`，不导入 Workbench |
+| 动态 `novel-operator` | `novel-operator.ts` | `writing/novel-operator/` | [操作 Agent](../../packages/agents/src/writing/novel-operator/runtime.ts)沿用通用子 Agent 派生逻辑、身份提示词和 `novel-writing/{create-novel,create-chapters,read-novel}.ts`。只接收已绑定的 `NovelOperations`，不导入 Workbench |
 
 [写作应用](../../src/app/novel-writing.ts)也包含角色代码。M6 将 `runWriterTask`、书名、简介、风格候选和章节的任务指令、输入组装与专属工具绑定迁到 `writing/writer/`。调用方通过已有写作回调传入授权读取器、素材、提交函数和取消信号。工作区选择、`bindChapterReader` 的读取限制与批次编排在 M7 归 Workbench，稿件校验、保存和恢复留在 Novel Writing。按迁移前固定输入比对模型消息和工具列表。
 

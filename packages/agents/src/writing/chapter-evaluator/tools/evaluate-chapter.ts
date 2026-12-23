@@ -1,4 +1,4 @@
-import { chapterEvaluatorPreset } from '../index.js'
+import { chapterEvaluatorPreset } from '../preset.js'
 import type { Agent } from '@fly-novel/harness'
 import { defineTool } from '@fly-novel/tools'
 import {

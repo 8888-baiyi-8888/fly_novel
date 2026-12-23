@@ -19,7 +19,7 @@ Spawn 请求的可选 `parameters` 由可信创建函数校验并复制，作为
 - `packages/harness/plugins/subprocess/subprocess/`：独立工作区包，定义[前台子进程契约](../harness/plugins/subprocess/subprocess/README.md)。
 - `packages/harness/plugins/subprocess/subprocess-local/`：独立工作区包，提供[本机子进程后端](../harness/plugins/subprocess/subprocess-local/README.md)。
 - `packages/harness/plugins/subprocess/timeout/`：独立工作区包，提供[期限信号](../harness/plugins/subprocess/timeout/README.md)。
-- [通用工具](../harness/plugins/tools/README.md)由独立工作区包 `@fly-novel/tools` 提供工具定义与注册执行服务；具体工具见[工具目录](../../src/tools/README.md)。
+- [通用工具](../harness/plugins/tools/README.md)由独立工作区包 `@fly-novel/tools` 提供工具定义与注册执行服务；具体工具见[工具目录](TOOLS.md)。
 - `packages/harness/plugins/sandbox/sandbox/`：独立工作区包 [`@fly-novel/sandbox`](../harness/plugins/sandbox/sandbox/README.md)，提供文件修改模式与可写根计算。
 - `packages/harness/plugins/sandbox/sandbox-policy/`：独立工作区包 [`@fly-novel/sandbox-policy`](../harness/plugins/sandbox/sandbox-policy/README.md)，提供 Agent 作用域文件修改策略。
 - `packages/harness/plugins/subagent/subagent/`：独立工作区包 [`@fly-novel/subagent`](../harness/plugins/subagent/subagent/README.md)，提供一次性子 Agent 委派服务及 Cordis 插件。
@@ -146,7 +146,7 @@ try {
 }
 ```
 
-本入口提供基础对话和工具能力；理解结果的程序确认、超时处理和世界规划业务尚未实现。仓库内玄幻 Skill 样例不会随构建产物自动复制，部署应用需要显式准备 Skill 目录，见[工具说明](../../src/tools/README.md)。
+本入口提供基础对话和工具能力；理解结果的程序确认、超时处理和世界规划业务尚未实现。仓库内玄幻 Skill 样例不会随构建产物自动复制，部署应用需要显式准备 Skill 目录，见[工具说明](TOOLS.md)。
 
 `@fly-novel/session-persistence` 定义 `sessionPersistence` 服务及会话句柄契约；`JsonlSessionPersistence` 提供 JSONL 文件后端。后端须显式指定绝对 `root`，按编码后的 Session ID 分目录保存项目格式 `session.v2.jsonl`；读取旧 v1 文件，写打开时保留 v1 并建立 v2。读取不完整尾部时只返回完整记录，写打开时截断尾部；完整记录无效或版本不支持时拒绝读取。写句柄创建后，后端接收同 ID 的 Session 事件并顺序写入，`sessions.flush(session)` 等待写入并报告失败。Agent Loop 可通过 `sessionId` 新建或 `resumeSessionId` 恢复持久化会话，应用负责装配后端；文件格式与官方格式不兼容。接口和调试方式见[会话持久化调试](../../docs/cookbook/session-persistence-debug.md)。
 

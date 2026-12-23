@@ -5,9 +5,8 @@ import { type Agent } from '@fly-novel/harness'
 import type { ToolDefinition } from '@fly-novel/tools'
 import type { NovelWorkspaceReader, ChapterEvaluation, ChapterMaterial } from '@fly-novel/novel-writing'
 import { createNovelWorkspaceReadTool } from './tools/read-workspace.js'
-import { createEvaluateChapterTool } from '../chapter-evaluator/tools/evaluate-chapter.js'
 import { loadConfiguredAdapter } from '@fly-novel/agents/model'
-import { configureChapterEvaluator } from '../chapter-evaluator/runtime.js'
+import { configureChapterEvaluator, createEvaluateChapterTool } from '../chapter-evaluator/index.js'
 
 export interface WriterTask {
   readonly instructions: string
