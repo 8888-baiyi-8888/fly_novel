@@ -78,7 +78,7 @@
 
 Tools 服务逐项串行执行同一批次，普通工具异常转换为错误结果。Loop 有可见工具时要求可信配置 `workingDirectory`；这个目录不是由模型作为工具参数指定。输入和输出经过工具服务的 JSON 快照和 Schema 处理，工具执行后的中止也会被检查。
 
-当前已有的**可信代码 Spawn 链**，以[公开入口集成测试](../../../src/agents/tests/subagent-spawn-public-integration.test.ts)为依据：
+当前已有的**可信代码 Spawn 链**，以[公开入口集成测试](../../../packages/agents/tests/subagent-spawn-public-integration.test.ts)为依据：
 
 ```text
 可信代码 → 父 Agent Context 中的 subagents.start('spawn', request)
@@ -103,7 +103,7 @@ Agent Factory 为实例提供的插件服务建立隔离作用域；在同一父
 - 当前 `SubagentStartRequest` 没有角色 ID 字段；角色 Preset 和提示词插件也不会因为选择 `character-agent` 而自动读取角色资料。普通 Agent Factory 的 `parameters` 会合并到 `Agent.info.parameters`，但现有 Spawn 创建函数未传入每次业务参数；能否供插件初始化读取仍需设计。
 - [bootstrap](../../../packages/agents/src/bootstrap.ts)注册角色、导演、写作和世界初始化主 Agent 等现有 Preset；[AgentRole](../../../packages/harness/src/core/contracts/agent.ts)也是现有角色联合类型。当前没有核实到独立通用子 Agent Preset，第 2 步须确定其合理的类型与装配，不冒用业务 Preset。
 - 当前没有正式的通用 / 角色委派工具、Tool SubAgent 的后台任务或子任务自动完成通知；也没有仅由角色 ID 自动完成资料绑定的调用链。本步未执行真实模型或官方工具调用。
-- 已运行 `pnpm run build:tests`，再运行 `node --test .test-dist/agents/tests/agent-loop-tools.test.js .test-dist/agents/tests/subagent-spawn-public-integration.test.js`：6 项通过，1 项真实 DeepSeek 模型测试跳过。前者验证固定替身驱动的工具调用与结果回到父 Loop 等行为；后者验证可信代码调用正式 Spawn 的句柄、结果和清理。这是**两条分别测试的链路**，不表示父模型调用委派工具的完整链已经跑通。
+- 已运行 `pnpm run build:tests`，再运行 `node --test packages/agents/.test-dist/tests/agent-loop-tools.test.js packages/agents/.test-dist/tests/subagent-spawn-public-integration.test.js`：6 项通过，1 项真实 DeepSeek 模型测试跳过。前者验证固定替身驱动的工具调用与结果回到父 Loop 等行为；后者验证可信代码调用正式 Spawn 的句柄、结果和清理。这是**两条分别测试的链路**，不表示父模型调用委派工具的完整链已经跑通。
 
 下一步需要确定通用 Preset、角色 ID 的跨层消费、工具依赖和前台结果映射；本步不实现这些方案。
 
@@ -158,7 +158,7 @@ Agent Factory 为实例提供的插件服务建立隔离作用域；在同一父
 
 [通用 Preset](../../../packages/harness/src/generic-subagent/preset.ts)使用 `general` 职责，装配标准 Loop、Session、LLM 和[通用提示词插件](../../../packages/harness/src/generic-subagent/system-prompt.ts)；模型配置由可信调用方提供。当前 Session 持久化记录消息角色和会话信息，未发现 `AgentRole` 字段；本步不改变持久化格式。
 
-[通用子 Agent 测试](../../../src/agents/tests/generic-subagent.test.ts)使用固定模型替身，通过正式 Spawn 创建两个实例，检查任务原文、提示词、独立 Session、父历史隔离、结果和释放；同时检查缺少模型配置和提前取消时无子实例遗留。未调用真实模型，模型委派工具和角色 ID 不属于本步。
+[通用子 Agent 测试](../../../packages/agents/tests/generic-subagent.test.ts)使用固定模型替身，通过正式 Spawn 创建两个实例，检查任务原文、提示词、独立 Session、父历史隔离、结果和释放；同时检查缺少模型配置和提前取消时无子实例遗留。未调用真实模型，模型委派工具和角色 ID 不属于本步。
 
 ### 4. 建立通用 SubAgent 委派工具
 
@@ -176,7 +176,7 @@ Agent Factory 为实例提供的插件服务建立隔离作用域；在同一父
 
 [通用工具包](../../../packages/harness/plugins/subagent/tool-subagent/README.md)在父 Agent 作用域注册 `delegate`，模型只提供任务文字；工具内部使用 `spawn` 和 `generic-subagent`，等待结果并释放运行。父 Agent 须显式装配相关服务、Provider 和工具，并由可信应用提供子 Agent 模型配置；现有世界初始化 Preset 未自动装配该工具。
 
-[工具集成测试](../../../src/agents/tests/tool-subagent.test.ts)使用固定模型替身，通过真实父 Agent Loop、工具、Spawn 和通用子 Agent 验证任务与结果；测试覆盖作用域隔离、空任务、Provider 缺失、重名、子模型错误和取消。测试不证明真实模型会自主选择该工具，角色专用工具尚未实现。
+[工具集成测试](../../../packages/agents/tests/tool-subagent.test.ts)使用固定模型替身，通过真实父 Agent Loop、工具、Spawn 和通用子 Agent 验证任务与结果；测试覆盖作用域隔离、空任务、Provider 缺失、重名、子模型错误和取消。测试不证明真实模型会自主选择该工具，角色专用工具尚未实现。
 
 ### 5. 设计并建立角色专用委派工具
 
@@ -192,9 +192,9 @@ Agent Factory 为实例提供的插件服务建立隔离作用域；在同一父
 
 #### 第 5 步实现与验证
 
-用户明确角色 Agent 后续会根据角色 ID 检索资料，本步不实现检索。角色专用工具位于 [src/tools/subagent-character](../../../src/tools/subagent-character/delegate-character.ts)，不依赖通用工具包；可信应用在需要的父 Agent 注册它。工具接收任务和角色 ID，直接通过 SubAgent 服务选择 `character-agent`，把 ID 作为每次创建参数传入 `Agent.info.parameters.characterId`，等待结果并释放运行。角色 Agent 目前不读取该 ID，调用方需在任务中提供当前模型所需的角色资料。
+用户明确角色 Agent 后续会根据角色 ID 检索资料，本步不实现检索。角色专用工具位于 [src/tools/subagent-character](../../../packages/agents/src/story/character/tools/delegate-character.ts)，不依赖通用工具包；可信应用在需要的父 Agent 注册它。工具接收任务和角色 ID，直接通过 SubAgent 服务选择 `character-agent`，把 ID 作为每次创建参数传入 `Agent.info.parameters.characterId`，等待结果并释放运行。角色 Agent 目前不读取该 ID，调用方需在任务中提供当前模型所需的角色资料。
 
-[角色工具测试](../../../src/tools/tests/character-delegation.test.ts)以固定模型替身验证父 Agent 工具调用、两个 ID 对应的独立实例、任务原文、输入拒绝、取消及释放；测试不代表角色资料已被查询或角色行为已按 ID 区分。`parameters` 在 Spawn 创建方验证为无损 JSON 并复制，未声明支持参数的 Provider 会拒绝请求。
+[角色工具测试](../../../packages/agents/src/story/tests/character-delegation.test.ts)以固定模型替身验证父 Agent 工具调用、两个 ID 对应的独立实例、任务原文、输入拒绝、取消及释放；测试不代表角色资料已被查询或角色行为已按 ID 区分。`parameters` 在 Spawn 创建方验证为无损 JSON 并复制，未声明支持参数的 Provider 会拒绝请求。
 
 ### 6. 生命周期与错误路径验证
 
@@ -207,11 +207,11 @@ Agent Factory 为实例提供的插件服务建立隔离作用域；在同一父
 
 #### 第 6 步验证结果
 
-`start()` 返回前，SubAgent 服务负责处理尚未交付的启动：启动前取消不创建子 Agent，创建期间取消或服务关闭会等待创建结束并回滚迟到实例。回滚失败时，启动方能观察到失败；服务关闭触发的回滚失败也会报告给关闭方。验证见 [Spawn 生命周期测试](../../../src/agents/tests/subagent-spawn-lifecycle.test.ts)和[启动路由测试](../../../packages/harness/plugins/subagent/subagent/tests/subagent-start.test.ts)。
+`start()` 返回前，SubAgent 服务负责处理尚未交付的启动：启动前取消不创建子 Agent，创建期间取消或服务关闭会等待创建结束并回滚迟到实例。回滚失败时，启动方能观察到失败；服务关闭触发的回滚失败也会报告给关闭方。验证见 [Spawn 生命周期测试](../../../packages/agents/tests/subagent-spawn-lifecycle.test.ts)和[启动路由测试](../../../packages/harness/plugins/subagent/subagent/tests/subagent-start.test.ts)。
 
-`start()` 返回 Run 后，由持有者负责释放；前台委派工具等待结果并调用 `dispose()`。父 Agent 关闭不会自动释放已交付的 Run，持有者仍需完成释放。运行中取消传递到子 Agent，错误和取消不会作为成功输出返回；结果处理与清理同时失败时保留两个错误。重复并发释放共享清理，独立运行的取消互不影响。有关底层生命周期与错误传播，见 [Driver 生命周期测试](../../../packages/harness/plugins/subagent/subagent-in-process-driver/tests/subagent-driver-lifecycle.test.ts)、[Driver 运行测试](../../../packages/harness/plugins/subagent/subagent-in-process-driver/tests/subagent-driver-run.test.ts)和 [Spawn 生命周期测试](../../../src/agents/tests/subagent-spawn-lifecycle.test.ts)。
+`start()` 返回 Run 后，由持有者负责释放；前台委派工具等待结果并调用 `dispose()`。父 Agent 关闭不会自动释放已交付的 Run，持有者仍需完成释放。运行中取消传递到子 Agent，错误和取消不会作为成功输出返回；结果处理与清理同时失败时保留两个错误。重复并发释放共享清理，独立运行的取消互不影响。有关底层生命周期与错误传播，见 [Driver 生命周期测试](../../../packages/harness/plugins/subagent/subagent-in-process-driver/tests/subagent-driver-lifecycle.test.ts)、[Driver 运行测试](../../../packages/harness/plugins/subagent/subagent-in-process-driver/tests/subagent-driver-run.test.ts)和 [Spawn 生命周期测试](../../../packages/agents/tests/subagent-spawn-lifecycle.test.ts)。
 
-[角色工具测试](../../../src/tools/tests/character-delegation.test.ts)使用受控门闩确认：任务执行期间注销工具只移除后续可见的注册，不中断已开始的调用；调用完成后工具释放子 Agent。该测试使用真实 Manager 和 Spawn，模型响应由固定替身提供。[通用工具测试](../../../src/agents/tests/tool-subagent.test.ts)覆盖模型错误与运行中取消；两个角色调用的创建参数、Agent 和 Session 隔离由角色工具测试验证。同一 Tools 批次仍按顺序执行，独立调用可以并发。
+[角色工具测试](../../../packages/agents/src/story/tests/character-delegation.test.ts)使用受控门闩确认：任务执行期间注销工具只移除后续可见的注册，不中断已开始的调用；调用完成后工具释放子 Agent。该测试使用真实 Manager 和 Spawn，模型响应由固定替身提供。[通用工具测试](../../../packages/agents/tests/tool-subagent.test.ts)覆盖模型错误与运行中取消；两个角色调用的创建参数、Agent 和 Session 隔离由角色工具测试验证。同一 Tools 批次仍按顺序执行，独立调用可以并发。
 
 ### 7. 父 Agent 模型调用与交付验证
 
@@ -225,9 +225,9 @@ Agent Factory 为实例提供的插件服务建立隔离作用域；在同一父
 
 #### 第 7 步验证结果
 
-[组合交付测试](../../../src/tools/tests/subagent-delivery.test.ts)从 Agent 包公开入口装配正式 Spawn 和两个工具，使用固定模型替身驱动同一个父 Agent 依次发起通用和角色委派。测试检查模型可见 Schema、不同 Preset、角色 ID 创建参数、原始任务、不同运行标识和父子 Session 隔离；两个工具结果进入父 Session 和后续模型请求，最后父模型替身根据结果组合回复。未装配工具的另一个父 Agent 看不到这些工具；缺失或格式无效的角色 ID 不会创建子 Agent。两次子运行结束后真实 Manager 中只保留父实例。
+[组合交付测试](../../../packages/agents/src/story/tests/subagent-delivery.test.ts)从 Agent 包公开入口装配正式 Spawn 和两个工具，使用固定模型替身驱动同一个父 Agent 依次发起通用和角色委派。测试检查模型可见 Schema、不同 Preset、角色 ID 创建参数、原始任务、不同运行标识和父子 Session 隔离；两个工具结果进入父 Session 和后续模型请求，最后父模型替身根据结果组合回复。未装配工具的另一个父 Agent 看不到这些工具；缺失或格式无效的角色 ID 不会创建子 Agent。两次子运行结束后真实 Manager 中只保留父实例。
 
-[公开 Spawn 集成测试](../../../src/agents/tests/subagent-spawn-public-integration.test.ts)区分启动句柄与完成结果；[通用工具测试](../../../src/agents/tests/tool-subagent.test.ts)、[角色工具测试](../../../src/tools/tests/character-delegation.test.ts)及[启动路由测试](../../../packages/harness/plugins/subagent/subagent/tests/subagent-start.test.ts)覆盖缺失 Provider、任务错误、取消和释放。固定替身不能证明真实模型会正确选择工具，本步未调用真实模型。角色 Agent 尚不根据 ID 检索资料；子 Agent 的建议不代表用户已确认世界事实。
+[公开 Spawn 集成测试](../../../packages/agents/tests/subagent-spawn-public-integration.test.ts)区分启动句柄与完成结果；[通用工具测试](../../../packages/agents/tests/tool-subagent.test.ts)、[角色工具测试](../../../packages/agents/src/story/tests/character-delegation.test.ts)及[启动路由测试](../../../packages/harness/plugins/subagent/subagent/tests/subagent-start.test.ts)覆盖缺失 Provider、任务错误、取消和释放。固定替身不能证明真实模型会正确选择工具，本步未调用真实模型。角色 Agent 尚不根据 ID 检索资料；子 Agent 的建议不代表用户已确认世界事实。
 
 ## 五、交付边界
 

@@ -10,7 +10,7 @@
 
 故事树（`54b352d:src/story-workflow/legacy/story/workflow.ts`） 创建根故事，根据导演决定分配任务、递归拆分或进入直接演绎。程序管理父子关系、用户审阅、批次暂停、同级推进及完成位置。直接演绎经过 StorySimulationInput（`54b352d:src/story-workflow/legacy/story/simulation.ts`） 接入场景执行，携带故事任务、准备信息和可选地图需求，并提供场景结果保存、提前汇报和直接上级裁决回调。演绎返回后，故事树核对场景及世界证据，形成子故事回报、上级回执和父故事评估。评估可以继续、调整、补充或终止故事。
 
-[故事导演装配](../../../src/app/agents/story-director.ts) 通过 `bootstrapAgents` 和 `AgentManager.create` 创建隔离的 `director-agent` 实例。角色参数用于生成不同实例 ID，具体故事职责来自每次调用的提示词。该 Preset 使用 Agent Loop 和内存 Session。旧单事件协作在一次作用域内持有父子导演，树形路径的模型判断按调用创建并释放实例。正式恢复通过运行记录中的结构化输出及输入摘要重用已保存决定。场景中的子导演调用（`54b352d:src/story-workflow/legacy/agents/child-director.ts`） 每次重新创建作用域，执行一次 `run`，传播取消并在退出时释放。两者都使用现有 Harness，但场景还没有贯穿演绎的导演实例和 Session。
+[故事导演装配](../../../packages/agents/src/story/story-director/runtime.ts) 通过 `bootstrapAgents` 和 `AgentManager.create` 创建隔离的 `director-agent` 实例。角色参数用于生成不同实例 ID，具体故事职责来自每次调用的提示词。该 Preset 使用 Agent Loop 和内存 Session。旧单事件协作在一次作用域内持有父子导演，树形路径的模型判断按调用创建并释放实例。正式恢复通过运行记录中的结构化输出及输入摘要重用已保存决定。场景中的子导演调用（`54b352d:src/story-workflow/legacy/agents/child-director.ts`） 每次重新创建作用域，执行一次 `run`，传播取消并在退出时释放。两者都使用现有 Harness，但场景还没有贯穿演绎的导演实例和 Session。
 
 场景编排（`54b352d:src/story-workflow/legacy/scene/story-run-scene.ts`） 重读或保存场景设置。首场可按任务先核查地图缺口、收取提案和核对采纳依据。启用世界排期时，由排期服务领取场景执行权。应用按已授权候选和档案版本绑定角色，临时子导演选择首位角色，程序保存参与意图后启动角色。互动循环（`54b352d:src/story-workflow/legacy/scene/run-interaction.ts`） 将已保存回应形成事件，判断行动、感知和下一位回应者，领取下一回合并调用角色。互动结束后，场景编排按已保存的轨迹核查收尾。启用续场时，临时子导演可给出下一场的目标、处境和准备信息，程序保存该决定并逐场运行。
 

@@ -36,7 +36,7 @@ Spawn 请求的可选 `parameters` 由可信创建函数校验并复制，作为
 - `organization-agent/`：组织专用 Agent 的 Preset 和职责提示词；[应用入口](../../src/app/README.md)绑定组织插件、目录与会话。
 - `plugins/tool-skill/`：独立工作区包，注册 Skill 加载工具并发布模型可见目录。
 - 角色按 [世界构建、故事演绎和小说创作](src/AGENTS.md) 分组。
-- [`scene-director/`](src/story/scene-director)：单场演绎导演的内置 Preset 和专用系统提示词，实例与会话由[应用层场景导演入口](../../src/app/agents/scene-director.ts)装配。
+- [`scene-director/`](src/story/scene-director)：单场演绎导演的内置 Preset 和专用系统提示词，实例与会话由[应用层场景导演入口](src/story/scene-director/runtime.ts)装配。
 - `packages/agents/prompts/character-system-prompt/`、`packages/agents/prompts/director-system-prompt/`：角色和导演的专有提示词插件独立工作区包，包含各自的 Harness 注册定义。
 - `packages/agents/prompts/character-creator-system-prompt/`：角色设定创建的[专有提示词插件](prompts/character-creator-system-prompt/README.md)，与角色扮演职责独立；需可信应用配置默认生成数量。
 - `character-creator/preset.ts`：角色设定创建 Agent 的 Preset，组合提示词、Loop、LLM、Session 和工具服务；资料工具由可信应用注册。
@@ -114,7 +114,7 @@ async function delegate(adapter: LlmAdapter, provider: string, model: string) {
 }
 ```
 
-`start()` 返回的是运行句柄，`result` 才是最终任务结果；`result.stopReason` 区分成功、失败和取消。示例中的父 Agent 由可信代码选择子 Preset 并发起请求，不代表模型已经能够自主委派。完整的固定模型验证见[公开入口集成测试](../../src/agents/tests/subagent-spawn-public-integration.test.ts)。
+`start()` 返回的是运行句柄，`result` 才是最终任务结果；`result.stopReason` 区分成功、失败和取消。示例中的父 Agent 由可信代码选择子 Preset 并发起请求，不代表模型已经能够自主委派。完整的固定模型验证见[公开入口集成测试](tests/subagent-spawn-public-integration.test.ts)。
 
 ### 创建世界初始化主 Agent
 

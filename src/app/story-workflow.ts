@@ -16,8 +16,16 @@ import {
   type StoryTreeOptions,
   type StoryWorldEvidence,
 } from '@fly-novel/story-workflow'
-import { bindSceneContinuation, bindSceneDirector, bindSceneDirectorInspection, readSceneDirectorNarration, type SceneDirectorConfig } from './agents/scene-director.js'
-import { openStoryDirectors, storySessionStorage, type StoryDirectorOutputOptions } from './agents/story-director.js'
+import {
+  bindSceneContinuation,
+  bindSceneDirector,
+  bindSceneDirectorInspection,
+  readSceneDirectorNarration,
+  type SceneDirectorConfig,
+  openStoryDirectors,
+  storySessionStorage,
+  type StoryDirectorOutputOptions,
+} from '@fly-novel/agents'
 
 type StoryRuntimeOptions = Omit<StoryTreeOptions, 'simulate' | 'limit'> & StoryDirectorOutputOptions & {
   readonly storySessionRoot?: string

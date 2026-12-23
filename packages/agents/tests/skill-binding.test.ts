@@ -8,7 +8,7 @@ import { SkillService } from '@fly-novel/skill'
 import { ToolsService } from '@fly-novel/tools'
 import { FilesystemSkillProvider } from '@fly-novel/skill-filesystem'
 import { bootstrapAgents } from '@fly-novel/agents'
-import { createTestAgent, withAgentLoop } from '../../agents/tests/agent-loop-fixtures.js'
+import { createTestAgent, withAgentLoop } from './agent-loop-fixtures.js'
 
 test('可信装配为不同 Agent 实例隔离来源与加载工具', async (t) => {
   const base = await mkdtemp(join(tmpdir(), 'fly-skill-binding-'))

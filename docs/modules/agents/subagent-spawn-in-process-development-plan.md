@@ -40,7 +40,7 @@
 ### 1. 对照官方入口，明确职责和调用方式
 
 1. 从官方 `apply()`、Provider 的 `start()` 开始追踪到 Driver 与 Agent 创建服务，确认 Provider、Driver、调用方和创建方的资源所有权。
-2. 对照本项目的 [SubAgent 核心服务](../../../packages/harness/plugins/subagent/subagent/runtime.ts)、[Driver 入口](../../../packages/harness/plugins/subagent/subagent-in-process-driver/run.ts)、Factory、Manager 和现有[驱动集成测试](../../../src/agents/tests/subagent-driver-integration.test.ts)，找出测试用 Provider 与正式 Spawn Provider 的差别。
+2. 对照本项目的 [SubAgent 核心服务](../../../packages/harness/plugins/subagent/subagent/runtime.ts)、[Driver 入口](../../../packages/harness/plugins/subagent/subagent-in-process-driver/run.ts)、Factory、Manager 和现有[驱动集成测试](../../../packages/agents/tests/subagent-driver-integration.test.ts)，找出测试用 Provider 与正式 Spawn Provider 的差别。
 3. 画出本项目一次调用的顺序：服务查找 Provider、Provider 提供创建能力、Driver 启动、Manager 登记、结果结算、调用方释放。标明 Agent 发布、Run 交付和任务完成的不同时间点。
 4. 确定本阶段由可信代码直接调用服务；列出模型工具、父 Agent 结果通知和父子历史继承均不在本步可观察范围。
 
@@ -67,7 +67,7 @@ Spawn 插件 apply(ctx, config)
 
 #### 项目已有调用链与验证
 
-现有 [集成测试](../../../src/agents/tests/subagent-driver-integration.test.ts)中的调用顺序是：
+现有 [集成测试](../../../packages/agents/tests/subagent-driver-integration.test.ts)中的调用顺序是：
 
 ```text
 测试代码 → 父 Agent 的 subagents.start('test-provider', request)
@@ -82,7 +82,7 @@ Spawn 插件 apply(ctx, config)
 
 测试 Provider 是在测试中定义并通过 Cordis Effect 注册的对象，不是生产 Spawn 插件。它通过闭包取得测试框架的 Manager、固定的子 Agent ID、Preset 和模型替身；[Driver](../../../packages/harness/plugins/subagent/subagent-in-process-driver/run.ts)接收该创建函数，不自行从父 Agent 查找 Manager 或配置。[bootstrapAgents()](../../../packages/agents/src/bootstrap.ts)将 Manager 作为返回值交给应用，当前没有注册官方式的 `ctx.agents` 创建服务。正式 Spawn 因而仍需解决可信装配如何提供创建、移除、子 Preset 和模型适配器，以及如何避免包循环依赖。
 
-测试已显式构建 LLM、SubAgent 核心包、Driver、Agent 包并编译测试，随后运行 `node --test .test-dist/agents/tests/subagent-driver-integration.test.js`，5 项通过：固定模型成功响应、固定模型错误、运行中取消、创建失败，以及父 Agent 关闭期间延迟创建后的回滚。成功测试还检查 Provider 注销后已交付 Run 仍可取得结果，并在释放后从 Manager 移除子 Agent。这些结果来自固定测试适配器；未验证正式 Spawn 插件、模型自主委派、真实模型、父子 Session 历史隔离或工具授权继承。
+测试已显式构建 LLM、SubAgent 核心包、Driver、Agent 包并编译测试，随后运行 `node --test packages/agents/.test-dist/tests/subagent-driver-integration.test.js`，5 项通过：固定模型成功响应、固定模型错误、运行中取消、创建失败，以及父 Agent 关闭期间延迟创建后的回滚。成功测试还检查 Provider 注销后已交付 Run 仍可取得结果，并在释放后从 Manager 移除子 Agent。这些结果来自固定测试适配器；未验证正式 Spawn 插件、模型自主委派、真实模型、父子 Session 历史隔离或工具授权继承。
 
 #### 下一步需要确定的边界
 
@@ -116,7 +116,7 @@ Provider 注册与创建能力属于父 Agent 的插件作用域；注销阻止�
 
 #### 本步装配验证与限制
 
-[装配验证测试](../../../src/agents/tests/subagent-spawn-assembly.test.ts)使用真实 Factory、Manager、Agent Loop 和固定模型替身，由测试中的可信创建函数显式选择子 Preset、独立模型路由和适配器，并分别生成运行 ID 与 Agent ID。两个并发子任务获得不同运行标识、Agent 和内存 Session；子模型请求包含任务原文而不包含父会话历史标记，父 Session 事件数量未因子任务变化。测试中父 Agent 装配了工具服务，而子 Preset 未装配该服务；两个子 Agent 的 Context 均未取得父工具服务。运行释放后 Manager 不再持有子实例。
+[装配验证测试](../../../packages/agents/tests/subagent-spawn-assembly.test.ts)使用真实 Factory、Manager、Agent Loop 和固定模型替身，由测试中的可信创建函数显式选择子 Preset、独立模型路由和适配器，并分别生成运行 ID 与 Agent ID。两个并发子任务获得不同运行标识、Agent 和内存 Session；子模型请求包含任务原文而不包含父会话历史标记，父 Session 事件数量未因子任务变化。测试中父 Agent 装配了工具服务，而子 Preset 未装配该服务；两个子 Agent 的 Context 均未取得父工具服务。运行释放后 Manager 不再持有子实例。
 
 该测试验证的是现有 Driver 与一种可信装配组合的实际行为，不是正式 Spawn Provider 测试，也没有验证每次委派可选择不同类型。它没有证明任意创建函数或 Preset 都保持新会话，也没有验证具体工具权限、持久化配置拒绝、模型自主委派或真实模型调用。正式插件必须在后续步骤增加这些与其实际职责相关的校验和测试。
 
@@ -188,7 +188,7 @@ subagents.start('spawn', {
 
 [可信创建函数](../../../packages/harness/src/runtime/subagent-in-process-creator.ts)通过同一框架的 Preset 注册表和 Manager 创建子 Agent，可信应用以 Preset ID 配置可委派范围及插件配置。标准 Loop 必须显式提供模型路由并拒绝持久化 Session ID；可信应用仍需确认自定义插件不会恢复或共享 Session。创建句柄通过同一 Manager 释放实例。
 
-[真实 Harness 测试](../../../src/agents/tests/subagent-spawn-real.test.ts)使用固定模型适配器，通过正式 Spawn Provider 分别创建两个角色 Agent 和一个导演 Agent，验证 Preset、系统提示词、任务原文、独立 Session、父历史隔离及释放。测试还覆盖未知 Preset、未配置委派能力、持久化 Session ID、插件初始化失败和 Agent ID 冲突。测试未调用真实模型；取消和关闭的完整竞争验证属于第 5 步。
+[真实 Harness 测试](../../../packages/agents/tests/subagent-spawn-real.test.ts)使用固定模型适配器，通过正式 Spawn Provider 分别创建两个角色 Agent 和一个导演 Agent，验证 Preset、系统提示词、任务原文、独立 Session、父历史隔离及释放。测试还覆盖未知 Preset、未配置委派能力、持久化 Session ID、插件初始化失败和 Agent ID 冲突。测试未调用真实模型；取消和关闭的完整竞争验证属于第 5 步。
 
 ### 5. 取消、关闭与资源释放
 
@@ -202,12 +202,12 @@ subagents.start('spawn', {
 
 #### 第 5 步的验证
 
-[Spawn 生命周期测试](../../../src/agents/tests/subagent-spawn-lifecycle.test.ts)通过正式 Provider 和真实 Manager 验证创建前取消、创建中取消后等待并回滚、运行中取消、完成后取消、并发释放和不同运行互不干扰。测试验证父 Agent 关闭后已交付运行仍由调用方释放，以及父 Agent 关闭、延迟创建和 `disposeAll()` 交错时能够结束。通过受控 Manager 清理故障验证启动和关闭方均收到错误，启动错误保留取消原因及清理失败。模型使用固定替身；未验证跨进程隔离或子 Session 持久化。
+[Spawn 生命周期测试](../../../packages/agents/tests/subagent-spawn-lifecycle.test.ts)通过正式 Provider 和真实 Manager 验证创建前取消、创建中取消后等待并回滚、运行中取消、完成后取消、并发释放和不同运行互不干扰。测试验证父 Agent 关闭后已交付运行仍由调用方释放，以及父 Agent 关闭、延迟创建和 `disposeAll()` 交错时能够结束。通过受控 Manager 清理故障验证启动和关闭方均收到错误，启动错误保留取消原因及清理失败。模型使用固定替身；未验证跨进程隔离或子 Session 持久化。
 
 ### 6. 集成验证与交付
 
 1. 通过真实 Cordis 装配、正式 Spawn 插件、核心服务、Driver、Manager / Factory 和真实 Agent Loop，以固定模型适配器执行完整链路。验证 Provider 不是由测试代码冒充、任务原文和输出正确、启动回执与最终结果可区分。
-2. 验证独立 Session、父历史隔离、模型和工具的实际装配、Provider 卸载、失败、取消及资源释放；验证可信调用方能够逐次选择可委派的类型，以及被拒绝的选择不会创建实例。测试放在 `src/agents/tests/`，使用公开包入口；构建产物测试先显式执行所需构建。
+2. 验证独立 Session、父历史隔离、模型和工具的实际装配、Provider 卸载、失败、取消及资源释放；验证可信调用方能够逐次选择可委派的类型，以及被拒绝的选择不会创建实例。测试放在 `packages/agents/tests/`，使用公开包入口；构建产物测试先显式执行所需构建。
 3. 检查是否需要实际模型冒烟：若执行，使用现有可信配置与凭据，不输出密钥或完整敏感配置；缺少可用凭据或网络时明确标注未执行，不把固定替身结果称作真实模型运行。真实模型调用不代替无密钥自动化测试。
 4. 更新 Spawn 包 README、Agent 包说明、工作区及根目录结构；生命周期、配置或架构契约变化同步更新对应文档和 Agent Note。文档只写已验证的实际入口，不提前声明工具或自动通知能力。
 5. 运行受影响的聚焦测试、类型检查、必要构建、`git diff --check`、新增文件空白与文档链接检查；如有失败，记录具体范围和原因，不把未执行的检查写成通过。
@@ -216,7 +216,7 @@ subagents.start('spawn', {
 
 #### 第 6 步的验证
 
-[公开入口集成测试](../../../src/agents/tests/subagent-spawn-public-integration.test.ts)使用构建后的 Agent 包、正式 Provider 和固定模型适配器，验证子任务完成前已返回运行句柄，随后结果与清理正确。结合第 4、5 步的真实 Harness 测试覆盖 Preset 选择、Session 与工具隔离、失败、取消和关闭；[Agent 包说明](../../../packages/agents/README.md)提供可信代码的装配与调用示例。本步未调用真实模型，未验证真实模型委派；模型工具、自动结果通知及 Fork 不属于本步。
+[公开入口集成测试](../../../packages/agents/tests/subagent-spawn-public-integration.test.ts)使用构建后的 Agent 包、正式 Provider 和固定模型适配器，验证子任务完成前已返回运行句柄，随后结果与清理正确。结合第 4、5 步的真实 Harness 测试覆盖 Preset 选择、Session 与工具隔离、失败、取消和关闭；[Agent 包说明](../../../packages/agents/README.md)提供可信代码的装配与调用示例。本步未调用真实模型，未验证真实模型委派；模型工具、自动结果通知及 Fork 不属于本步。
 
 ## 四、交付及限制
 

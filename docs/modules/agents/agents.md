@@ -143,7 +143,7 @@ Agent 输出携带或关联本次输入依据的版本，版本标识由调用�
 
 ## 代码组织与扩展
 
-代码归属为独立工作区包 `@fly-novel/agents`，包边界与构建方式见[包说明](../../../packages/agents/README.md)。测试归属为 `src/agents/tests/`。Deep Agents 模板与 Cordis Harness 分别通过各自入口创建，Harness 的 mock 插件不承担真实业务执行。
+代码归属为独立工作区包 `@fly-novel/agents`，包边界与构建方式见[包说明](../../../packages/agents/README.md)。测试归属为 `packages/agents/tests/`。Deep Agents 模板与 Cordis Harness 分别通过各自入口创建，Harness 的 mock 插件不承担真实业务执行。
 
 基础代码通过抽象 `BaseAgent` 和直接继承它的 `WriterAgent` 表达模板关系，由包公共入口导出。`BaseAgent` 负责创建 Deep Agent，并提供把文本作为 user message 提交的受保护调用方法；写作 Agent 传入模型、系统提示词及必要的框架配置。
 

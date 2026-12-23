@@ -237,6 +237,9 @@ importers:
       '@fly-novel/skill-filesystem':
         specifier: workspace:*
         version: link:../harness/plugins/skill-filesystem
+      '@fly-novel/story-workflow':
+        specifier: workspace:*
+        version: link:../story-workflow
       '@fly-novel/subagent':
         specifier: workspace:*
         version: link:../harness/plugins/subagent/subagent
@@ -298,9 +301,21 @@ importers:
         specifier: ^4.6.5
         version: 4.6.5
     devDependencies:
+      '@fly-novel/fs-patch':
+        specifier: workspace:*
+        version: link:../harness/plugins/fs/fs-patch
+      '@fly-novel/session':
+        specifier: workspace:*
+        version: link:../harness/plugins/session
+      '@fly-novel/skill-tool-core':
+        specifier: workspace:*
+        version: link:../harness/plugins/skill-tool-core
       '@fly-novel/subagent-in-process-driver':
         specifier: workspace:*
         version: link:../harness/plugins/subagent/subagent-in-process-driver
+      '@fly-novel/subprocess':
+        specifier: workspace:*
+        version: link:../harness/plugins/subprocess/subprocess
       '@types/node':
         specifier: ^22.20.2
         version: 22.20.2

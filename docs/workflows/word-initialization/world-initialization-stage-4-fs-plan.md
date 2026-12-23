@@ -4,7 +4,7 @@
 
 ## 范围和边界
 
-本包放在 `packages/harness/plugins/fs/fs/`，作为独立工作区包；测试放在 `src/agents/tests/`。前置补丁库见 [`fs-patch`](../../../packages/harness/plugins/fs/fs-patch/README.md)，整体目录和逐包顺序见[第四阶段计划](world-initialization-stage-4-file-tools-plan.md#包的目录安排)。
+本包放在 `packages/harness/plugins/fs/fs/`，作为独立工作区包；测试放在 `packages/agents/tests/`。前置补丁库见 [`fs-patch`](../../../packages/harness/plugins/fs/fs-patch/README.md)，整体目录和逐包顺序见[第四阶段计划](world-initialization-stage-4-file-tools-plan.md#包的目录安排)。
 
 本阶段只提供契约、类型、错误和事件，不实现本地磁盘访问、路径授权、文件观察策略、沙箱或 Agent 文件工具。不因注册契约就声称已有可用文件系统；实际后端负责资源、取消、原子性和真实文件行为。
 
@@ -74,7 +74,7 @@
 
 ## 5. 构建、测试和交付
 
-- 将与契约和本地适配有关的上游测试按项目测试框架移植到 `src/agents/tests/`，保留适用版权声明；补充服务装配、错误、事件和清理的行为测试，不复制与本阶段无关的后端测试。
+- 将与契约和本地适配有关的上游测试按项目测试框架移植到 `packages/agents/tests/`，保留适用版权声明；补充服务装配、错误、事件和清理的行为测试，不复制与本阶段无关的后端测试。
 - 执行包类型检查、构建、项目类型检查和聚焦测试；先构建再从公开入口做消费冒烟，验证类型与运行时导出。涉及构建入口的变化检查干净工作区和实际构建产物，不依赖残留产物。
 - 检查许可证、依赖清单、锁文件、模块文档和 `git diff --check`；记录实际运行命令、结果与未完成项。
 - 交付稳定的契约包和测试，为下一步 `fs-local` 提供明确的接口、依赖及已知差异。文件访问权限、磁盘 I/O、搜索、Agent 工具和真实后端并发行为由后续阶段分别验证。

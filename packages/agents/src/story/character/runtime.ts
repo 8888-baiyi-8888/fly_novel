@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto'
-import { bootstrapAgents, characterAgentPreset } from '@fly-novel/agents'
+import { bootstrapAgents } from '../../bootstrap.js'
+import { characterAgentPreset } from './preset.js'
 import { type Agent } from '@fly-novel/harness'
 import { type CharacterSystemPromptConfig } from '@fly-novel/character-system-prompt'
 import type { LlmAdapter } from '@fly-novel/llm'
@@ -7,7 +8,7 @@ import { registerAll } from '@fly-novel/util'
 import { loadConfiguredAdapter } from '@fly-novel/agents/model'
 import type { ToolDefinition } from '@fly-novel/tools'
 import type { SceneCharacterRuntime } from '@fly-novel/story-workflow'
-import { observeAgentOutput, type AgentOutputListener } from './agent-output.js'
+import { observeAgentOutput, type AgentOutputListener } from '../shared/agent-output.js'
 
 /** 角色 Agent 自身需要注册的工具。 */
 const characterTools: readonly ToolDefinition[] = []

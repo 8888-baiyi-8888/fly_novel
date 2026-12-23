@@ -1,7 +1,7 @@
 import { createHarness, genericSubagentPreset, type AgentFramework } from '@fly-novel/harness'
 import { builtInPlugins } from './plugins/index.js'
 import { characterAgentPreset } from './story/character/preset.js'
-import { directorAgentPreset } from './story/director/preset.js'
+import { directorAgentPreset } from './story/story-director/preset.js'
 import { sceneDirectorAgentPreset } from './story/scene-director/preset.js'
 import { writerAgentPreset } from './writing/writer/preset.js'
 import { worldInitializationMainAgentPreset } from './world/world-initialization/preset.js'

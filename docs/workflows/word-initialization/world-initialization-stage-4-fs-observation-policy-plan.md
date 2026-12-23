@@ -4,7 +4,7 @@
 
 ## 范围与已知接入点
 
-计划在 `packages/harness/plugins/fs/fs-observation-policy/` 建立独立工作区包，测试放在 `src/agents/tests/`。前置契约为 [`@fly-novel/fs`](../../../packages/harness/plugins/fs/fs/README.md)；[`@fly-novel/fs-local`](../../../packages/harness/plugins/fs/fs-local/README.md) 仅用于集成验证，不是策略的运行时必需依赖。按下列编号逐步实施，每步验收后再进入下一步。
+计划在 `packages/harness/plugins/fs/fs-observation-policy/` 建立独立工作区包，测试放在 `packages/agents/tests/`。前置契约为 [`@fly-novel/fs`](../../../packages/harness/plugins/fs/fs/README.md)；[`@fly-novel/fs-local`](../../../packages/harness/plugins/fs/fs-local/README.md) 仅用于集成验证，不是策略的运行时必需依赖。按下列编号逐步实施，每步验收后再进入下一步。
 
 本包通过文件观察和意图事件产生版本或创建保护，不读写磁盘、不注册模型工具、不提供路径授权或沙箱。策略只对调用方实际触发事件并将返回保护传给后端的修改生效；直接调用未受保护的后端方法可绕过它。本阶段不把本机后端或策略加入生产 Agent，不提前开发文件工具或通用沙箱。
 
@@ -44,7 +44,7 @@
 
 这些 Tools、Loop 和生命周期校验是第 2 步的明确跨包前置工作，涉及公开类型和调用方，须同步文档及测试；现有事件参数无需修改。验证须覆盖真实 Tools 到 Loop 的跨批次同 Session、不同 Session、恢复和 Fork、无 Session、错误或失效归属；在真实共享总线上覆盖两 Agent、一个无策略 Agent、反转注册顺序、销毁及重新装配，并证明不匹配调用 `next()`。现有测试只证明共享总线与 waterfall 语义，尚未证明拟议方案。后端集成用显式事件驱动验证：读取存在或确认缺失后发送观察；写、编辑、补丁、删除和移动前分别取对应意图并传给后端，成功后按实际结果更新观察。移动源用 edit、目标用 write，分别处理部分成功；直接调用后端不受此策略约束。
 
-**本步验证与限制。** `pnpm run build:tests` 成功，`node --test .test-dist/agents/tests/fs-service-lifecycle.test.js` 11 项通过，验证观察广播、同步异常、监听器释放及意图委派和短路；多策略路由、所有者传播和关闭竞争仍是后续实现验收项。官方发布包清单通过 npm 注册表查询，未比较压缩包内容。当前未建立策略包或生产装配。
+**本步验证与限制。** `pnpm run build:tests` 成功，`node --test packages/agents/.test-dist/tests/fs-service-lifecycle.test.js` 11 项通过，验证观察广播、同步异常、监听器释放及意图委派和短路；多策略路由、所有者传播和关闭竞争仍是后续实现验收项。官方发布包清单通过 npm 注册表查询，未比较压缩包内容。当前未建立策略包或生产装配。
 
 ## 2. 建立包和受控装配
 

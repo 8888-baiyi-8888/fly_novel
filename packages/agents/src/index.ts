@@ -12,7 +12,7 @@ export { historyAgentPreset } from './world/history/preset.js'
 export { initialSituationAgentPreset } from './world/initial-situation/preset.js'
 export { worldDevelopmentAgentPreset } from './world/world-development/preset.js'
 export { worldSpecificAgentPreset } from './world/world-specific/preset.js'
-export { directorAgentPreset } from './story/director/preset.js'
+export { directorAgentPreset } from './story/story-director/preset.js'
 export { sceneDirectorAgentPreset } from './story/scene-director/preset.js'
 export { writerAgentPreset } from './writing/writer/preset.js'
 export { chapterEvaluatorPreset, chapterEvaluatorPromptPlugin } from './writing/chapter-evaluator/index.js'
@@ -52,3 +52,15 @@ export {
   type WorldInitializationSessionConfig,
 } from './world/world-initialization/runtime.js'
 export { validateWorldInitializationWorkspace } from './world/world-initialization/world-initialization-workspace.js'
+export { createCharacterAgent, type SceneCharacterModel } from './story/character/runtime.js'
+export {
+  bindSceneContinuation,
+  bindSceneDirector,
+  bindSceneDirectorInspection,
+  readSceneDirectorNarration,
+  type SceneDirectorConfig,
+} from './story/scene-director/runtime.js'
+export { openStoryDirectors, storySessionStorage, type StoryDirectorOutputOptions } from './story/story-director/runtime.js'
+export { createDirectorAgent } from './story/story-director/director.js'
+export { type AgentOutputListener } from './story/shared/agent-output.js'
+export { createSceneCharacterTool } from './story/scene-director/tools/call-scene-character.js'

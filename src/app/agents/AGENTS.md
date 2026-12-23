@@ -2,13 +2,8 @@
 
 ## 仓库结构
 
-- `agent-output.ts`：从当前 Agent 的会话事件读取助手正文，按名称交给应用展示。
-- `character.ts`：角色 Agent 装配、按场复用角色会话及自然语言互动。
 - `chapter-evaluator.ts`：为当前章节任务配置独立的评估子 Agent。
-- `director.ts`：导演 Agent 的基础应用创建入口。
 - `index.ts`：模块入口和导出。
 - `novel-operator.ts`：绑定小说工作台操作并运行一次用户请求。
 - `run-agent-turn.ts`：把应用取消信号传给当前 Agent 轮次。
-- `scene-director.ts`：场景导演的模型、JSONL Session、工具、续场计划与运行恢复装配。
-- `story-director.ts`：故事级导演的实例创建、模型装配、会话后端和工具注册。
 - `writer.ts`：写作 Agent 的应用装配、工作区读取、提交工具和章节评估委派注册。

@@ -25,7 +25,7 @@ Spawn 适合任务说明本身包含所需上下文的子任务；Fork 面向需
 
 [Session](../../../packages/harness/plugins/session/session.ts) 和 [Session Manager](../../../packages/harness/plugins/session/session-manager.ts)提供 seed 相关能力；[Agent Loop](../../../packages/harness/plugins/loop/agent-loop-runtime.ts)内部的持久化恢复路径使用 seed，但公开的 Agent 创建和普通 Loop 配置尚没有可直接用于 Fork 的历史注入契约。需要核实事件验证、序号、轮次、消息投影、系统提示词与持久化，不把内部 seed 等同于可用的 Fork 功能。
 
-当前[通用委派工具](../../../packages/harness/plugins/subagent/tool-subagent/index.ts)和[角色委派工具](../../../src/tools/subagent-character/delegate-character.ts)都固定选择 `spawn`；角色工具传递 `characterId`，角色 Agent 尚未按 ID 检索资料。新增 Fork Provider 本身不会让这两个工具自动改用 Fork，也不能把 Provider 注册当成模型已经可以选择 Fork。
+当前[通用委派工具](../../../packages/harness/plugins/subagent/tool-subagent/index.ts)和[角色委派工具](../../../packages/agents/src/story/character/tools/delegate-character.ts)都固定选择 `spawn`；角色工具传递 `characterId`，角色 Agent 尚未按 ID 检索资料。新增 Fork Provider 本身不会让这两个工具自动改用 Fork，也不能把 Provider 注册当成模型已经可以选择 Fork。
 
 ## 三、设计边界
 
@@ -67,7 +67,7 @@ Spawn 适合任务说明本身包含所需上下文的子任务；Fork 面向需
 2. [Session.append / read](../../../packages/harness/plugins/session/session.ts)以当前事件数量生成从零开始的连续 `seq`，写入时深复制并冻结事件；`read()` 返回新的数组，但数组中的事件是冻结的既有快照。`Session` 初始化 seed 时检查从零连续的序号，深复制并冻结，再调用 `deriveMessages()`。这证明了序号和消息配对检查的具体行为，不能据此声称 seed 已完整验证所有轮次不变量。
 3. `deriveMessages()` 从事件构造模型消息：只保留最新系统消息并放在最前，其余用户、助手及工具结果消息按顺序保留；工具执行记录等非消息事件不直接进入模型消息。它拒绝缺少结果、错配或重复的工具调用结果。Loop 每个 Step 重新组装自身系统提示并追加系统消息，再把 `deriveMessages()` 的结果送入模型。因此种入父历史后子提示词如何影响最终模型上下文，需要结合实际初始化和运行验证，不能简单认为父系统消息永远生效。
 4. Loop 将模型完成块中的 `replayState` 写入助手消息来源；[LLM Runtime](../../../packages/llm/runtime.ts)向适配器分发前，若历史消息来源 Provider 对应的适配器实例与当前适配器不同，会移除该消息的私有 `replayState`。这是现有路由处理，不代表不同供应商、模型或工具历史在 Fork 中已经过兼容性验证。
-5. 持久化恢复路径读取同一 Session 的存储事件，对中断轮次补充必要的收尾记录后，以 seed 建立 Session，并由 Loop 根据 `turn/start` 的最大轮次继续编号；这不同于从父会话复制历史创建另一个独立子会话。[恢复测试](../../../src/agents/tests/agent-loop-persistence.test.ts)和[中断恢复测试](../../../src/agents/tests/agent-loop-interrupted.test.ts)覆盖这条恢复路径，不能把它当作 Fork 已可用的证据。
+5. 持久化恢复路径读取同一 Session 的存储事件，对中断轮次补充必要的收尾记录后，以 seed 建立 Session，并由 Loop 根据 `turn/start` 的最大轮次继续编号；这不同于从父会话复制历史创建另一个独立子会话。[恢复测试](../../../packages/agents/tests/agent-loop-persistence.test.ts)和[中断恢复测试](../../../packages/agents/tests/agent-loop-interrupted.test.ts)覆盖这条恢复路径，不能把它当作 Fork 已可用的证据。
 
 #### 本项目：委派调用链与缺口
 
@@ -147,7 +147,7 @@ Spawn 适合任务说明本身包含所需上下文的子任务；Fork 面向需
 
 标准 Agent Loop 提供可选的 `ForkHistorySource` 能力：`snapshotForkHistory()` 从自身持有的 Session 截取最后一个 `turn/end` 前缀，并验证其纯文本事件和轮次结构。可信装配可以通过 `initialSessionEvents` 为标准 Loop 创建独立内存 Session；历史与持久化 Session ID 互斥，内容不符合首版约束时拒绝创建。具体接口见 [Agent Loop 说明](../../../packages/harness/plugins/loop/README.md)。
 
-[聚焦测试](../../../src/agents/tests/agent-loop-fork-history.test.ts)通过真实 Agent 和固定模型替身验证空历史、进行中轮次截断、独立 Session、子任务使用自己的系统提示和轮次续写，以及未闭合历史、工具事件、私有重放状态和持久化配置的拒绝。Fork Provider、可信父作用域校验和基于 Preset 的 Fork 创建方仍属于后续步骤，本步没有运行 Fork 或真实模型。
+[聚焦测试](../../../packages/agents/tests/agent-loop-fork-history.test.ts)通过真实 Agent 和固定模型替身验证空历史、进行中轮次截断、独立 Session、子任务使用自己的系统提示和轮次续写，以及未闭合历史、工具事件、私有重放状态和持久化配置的拒绝。Fork Provider、可信父作用域校验和基于 Preset 的 Fork 创建方仍属于后续步骤，本步没有运行 Fork 或真实模型。
 
 ### 4. 建立 Fork Provider 并复用 Driver
 
@@ -165,7 +165,7 @@ Spawn 适合任务说明本身包含所需上下文的子任务；Fork 面向需
 
 [Fork Provider 包](../../../packages/harness/plugins/subagent/subagent-fork-in-process/README.md)在父 Agent 作用域注册 `fork`，核对父身份、SubAgent 服务和标准 Loop 归属，捕获已结束轮次的受限历史，再通过 Driver 与 `createForkAgentCreator` 创建指定 Preset 的独立子 Agent。Agent 完成初始化时为自身 SubAgent 服务绑定身份，避免 Fork 使用继承的根服务。创建方复用 Spawn 的 Preset、模型配置与参数校验；模型工具仍固定选择 Spawn。
 
-[Fork 集成测试](../../../src/agents/tests/subagent-fork-plugin.test.ts)使用正式 Provider、真实 Agent 和固定模型替身，检查角色参数、历史快照、启动与结果分离、运行释放，以及父身份、类型配置和继承根服务的拒绝。更完整的 Spawn / Fork 行为比较与生命周期交错验证属于后续步骤；本步未执行真实模型调用。
+[Fork 集成测试](../../../packages/agents/tests/subagent-fork-plugin.test.ts)使用正式 Provider、真实 Agent 和固定模型替身，检查角色参数、历史快照、启动与结果分离、运行释放，以及父身份、类型配置和继承根服务的拒绝。更完整的 Spawn / Fork 行为比较与生命周期交错验证属于后续步骤；本步未执行真实模型调用。
 
 ### 5. 验证真实 Agent 的上下文与类型
 
@@ -181,9 +181,9 @@ Spawn 适合任务说明本身包含所需上下文的子任务；Fork 面向需
 
 #### 第 5 步验证结果
 
-[Spawn / Fork 对照测试](../../../src/agents/tests/subagent-fork-comparison.test.ts)使用真实 Factory、Manager、Loop、Session 和正式 Provider，模型请求由固定替身接收。父 Agent 完成两轮后，在第三轮进行中分别启动 Spawn、通用 Fork 和角色 Fork：两个 Fork 的模型请求包含前两轮，Spawn 不包含父历史，三个请求均不包含进行中的第三轮。各自收到原始任务与所选 Preset 的系统提示，角色 ID 到达角色子实例创建参数；子 Session 与父 Session 的标识不同，子任务内容不写入父 Session。
+[Spawn / Fork 对照测试](../../../packages/agents/tests/subagent-fork-comparison.test.ts)使用真实 Factory、Manager、Loop、Session 和正式 Provider，模型请求由固定替身接收。父 Agent 完成两轮后，在第三轮进行中分别启动 Spawn、通用 Fork 和角色 Fork：两个 Fork 的模型请求包含前两轮，Spawn 不包含父历史，三个请求均不包含进行中的第三轮。各自收到原始任务与所选 Preset 的系统提示，角色 ID 到达角色子实例创建参数；子 Session 与父 Session 的标识不同，子任务内容不写入父 Session。
 
-测试还验证三个运行标识和 Agent 标识各不相同，取消角色运行不影响其他运行；父第三轮结束后再次 Fork，新的快照包含该轮，而先前子会话不随父会话变化。子 Agent 空输出返回空结果，没有借用父回复；所有运行释放后 Manager 只保留父实例。[Fork Provider 测试](../../../src/agents/tests/subagent-fork-plugin.test.ts)验证工具事件历史与未配置类型被拒绝，对照测试验证模型私有重放状态被拒绝。
+测试还验证三个运行标识和 Agent 标识各不相同，取消角色运行不影响其他运行；父第三轮结束后再次 Fork，新的快照包含该轮，而先前子会话不随父会话变化。子 Agent 空输出返回空结果，没有借用父回复；所有运行释放后 Manager 只保留父实例。[Fork Provider 测试](../../../packages/agents/tests/subagent-fork-plugin.test.ts)验证工具事件历史与未配置类型被拒绝，对照测试验证模型私有重放状态被拒绝。
 
 测试检查了固定替身接收的子模型路由及系统消息，没有调用真实模型，不能证明其他供应商或模型支持这些历史。首版仍拒绝工具历史和私有重放状态，角色 Agent 也没有根据 ID 检索资料。
 
@@ -200,11 +200,11 @@ Spawn 适合任务说明本身包含所需上下文的子任务；Fork 面向需
 
 #### 第 6 步验证结果
 
-[Fork 生命周期测试](../../../src/agents/tests/subagent-fork-lifecycle.test.ts)使用正式 Fork Provider、真实 Manager 和受控创建门闩：启动前取消不调用创建方；创建中取消等待迟到实例完成初始化并回滚，父历史保持不变；父 Agent 关闭时，未交付启动被取消并由服务等待清理，与 `disposeAll` 并发时也不遗留实例。若回滚失败，启动方和关闭方都能观察到失败。
+[Fork 生命周期测试](../../../packages/agents/tests/subagent-fork-lifecycle.test.ts)使用正式 Fork Provider、真实 Manager 和受控创建门闩：启动前取消不调用创建方；创建中取消等待迟到实例完成初始化并回滚，父历史保持不变；父 Agent 关闭时，未交付启动被取消并由服务等待清理，与 `disposeAll` 并发时也不遗留实例。若回滚失败，启动方和关闭方都能观察到失败。
 
 运行句柄交付后，父 Agent 关闭不会自动释放它；测试由持有者取消并并发重复调用 `dispose()`，最终移除子实例。Session 已关闭时快照失败且创建方不执行；初始历史注入失败会回滚创建。Fork 子 Session 配置持久化 ID 时明确拒绝，测试环境没有创建持久化后端或存储文件。
 
-模型任务失败以 `result` 的 `error` 终态和稳定错误码交付；基础设施异常使 `result` 拒绝。释放失败通过 `dispose()` 单独报告，测试同时制造任务或基础设施错误与释放错误，确认两个通道各自可观察；这里没有模型委派工具将它们合并为 `AggregateError`。同时参考[快照兼容性测试](../../../src/agents/tests/subagent-fork-comparison.test.ts)与[Driver 生命周期测试](../../../packages/harness/plugins/subagent/subagent-in-process-driver/tests/subagent-driver-lifecycle.test.ts)。
+模型任务失败以 `result` 的 `error` 终态和稳定错误码交付；基础设施异常使 `result` 拒绝。释放失败通过 `dispose()` 单独报告，测试同时制造任务或基础设施错误与释放错误，确认两个通道各自可观察；这里没有模型委派工具将它们合并为 `AggregateError`。同时参考[快照兼容性测试](../../../packages/agents/tests/subagent-fork-comparison.test.ts)与[Driver 生命周期测试](../../../packages/harness/plugins/subagent/subagent-in-process-driver/tests/subagent-driver-lifecycle.test.ts)。
 
 ### 7. 交付验证与使用说明
 
@@ -219,7 +219,7 @@ Spawn 适合任务说明本身包含所需上下文的子任务；Fork 面向需
 
 #### 第 7 步交付与验证结果
 
-[公开入口集成测试](../../../src/agents/tests/subagent-fork-public-integration.test.ts)使用构建后的 `@fly-novel/agents` 入口、正式 Fork Provider、真实 Agent 和固定模型替身：父 Agent 完成一轮，可信代码启动角色 Fork，确认 Run 先于任务结果交付、历史与任务进入子模型请求、角色 ID 进入创建参数，并在结果完成后释放子实例。[Fork 包说明](../../../packages/harness/plugins/subagent/subagent-fork-in-process/README.md)提供同一装配方式的示例、持有者责任和兼容边界。
+[公开入口集成测试](../../../packages/agents/tests/subagent-fork-public-integration.test.ts)使用构建后的 `@fly-novel/agents` 入口、正式 Fork Provider、真实 Agent 和固定模型替身：父 Agent 完成一轮，可信代码启动角色 Fork，确认 Run 先于任务结果交付、历史与任务进入子模型请求、角色 ID 进入创建参数，并在结果完成后释放子实例。[Fork 包说明](../../../packages/harness/plugins/subagent/subagent-fork-in-process/README.md)提供同一装配方式的示例、持有者责任和兼容边界。
 
 结合第 5、6 步的对照与生命周期测试，已验证允许的通用和角色 Preset、纯文本历史、拒绝不支持历史、取消和清理；本次未执行真实模型调用。当前 Fork 仅供可信代码调用，`delegate` 和 `delegate_character` 仍使用 Spawn，不能声称模型可以选择 Fork。角色 ID 不会触发资料检索；子 Agent 的输出是建议，不自动成为用户确认的世界事实。
 

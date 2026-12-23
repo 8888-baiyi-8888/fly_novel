@@ -11,7 +11,7 @@
 | [Scene Runtime](../../../packages/story-workflow/src/scene-runtime/scene-runtime.ts) | 从直接演绎回调接收场景身份，读取开场和任务，保存领取与退出，支持取消及只读查询。 | 统一启动前检查与查询结论，验证并发领取。 |
 | 故事与场景存储（`54b352d:src/story-workflow/legacy/storage/store.ts`） | 校验故事和场景归属，读取场景结果及角色参与。 | 沿用现有读入口识别旧演绎证据。 |
 | 运行步骤记录（`54b352d:src/story-workflow/legacy/run/run-records.ts`） | 使用版本化记录和文件独占发布保存启动与退出。 | 保留现有记录格式和独占发布作为唯一的领取提交点。 |
-| [场景导演装配](../../../src/app/agents/scene-director.ts) | 按专用 Preset 创建导演，用独立 JSONL Session 运行并在退出时释放。 | 沿用现有装配，通过集成测试验证只成功启动一次。 |
+| [场景导演装配](../../../packages/agents/src/story/scene-director/runtime.ts) | 按专用 Preset 创建导演，用独立 JSONL Session 运行并在退出时释放。 | 沿用现有装配，通过集成测试验证只成功启动一次。 |
 
 本阶段范围限定为独立 Scene Runtime。场景操作和业务结算归 Scene Execution，工具接入归 Scene Tools，已领取任务的暂停和恢复归 Scene Runtime Manager。正式入口仍通过旧编排执行。新旧执行机制之间的独占约束在正式切换阶段验证。
 

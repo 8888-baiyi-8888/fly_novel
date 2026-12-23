@@ -76,7 +76,7 @@ SubagentRuntime.start(name, request)
 3. `AgentInstance.run({ prompt })` 将输入交给当前作用域的 `agentLoop`；项目 Loop 成功时直接返回 `{ content }`，失败以 Promise 拒绝。Loop 将 Turn 终止信息写入 Session，取消使用 `Agent.cancel()`，而不是接收外部信号。任务与结束记录或刷新同时失败时，Loop 可能抛出 `AggregateError`。
 4. Agent 销毁先等待 Loop，再关闭自身显式装配的 SubAgent 服务，最后释放插件作用域；SubAgent 服务取消并等待未交付的启动，已交付句柄由持有方负责。服务与 Manager 的跨对象回滚错误如何同时报告，仍须按第 3 步验证。
 
-实际执行了 `node --test --test-name-pattern '初始化失败时清理|拒绝缺少 loop|清理 Manager 会等待|销毁 Agent 等待|清理失败会报告' .test-dist/agents/tests/harness.test.js .test-dist/agents/tests/subagent-plugin.test.js`，此前显式构建了 SubAgent 包、Agent 包并编译测试；5 项测试通过。它们验证了初始化失败清理、ID 冲突、Manager 等待初始化、Agent 关闭等待未交付启动和迟到句柄清理失败的报告；这些测试未运行 Driver，也未验证 Manager 整体关闭与 Driver 回滚之间的潜在循环等待。
+实际执行了 `node --test --test-name-pattern '初始化失败时清理|拒绝缺少 loop|清理 Manager 会等待|销毁 Agent 等待|清理失败会报告' packages/agents/.test-dist/tests/harness.test.js packages/agents/.test-dist/tests/subagent-plugin.test.js`，此前显式构建了 SubAgent 包、Agent 包并编译测试；5 项测试通过。它们验证了初始化失败清理、ID 冲突、Manager 等待初始化、Agent 关闭等待未交付启动和迟到句柄清理失败的报告；这些测试未运行 Driver，也未验证 Manager 整体关闭与 Driver 回滚之间的潜在循环等待。
 
 当前可复用的是 Agent 的单轮运行、取消和释放，以及 Manager 的创建与登记能力。Driver 仍需确定如何以无环方式获得实际创建能力、在不能中断初始化时如何等待并回滚，以及如何映射任务和持久化错误；Fork 历史导入、真实 Provider 与父子通知尚未实现。
 
@@ -135,14 +135,14 @@ Driver 的并发释放、取消监听器清理及错误传播见 [Driver 包说�
 
 1. 在测试中使用模拟 Provider 把核心服务连接到 Driver 和模拟创建方：`SubagentRuntime.start()` → Provider → Driver → 模拟 Agent → 句柄 → 结果与释放。该 Provider 只作测试夹具，不作为 Spawn 实现。
 2. 验证核心服务在启动期间关闭时与 Driver 的取消、发布和清理约定一致；同时验证 Provider 注销不撤销已经交付的运行。
-3. 确认测试通过公开包入口引用依赖；测试放在 `src/agents/tests/`，构建产物检查先显式构建所需包。
+3. 确认测试通过公开包入口引用依赖；测试放在 `packages/agents/tests/`，构建产物检查先显式构建所需包。
 4. 更新 Driver 包 README、Agent 包说明、工作区及根目录结构；涉及生命周期和跨包接口的决定写入 Agent Note。若改动已有架构契约，同步更新对应文档。
 5. 运行受影响的聚焦行为测试、类型检查、必要构建和 `git diff --check`，检查新增文件空白与文档链接。以实施时实际脚本为准，只报告真实执行的命令与结果。
 6. 增加不访问真实模型的项目集成测试：使用真实 Agent Factory 和 Manager、现有固定模型替身以及测试用 Provider，把 Driver 连接到实际创建与销毁路径。验证创建后 Manager 可查询子 Agent，句柄释放后 Manager 中不再保留该实例，独立运行的成功、失败与取消符合契约。该测试不代替后续真实 Spawn Provider 和 Session 隔离验证。
 
 **完成条件：** 模拟委派链路以及真实 Factory / Manager 与固定模型替身的集成验证均可复现；公开文档说明输入输出、所有权和限制。真实 Spawn / Fork Provider、其 Session 隔离和模型自主委派仍须在各自步骤验证。
 
-项目集成测试位于 [subagent-driver-integration.test.ts](../../../src/agents/tests/subagent-driver-integration.test.ts)：通过测试用 Provider 和真实 Cordis、Factory、Manager、Agent Loop 验证成功结果、模型适配器错误、运行取消、创建失败及父 Agent 关闭期间的延迟创建回滚。成功案例还验证注销 Provider 不撤销已交付句柄，释放后子 Agent 从 Manager 移除。模型适配器均为固定测试替身，不发起外部模型请求。测试用 Provider 不注册到生产 Preset，也不等同于 Spawn 实现。
+项目集成测试位于 [subagent-driver-integration.test.ts](../../../packages/agents/tests/subagent-driver-integration.test.ts)：通过测试用 Provider 和真实 Cordis、Factory、Manager、Agent Loop 验证成功结果、模型适配器错误、运行取消、创建失败及父 Agent 关闭期间的延迟创建回滚。成功案例还验证注销 Provider 不撤销已交付句柄，释放后子 Agent 从 Manager 移除。模型适配器均为固定测试替身，不发起外部模型请求。测试用 Provider 不注册到生产 Preset，也不等同于 Spawn 实现。
 
 ## 四、交付与暂停点
 

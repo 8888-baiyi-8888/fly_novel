@@ -6,7 +6,7 @@ Story Runtime 在一个故事任务的作用域内运行故事导演。导演在
 
 | 模块 | 第九阶段职责 |
 | --- | --- |
-| [故事导演装配](../../../src/app/agents/story-director.ts) | 创建导演实例、配置模型和会话后端、注册调用方提供的工具。 |
+| [故事导演装配](../../../packages/agents/src/story/story-director/runtime.ts) | 创建导演实例、配置模型和会话后端、注册调用方提供的工具。 |
 | [Story Runtime](../../../packages/story-workflow/src/story-runtime/AGENTS.md) | 组装任务上下文、选择工具、运行导演、关联会话并处理取消和恢复。 |
 | [Story Execution](../../../packages/story-workflow/src/story-execution/AGENTS.md) | 核对故事归属、权限和进度，分派演绎，保存决定并重读业务证据。 |
 | [Scene Runtime Manager](../../../packages/story-workflow/src/scene-runtime-manager/AGENTS.md) | 领取场景执行权、运行场景导演、恢复场景、结算并完成场间交接。 |
@@ -64,7 +64,7 @@ Story Runtime 在一个故事任务的作用域内运行故事导演。导演在
 新增第九阶段的聚焦测试放在 `src/app/tests/story/`，覆盖单轮工具闭环、权限、显式完成证据及恢复。执行 `pnpm run build:tests` 后运行新增用例，并回归以下现有用例。
 
 ```powershell
-node --conditions=fly-novel-test --test .test-dist/app/tests/story/story-execution.test.js .test-dist/app/tests/story/scene-runtime-manager.test.js .test-dist/agents/tests/agent-loop-tool-recovery.test.js
+node --conditions=fly-novel-test --test .test-dist/app/tests/story/story-execution.test.js .test-dist/app/tests/story/scene-runtime-manager.test.js packages/agents/.test-dist/tests/agent-loop-tool-recovery.test.js
 git diff --check
 ```
 

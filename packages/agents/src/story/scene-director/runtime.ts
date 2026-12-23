@@ -1,16 +1,14 @@
 import { randomUUID } from 'node:crypto'
-import {
-  bootstrapAgents,
-  sceneDirectorAgentPreset,
-  createCharacterCreatorDelegationTool,
-  createHistoryDelegationTool,
-  createInitialSituationDelegationTool,
-  createOrganizationDelegationTool,
-  createWorldDevelopmentDelegationTool,
-  createWorldSpecificDelegationTool,
-  createWorldBasicsDelegationTool,
-  validateAgentMaxSteps,
-} from '@fly-novel/agents'
+import { bootstrapAgents } from '../../bootstrap.js'
+import { sceneDirectorAgentPreset } from './preset.js'
+import { createCharacterCreatorDelegationTool } from '../../shared/tools/delegate-character-creator.js'
+import { createHistoryDelegationTool } from '../../shared/tools/delegate-history.js'
+import { createInitialSituationDelegationTool } from '../../shared/tools/delegate-initial-situation.js'
+import { createOrganizationDelegationTool } from '../../shared/tools/delegate-organization.js'
+import { createWorldDevelopmentDelegationTool } from '../../shared/tools/delegate-world-development.js'
+import { createWorldSpecificDelegationTool } from '../../shared/tools/delegate-world-specific.js'
+import { createWorldBasicsDelegationTool } from '../../shared/tools/delegate-world-basics.js'
+import { validateAgentMaxSteps } from '../../shared/runtime/loop-options.js'
 import { jsonlSessionPersistencePlugin } from '@fly-novel/harness'
 import type { LlmAdapter } from '@fly-novel/llm'
 import { createMapDelegationTool } from '@fly-novel/map'
@@ -30,11 +28,11 @@ import {
   recoverSceneToolCalls,
   type SceneToolCall,
 } from '@fly-novel/story-workflow'
-import { createSceneCharacterTool } from '../../tools/index.js'
-import { createSceneContinuationTool } from '../../tools/scene/plan-scene-continuation.js'
-import { createSceneAssistanceTool } from '../../tools/scene/request-scene-assistance.js'
-import { bindSceneCharacter, type SceneCharacterModel } from './character.js'
-import { observeAgentOutput, publishAgentOutput, type AgentOutputListener } from './agent-output.js'
+import { createSceneCharacterTool } from './tools/call-scene-character.js'
+import { createSceneContinuationTool } from './tools/plan-scene-continuation.js'
+import { createSceneAssistanceTool } from './tools/request-scene-assistance.js'
+import { bindSceneCharacter, type SceneCharacterModel } from '../character/runtime.js'
+import { observeAgentOutput, publishAgentOutput, type AgentOutputListener } from '../shared/agent-output.js'
 
 const worldDelegationTools = [
   ['character-creator', createCharacterCreatorDelegationTool, '角色创建 Agent'],

@@ -3,7 +3,7 @@ import { test } from 'node:test'
 import { bootstrapAgents, characterAgentPreset } from '@fly-novel/agents'
 import { createSpawnAgentCreator } from '@fly-novel/harness'
 import { LlmAdapter, type GenerateOptions, type StreamChunk, type ToolCallId } from '@fly-novel/llm'
-import { createCharacterDelegationTool } from '../index.js'
+import { createCharacterDelegationTool } from '../character/tools/delegate-character.js'
 
 class ParentAdapter extends LlmAdapter {
   readonly requests: GenerateOptions[] = []

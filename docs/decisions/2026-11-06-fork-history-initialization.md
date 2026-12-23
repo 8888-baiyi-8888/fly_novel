@@ -6,4 +6,4 @@
 
 首版拒绝工具事件、私有重放状态、非文本消息和未知事件，避免静默破坏历史含义。Fork Provider 核对 Agent 身份、SubAgent 服务和标准 Loop 的作用域归属，再使用可信创建方及共享 Driver；当前没有模型可调用的 Fork 工具。
 
-验证入口为 [Agent Loop 历史测试](../../src/agents/tests/agent-loop-fork-history.test.ts)，覆盖截取、独立会话、续写与不支持的历史拒绝。
+验证入口为 [Agent Loop 历史测试](../../packages/agents/tests/agent-loop-fork-history.test.ts)，覆盖截取、独立会话、续写与不支持的历史拒绝。

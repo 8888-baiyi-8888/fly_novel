@@ -14,7 +14,7 @@ import {
   readStory,
 } from '@fly-novel/story-workflow'
 import { bindStoryScenes } from '../../story-workflow.js'
-import { openStoryDirectors } from '../../agents/story-director.js'
+import { openStoryDirectors } from '@fly-novel/agents'
 import { bindStoryPlanSubmission } from '@fly-novel/story-workflow/testing/planning'
 import { createRunStoryScenesTool } from '@fly-novel/story-workflow/testing/scene-tools'
 import { createStoryAssessmentTool, createStoryDecisionTool, createStoryPlanTool, createStoryReportTool } from '@fly-novel/story-workflow/testing/decision-tools'

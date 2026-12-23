@@ -81,7 +81,7 @@
 
 ### 开发内容
 
-- 参考现有[导演 Preset](../../../packages/agents/src/story/director/preset.ts)及 [Harness 创建方式](../../../packages/agents/README.md#cordis-harness)，定义主 Agent 的 Preset，并按现有注册方式加入可创建的 Agent。
+- 参考现有[导演 Preset](../../../packages/agents/src/story/story-director/preset.ts)及 [Harness 创建方式](../../../packages/agents/README.md#cordis-harness)，定义主 Agent 的 Preset，并按现有注册方式加入可创建的 Agent。
 - 装配完成运行所需的 Agent Loop、Session、SystemPrompt、LLM 及相关 Skill 工具；模型路由和适配器由应用按现有方式提供。
 - 根据主 Agent 的实际身份处理现有 `AgentRole` 类型，确定创建参数、实例归属和释放方式，不另建一套重复的 Agent 创建框架。
 - 提供足以验证创建、调用和销毁的使用入口；具体入口形式先讨论确认。

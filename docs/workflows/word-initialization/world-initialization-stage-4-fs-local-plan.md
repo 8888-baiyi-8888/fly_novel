@@ -4,7 +4,7 @@
 
 ## 范围和边界
 
-计划在 `packages/harness/plugins/fs/fs-local/` 建立独立工作区包，测试放在 `src/agents/tests/`；前置包为 [`@fly-novel/fs`](../../../packages/harness/plugins/fs/fs/README.md) 和 [`@fly-novel/fs-patch`](../../../packages/harness/plugins/fs/fs-patch/README.md)。实施按下列编号逐步进行，每步先完成验收，再进入下一步。
+计划在 `packages/harness/plugins/fs/fs-local/` 建立独立工作区包，测试放在 `packages/agents/tests/`；前置包为 [`@fly-novel/fs`](../../../packages/harness/plugins/fs/fs/README.md) 和 [`@fly-novel/fs-patch`](../../../packages/harness/plugins/fs/fs-patch/README.md)。实施按下列编号逐步进行，每步先完成验收，再进入下一步。
 
 本机后端提供文件操作，不提供模型工具、观察策略或路径授权。`cwd` 是相对路径解析基准，绝对路径、父目录和符号链接不能因设置了 `cwd` 就被视为受限；未经后续授权机制保护，不向生产 Agent 装配该后端。测试仅使用独立临时目录和可信路径，不把临时目录当作安全沙箱。
 

@@ -39,7 +39,7 @@
 
 文件观察按工具调用的 Agent 身份和 Session 路由，不提供路径授权；角色服务和 `read_file` 的直接文件调用不产生这条观察链。`persistent` 创建绑定在启动到释放期间独占；角色创建入口另按世界与 Agent 身份、Session 和角色根进行进程内占用检查，但这些机制不构成统一的跨 Agent 或跨进程工作区锁。角色入口先释放框架和 Session 后端，再关闭角色服务并解除占用；委派工具等待任务结果和释放，任务与释放同时失败时保留两个错误。启动取消由现有运行驱动清理迟到实例。
 
-现有验证入口包括[工作区与草稿边界测试](../../../packages/agents/src/world/world-initialization/tests/world-initialization-workspace.test.ts)、[角色持续委派测试](../../../packages/agents/src/world/tests/world-initialization-persistent-delegation.test.ts)、[角色 Agent 集成测试](../../../packages/agents/src/world/tests/character-creator-integration.test.ts)、[角色资料服务测试](../../../packages/agents/plugins/character/tests/character-store.test.ts)、[文件沙箱边界测试](../../../packages/harness/plugins/fs/fs-sandbox/tests/fs-sandbox-boundary.test.ts)、[真实文件观察集成测试](../../../src/agents/tests/fs-observation-local-integration.test.ts)及 [persistent 生命周期测试](../../../src/agents/tests/subagent-persistent-in-process.test.ts)。这些测试覆盖各自局部行为，尚不能替代本计划要求的两个世界、多个可写 Agent 和全部文件访问路径的组合验证。
+现有验证入口包括[工作区与草稿边界测试](../../../packages/agents/src/world/world-initialization/tests/world-initialization-workspace.test.ts)、[角色持续委派测试](../../../packages/agents/src/world/tests/world-initialization-persistent-delegation.test.ts)、[角色 Agent 集成测试](../../../packages/agents/src/world/tests/character-creator-integration.test.ts)、[角色资料服务测试](../../../packages/agents/plugins/character/tests/character-store.test.ts)、[文件沙箱边界测试](../../../packages/harness/plugins/fs/fs-sandbox/tests/fs-sandbox-boundary.test.ts)、[真实文件观察集成测试](../../../packages/agents/tests/fs-observation-local-integration.test.ts)及 [persistent 生命周期测试](../../../packages/agents/tests/subagent-persistent-in-process.test.ts)。这些测试覆盖各自局部行为，尚不能替代本计划要求的两个世界、多个可写 Agent 和全部文件访问路径的组合验证。
 
 ## 2. 实现可信工作区配置与校验
 
@@ -82,7 +82,7 @@
 
 在 Windows x64、Node.js 24.20.0 下，使用[双世界装配测试](../../../packages/agents/src/world/tests/world-workspace-assembly.test.ts)分别启动主 Agent、角色创建 Agent 和通过测试 Provider 委派的第二个特殊 Agent；第二个特殊 Agent 使用真实进程内运行驱动、文件工具、观察策略和 Session，但并非新的生产业务 Agent。测试验证两世界内相互读取、各自写入、角色资料创建及会话恢复，并检查跨 Agent、跨世界、已确认目录和资料目录的修改拒绝。相对路径遍历、绝对路径、尚不存在的目标、平台临时目录、目录 junction、Windows 大小写别名及移动源和目标均有反例。
 
-[工作区生命周期测试](../../../packages/agents/src/world/tests/world-workspace-lifecycle.test.ts)验证启动竞争、不同世界并行、创建失败、清理失败和父 Agent 销毁时取消角色任务；已创建角色保留，随后可以重新打开资料和恢复 Session。启动中取消和清理失败还由 [persistent Provider 测试](../../../src/agents/tests/subagent-persistent-in-process.test.ts)验证。相关文件沙箱和观察策略回归测试同时运行，共 35 项通过、无跳过。固定模型替身不构成真实模型验证。
+[工作区生命周期测试](../../../packages/agents/src/world/tests/world-workspace-lifecycle.test.ts)验证启动竞争、不同世界并行、创建失败、清理失败和父 Agent 销毁时取消角色任务；已创建角色保留，随后可以重新打开资料和恢复 Session。启动中取消和清理失败还由 [persistent Provider 测试](../../../packages/agents/tests/subagent-persistent-in-process.test.ts)验证。相关文件沙箱和观察策略回归测试同时运行，共 35 项通过、无跳过。固定模型替身不构成真实模型验证。
 
 测试不证明跨进程独占、恶意本机进程在检查后并发替换路径或硬链接安全；Windows 8.3 短文件名别名未单独验证。其他操作系统的链接和大小写行为未在本次运行中验证；链接创建不受支持时测试会明确报告跳过。
 

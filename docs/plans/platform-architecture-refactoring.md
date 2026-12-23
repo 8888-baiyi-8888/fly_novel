@@ -42,7 +42,7 @@
 | [Agents](../../packages/agents/README.md)、[插件目录](../../packages/agents/src/plugins/AGENTS.md) | Cordis 实例、注册表、Factory、Manager、Loop、Session、工具、子 Agent、小说角色和 Deep Agents 写作入口 | [bootstrap](../../packages/agents/src/bootstrap.ts) 直接列出 14 个预设，[注册清单](../../packages/agents/src/plugins/index.ts) 混合通用与角色插件，[AgentRole](../../packages/harness/src/core/contracts/agent.ts) 写入领域角色。直接移动整个 core 会把领域依赖带进 Harness |
 | [应用装配](../../src/app/README.md)、[Agent 创建入口](../../src/app/agents/AGENTS.md)、[具体工具](../../src/tools/README.md) | 实例创建、授权、工具注册、模型装配、业务流程、命令行和样例 | `src/tools` 与独立包 `@fly-novel/tools` 职责不同。领域装配散在三处，多处从相邻业务目录取内部类型或实现 |
 | [世界初始化](../../packages/world-init/README.md) | 工作区、资料目录、共享存储、讨论、影响检查、审阅、发布、发现与交付 | 缺少统一包入口。应用直接使用 `workspace/`、`storage/`、`impact/`、`recovery/`。确认和发布仅能由可信调用方执行 |
-| [故事运行](../../packages/story-workflow/README.md) | 故事与场景管理器、执行权、分批推进、审阅、恢复、结算和回报 | [故事导演运行](../../packages/story-workflow/src/story-runtime/story-director-runtime.ts)与[任务会话](../../packages/story-workflow/src/story-runtime/story-task-session.ts)从 Agents 导入 `Agent` 类型。反向的[导演装配](../../src/app/agents/story-director.ts)依赖故事会话，[场景装配](../../src/app/agents/scene-director.ts)依赖工具恢复。合包前须消除反向类型依赖 |
+| [故事运行](../../packages/story-workflow/README.md) | 故事与场景管理器、执行权、分批推进、审阅、恢复、结算和回报 | [故事导演运行](../../packages/story-workflow/src/story-runtime/story-director-runtime.ts)与[任务会话](../../packages/story-workflow/src/story-runtime/story-task-session.ts)从 Agents 导入 `Agent` 类型。反向的[导演装配](../../packages/agents/src/story/story-director/runtime.ts)依赖故事会话，[场景装配](../../packages/agents/src/story/scene-director/runtime.ts)依赖工具恢复。合包前须消除反向类型依赖 |
 | [小说创作](../../packages/novel-writing/ARCHITECTURE.md)、[小说工作台](../../src/app/novel-workbench.ts) | 工作区、书名、简介、章节、评估、批次与版本检查。已有 `NovelOperations` | [工作区](../../packages/novel-writing/src/workspace.ts)读取世界交付和正式结算。流程、写作工具、操作 Agent 与 Web/CLI 需要继续共用这套能力 |
 | [Web 服务](../../src/app/web/AGENTS.md)、[浏览器](../../clients/web/README.md) | 本机 HTTP、世界绑定、数据根切换、任务中心、章节创作和编辑 | [服务器入口](../../src/app/web/index.ts)同时管理请求和工作区生命周期。[任务索引](../../src/app/web/tasks.ts)同时判断业务状态和拼接 URL。两端重复定义部分通信类型 |
 | [配置](../../packages/config/README.md)、[LLM](../../packages/llm/README.md)、[公共工具](../../packages/util/README.md) | 本机凭据与配置、适配器路由、通用函数和进程内目录协调 | `APP_HOME` 由当前工作目录确定。模型工厂在应用层。切换启动目录会改变配置、数据和授权根。文件后端与业务存储须加载同一份协调模块 |
@@ -217,7 +217,7 @@ flowchart TD
 
 #### 4.2.1 单个 Agent 的组织方式
 
-一个 Agent 是 `@fly-novel/agents` 包内的能力模块。预设、实例创建与释放、提示词、工具和专属插件优先跟随其所有者。以[场景导演装配](../../src/app/agents/scene-director.ts)为例，按现有代码可以形成以下结构。
+一个 Agent 是 `@fly-novel/agents` 包内的能力模块。预设、实例创建与释放、提示词、工具和专属插件优先跟随其所有者。以[场景导演装配](../../packages/agents/src/story/scene-director/runtime.ts)为例，按现有代码可以形成以下结构。
 
 ```text
 packages/agents/src/story/scene-director/
@@ -339,7 +339,7 @@ packages/agents/src/story/scene-director/
 | 单个 Agent 或其他模块 | [写作 Agent 测试](../../packages/agents/src/writing/writer/tests/writer-agent.test.ts)随写作实现放入 `packages/agents/src/writing/writer/tests/`。只验证章节存储的用例放入 `packages/novel-writing/src/chapter/tests/` |
 | 同一领域的多个模块 | [世界模块联调](../../packages/agents/src/world/tests/world-modules-integration.test.ts)中验证主 Agent 和多个专业 Agent 协作的用例放入 `packages/agents/src/world/tests/`。场景导演与角色的协作用例放入 `packages/agents/src/story/tests/`，涉及故事执行权和结算的断言按业务范围归属 |
 | 包级集成 | [跨领域 Agent 装配](../../src/app/tests/agents.test.ts)归 `packages/agents/tests/`。世界、演绎、小说服务共同参与的工作区切换归 `packages/workbench/tests/` |
-| 独立插件和宿主装配 | [Session 测试](../../src/agents/tests/session.test.ts)中的事件与消息行为归 `packages/harness/plugins/session/tests/`，由 Harness 创建实例并验证服务隔离的用例归宿主集成层。Loop、文件、子进程、子 Agent 和资料插件同样区分插件自身行为与宿主组合 |
+| 独立插件和宿主装配 | [Session 测试](../../packages/agents/tests/session.test.ts)中的事件与消息行为归 `packages/harness/plugins/session/tests/`，由 Harness 创建实例并验证服务隔离的用例归宿主集成层。Loop、文件、子进程、子 Agent 和资料插件同样区分插件自身行为与宿主组合 |
 | 应用与跨应用端到端 | CLI 参数、HTTP 请求、浏览器交互分别跟随所测模块。只有实际贯穿多个应用的端到端用例才按需建立项目根 `tests/`。单独的工作台服务测试及人工走查不触发建目录 |
 
 保留四个小说测试文件、故事测试和应用测试中的全部行为。覆盖内部记录和外层装配的混合用例按验证范围拆分，避免底层包为了测试依赖 Workbench。测试夹具和辅助代码按迁移后的使用方确定最近共享位置。核对 `agent-loop-fixtures.ts`、`workspace-fixture.ts`、`story-fixtures.ts`、`web-*-model.ts` 和文件样本，专用内容随用例移动，复用内容保留单份。跨包共享仅供测试编译使用，不向生产入口导出夹具或内部存储。

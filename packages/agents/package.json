@@ -65,12 +65,17 @@
     "@fly-novel/skill": "workspace:*",
     "@fly-novel/skill-filesystem": "workspace:*",
     "@fly-novel/sandbox": "workspace:*",
-    "@fly-novel/subagent-persistent-in-process": "workspace:*"
+    "@fly-novel/subagent-persistent-in-process": "workspace:*",
+    "@fly-novel/story-workflow": "workspace:*"
   },
   "devDependencies": {
     "@types/node": "^22.20.2",
     "typescript": "^7.0.2",
     "vitest": "^5.0.5",
-    "@fly-novel/subagent-in-process-driver": "workspace:*"
+    "@fly-novel/subagent-in-process-driver": "workspace:*",
+    "@fly-novel/skill-tool-core": "workspace:*",
+    "@fly-novel/session": "workspace:*",
+    "@fly-novel/fs-patch": "workspace:*",
+    "@fly-novel/subprocess": "workspace:*"
   }
 }

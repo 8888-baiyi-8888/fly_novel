@@ -72,7 +72,7 @@
 | [世界初始化业务模块](../../../packages/world-init/README.md) | 按现有职责组织检查结果、选择绑定、提交协调与最小恢复状态；不预建通用工作流引擎，不复制各模块业务格式。 |
 | [业务插件](../../../packages/agents/src/plugins) | 所属模块负责资料查询、候选 / 正文验证与受控发布；对确认状态、索引和引用保持各自不变量。初期先核实现有扩展点，缺失能力按模块补齐。 |
 | [应用装配](../../../src/app/README.md) | 可信应用绑定世界、目标、用户动作和权限，管理检查及提交能力的生命周期；讨论 / 检查 Agent 不获得可绕过确认的写入工具。 |
-| `packages/world-init/src/tests/`、`src/agents/tests/`、`src/app/tests/` | 分别验证业务状态与恢复、各模块发布不变量、主子 Agent 与真实工作区的权限和端到端交互。 |
+| `packages/world-init/src/tests/`、`packages/agents/tests/`、`src/app/tests/` | 分别验证业务状态与恢复、各模块发布不变量、主子 Agent 与真实工作区的权限和端到端交互。 |
 
 以上是职责建议，不预设实际类名或要求新建空目录；新源码目录和持久化格式落地时同步登记、模块说明、架构及 Agent Note。
 

@@ -45,7 +45,7 @@
 | 文件与目录 | 主 Agent 使用获授权的文件读取、搜索及可选目录工具；角色 Agent 另有角色专用工具。目录查询和分页带版本，检查范围限于已登记成果，简介仅用于定位。具体接口见[世界工作区说明](../../../packages/world-init/README.md)。 | 需要读取实际成果并报告缺失、未登记、读取失败和未覆盖范围。没有统一的路径无关世界资料读取接口，也没有独立结构化留白状态。 |
 | Session 与资源 | 角色入口支持创建或恢复 Session；调用方负责 Agent 取消与释放。世界和身份占用、目录绑定以及清理由可信装配管理。 | Session 恢复对话历史，不是长期记忆；依赖单个可信写入进程，不提供跨进程锁。取消不应被解释为已保存成果自动回滚。 |
 
-现有测试入口包括[持久角色委派测试](../../../packages/agents/src/world/tests/world-initialization-persistent-delegation.test.ts)、[目录协作测试](../../../packages/agents/src/world/tests/catalog-alignment-e2e.test.ts)和[角色委派测试](../../../src/tools/tests/character-delegation.test.ts)。这些测试不能替代第六阶段的完整交付验证；固定模型替身也不能证明真实模型的内容质量。
+现有测试入口包括[持久角色委派测试](../../../packages/agents/src/world/tests/world-initialization-persistent-delegation.test.ts)、[目录协作测试](../../../packages/agents/src/world/tests/catalog-alignment-e2e.test.ts)和[角色委派测试](../../../packages/agents/src/story/tests/character-delegation.test.ts)。这些测试不能替代第六阶段的完整交付验证；固定模型替身也不能证明真实模型的内容质量。
 
 ### 场景走查与审阅示例
 

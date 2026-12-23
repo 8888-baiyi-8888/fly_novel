@@ -8,4 +8,4 @@
 
 启动失败由创建方负责回滚；若创建方使用 `AggregateError` 报告回滚失败，创建函数保持占用。运行句柄交付后由调用方等待结果和释放；释放失败时仍保持占用。取消和晚到句柄的清理由共享驱动负责。Session 存储位置、持久化格式及记忆能力由应用和 Session 后端确定，本包不声明长期记忆恢复。
 
-父 Agent 的 Preset 装配 `subagent` 和 `subagent-persistent-in-process`，后者通过可信配置的 `create` 接收 `createPersistentAgentCreator` 返回值；运行时使用 `subagents.start('persistent', { parent, presetId, prompt, signal })`。完整装配和连续委派示例见[角色创建集成测试](../../../../../src/app/tests/persistent-character-creator.test.ts)；该测试中的角色创建入口使用实际 JSONL Session 后端。
+父 Agent 的 Preset 装配 `subagent` 和 `subagent-persistent-in-process`，后者通过可信配置的 `create` 接收 `createPersistentAgentCreator` 返回值；运行时使用 `subagents.start('persistent', { parent, presetId, prompt, signal })`。完整装配和连续委派示例见[角色创建集成测试](../../../../agents/src/world/character-creator/tests/persistent-character-creator.test.ts)；该测试中的角色创建入口使用实际 JSONL Session 后端。

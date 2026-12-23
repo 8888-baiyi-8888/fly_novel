@@ -42,7 +42,7 @@
 
 真实模型验收从指定角色的现有档案出发，由故事导演规划、分派任务，场景导演自行决定安排几场以及何时结束。测试限定验收一个已完成的最小子故事，核对导演实际安排的场景结算、角色回复、独立会话、子故事回报和档案版本。固定的两场交接由自动回归另行验证。模型请求会携带所用角色档案及演绎上下文。测试记录写到临时目录，整条流程限时 10 分钟，单次请求超时沿用本机模型配置。[真实模型验收](../../src/app/tests/story/scene-runtime-manager-real.manual.ts) · [Manager 自动测试](../../src/app/tests/story/scene-runtime-manager.test.ts)
 
-验收运行时，终端按 `[Agent 名称] 正文` 显示故事导演、场景导演和角色 Agent 的输出。角色使用档案姓名，有获准的世界构建委派时也显示对应 Agent 返回的正文。计划轮只显示工具核验通过的场景安排，首场尚未结算时计划工具会拒绝空列表。[Agent 输出监听](../../src/app/agents/agent-output.ts) · [计划工具](../../src/tools/scene/plan-scene-continuation.ts)
+验收运行时，终端按 `[Agent 名称] 正文` 显示故事导演、场景导演和角色 Agent 的输出。角色使用档案姓名，有获准的世界构建委派时也显示对应 Agent 返回的正文。计划轮只显示工具核验通过的场景安排，首场尚未结算时计划工具会拒绝空列表。[Agent 输出监听](../agents/src/story/shared/agent-output.ts) · [计划工具](../agents/src/story/scene-director/tools/plan-scene-continuation.ts)
 
 ### 故事执行
 
@@ -54,7 +54,7 @@
 
 应用用 [`openStoryExecution`](../../src/app/story-workflow.ts) 绑定已保存的规划和场景配置，通过 `inspect()` 核对进度，`advance(signal?)` 推进或恢复。执行权、批次起点和已核验的导演输出存入故事协作目录。中断批次沿用原数量，正常暂停后的下一批采用本次装配的数量。
 
-[故事导演装配](../../src/app/agents/story-director.ts)在创建实例时注册调用方提供的工具。调用方绑定当前任务，提交故事树决定前须持有该树的执行权。[故事执行测试](../../src/app/tests/story/story-execution.test.ts)通过该入口验证工具调用。
+[故事导演装配](../agents/src/story/story-director/runtime.ts)在创建实例时注册调用方提供的工具。调用方绑定当前任务，提交故事树决定前须持有该树的执行权。[故事执行测试](../../src/app/tests/story/story-execution.test.ts)通过该入口验证工具调用。
 
 | 工具 | 保存或返回的结果 |
 | --- | --- |
@@ -116,7 +116,7 @@
 
 ### 场景导演调用角色
 
-应用通过 `SceneDirectorConfig.characters(scene)` 提供角色存储、获准候选和角色模型。导演通过 [`call_scene_character`](../../src/tools/scene/call-scene-character.ts) 提交角色 ID、任务及可选的本轮新信息。[角色提示词插件](../agents/prompts/character-system-prompt/plugin.ts)使用应用传入的档案，本轮新信息随任务进入角色对话。角色用自然语言回应，工具将原文交给导演，Scene Execution 记录请求、档案版本、信息摘要和结果。成功结果关联角色 JSONL Session 中的本轮消息。
+应用通过 `SceneDirectorConfig.characters(scene)` 提供角色存储、获准候选和角色模型。导演通过 [`call_scene_character`](../agents/src/story/scene-director/tools/call-scene-character.ts) 提交角色 ID、任务及可选的本轮新信息。[角色提示词插件](../agents/prompts/character-system-prompt/plugin.ts)使用应用传入的档案，本轮新信息随任务进入角色对话。角色用自然语言回应，工具将原文交给导演，Scene Execution 记录请求、档案版本、信息摘要和结果。成功结果关联角色 JSONL Session 中的本轮消息。
 
 同一次场景运行内，角色首次被调用时创建独立 Agent 和会话，后续调用延续该角色的对话。运行失败时释放该实例，场景退出时由 Agent Manager 释放其余实例。见[场景工具集成测试](../../src/app/tests/story/scene-tools.test.ts)。
 

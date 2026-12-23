@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { Context } from '@deepseek-ai/cordis'
-import { bootstrapAgents, directorAgentPreset } from '@fly-novel/agents'
+import { bootstrapAgents } from '../../bootstrap.js'
+import { directorAgentPreset } from './preset.js'
 import { jsonlSessionPersistencePlugin } from '@fly-novel/harness'
 import type { ToolDefinition } from '@fly-novel/tools'
 import {
@@ -10,7 +11,7 @@ import {
   type StoryDirectorSession,
   type StorySessionStorage,
 } from '@fly-novel/story-workflow'
-import { observeAgentOutput, type AgentOutputListener } from './agent-output.js'
+import { observeAgentOutput, type AgentOutputListener } from '../shared/agent-output.js'
 
 export interface StoryDirectorOutputOptions {
   readonly onAgentOutput?: AgentOutputListener

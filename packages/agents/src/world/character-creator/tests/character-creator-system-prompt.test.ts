@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { LlmAdapter, type GenerateOptions, type StreamChunk } from '@fly-novel/llm'
 import { bootstrapAgents } from '@fly-novel/agents'
-import { createTestAgent, withAgentLoop } from './agent-loop-fixtures.js'
+import { createTestAgent, withAgentLoop } from '../../../../tests/agent-loop-fixtures.js'
 
 class CaptureAdapter extends LlmAdapter {
   readonly requests: GenerateOptions[] = []

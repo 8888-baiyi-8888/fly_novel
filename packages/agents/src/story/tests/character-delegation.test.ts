@@ -4,8 +4,8 @@ import { LlmAdapter, type GenerateOptions, type StreamChunk, type ToolCallId } f
 import { SubagentRuntime, subagentRunId } from '@fly-novel/subagent'
 import { bootstrapAgents } from '@fly-novel/agents'
 import { createSpawnAgentCreator } from '@fly-novel/harness'
-import { createTestAgent, withAgentLoop } from '../../agents/tests/agent-loop-fixtures.js'
-import { createCharacterDelegationTool } from '../index.js'
+import { createTestAgent, withAgentLoop } from '../../../tests/agent-loop-fixtures.js'
+import { createCharacterDelegationTool } from '../character/tools/delegate-character.js'
 
 function deferred() {
   let resolve!: () => void
