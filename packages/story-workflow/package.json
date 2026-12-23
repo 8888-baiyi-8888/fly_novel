@@ -1,0 +1,51 @@
+{
+  "name": "@fly-novel/story-workflow",
+  "version": "0.0.0",
+  "private": true,
+  "type": "commonjs",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./testing/runs": {
+      "fly-novel-test": "./dist/run/run-records.js"
+    },
+    "./testing/stores": {
+      "fly-novel-test": "./dist/records/story-store.js"
+    },
+    "./testing/scene-records": {
+      "fly-novel-test": "./dist/scene-execution/scene-execution-records.js"
+    },
+    "./testing/planning": {
+      "fly-novel-test": "./dist/story-execution/story-planning.js"
+    },
+    "./testing/scene-tools": {
+      "fly-novel-test": "./dist/story-execution/tools/run-story-scenes.js"
+    },
+    "./testing/decision-tools": {
+      "fly-novel-test": "./dist/story-execution/tools/story-decision-tools.js"
+    },
+    "./testing/formats": {
+      "fly-novel-test": "./dist/records/story-record-formats.js"
+    },
+    "./testing/assistance": {
+      "fly-novel-test": "./dist/story-execution/story-assistance.js"
+    },
+    "./testing/sessions": {
+      "fly-novel-test": "./dist/story-runtime/story-task-session.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json"
+  },
+  "dependencies": {
+    "@fly-novel/character": "workspace:*",
+    "@fly-novel/harness": "workspace:*",
+    "@fly-novel/llm": "workspace:*",
+    "@fly-novel/session": "workspace:*",
+    "@fly-novel/tools": "workspace:*",
+    "yaml": "^2.9.1",
+    "zod": "^4.6.5"
+  }
+}

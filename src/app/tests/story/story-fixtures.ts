@@ -3,11 +3,10 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import type { TestContext } from 'node:test'
 import { LlmAdapter, type GenerateOptions, type StreamChunk } from '@fly-novel/llm'
-import { openStoryDirectors } from '../../app/agents/story-director.js'
-import { openStoryTreeExecution } from '../story-workflow-manager/story-tree-execution.js'
-import type { StoryTreeOptions } from '../story-execution/story-progression.js'
-import { PlanStore } from '../records/story-store.js'
-import { createPlanRecord } from '../records/story-record-formats.js'
+import { openStoryDirectors } from '../../agents/story-director.js'
+import { openStoryTreeExecution, type StoryTreeOptions } from '@fly-novel/story-workflow'
+import { PlanStore } from '@fly-novel/story-workflow/testing/stores'
+import { createPlanRecord } from '@fly-novel/story-workflow/testing/formats'
 
 export class ScriptedAdapter extends LlmAdapter {
   readonly requests: GenerateOptions[] = []

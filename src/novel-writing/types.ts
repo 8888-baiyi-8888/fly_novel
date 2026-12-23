@@ -1,4 +1,4 @@
-import type { readSettledStoryMaterials } from '../story-workflow/index.js'
+import type { readSettledStoryMaterials } from '@fly-novel/story-workflow'
 import type { readDeliveredWorld } from '@fly-novel/world-init'
 import type { ChapterEntry, ChapterStore, SavedChapter } from './chapter/index.js'
 

@@ -7,9 +7,9 @@ Story Runtime 在一个故事任务的作用域内运行故事导演。导演在
 | 模块 | 第九阶段职责 |
 | --- | --- |
 | [故事导演装配](../../../src/app/agents/story-director.ts) | 创建导演实例、配置模型和会话后端、注册调用方提供的工具。 |
-| [Story Runtime](../../../src/story-workflow/story-runtime/AGENTS.md) | 组装任务上下文、选择工具、运行导演、关联会话并处理取消和恢复。 |
-| [Story Execution](../../../src/story-workflow/story-execution/AGENTS.md) | 核对故事归属、权限和进度，分派演绎，保存决定并重读业务证据。 |
-| [Scene Runtime Manager](../../../src/story-workflow/scene-runtime-manager/AGENTS.md) | 领取场景执行权、运行场景导演、恢复场景、结算并完成场间交接。 |
+| [Story Runtime](../../../packages/story-workflow/src/story-runtime/AGENTS.md) | 组装任务上下文、选择工具、运行导演、关联会话并处理取消和恢复。 |
+| [Story Execution](../../../packages/story-workflow/src/story-execution/AGENTS.md) | 核对故事归属、权限和进度，分派演绎，保存决定并重读业务证据。 |
+| [Scene Runtime Manager](../../../packages/story-workflow/src/scene-runtime-manager/AGENTS.md) | 领取场景执行权、运行场景导演、恢复场景、结算并完成场间交接。 |
 
 用受控入口接入真实的 Story Execution 与 Scene Runtime Manager。统一运行入口切换、运行级批次和用户审阅接线由[第十阶段](story-workflow-scene-runtime-plan.md#第十阶段story-workflow-manager)完成。旧文档中的[父子导演委派](story-workflow-stage-2-director-delegation-plan.md)和[按保存点恢复](story-workflow-stage-10-recovery-run-entry-plan.md#按保存点恢复)用于补充回报、裁决和证据核对。
 
@@ -61,10 +61,10 @@ Story Runtime 在一个故事任务的作用域内运行故事导演。导演在
 
 ## 检查与交付
 
-新增第九阶段的聚焦测试放在 `src/story-workflow/tests/`，覆盖单轮工具闭环、权限、显式完成证据及恢复。执行 `pnpm run build:tests` 后运行新增用例，并回归以下现有用例。
+新增第九阶段的聚焦测试放在 `src/app/tests/story/`，覆盖单轮工具闭环、权限、显式完成证据及恢复。执行 `pnpm run build:tests` 后运行新增用例，并回归以下现有用例。
 
 ```powershell
-node --test .test-dist/story-workflow/tests/story-execution.test.js .test-dist/story-workflow/tests/scene-runtime-manager.test.js .test-dist/agents/tests/agent-loop-tool-recovery.test.js
+node --conditions=fly-novel-test --test .test-dist/app/tests/story/story-execution.test.js .test-dist/app/tests/story/scene-runtime-manager.test.js .test-dist/agents/tests/agent-loop-tool-recovery.test.js
 git diff --check
 ```
 

@@ -5,7 +5,10 @@
     "outDir": ".test-dist",
     "declaration": false,
     "paths": {},
-    "rootDir": "src"
+    "rootDir": "src",
+    "customConditions": [
+      "fly-novel-test"
+    ]
   },
   "include": [
     "src/**/*.ts"

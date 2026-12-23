@@ -4,10 +4,9 @@ import { readdir, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { test } from 'node:test'
 import { LlmAdapter, type GenerateOptions, type StreamChunk, type ToolCallId } from '@fly-novel/llm'
-import { openStoryExecution } from '../../app/story-workflow.js'
-import type { StoryReviewOptions } from '../records/story-review.js'
-import { CollaborationStore } from '../records/story-store.js'
-import { readStory } from '../story-execution/story-query.js'
+import { openStoryExecution } from '../../story-workflow.js'
+import { type StoryReviewOptions, readStory } from '@fly-novel/story-workflow'
+import { CollaborationStore } from '@fly-novel/story-workflow/testing/stores'
 import { achieved, advance, ScriptedAdapter, setup, task } from './story-fixtures.js'
 
 const noScenes = () => { throw new Error('审阅测试不应分派场景') }

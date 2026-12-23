@@ -1,7 +1,7 @@
 import { readdir } from 'node:fs/promises'
 import { z } from 'zod'
 import type { ChapterBatchChoice, ChapterBatchResult } from '../../../novel-writing/index.js'
-import { publishRunFile, readRunFile } from '../../../story-workflow/run/run-file.js'
+import { publishRunFile, readRunFile } from '@fly-novel/story-workflow'
 import type { BatchJob, BatchPreparation, WebBatchContext } from './types.js'
 
 const outcomeSchema = z.object({

@@ -1,6 +1,6 @@
 # 故事级工作流第十阶段：恢复与完整运行入口
 
-历史文件可通过 `git show 54b352d:<路径>` 查阅。现行入口见[故事工作流说明](../../../src/story-workflow/README.md)。
+历史文件可通过 `git show 54b352d:<路径>` 查阅。现行入口见[故事工作流说明](../../../packages/story-workflow/README.md)。
 
 本文细化[总体开发计划](story-workflow-development-plan.md)第十阶段，对应[暂停、恢复与用户介入](story-workflow.md#暂停恢复与用户介入)。按[学习型开发要求](../../history/2026-12-23-development-plan.md#学习型开发要求)逐步实现和验收。首版在一个可信应用进程内装配曲水城的完整故事运行，并验证进程退出后能从持久记录核查和继续。
 

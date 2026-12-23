@@ -9,18 +9,23 @@ import { jsonlSessionPersistencePlugin, type Agent } from '@fly-novel/harness'
 import { CharacterStore } from '@fly-novel/character'
 import { createAssistantMessage, LlmAdapter, type GenerateOptions, type StreamChunk, type ToolCallId } from '@fly-novel/llm'
 import { Session } from '@fly-novel/session'
-import { openStoryDirectors, storySessionStorage } from '../../app/agents/story-director.js'
-import { bindStoryScenes, openStoryExecution, runDirectStory, runStoryDecision, runStoryPlanning } from '../../app/story-workflow.js'
-import { CollaborationStore } from '../records/story-store.js'
-import { bindStoryAssistance } from '../story-execution/story-assistance.js'
-import { readStory } from '../story-execution/story-query.js'
-import { openStoryRunRecords } from '../run/run-records.js'
-import { openSceneExecution } from '../scene-execution/scene-execution.js'
-import { createStoryScene, listStoryScenes } from '../scene-execution/story-scenes.js'
-import { sceneCharacterOperation } from '../scene-execution/scene-character-interaction.js'
-import { runDirectStory as runDirect, runStoryDecision as runDecision } from '../story-runtime/story-task-runtime.js'
-import { openStoryTreeExecution, StoryWorkflowManager } from '../story-workflow-manager/story-tree-execution.js'
-import { bindStoryTaskSession, withStoryTaskSession } from '../story-runtime/story-task-session.js'
+import { openStoryDirectors, storySessionStorage } from '../../agents/story-director.js'
+import { bindStoryScenes, openStoryExecution, runDirectStory, runStoryDecision, runStoryPlanning } from '../../story-workflow.js'
+import { CollaborationStore } from '@fly-novel/story-workflow/testing/stores'
+import { bindStoryAssistance } from '@fly-novel/story-workflow/testing/assistance'
+import {
+  readStory,
+  openSceneExecution,
+  createStoryScene,
+  listStoryScenes,
+  sceneCharacterOperation,
+  runDirectStory as runDirect,
+  runStoryDecision as runDecision,
+  openStoryTreeExecution,
+  StoryWorkflowManager,
+} from '@fly-novel/story-workflow'
+import { openStoryRunRecords } from '@fly-novel/story-workflow/testing/runs'
+import { bindStoryTaskSession, withStoryTaskSession } from '@fly-novel/story-workflow/testing/sessions'
 import { ScriptedAdapter, setup, simulation } from './story-fixtures.js'
 
 async function assignedStory(t: TestContext) {

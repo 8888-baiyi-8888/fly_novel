@@ -1,6 +1,6 @@
 # 故事级工作流第八阶段：用户审阅
 
-历史文件可通过 `git show 54b352d:<路径>` 查阅。现行入口见[故事工作流说明](../../../src/story-workflow/README.md)。
+历史文件可通过 `git show 54b352d:<路径>` 查阅。现行入口见[故事工作流说明](../../../packages/story-workflow/README.md)。
 
 本文细化[总体开发计划](story-workflow-development-plan.md)第八阶段，落实[暂停、恢复与用户介入](story-workflow.md#暂停恢复与用户介入)中的父故事安排审阅。首版通过可信应用入口展示初步安排、记录决定并继续。按[学习型开发要求](../../history/2026-12-23-development-plan.md#学习型开发要求)逐步实现和验收。
 

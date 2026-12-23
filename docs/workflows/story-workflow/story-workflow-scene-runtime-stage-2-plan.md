@@ -1,6 +1,6 @@
 # 第二阶段：Scene Execution 详细开发计划
 
-历史文件可通过 `git show 54b352d:<路径>` 查阅。现行入口见[故事工作流说明](../../../src/story-workflow/README.md)。
+历史文件可通过 `git show 54b352d:<路径>` 查阅。现行入口见[故事工作流说明](../../../packages/story-workflow/README.md)。
 
 本阶段交付绑定到单场的业务服务。可信调用方可以查询开场、提交一项受控变更、请求结算，并在重新打开后从本地业务记录读回状态。实现范围见[总体计划](story-workflow-scene-runtime-plan.md#第二阶段scene-execution)。
 
@@ -8,10 +8,10 @@
 
 | 对象 | 位置与职责 |
 | --- | --- |
-| Scene Execution | [scene-execution.ts](../../../src/story-workflow/scene-execution/scene-execution.ts) 绑定场景身份和获准操作，校验业务状态、确认依据及请求，决定何时保存变更或结算。 |
-| Scene Execution 记录 | [scene-execution-records.ts](../../../src/story-workflow/scene-execution/scene-execution-records.ts) 负责本地读写，归 Scene Execution 模块。它定义记录格式、核对身份和前序摘要、按顺序读取并独占发布。底层复用版本化运行步骤记录（`54b352d:src/story-workflow/legacy/run/run-records.ts`）。 |
+| Scene Execution | [scene-execution.ts](../../../packages/story-workflow/src/scene-execution/scene-execution.ts) 绑定场景身份和获准操作，校验业务状态、确认依据及请求，决定何时保存变更或结算。 |
+| Scene Execution 记录 | [scene-execution-records.ts](../../../packages/story-workflow/src/scene-execution/scene-execution-records.ts) 负责本地读写，归 Scene Execution 模块。它定义记录格式、核对身份和前序摘要、按顺序读取并独占发布。底层复用版本化运行步骤记录（`54b352d:src/story-workflow/legacy/run/run-records.ts`）。 |
 | 开场与结算存储 | 复用 CollaborationStore（`54b352d:src/story-workflow/legacy/storage/store.ts`） 的场景设置及结果读写。现有场景查询（`54b352d:src/story-workflow/legacy/scene/scenes.ts`）仍可读取结算。 |
-| Scene Runtime | 提供[已保存的领取和 Session 关联](../../../src/story-workflow/scene-runtime/scene-runtime.ts)。业务结算由 Scene Execution 响应显式结束请求处理。 |
+| Scene Runtime | 提供[已保存的领取和 Session 关联](../../../packages/story-workflow/src/scene-runtime/scene-runtime.ts)。业务结算由 Scene Execution 响应显式结束请求处理。 |
 
 第二阶段用固定数据和可信调用方验证服务。场景导演从第三阶段起通过角色调用工具提交角色互动请求。LLM 由 Agent Loop 调用。世界构建、暂停恢复和正式入口切换随各自阶段接入。
 
@@ -44,7 +44,7 @@
 2. **实现 Scene Execution 的本地记录读写。** 校验身份、请求关联和记录结构，验证两次打开读到同一批记录。用独立调用方验证同一请求的竞争和冲突，覆盖旧格式拒绝。
 3. **实现单场操作分派。** 根据场景授权分派操作，在执行前保存导演决定与意图，并记录业务处理器返回的结果。验证同场不同操作、越权拒绝及重复调用，结算汇总实际发生的变化。
 4. **实现显式结束与结算。** 在同一写入仲裁下核对未完成请求和已确认变化，按确认后的业务规则处理证据不足。保存结果后用现有场景查询重新读取。验证重复请求、结算后变更、变更与结束竞争，以及结算写入后回执缺失的路径。
-5. **完成集成回归和说明。** 在 `src/story-workflow/tests/scene-execution.test.ts` 用固定用例跑通开场、变更和结算，更新模块 README、受影响目录的 AGENTS.md 与 Agent Note。
+5. **完成集成回归和说明。** 在 `src/app/tests/story/scene-execution.test.ts` 用固定用例跑通开场、变更和结算，更新模块 README、受影响目录的 AGENTS.md 与 Agent Note。
 
 ## 验收
 

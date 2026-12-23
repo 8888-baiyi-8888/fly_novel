@@ -5,18 +5,21 @@ import { mkdir, readdir } from 'node:fs/promises'
 import { join } from 'node:path'
 import { LlmAdapter, type GenerateOptions, type StreamChunk, type ToolCallId } from '@fly-novel/llm'
 import type { ToolDefinition } from '@fly-novel/tools'
-import { readSettledStoryMaterials } from '../index.js'
-import { bindStoryScenes } from '../../app/story-workflow.js'
-import { openStoryDirectors } from '../../app/agents/story-director.js'
-import { bindStorySceneExecution } from '../story-execution/story-execution.js'
-import { bindStoryPlanSubmission } from '../story-execution/story-planning.js'
-import { createRunStoryScenesTool } from '../story-execution/tools/run-story-scenes.js'
-import { createStoryAssessmentTool, createStoryDecisionTool, createStoryPlanTool, createStoryReportTool } from '../story-execution/tools/story-decision-tools.js'
-import { createStoryScene, listStoryScenes } from '../scene-execution/story-scenes.js'
-import { openStoryTreeExecution } from '../story-workflow-manager/story-tree-execution.js'
-import { readStory } from '../story-execution/story-query.js'
-import { CollaborationStore, PlanStore } from '../records/story-store.js'
-import { planRecordSchema } from '../records/story-record-formats.js'
+import {
+  readSettledStoryMaterials,
+  bindStorySceneExecution,
+  createStoryScene,
+  listStoryScenes,
+  openStoryTreeExecution,
+  readStory,
+} from '@fly-novel/story-workflow'
+import { bindStoryScenes } from '../../story-workflow.js'
+import { openStoryDirectors } from '../../agents/story-director.js'
+import { bindStoryPlanSubmission } from '@fly-novel/story-workflow/testing/planning'
+import { createRunStoryScenesTool } from '@fly-novel/story-workflow/testing/scene-tools'
+import { createStoryAssessmentTool, createStoryDecisionTool, createStoryPlanTool, createStoryReportTool } from '@fly-novel/story-workflow/testing/decision-tools'
+import { CollaborationStore, PlanStore } from '@fly-novel/story-workflow/testing/stores'
+import { planRecordSchema } from '@fly-novel/story-workflow/testing/formats'
 import { advanceStory, achieved, leaf, report, ScriptedAdapter, setup, simulation } from './story-fixtures.js'
 
 async function callStoryTool(roots: { provider: string; model: string; collaborationRoot: string }, tool: ToolDefinition,

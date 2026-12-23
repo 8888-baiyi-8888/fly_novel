@@ -4,9 +4,8 @@ import { mkdir, readdir } from 'node:fs/promises'
 import { join } from 'node:path'
 import { test } from 'node:test'
 import { LlmAdapter, type GenerateOptions, type StreamChunk, type ToolCallId } from '@fly-novel/llm'
-import { openStoryExecution } from '../../app/story-workflow.js'
-import { createStoryScene } from '../scene-execution/story-scenes.js'
-import { readStory } from '../story-execution/story-query.js'
+import { openStoryExecution } from '../../story-workflow.js'
+import { createStoryScene, readStory } from '@fly-novel/story-workflow'
 import { achieved, advanceStory, leaf, ScriptedAdapter, setup, simulation } from './story-fixtures.js'
 
 const noScenes = () => { throw new Error('本测试不应分派场景') }

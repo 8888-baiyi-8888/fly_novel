@@ -8,12 +8,20 @@ import { isPathUnder } from '@fly-novel/fs-sandbox'
 import { LlmAdapter } from '@fly-novel/llm'
 import { z } from 'zod'
 import { readDeliveredWorldSnapshot } from '@fly-novel/world-init'
-import { openSceneExecution, openStoryTreeExecution, readSettledStoryMaterials, sceneCharacterOperation,
-  type PlanInput, type SceneCharacterCandidate } from '../../../story-workflow/index.js'
-import { PlanStore } from '../../../story-workflow/records/story-store.js'
-import { publishRunFile, readRunFile } from '../../../story-workflow/run/run-file.js'
-import { openStory, readIfPresent, readStory } from '../../../story-workflow/story-execution/story-query.js'
-import { readSceneViews } from '../../../story-workflow/scene-execution/story-scenes.js'
+import {
+  openSceneExecution,
+  openStoryTreeExecution,
+  readSettledStoryMaterials,
+  sceneCharacterOperation,
+  type PlanInput,
+  type SceneCharacterCandidate,
+  readSingleStoryPlan,
+  publishRunFile,
+  readRunFile,
+  readIfPresent,
+  readStory,
+  readStorySceneViews,
+} from '@fly-novel/story-workflow'
 import { loadConfiguredAdapter } from '../../call-llm.js'
 import { createStoryPlan, openStoryExecution } from '../../story-workflow.js'
 import { isMissing, requireDirectory } from '../world-storage.js'
@@ -73,14 +81,6 @@ function sourceContext(delivery: Omit<StoryDelivery, 'sourcePath'>, run: CreateS
   return { input, candidates, store }
 }
 
-async function readPlan(entry: Entry) {
-  const roots = paths(entry.directory)
-  const store = await PlanStore.open(roots.planRoot, [roots.collaborationRoot, ...roots.protectedRoots])
-  const names = await readdir(roots.planRoot)
-  if (!names.length) return undefined
-  if (names.length !== 1 || !names[0].endsWith('.json') || !uuid.safeParse(names[0].slice(0, -5)).success) throw new Error('演绎规划目录存在未知记录')
-  return store.read(names[0].slice(0, -5))
-}
 
 function summary(entry: Entry) {
   const { deliveryDigest: _digest, formatVersion: _version, ...result } = entry.value
@@ -116,7 +116,7 @@ async function readPinnedDelivery(entry: Entry) {
 
 async function storyTree(roots: ReturnType<typeof paths>, planId: string) {
   const nodes: { id: string; parentId: string | null; description: string; status: string }[] = []
-  type View = Awaited<ReturnType<typeof readSceneViews>>[number]
+  type View = Awaited<ReturnType<typeof readStorySceneViews>>[number]
   const scenes: (Pick<View, 'sceneId' | 'order' | 'situation' | 'status'> & { storyId: string;
     settlement?: Extract<View, { result: unknown }>['result']; actions: Awaited<ReturnType<typeof sceneActions>> })[] = []
   async function visit(id: string | undefined, parentId: string | null, status: string, description?: string) {
@@ -128,8 +128,7 @@ async function storyTree(roots: ReturnType<typeof paths>, planId: string) {
     const { node } = story
     nodes.push({ id: node.storyId, parentId, description: node.description, status: story.result ? 'completed' : status })
     if (story.decision?.kind === 'direct') {
-      const { store } = await openStory(roots, planId, node.storyId)
-      for (const scene of await readSceneViews(store, planId, node.storyId)) {
+      for (const scene of await readStorySceneViews(roots, planId, node.storyId)) {
         scenes.push({ storyId: node.storyId, sceneId: scene.sceneId, order: scene.order, situation: scene.situation,
           status: scene.status, settlement: 'result' in scene ? scene.result : undefined,
           actions: await sceneActions(roots, planId, node.storyId, scene.sceneId) })
@@ -211,7 +210,7 @@ export class WebStoryRuns {
     const job = this.jobs.get(entry.value.id)
     const operation = job && { action: job.action, status: job.status, reason: job.reason }
     if (job?.status === 'running') return { status: job.action === 'plan' ? 'planning' : 'running', completedCount: 0, operation } as const
-    const plan = await readPlan(entry)
+    const plan = await readSingleStoryPlan(paths(entry.directory))
     if (!plan) return { status: 'unplanned', completedCount: 0, operation } as const
     if (plan.outcome.kind === 'no_events') return { status: 'no-events', completedCount: 0, plan, operation, reason: plan.outcome.reason } as const
     const manager = await openStoryTreeExecution({ ...paths(entry.directory), ...recordAccess }, idleDirector, plan.id)
@@ -287,7 +286,7 @@ export class WebStoryRuns {
 
   private async perform(entry: Entry, action: StoryAction, signal: AbortSignal) {
     const roots = paths(entry.directory)
-    const plan = await readPlan(entry)
+    const plan = await readSingleStoryPlan(paths(entry.directory))
     signal.throwIfAborted()
     if (action.action === 'plan' && plan) return
     if (action.action !== 'plan' && (!plan || plan.outcome.kind !== 'planned')) throw new StoryRunError('没有可推进的已保存规划。')

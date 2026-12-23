@@ -3,8 +3,13 @@ import { Context } from '@deepseek-ai/cordis'
 import { bootstrapAgents, directorAgentPreset } from '@fly-novel/agents'
 import { jsonlSessionPersistencePlugin } from '@fly-novel/harness'
 import type { ToolDefinition } from '@fly-novel/tools'
-import type { OpenDirectors, StoryPlanningOptions } from '../../story-workflow/index.js'
-import { StoryDirectorSessionCleanupError, type StoryDirectorSession, type StorySessionStorage } from '../../story-workflow/story-runtime/story-task-session.js'
+import {
+  type OpenDirectors,
+  type StoryPlanningOptions,
+  StoryDirectorSessionCleanupError,
+  type StoryDirectorSession,
+  type StorySessionStorage,
+} from '@fly-novel/story-workflow'
 import { observeAgentOutput, type AgentOutputListener } from './agent-output.js'
 
 export interface StoryDirectorOutputOptions {

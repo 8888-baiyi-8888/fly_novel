@@ -1,9 +1,21 @@
 import {
-  bindStorySceneExecution, openSceneRuntime as openRuntime,
-  openSceneRuntimeInspector, openSceneRuntimeManager as openRuntimeManager, openStoryTreeExecution, runDirectStory as runDirect, runStoryDecision as runDecision,
-  runStoryAssessment, runStoryPlanning as runPlanning,
-  type OpenStoryScenes, type PlanInput, type SceneRuntimeManagerOptions, type StoryDecisionTask, type StoryReviewOptions, type StoryTreeOptions, type StoryWorldEvidence,
-} from '../story-workflow/index.js'
+  bindStorySceneExecution,
+  openSceneRuntime as openRuntime,
+  openSceneRuntimeInspector,
+  openSceneRuntimeManager as openRuntimeManager,
+  openStoryTreeExecution,
+  runDirectStory as runDirect,
+  runStoryDecision as runDecision,
+  runStoryAssessment,
+  runStoryPlanning as runPlanning,
+  type OpenStoryScenes,
+  type PlanInput,
+  type SceneRuntimeManagerOptions,
+  type StoryDecisionTask,
+  type StoryReviewOptions,
+  type StoryTreeOptions,
+  type StoryWorldEvidence,
+} from '@fly-novel/story-workflow'
 import { bindSceneContinuation, bindSceneDirector, bindSceneDirectorInspection, readSceneDirectorNarration, type SceneDirectorConfig } from './agents/scene-director.js'
 import { openStoryDirectors, storySessionStorage, type StoryDirectorOutputOptions } from './agents/story-director.js'
 

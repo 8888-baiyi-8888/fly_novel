@@ -85,6 +85,7 @@ export function checkDependencies(packages, files) {
       }
       const name = spec.split('/').slice(0, spec.startsWith('@') ? 2 : 1).join('/')
       if (name !== pkg.name && !Object.hasOwn(deps, name)) fail('缺少直接依赖', spec)
+      if (!test && spec.includes('/testing/')) fail('生产代码引用测试入口', spec)
       const other = byName.get(name)
       if (!other) {
         if (name.startsWith('@fly-novel/')) fail('未登记工作区', spec)

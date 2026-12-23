@@ -14,4 +14,4 @@
 - `tests/`：故事任务运行、场景、审阅和恢复测试，以及正式构建产物和真实模型验收。
 - `README.md`：模块职责、文件格式和使用约定。
 
-职责按[故事与场景运行流程](../../docs/workflows/story-workflow/story-workflow-scene-runtime-plan.md#6-故事与场景运行流程参考)组织。应用在 `src/app/` 装配 Agent，Scene Tools 位于 `src/tools/scene/`，角色与世界构建 Agent 通过现有 Harness 接入。
+职责按[故事与场景运行流程](../../../docs/workflows/story-workflow/story-workflow-scene-runtime-plan.md#6-故事与场景运行流程参考)组织。应用在 `src/app/` 装配 Agent，Scene Tools 位于 `src/tools/scene/`，角色与世界构建 Agent 通过现有 Harness 接入。

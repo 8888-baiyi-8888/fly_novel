@@ -8,12 +8,16 @@ import { CharacterStore } from '@fly-novel/character'
 import { LlmAdapter, type GenerateOptions, type StreamChunk, type ToolCallId } from '@fly-novel/llm'
 import { Session } from '@fly-novel/session'
 import { ToolsService } from '@fly-novel/tools'
-import { createCharacterCreator } from '../../app/agents/character-creator.js'
-import { openSceneRuntime } from '../../app/story-workflow.js'
-import { createSceneCharacterTool } from '../../tools/index.js'
-import { bindSceneCharacters, sceneCharacterOperation as name, type SceneCharacterCandidate } from '../scene-execution/scene-character-interaction.js'
-import { createStoryScene } from '../scene-execution/story-scenes.js'
-import { openSceneExecution } from '../scene-execution/scene-execution.js'
+import { createCharacterCreator } from '../../agents/character-creator.js'
+import { openSceneRuntime } from '../../story-workflow.js'
+import { createSceneCharacterTool } from '../../../tools/index.js'
+import {
+  bindSceneCharacters,
+  sceneCharacterOperation as name,
+  type SceneCharacterCandidate,
+  createStoryScene,
+  openSceneExecution,
+} from '@fly-novel/story-workflow'
 import { advanceStory, achieved, leaf, ScriptedAdapter, setup, simulation } from './story-fixtures.js'
 
 const task = '请告诉商队北门何时开放'

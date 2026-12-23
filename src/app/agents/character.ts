@@ -6,7 +6,7 @@ import type { LlmAdapter } from '@fly-novel/llm'
 import { registerAll } from '@fly-novel/util'
 import { loadConfiguredAdapter } from '../call-llm.js'
 import type { ToolDefinition } from '@fly-novel/tools'
-import type { SceneCharacterRuntime } from '../../story-workflow/index.js'
+import type { SceneCharacterRuntime } from '@fly-novel/story-workflow'
 import { observeAgentOutput, type AgentOutputListener } from './agent-output.js'
 
 /** 角色 Agent 自身需要注册的工具。 */

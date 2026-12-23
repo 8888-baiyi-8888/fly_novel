@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
-import { CollaborationStore, PlanStore } from '../../story-workflow/records/story-store.js'
-import { createPlanRecord } from '../../story-workflow/records/story-record-formats.js'
+import { CollaborationStore, PlanStore } from '@fly-novel/story-workflow/testing/stores'
+import { createPlanRecord } from '@fly-novel/story-workflow/testing/formats'
 import { createHash, randomUUID } from 'node:crypto'
 import { mkdir, mkdtemp, realpath, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'

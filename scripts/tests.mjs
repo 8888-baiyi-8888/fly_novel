@@ -61,7 +61,7 @@ function compile(groups) {
       extends: resolve('tsconfig.json'),
       compilerOptions: {
         rootDir: resolve(dir), outDir: resolve(outDir), paths: {},
-        noEmit: false, declaration: false, noEmitOnError: true,
+        customConditions: ['fly-novel-test'], noEmit: false, declaration: false, noEmitOnError: true,
       },
       include: [], files: files.map(file => resolve(file)),
     }))
@@ -81,7 +81,7 @@ if (import.meta.main) {
     const actual = outputs.flatMap(dir => globSync('**/tests/**/*.test.js', { cwd: dir })
       .map(file => path.join(dir, slash(file))))
     const files = verifyTests(expected, [...actual, ...expected.filter(file => !file.endsWith('.js'))], filters)
-    if (command === 'run') run(['--test', ...(process.platform === 'win32' ? ['--test-concurrency=1'] : []), ...files])
+    if (command === 'run') run(['--conditions=fly-novel-test', '--test', ...(process.platform === 'win32' ? ['--test-concurrency=1'] : []), ...files])
     else if (command === 'build') console.log('已核对自动测试文件', files.length)
     else throw new Error('未知测试命令 ' + command)
   }

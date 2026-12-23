@@ -10,3 +10,4 @@
 - [harness](harness/AGENTS.md) 管理独立通用插件与工具。
 - [agents](agents/AGENTS.md) 管理独立小说资料插件。
 - [world-init](world-init/AGENTS.md) 负责世界工作区、受控发布、恢复与交付。
+- [story-workflow](story-workflow/AGENTS.md) 负责故事与场景执行、查询、恢复和结算。

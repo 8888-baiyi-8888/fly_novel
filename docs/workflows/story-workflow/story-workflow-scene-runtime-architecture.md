@@ -1,6 +1,6 @@
 # Story Workflow 与 Scene Runtime 迁移边界
 
-历史文件可通过 `git show 54b352d:<路径>` 查阅。现行入口见[故事工作流说明](../../../src/story-workflow/README.md)。
+历史文件可通过 `git show 54b352d:<路径>` 查阅。现行入口见[故事工作流说明](../../../packages/story-workflow/README.md)。
 
 本文记录[场景演绎开发计划](story-workflow-scene-runtime-plan.md)的前置架构核查结果。表中的目标边界用于后续实现与验收。运行基线为 `10e7bac`。
 

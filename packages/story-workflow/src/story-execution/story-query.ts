@@ -206,3 +206,12 @@ export async function readSettledStoryMaterials(options: StoryRoots) {
   })
   return materials.map(({ material }) => material)
 }
+
+/** 读取单规划运行，目录含多份规划或未知文件时拒绝。 */
+export async function readSingleStoryPlan(roots: StoryRoots) {
+  const store = await PlanStore.open(roots.planRoot, [roots.collaborationRoot, ...roots.protectedRoots])
+  const names = await readdir(roots.planRoot)
+  if (!names.length) return undefined
+  if (names.length !== 1 || !names[0].endsWith('.json') || !z.uuid().safeParse(names[0].slice(0, -5)).success) throw new Error('演绎规划目录存在未知记录')
+  return store.read(names[0].slice(0, -5))
+}

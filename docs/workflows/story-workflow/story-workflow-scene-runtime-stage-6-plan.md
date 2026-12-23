@@ -1,6 +1,6 @@
 # 第六阶段 Scene Runtime Manager 详细开发计划
 
-历史文件可通过 `git show 54b352d:<路径>` 查阅。现行入口见[故事工作流说明](../../../src/story-workflow/README.md)。
+历史文件可通过 `git show 54b352d:<路径>` 查阅。现行入口见[故事工作流说明](../../../packages/story-workflow/README.md)。
 
 Scene Runtime Manager 协调单场启动、恢复、取消、自动结算和跨场交接。一个导演 Turn 演绎一场，正常返回后由运行流程调用 Scene Execution 结算。同一个最小子故事内，场景导演根据本场结算更新剩余场景列表并细化下一场，运行流程随即启动下一场，直到该子故事结束。阶段范围见[总体计划](story-workflow-scene-runtime-plan.md#第六阶段scene-runtime-manager)。
 
@@ -9,8 +9,8 @@ Scene Runtime Manager 协调单场启动、恢复、取消、自动结算和跨�
 | 模块 | 本阶段职责 |
 | --- | --- |
 | Scene Runtime Manager | 使用 `runId + storyId + sceneId` 核对任务归属，协调执行权、继续条件、结算与交接，向调用方返回可处理的状态和证据。 |
-| [Scene Runtime](../../../src/story-workflow/scene-runtime/scene-runtime.ts) | 继续负责单场领取、开场上下文与导演运行记录。首次领取保留现有独占发布。 |
-| [Scene Execution](../../../src/story-workflow/scene-execution/scene-execution.ts) | 查询业务操作、按请求 ID 重读结果、核对结算和恢复回执。事实和未决事项以业务记录为准。 |
+| [Scene Runtime](../../../packages/story-workflow/src/scene-runtime/scene-runtime.ts) | 继续负责单场领取、开场上下文与导演运行记录。首次领取保留现有独占发布。 |
+| [Scene Execution](../../../packages/story-workflow/src/scene-execution/scene-execution.ts) | 查询业务操作、按请求 ID 重读结果、核对结算和恢复回执。事实和未决事项以业务记录为准。 |
 | [场景导演应用装配](../../../src/app/agents/scene-director.ts) | 根据可信配置装配并释放导演实例。首次使用 `sessionId`，恢复使用同一个 ID 作为 `resumeSessionId`。继续使用现有角色调用和世界构建委派工具。 |
 | [Agent Loop 与 Session](../../../packages/harness/plugins/loop/README.md) | 保存模型上下文、工具开始和结果检查点，封口中断的 Turn。角色与世界构建 Agent 继续使用各自的会话和业务权限。 |
 | 场景导演与故事侧 | 场景导演组织演绎、根据结算更新剩余场景安排，并自主判断是否需要其他 Agent 或上级协助。故事侧提供最小子故事任务，负责子故事结果和批次暂停。第七阶段接入故事树，第十阶段完成正式入口切换。 |
@@ -66,6 +66,6 @@ Scene Runtime Manager 协调单场启动、恢复、取消、自动结算和跨�
 4. **接通自动结算。** 正常返回后自动结算，补重开、取消竞争和回执缺失场景。验证只有剧情未决事项也能交付，重复运行返回同一结算。
 5. **完成两场交接联调。** 用固定模型替身和真实本地记录验证第一场结算后自动进入第二场，重开能复用已保存的下一场设置。核对新场景使用新 Session、角色位置和经历符合许可、上层能重读各场结算。
 
-实现后运行 `pnpm run build:tests`，再执行新增的 Manager 测试及现有[场景 Runtime](../../../src/story-workflow/tests/scene-runtime.test.ts)、[Scene Execution](../../../src/story-workflow/tests/scene-execution.test.ts)、[场景工具](../../../src/story-workflow/tests/scene-tools.test.ts)、[中断 Turn](../../../src/agents/tests/agent-loop-interrupted.test.ts)和[工具恢复](../../../src/agents/tests/agent-loop-tool-recovery.test.ts)的聚焦用例。跨进程用例使用独立 Node 进程和真实记录目录。最后运行 `git diff --check`。
+实现后运行 `pnpm run build:tests`，再执行新增的 Manager 测试及现有[场景 Runtime](../../../src/app/tests/story/scene-runtime.test.ts)、[Scene Execution](../../../src/app/tests/story/scene-execution.test.ts)、[场景工具](../../../src/app/tests/story/scene-tools.test.ts)、[中断 Turn](../../../src/agents/tests/agent-loop-interrupted.test.ts)和[工具恢复](../../../src/agents/tests/agent-loop-tool-recovery.test.ts)的聚焦用例。跨进程用例使用独立 Node 进程和真实记录目录。最后运行 `git diff --check`。
 
-固定的两场回归单独验证前一场角色信息确实进入下一场。[真实模型验收](../../../src/story-workflow/tests/scene-runtime-manager-real.manual.ts)读取指定的现有角色档案，故事导演分派任务，场景导演自主决定场数。验收核对实际场景结算和子故事回报。`pnpm run test:scene-runtime -- <角色库目录> [角色名称] [供应商]` 一并运行两类验证。
+固定的两场回归单独验证前一场角色信息确实进入下一场。[真实模型验收](../../../src/app/tests/story/scene-runtime-manager-real.manual.ts)读取指定的现有角色档案，故事导演分派任务，场景导演自主决定场数。验收核对实际场景结算和子故事回报。`pnpm run test:scene-runtime -- <角色库目录> [角色名称] [供应商]` 一并运行两类验证。

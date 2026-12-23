@@ -150,6 +150,36 @@
       ],
       "@fly-novel/world-init": [
         "./packages/world-init/src/index.ts"
+      ],
+      "@fly-novel/story-workflow": [
+        "./packages/story-workflow/src/index.ts"
+      ],
+      "@fly-novel/story-workflow/testing/runs": [
+        "./packages/story-workflow/src/run/run-records.ts"
+      ],
+      "@fly-novel/story-workflow/testing/stores": [
+        "./packages/story-workflow/src/records/story-store.ts"
+      ],
+      "@fly-novel/story-workflow/testing/scene-records": [
+        "./packages/story-workflow/src/scene-execution/scene-execution-records.ts"
+      ],
+      "@fly-novel/story-workflow/testing/planning": [
+        "./packages/story-workflow/src/story-execution/story-planning.ts"
+      ],
+      "@fly-novel/story-workflow/testing/scene-tools": [
+        "./packages/story-workflow/src/story-execution/tools/run-story-scenes.ts"
+      ],
+      "@fly-novel/story-workflow/testing/decision-tools": [
+        "./packages/story-workflow/src/story-execution/tools/story-decision-tools.ts"
+      ],
+      "@fly-novel/story-workflow/testing/formats": [
+        "./packages/story-workflow/src/records/story-record-formats.ts"
+      ],
+      "@fly-novel/story-workflow/testing/assistance": [
+        "./packages/story-workflow/src/story-execution/story-assistance.ts"
+      ],
+      "@fly-novel/story-workflow/testing/sessions": [
+        "./packages/story-workflow/src/story-runtime/story-task-session.ts"
       ]
     }
   },

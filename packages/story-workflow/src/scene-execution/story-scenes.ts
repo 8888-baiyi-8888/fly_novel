@@ -41,3 +41,9 @@ export async function listStoryScenes(options: SceneOptions, planId: string, sto
   const store = await openForScene(options, planId, storyId)
   return readSceneViews(store, planId, storyId)
 }
+
+/** 在已绑定的运行目录中核对故事归属并读取场景，不向调用方交付存储句柄。 */
+export async function readStorySceneViews(roots: SceneOptions, planId: string, storyId: string) {
+  const { store } = await openStory(roots, planId, storyId)
+  return readSceneViews(store, planId, storyId)
+}

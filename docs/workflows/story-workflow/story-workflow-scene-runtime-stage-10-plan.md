@@ -7,10 +7,10 @@
 | 事项 | 现有依据与接入工作 |
 | --- | --- |
 | 应用入口 | [故事应用](../../../src/app/story-workflow.ts)分别提供正式故事入口和受控 Story Runtime 入口。统一规划、推进和恢复的公开调用方式。 |
-| 故事执行权和批次 | [故事树运行管理](../../../src/story-workflow/story-workflow-manager/story-tree-execution.ts)保存执行方式、树根、执行权和批次起点。统一入口沿用这些记录和独占边界。 |
-| 场景恢复与排期 | [Scene Runtime Manager](../../../src/story-workflow/scene-runtime-manager/AGENTS.md)提供场景诊断、继续、结算恢复和排期许可。故事侧负责交付当前任务并消费核验后的结果。 |
-| 用户审阅 | [现行故事存储](../../../src/story-workflow/records/story-store.ts)会拒绝旧式审阅暂停。需要在当前故事树接入可信审阅入口，参考[旧审阅契约](story-workflow-stage-8-user-review-plan.md#审阅内容与决定)中的版本、选择和超时规则。 |
-| 世界事件、状态回执和阅读稿 | 当前已有版本化场景结算与[子故事阅读稿](../../../src/story-workflow/records/substory-document.ts)。世界事件与状态回执的旧处理路径见[迁移架构](story-workflow-scene-runtime-architecture.md#正式运行路径)。先核实当前可信业务服务及其证据读取能力，再接入对应核查。 |
+| 故事执行权和批次 | [故事树运行管理](../../../packages/story-workflow/src/story-workflow-manager/story-tree-execution.ts)保存执行方式、树根、执行权和批次起点。统一入口沿用这些记录和独占边界。 |
+| 场景恢复与排期 | [Scene Runtime Manager](../../../packages/story-workflow/src/scene-runtime-manager/AGENTS.md)提供场景诊断、继续、结算恢复和排期许可。故事侧负责交付当前任务并消费核验后的结果。 |
+| 用户审阅 | [现行故事存储](../../../packages/story-workflow/src/records/story-store.ts)会拒绝旧式审阅暂停。需要在当前故事树接入可信审阅入口，参考[旧审阅契约](story-workflow-stage-8-user-review-plan.md#审阅内容与决定)中的版本、选择和超时规则。 |
+| 世界事件、状态回执和阅读稿 | 当前已有版本化场景结算与[子故事阅读稿](../../../packages/story-workflow/src/records/substory-document.ts)。世界事件与状态回执的旧处理路径见[迁移架构](story-workflow-scene-runtime-architecture.md#正式运行路径)。先核实当前可信业务服务及其证据读取能力，再接入对应核查。 |
 
 新计划确定运行职责和恢复顺序。[历史完整运行计划](story-workflow-stage-10-recovery-run-entry-plan.md#按保存点恢复)补充各保存点的证据要求；历史入口和事件格式按本阶段的明确兼容策略处理。
 

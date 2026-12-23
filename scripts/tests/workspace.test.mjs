@@ -64,6 +64,7 @@ test('独立插件按自己的清单检查方向、显式入口、跨包相对�
   assert.throws(() => check('../b/index.js'), /跨包相对路径/)
   a.dependencies = { b: 'workspace:*', harness: 'workspace:*' }
   check('b')
+  assert.throws(() => check('b/testing/records'), /生产代码引用测试入口/)
   assert.throws(() => check('b/private'), /未公开/)
   assert.throws(() => check('harness'), /禁止的依赖方向/)
   b.dependencies = { a: 'workspace:*' }

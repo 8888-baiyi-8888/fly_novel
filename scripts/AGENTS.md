@@ -4,7 +4,7 @@
 
 - `workspace.mjs` 识别工作区、文件归属和产物。
 - `check-dependencies.mjs` 按 TypeScript 语法树校验跨包依赖。
-- `tests.mjs` 编译并核对测试清单，支持聚焦运行。
+- `tests.mjs` 编译并核对测试清单，支持聚焦运行，仅为测试启用 `fly-novel-test` 条件。
 - `tests/` 验证工程检查的拒绝路径。
 
 脚本从仓库根目录执行。只清理当前工作区自己的测试输出，不能以目录名匹配为由清理用户数据。

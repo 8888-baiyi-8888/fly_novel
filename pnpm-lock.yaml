@@ -80,6 +80,9 @@ importers:
       '@fly-novel/skill-tool-core':
         specifier: workspace:*
         version: link:packages/harness/plugins/skill-tool-core
+      '@fly-novel/story-workflow':
+        specifier: workspace:*
+        version: link:packages/story-workflow
       '@fly-novel/subagent-persistent-in-process':
         specifier: workspace:*
         version: link:packages/harness/plugins/subagent/subagent-persistent-in-process
@@ -830,6 +833,30 @@ importers:
       '@fly-novel/util':
         specifier: workspace:*
         version: link:../util
+
+  packages/story-workflow:
+    dependencies:
+      '@fly-novel/character':
+        specifier: workspace:*
+        version: link:../agents/plugins/character
+      '@fly-novel/harness':
+        specifier: workspace:*
+        version: link:../harness
+      '@fly-novel/llm':
+        specifier: workspace:*
+        version: link:../llm
+      '@fly-novel/session':
+        specifier: workspace:*
+        version: link:../harness/plugins/session
+      '@fly-novel/tools':
+        specifier: workspace:*
+        version: link:../harness/plugins/tools
+      yaml:
+        specifier: ^2.9.1
+        version: 2.9.1
+      zod:
+        specifier: ^4.6.5
+        version: 4.6.5
 
   packages/util: {}
 

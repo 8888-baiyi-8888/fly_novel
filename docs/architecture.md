@@ -8,11 +8,13 @@
 
 影响检查服务使用可信世界绑定读取模块资料并保存带范围版本的报告；复核不等于跨文件快照或确认提交。具体覆盖和生命周期见[世界初始化模块说明](../packages/world-init/README.md)。
 
-故事应用通过[应用装配](../src/app/story-workflow.ts)连接导演、场景运行和可恢复的故事推进。[故事业务入口](../src/story-workflow/index.ts)提供规划和运行契约。执行权、导演运行、业务执行与工具分别归属各自模块，场景导演的 Session 与业务记录分开保存。见[故事与场景流程](workflows/story-workflow/story-workflow-scene-runtime-plan.md#6-故事与场景运行流程参考)。
+工作台通过故事包的只读接口查询规划与场景。集成测试使用 `fly-novel-test` 条件装载记录模块，正式进程无法通过测试子路径访问这些模块。
+
+故事应用通过[应用装配](../src/app/story-workflow.ts)连接导演、场景运行和可恢复的故事推进。[故事业务入口](../packages/story-workflow/src/index.ts)提供规划和运行契约。执行权、导演运行、业务执行与工具分别归属各自模块，场景导演的 Session 与业务记录分开保存。见[故事与场景流程](workflows/story-workflow/story-workflow-scene-runtime-plan.md#6-故事与场景运行流程参考)。
 
 可信应用持有审阅与受控发布服务；世界协调器串行化已接入入口的操作，发布记录、当前正文和候选分别保存并按实际状态恢复。多目标按用户选择逐项发布，部分失败时保留已发生结果并停止后续写入；目录状态单独核查。模型工具不获得确认或发布入口，单可信写入进程和协调范围仍由应用装配保证。具体格式与限制见[世界初始化模块说明](../packages/world-init/README.md)。
 
-Story Workflow 的 Scene Runtime 提供已保存场景的独立启动和状态查询。应用层通过 Harness 装配场景导演，Scene Runtime 将业务领取和退出证据与导演 Session 分开保存。接口见[独立场景运行](../src/story-workflow/README.md#独立场景运行)。
+Story Workflow 的 Scene Runtime 提供已保存场景的独立启动和状态查询。应用层通过 Harness 装配场景导演，Scene Runtime 将业务领取和退出证据与导演 Session 分开保存。接口见[独立场景运行](../packages/story-workflow/README.md#独立场景运行)。
 
 | 目录或文件 | 用途 |
 | --- | --- |
@@ -22,7 +24,7 @@ Story Workflow 的 Scene Runtime 提供已保存场景的独立启动和状态�
 | `clients/` | 小说工作台的客户端，浏览器端的应用接入边界见 [Web 工作台说明](../clients/web/README.md)。 |
 | `src/agents/` | [领域装配](../src/agents/bootstrap.ts)选择角色和插件。文件后端、观察策略与修改策略由可信调用方显式装配。[七个独立资料插件](../packages/agents/plugins/AGENTS.md)提供各自的格式、存储、查询与工具。业务模块按包名直接使用资料能力，插件不反向依赖工作流或领域装配。世界初始化入口和 Session 装配见[应用说明](../src/app/README.md)和 [Agent 包说明](../src/agents/README.md)。 |
 | `packages/world-init/` | 通过 `@fly-novel/world-init` 使用世界工作区配置、进程内身份占用及资料目录服务。应用入口为主子 Agent 绑定目录权限，见[模块说明](../packages/world-init/README.md)和[应用说明](../src/app/README.md)。 |
-| `src/story-workflow/` | 故事级规划、多层模拟演绎、分批推进和整轮结果核查。导演由可信应用装配，见[模块说明](../src/story-workflow/README.md)。 |
+| `packages/story-workflow/` | 故事级规划、多层模拟演绎、分批推进和整轮结果核查。导演由可信应用装配，见[模块说明](../packages/story-workflow/README.md)。 |
 | `docs/` | 面向开发者的项目架构、模块设计、业务工作流和工程决策文档。详见[文档协作规则](AGENTS.md)。 |
 | `.agents/` | Agent 开发协作中的重要工程决策记录，说明问题、决定、影响与验证。 |
 | `.fly-novel/` | 应用配置样例、本机配置和加密凭据；仅配置样例提交 Git。 |
