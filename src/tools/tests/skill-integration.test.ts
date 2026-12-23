@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { test } from 'node:test'
 import { LlmAdapter, type GenerateOptions, type StreamChunk, type ToolCallId } from '@fly-novel/llm'
-import { bootstrapAgents } from '../../agents/core/bootstrap.js'
+import { bootstrapAgents } from '@fly-novel/agents'
 
 class SkillCallingAdapter extends LlmAdapter {
   readonly requests: GenerateOptions[] = []

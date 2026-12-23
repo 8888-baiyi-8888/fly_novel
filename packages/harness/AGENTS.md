@@ -5,3 +5,6 @@
 ## 仓库结构
 
 - [plugins](plugins/AGENTS.md) 为可独立构建的通用插件与工具包。
+- [src](src/AGENTS.md) 提供框架实现与包入口。
+- [README.md](README.md) 说明注册、装配与清理。
+- `tests/` 验证框架和插件协作。

@@ -6,17 +6,18 @@
 - `character-creator/`：角色创建 Agent。
 - `character/`：角色 Agent。
 - `chapter-evaluator/`：章节评估子 Agent 的 Preset 和职责提示词。
-- `core/`：Harness 契约与注册。
+- `core/`：Deep Agents 基类与基础记忆。
+- `bootstrap.ts`：小说预设与插件装配。
+- `roles.ts`：领域角色及预设约束。
 - `director/`：导演 Agent。
-- `generic-subagent/`：通用子 Agent 的 Preset 和职责提示词插件。
 - `history-agent/`：历史专用 Agent 的 Preset 和职责提示词。
 - `index.ts`：模块入口和导出。
 - `initial-situation-agent/`：初始局势专用 Agent 的 Preset 和职责提示词。
 - `map-agent/`：地图与空间专用 Agent 的 Preset 和职责提示词。
 - `organization-agent/`：组织专用 Agent 的 Preset 和职责提示词。
 - `package.json`：包定义与脚本。
-- `plugins/`：宿主内置插件和注册清单。独立通用插件见[插件目录](../../packages/harness/plugins/AGENTS.md)。
-- `runtime/`：Harness 装配和生命周期。
+- `plugins/`：领域插件清单。独立通用插件见[插件目录](../../packages/harness/plugins/AGENTS.md)。
+- `runtime/`：应用模型解析和结构化输出。
 - `scene-director/`：场景导演 Agent 的 Preset 和职责提示词插件。
 - `tests/`：所属模块的自动化测试。
 - `tsconfig.build.json`：TypeScript 编译配置。

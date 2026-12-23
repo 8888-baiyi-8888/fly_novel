@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { FsTargetKey, FsVersion } from '@fly-novel/fs'
 import { fsObservationPolicyPlugin, fsObservationPolicyPluginDefinition } from '@fly-novel/fs-observation-policy'
-import { bootstrapAgents } from '../core/bootstrap.js'
+import { bootstrapAgents } from '@fly-novel/agents'
 import { createTestAgent, withAgentLoop } from './agent-loop-fixtures.js'
 
 const target = { targetKey: FsTargetKey('target'), displayPath: 'target' }

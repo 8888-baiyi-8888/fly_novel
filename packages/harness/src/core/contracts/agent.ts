@@ -3,13 +3,12 @@ import type { AgentLoop, AgentLoopInput, AgentLoopResult } from '@fly-novel/agen
 
 export type { AgentLoop, AgentLoopInput, AgentLoopResult } from '@fly-novel/agent-loop'
 
-export type AgentRole = 'character' | 'director' | 'writer' | 'world-initialization-main' | 'general'
 export type AgentParameters = Record<string, unknown>
 
 export interface AgentIdentity {
   id: string
   name: string
-  role: AgentRole
+  role: string
 }
 
 export interface AgentInfo {

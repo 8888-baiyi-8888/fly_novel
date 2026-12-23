@@ -5,7 +5,7 @@ import test from 'node:test'
 import { Context } from '@deepseek-ai/cordis'
 import { LocalFileSystem } from '@fly-novel/fs-local'
 import { LlmAdapter, type GenerateOptions, type StreamChunk, type ToolCallId } from '@fly-novel/llm'
-import type { Agent } from '@fly-novel/agents'
+import type { Agent } from '@fly-novel/harness'
 import configured = require('../call-llm.js')
 import { createWorldInitializationAgentWithWorldWorkspaces } from '../agents/index.js'
 import { DiscussionService, type DiscussionTargetAdapter } from '../../world-init/discussion/service.js'

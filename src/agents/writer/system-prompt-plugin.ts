@@ -1,5 +1,5 @@
 import type { Context } from '@deepseek-ai/cordis'
-import type { AgentPluginDefinition } from '../core/contracts/agent.js'
+import type { AgentPluginDefinition } from '@fly-novel/harness'
 import { systemPrompt } from './system-prompt.js'
 
 /** 为写作 Agent 注册正文写作提示词，随插件作用域注销。 */

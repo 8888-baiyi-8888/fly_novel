@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { LlmAdapter, type GenerateOptions, type StreamChunk } from '@fly-novel/llm'
-import { bootstrapAgents } from '../core/bootstrap.js'
+import { bootstrapAgents } from '@fly-novel/agents'
 
 class FixedAdapter extends LlmAdapter {
   readonly requests: GenerateOptions[] = []

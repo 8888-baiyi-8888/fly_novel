@@ -1,4 +1,4 @@
-import type { Agent } from '@fly-novel/agents'
+import type { Agent } from '@fly-novel/harness'
 import type { WorldAccess } from '@fly-novel/util'
 import type { WorldWorkspaceConfig } from '../world-init/workspace/config.js'
 import { sameWorldWorkspace, validateWorldWorkspaceConfigs } from '../world-init/workspace/config.js'

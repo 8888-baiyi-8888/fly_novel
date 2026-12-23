@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import test from 'node:test'
 import { SandboxPolicyService, sandboxPolicyPlugin, sandboxPolicyPluginDefinition } from '@fly-novel/sandbox-policy'
-import { bootstrapAgents } from '../core/bootstrap.js'
+import { bootstrapAgents } from '@fly-novel/agents'
 import { createTestAgent, withAgentLoop } from './agent-loop-fixtures.js'
 
 test('可信配置默认只读并拒绝无效模式、相对路径或缺少可写根', () => {

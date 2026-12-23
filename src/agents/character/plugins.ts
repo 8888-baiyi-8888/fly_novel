@@ -1,4 +1,4 @@
-import type { AgentPluginDefinition } from '../core/contracts/agent.js'
+import type { AgentPluginDefinition } from '@fly-novel/harness'
 import { characterExampleMemoryPluginDefinition } from './example-memory-plugin.js'
 import { characterSystemPromptPluginDefinition } from '@fly-novel/character-system-prompt'
 

@@ -24,8 +24,8 @@
 | Tools | [工具服务](../../../packages/harness/plugins/tools/README.md)按 Agent 作用域注册工具、校验和执行调用；批次串行执行，执行上下文有 signal 与身份快照。 | 在父 Agent 的 Tools 服务注册两类工具；厘清作用域注销、依赖缺失和重复名称。 |
 | 父 Agent 上下文 | [工具执行契约](../../../packages/harness/plugins/tools/contracts.ts)中的 `agent` 是可选身份快照，不是完整 Agent；[核心服务请求](../../../packages/harness/plugins/subagent/subagent/types.ts)需要父 Agent 的最小身份视图。 | 确定由可信装配如何提供父身份及同一作用域的 SubAgent 服务；身份值不等同于授权凭证。 |
 | Spawn | [Spawn Provider](../../../packages/harness/plugins/subagent/subagent-spawn-in-process/README.md)要求 `presetId`，使用可信创建函数及共享 Driver；返回的 Run 需要调用方释放。 | 工具内部指定 Preset，传递取消信号；确定执行期间和结果交付后的资源所有权。 |
-| 通用类型 | [bootstrap](../../../src/agents/core/bootstrap.ts)注册现有业务 Preset；不能假设已有可直接使用的通用子 Agent。 | 核对现有 `AgentRole`、Preset 和插件依赖，确定能实际运行的通用 Preset 及可信配置。 |
-| 角色参数 | 请求没有每次委派的业务参数；[创建函数](../../../src/agents/runtime/subagent-in-process-creator.ts)不会接收角色 ID，[角色提示词插件](../../../packages/agents/prompts/character-system-prompt/plugin.ts)也不读取它。 | 设计角色 ID 的校验、跨层传递和消费；明确角色数据加载不属于当前已实现能力。 |
+| 通用类型 | [bootstrap](../../../src/agents/bootstrap.ts)注册现有业务 Preset；不能假设已有可直接使用的通用子 Agent。 | 核对现有 `AgentRole`、Preset 和插件依赖，确定能实际运行的通用 Preset 及可信配置。 |
+| 角色参数 | 请求没有每次委派的业务参数；[创建函数](../../../packages/harness/src/runtime/subagent-in-process-creator.ts)不会接收角色 ID，[角色提示词插件](../../../packages/agents/prompts/character-system-prompt/plugin.ts)也不读取它。 | 设计角色 ID 的校验、跨层传递和消费；明确角色数据加载不属于当前已实现能力。 |
 | 父子结果 | 核心 Run 区分启动交付与最终结果；工具执行结果会返回父 Agent Loop。 | 选择首版结果交付方式，避免只返回运行 ID 后无人等待或释放。 |
 
 ## 三、首版设计方向
@@ -101,7 +101,7 @@ Agent Factory 为实例提供的插件服务建立隔离作用域；在同一父
 #### 当前能力边界与实测
 
 - 当前 `SubagentStartRequest` 没有角色 ID 字段；角色 Preset 和提示词插件也不会因为选择 `character-agent` 而自动读取角色资料。普通 Agent Factory 的 `parameters` 会合并到 `Agent.info.parameters`，但现有 Spawn 创建函数未传入每次业务参数；能否供插件初始化读取仍需设计。
-- [bootstrap](../../../src/agents/core/bootstrap.ts)注册角色、导演、写作和世界初始化主 Agent 等现有 Preset；[AgentRole](../../../src/agents/core/contracts/agent.ts)也是现有角色联合类型。当前没有核实到独立通用子 Agent Preset，第 2 步须确定其合理的类型与装配，不冒用业务 Preset。
+- [bootstrap](../../../src/agents/bootstrap.ts)注册角色、导演、写作和世界初始化主 Agent 等现有 Preset；[AgentRole](../../../packages/harness/src/core/contracts/agent.ts)也是现有角色联合类型。当前没有核实到独立通用子 Agent Preset，第 2 步须确定其合理的类型与装配，不冒用业务 Preset。
 - 当前没有正式的通用 / 角色委派工具、Tool SubAgent 的后台任务或子任务自动完成通知；也没有仅由角色 ID 自动完成资料绑定的调用链。本步未执行真实模型或官方工具调用。
 - 已运行 `pnpm run build:tests`，再运行 `node --test .test-dist/agents/tests/agent-loop-tools.test.js .test-dist/agents/tests/subagent-spawn-public-integration.test.js`：6 项通过，1 项真实 DeepSeek 模型测试跳过。前者验证固定替身驱动的工具调用与结果回到父 Loop 等行为；后者验证可信代码调用正式 Spawn 的句柄、结果和清理。这是**两条分别测试的链路**，不表示父模型调用委派工具的完整链已经跑通。
 
@@ -156,7 +156,7 @@ Agent Factory 为实例提供的插件服务建立隔离作用域；在同一父
 
 #### 第 3 步实现与验证
 
-[通用 Preset](../../../src/agents/generic-subagent/preset.ts)使用 `general` 职责，装配标准 Loop、Session、LLM 和[通用提示词插件](../../../src/agents/generic-subagent/system-prompt.ts)；模型配置由可信调用方提供。当前 Session 持久化记录消息角色和会话信息，未发现 `AgentRole` 字段；本步不改变持久化格式。
+[通用 Preset](../../../packages/harness/src/generic-subagent/preset.ts)使用 `general` 职责，装配标准 Loop、Session、LLM 和[通用提示词插件](../../../packages/harness/src/generic-subagent/system-prompt.ts)；模型配置由可信调用方提供。当前 Session 持久化记录消息角色和会话信息，未发现 `AgentRole` 字段；本步不改变持久化格式。
 
 [通用子 Agent 测试](../../../src/agents/tests/generic-subagent.test.ts)使用固定模型替身，通过正式 Spawn 创建两个实例，检查任务原文、提示词、独立 Session、父历史隔离、结果和释放；同时检查缺少模型配置和提前取消时无子实例遗留。未调用真实模型，模型委派工具和角色 ID 不属于本步。
 

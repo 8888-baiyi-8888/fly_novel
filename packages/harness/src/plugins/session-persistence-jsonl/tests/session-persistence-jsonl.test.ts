@@ -4,7 +4,7 @@ import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { Session } from '@fly-novel/session'
-import { jsonlSessionPersistencePlugin } from '../plugins/session-persistence-jsonl/index.js'
+import { jsonlSessionPersistencePlugin } from '@fly-novel/harness'
 
 test('JSONL 后端持久化事件并拒绝无效会话', async (t) => {
   const directory = await mkdtemp(join(tmpdir(), 'fly-session-'))

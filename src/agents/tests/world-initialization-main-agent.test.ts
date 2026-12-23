@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { resolve } from 'node:path'
 import { test } from 'node:test'
 import { LlmAdapter, type GenerateOptions, type StreamChunk } from '@fly-novel/llm'
-import { bootstrapAgents } from '../core/bootstrap.js'
+import { bootstrapAgents } from '@fly-novel/agents'
 
 class Adapter extends LlmAdapter {
   readonly requests: GenerateOptions[] = []

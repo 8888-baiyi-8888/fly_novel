@@ -144,6 +144,9 @@
       ],
       "@fly-novel/config": [
         "./packages/config/src/index.ts"
+      ],
+      "@fly-novel/harness": [
+        "./packages/harness/src/index.ts"
       ]
     }
   },

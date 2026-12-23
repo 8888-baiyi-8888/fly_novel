@@ -1,5 +1,6 @@
 import type { Context } from '@deepseek-ai/cordis'
-import type { AgentPluginDefinition, AgentPreset } from '../core/contracts/index.js'
+import type { AgentPluginDefinition } from '@fly-novel/harness'
+import type { AgentPreset } from '../roles.js'
 
 const systemPrompt = [
   '你是章节评估 Agent。对照给定的结算故事与相关前文，检查送评稿件的人物、事件和叙述连续性。',

@@ -5,7 +5,7 @@ import test from 'node:test'
 import { LlmAdapter, type GenerateOptions, type StreamChunk, type ToolCallId } from '@fly-novel/llm'
 import configured = require('../call-llm.js')
 import { createWorldInitializationAgentWithWorkspace } from '../agents/index.js'
-import { AgentManager, type Agent } from '@fly-novel/agents'
+import { AgentManager, type Agent } from '@fly-novel/harness'
 
 class WorldFilesAdapter extends LlmAdapter {
   readonly parentRequests: GenerateOptions[] = []

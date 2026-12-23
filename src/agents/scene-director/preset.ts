@@ -1,4 +1,4 @@
-import type { AgentPreset } from '../core/contracts/index.js'
+import type { AgentPreset } from '../roles.js'
 
 /** 组织单个场景演绎的导演 Agent。 */
 export const sceneDirectorAgentPreset: AgentPreset = {

@@ -3,7 +3,7 @@
 ## 仓库结构
 
 - `README.md`：目录职责和使用说明。
-- `agents/`：写作 Agent 工作区包；core/ 定义 Cordis Harness 实例与注册契约，runtime/ 管理装配和生命周期，plugins/ 提供 Harness 插件适配；Session、SystemPrompt 与 Agent Loop 等见[通用插件](../packages/harness/plugins/AGENTS.md)；保留各业务 Agent 实现。
+- `agents/`：小说预设、领域注册和 Deep Agents 写作实现。通用执行由 [Harness](../packages/harness/README.md) 提供。
 - `app/`：应用入口、业务装配和示例。
 - `novel-writing/`：小说写作模块，开发前阅读[小说写作架构](novel-writing/ARCHITECTURE.md)。
 - `story-workflow/`：故事级业务数据和运行能力。

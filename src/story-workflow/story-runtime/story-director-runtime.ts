@@ -1,4 +1,4 @@
-import type { Agent } from '@fly-novel/agents'
+import type { Agent } from '@fly-novel/harness'
 import { LlmError } from '@fly-novel/llm'
 
 export interface DirectorScope { create(role: string): Promise<Agent>; dispose(): Promise<void> }

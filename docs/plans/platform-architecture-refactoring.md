@@ -39,7 +39,7 @@
 
 | 所属代码 | 已有能力 | 迁移要解决的问题 |
 | --- | --- | --- |
-| [Agents](../../src/agents/README.md)、[插件目录](../../src/agents/plugins/AGENTS.md) | Cordis 实例、注册表、Factory、Manager、Loop、Session、工具、子 Agent、小说角色和 Deep Agents 写作入口 | [bootstrap](../../src/agents/core/bootstrap.ts) 直接列出 14 个预设，[注册清单](../../src/agents/plugins/index.ts) 混合通用与角色插件，[AgentRole](../../src/agents/core/contracts/agent.ts) 写入领域角色。直接移动整个 core 会把领域依赖带进 Harness |
+| [Agents](../../src/agents/README.md)、[插件目录](../../src/agents/plugins/AGENTS.md) | Cordis 实例、注册表、Factory、Manager、Loop、Session、工具、子 Agent、小说角色和 Deep Agents 写作入口 | [bootstrap](../../src/agents/bootstrap.ts) 直接列出 14 个预设，[注册清单](../../src/agents/plugins/index.ts) 混合通用与角色插件，[AgentRole](../../packages/harness/src/core/contracts/agent.ts) 写入领域角色。直接移动整个 core 会把领域依赖带进 Harness |
 | [应用装配](../../src/app/README.md)、[Agent 创建入口](../../src/app/agents/AGENTS.md)、[具体工具](../../src/tools/README.md) | 实例创建、授权、工具注册、模型装配、业务流程、命令行和样例 | `src/tools` 与独立包 `@fly-novel/tools` 职责不同。领域装配散在三处，多处从相邻业务目录取内部类型或实现 |
 | [世界初始化](../../src/world-init/README.md) | 工作区、资料目录、共享存储、讨论、影响检查、审阅、发布、发现与交付 | 缺少统一包入口。应用直接使用 `workspace/`、`storage/`、`impact/`、`recovery/`。确认和发布仅能由可信调用方执行 |
 | [故事运行](../../src/story-workflow/README.md) | 故事与场景管理器、执行权、分批推进、审阅、恢复、结算和回报 | [故事导演运行](../../src/story-workflow/story-runtime/story-director-runtime.ts)与[任务会话](../../src/story-workflow/story-runtime/story-task-session.ts)从 Agents 导入 `Agent` 类型。反向的[导演装配](../../src/app/agents/story-director.ts)依赖故事会话，[场景装配](../../src/app/agents/scene-director.ts)依赖工具恢复。合包前须消除反向类型依赖 |

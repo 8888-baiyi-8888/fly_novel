@@ -1,5 +1,7 @@
 import { randomUUID } from 'node:crypto'
-import { bootstrapAgents, characterAgentPreset, type Agent, type CharacterSystemPromptConfig } from '@fly-novel/agents'
+import { bootstrapAgents, characterAgentPreset } from '@fly-novel/agents'
+import { type Agent } from '@fly-novel/harness'
+import { type CharacterSystemPromptConfig } from '@fly-novel/character-system-prompt'
 import type { LlmAdapter } from '@fly-novel/llm'
 import { registerAll } from '@fly-novel/util'
 import { loadConfiguredAdapter } from '../call-llm.js'

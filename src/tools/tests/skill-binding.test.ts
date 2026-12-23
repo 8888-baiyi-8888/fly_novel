@@ -7,7 +7,7 @@ import type { ToolCallId } from '@fly-novel/llm'
 import { SkillService } from '@fly-novel/skill'
 import { ToolsService } from '@fly-novel/tools'
 import { FilesystemSkillProvider } from '@fly-novel/skill-filesystem'
-import { bootstrapAgents } from '../../agents/core/bootstrap.js'
+import { bootstrapAgents } from '@fly-novel/agents'
 import { createTestAgent, withAgentLoop } from '../../agents/tests/agent-loop-fixtures.js'
 
 test('可信装配为不同 Agent 实例隔离来源与加载工具', async (t) => {

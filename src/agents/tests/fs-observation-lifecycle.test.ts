@@ -4,10 +4,10 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import test from 'node:test'
 import type { ForkHistorySource } from '@fly-novel/agent-loop'
-import { jsonlSessionPersistencePlugin } from '@fly-novel/agents'
+import { jsonlSessionPersistencePlugin } from '@fly-novel/harness'
 import { fsObservationPolicyPlugin, fsObservationPolicyPluginDefinition } from '@fly-novel/fs-observation-policy'
 import { FsTargetKey, FsVersion } from '@fly-novel/fs'
-import { bootstrapAgents } from '../core/bootstrap.js'
+import { bootstrapAgents } from '@fly-novel/agents'
 import { createTestAgent, withAgentLoop } from './agent-loop-fixtures.js'
 
 const target = { targetKey: FsTargetKey('file'), displayPath: 'file' }

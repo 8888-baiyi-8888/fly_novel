@@ -2,8 +2,8 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { subagentRunId, type SubagentRunId, type SubagentStartRequest } from '@fly-novel/subagent'
 import type { InProcessAgent, InProcessAgentCreator, InProcessRunDriver } from '@fly-novel/subagent-in-process-driver'
-import type { Agent, CreateAgentOptions } from '../core/index.js'
-import type { AgentManager } from '../runtime/agent-manager.js'
+import type { Agent, CreateAgentOptions } from '@fly-novel/harness'
+import type { AgentManager } from '@fly-novel/harness'
 
 // 编译时验证真实 Agent 和 Manager 可由调用方适配，Driver 包无需依赖 Agent 包。
 function asDriverAgent(agent: Agent): InProcessAgent { return agent }

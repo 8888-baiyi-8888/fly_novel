@@ -5,7 +5,7 @@ import { LlmAdapter, LlmError, type GenerateOptions, type StreamChunk } from '@f
 import { AgentLoopRuntime } from '@fly-novel/agent-loop'
 import type { AgentLoop } from '@fly-novel/agent-loop'
 import { bootstrapAgents, characterAgentPreset, directorAgentPreset } from '@fly-novel/agents'
-import type { AgentFramework } from '@fly-novel/agents'
+import type { AgentFramework } from '@fly-novel/harness'
 import { loadConfiguredAdapter } from '../../app/call-llm.js'
 
 class FixedResponseAdapter extends LlmAdapter {

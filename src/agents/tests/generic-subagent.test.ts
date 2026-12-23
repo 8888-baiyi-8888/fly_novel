@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { LlmAdapter, type GenerateOptions, type StreamChunk } from '@fly-novel/llm'
-import { bootstrapAgents } from '../core/bootstrap.js'
-import { createSpawnAgentCreator } from '../runtime/subagent-in-process-creator.js'
-import { genericSubagentPreset } from '../generic-subagent/preset.js'
+import { bootstrapAgents } from '@fly-novel/agents'
+import { createSpawnAgentCreator } from '@fly-novel/harness'
+import { genericSubagentPreset } from '@fly-novel/harness'
 import { createTestAgent, withAgentLoop } from './agent-loop-fixtures.js'
 
 class CaptureAdapter extends LlmAdapter {

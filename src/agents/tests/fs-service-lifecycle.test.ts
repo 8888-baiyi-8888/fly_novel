@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import type { Context } from '@deepseek-ai/cordis'
 import { FileSystem, FsError, FsTargetKey, FsVersion } from '@fly-novel/fs'
-import { bootstrapAgents } from '../core/bootstrap.js'
+import { bootstrapAgents } from '@fly-novel/agents'
 import { createTestAgent, withAgentLoop } from './agent-loop-fixtures.js'
 
 // 此替身只验证服务装配，不实现文件操作。

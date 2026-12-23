@@ -1,7 +1,7 @@
 import { mkdir, realpath } from 'node:fs/promises'
 import { resolve, join } from 'node:path'
 import { createInterface } from 'node:readline'
-import type { Agent } from '@fly-novel/agents'
+import type { Agent } from '@fly-novel/harness'
 import { createWorldInitializationAgentWithWorkspace } from './agents/index.js'
 
 /** 创建缺失的调试目录；已有文件和目录保持原样。 */

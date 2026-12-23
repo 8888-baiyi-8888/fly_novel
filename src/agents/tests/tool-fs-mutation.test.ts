@@ -9,7 +9,7 @@ import { fsSandboxPluginDefinition } from '@fly-novel/fs-sandbox'
 import { sandboxPolicyPluginDefinition } from '@fly-novel/sandbox-policy'
 import { fsObservationPolicyPluginDefinition } from '@fly-novel/fs-observation-policy'
 import { toolFsMutationPluginDefinition, toolFsReadPluginDefinition } from '@fly-novel/tool-fs'
-import { bootstrapAgents } from '../core/bootstrap.js'
+import { bootstrapAgents } from '@fly-novel/agents'
 import { createTestAgent, withAgentLoop } from './agent-loop-fixtures.js'
 
 test('真实工具链按观察与沙箱执行写入、编辑并拒绝越界', async t => {

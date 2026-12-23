@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { subagentRunId, type SubagentProvider, type SubagentStartRequest } from '@fly-novel/subagent'
-import type { Agent } from '../core/contracts/agent.js'
+import type { Agent } from '@fly-novel/harness'
 
 // 编译时验证现有 Agent 实例可直接作为父 Agent 使用。
 function requestFor(agent: Agent, signal: AbortSignal): SubagentStartRequest {

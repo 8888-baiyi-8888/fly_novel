@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { bootstrapAgents, characterAgentPreset, createSpawnAgentCreator } from '@fly-novel/agents'
+import { bootstrapAgents, characterAgentPreset } from '@fly-novel/agents'
+import { createSpawnAgentCreator } from '@fly-novel/harness'
 import { LlmAdapter, type GenerateOptions, type StreamChunk, type ToolCallId } from '@fly-novel/llm'
 import { createCharacterDelegationTool } from '../index.js'
 

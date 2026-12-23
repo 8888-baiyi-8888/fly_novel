@@ -6,7 +6,7 @@ import { fsSandboxPluginDefinition, SandboxedFileSystem } from '@fly-novel/fs-sa
 import { LocalFileSystem } from '@fly-novel/fs-local'
 import { sandboxPolicyPluginDefinition } from '@fly-novel/sandbox-policy'
 import { fsObservationPolicyPluginDefinition } from '@fly-novel/fs-observation-policy'
-import { bootstrapAgents } from '../core/bootstrap.js'
+import { bootstrapAgents } from '@fly-novel/agents'
 import { createTestAgent, withAgentLoop } from './agent-loop-fixtures.js'
 
 test('只读拒绝修改，可信可写策略允许工作区并拒绝非授权兄弟目录', async t => {

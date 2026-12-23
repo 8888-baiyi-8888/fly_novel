@@ -10,9 +10,8 @@ Spawn 请求的可选 `parameters` 由可信创建函数校验并复制，作为
 
 ## 源码布局
 
-- `core/`：Deep Agent 基类、Cordis Harness 的实例 handle、注册表、契约和 bootstrap。
-- `runtime/`：应用模型解析与结构化输出辅助函数，以及 Harness 的 Agent 工厂和管理器。
-- `plugins/`：Harness 的 memory、LLM 服务与插件注册；真实 Agent Loop Runtime 属于独立工作区包 `@fly-novel/agent-loop`。`plugins/index.ts` 汇总各包及模块提供的注册定义。通用 Session 和 SystemPrompt 位于各自独立工作区包中。
+- [领域装配](bootstrap.ts) 汇总预设和插件。通用执行、实例管理与 JSONL 持久化见 [Harness](../../packages/harness/README.md)。
+- `core/` 和 `runtime/` 保留 Deep Agents 基类、记忆和模型辅助。
 - `packages/harness/plugins/fs/`：文件系统能力包；`fs-patch/` 提供补丁解析，`fs/` 提供文件系统服务契约与事件，[`fs-local/`](../../packages/harness/plugins/fs/fs-local/README.md) 提供需显式装配的本机后端；[`fs-observation-policy/`](../../packages/harness/plugins/fs/fs-observation-policy/README.md) 提供文件观察事件策略。
 - `packages/harness/plugins/fs/fs-sandbox/`：独立工作区包，提供[需显式装配的文件修改边界](../../packages/harness/plugins/fs/fs-sandbox/README.md)。
 - `packages/harness/plugins/fs/tool-fs/`：独立工作区包，提供[文件工具及读取范围检查](../../packages/harness/plugins/fs/tool-fs/README.md)。
@@ -29,8 +28,8 @@ Spawn 请求的可选 `parameters` 由可信创建函数校验并复制，作为
 - `packages/harness/plugins/subagent/subagent-persistent-in-process/`：独立工作区包 [持续子 Agent Provider](../../packages/harness/plugins/subagent/subagent-persistent-in-process/README.md)，通过可信创建函数绑定持续身份和会话。
 - `packages/harness/plugins/subagent/subagent-fork-in-process/`：独立工作区包 [Fork Provider](../../packages/harness/plugins/subagent/subagent-fork-in-process/README.md)，从父 Loop 捕获历史并启动独立子实例。
 - `packages/harness/plugins/subagent/tool-subagent/`：独立工作区包 [通用委派工具](../../packages/harness/plugins/subagent/tool-subagent/README.md)，在父 Agent 作用域注册 `delegate`。
-- `generic-subagent/`：通用子 Agent 的 Preset 与职责提示词插件。
-- `plugins/skill/`、`plugins/skill-filesystem/`：独立工作区包，分别提供 Skill 注册查询服务和文件系统来源；各自包含 Cordis 插件及 Harness 注册定义。
+- `packages/harness/src/generic-subagent/`：通用子 Agent 的 Preset 与职责提示词插件。
+- `packages/harness/plugins/skill/`、`packages/harness/plugins/skill-filesystem/`：独立工作区包，分别提供 Skill 注册查询服务和文件系统来源；各自包含 Cordis 插件及 Harness 注册定义。
 - `packages/agents/plugins/map/`：独立工作区包，提供[地图 JSON、受控存储、查询与模型工具定义](../../packages/agents/plugins/map/README.md)；由可信调用方装配工具和 Agent。
 - `packages/agents/plugins/organization/`：独立工作区包，提供[组织及关系 JSON 和初始化受控存储](../../packages/agents/plugins/organization/README.md)；查询工具及 Agent 装配另行开发。
 - `map-agent/`：地图与空间专用 Agent 的 Preset 和职责提示词；[应用入口](../app/README.md)绑定地图插件、目录与会话。
@@ -38,12 +37,12 @@ Spawn 请求的可选 `parameters` 由可信创建函数校验并复制，作为
 - `plugins/tool-skill/`：独立工作区包，注册 Skill 加载工具并发布模型可见目录。
 - `character/`、`director/`、`writer/`：各 Agent 的业务实现与专属类型；`character/` 另含 Harness 角色插件样例和定义列表。
 - [`scene-director/`](scene-director/)：单场演绎导演的内置 Preset 和专用系统提示词，实例与会话由[应用层场景导演入口](../app/agents/scene-director.ts)装配。
-- `character/plugins/system-prompt/`、`director/plugins/system-prompt/`：角色和导演的专有提示词插件独立工作区包，包含各自的 Harness 注册定义。
-- `character-creator/plugins/system-prompt/`：角色设定创建的[专有提示词插件](../../packages/agents/prompts/character-creator-system-prompt/README.md)，与角色扮演职责独立；需可信应用配置默认生成数量。
+- `packages/agents/prompts/character-system-prompt/`、`packages/agents/prompts/director-system-prompt/`：角色和导演的专有提示词插件独立工作区包，包含各自的 Harness 注册定义。
+- `packages/agents/prompts/character-creator-system-prompt/`：角色设定创建的[专有提示词插件](../../packages/agents/prompts/character-creator-system-prompt/README.md)，与角色扮演职责独立；需可信应用配置默认生成数量。
 - `character-creator/preset.ts`：角色设定创建 Agent 的 Preset，组合提示词、Loop、LLM、Session 和工具服务；资料工具由可信应用注册。
 - `world-basics/`：世界基础信息 Agent 的 Preset 和[专有提示词插件](../../packages/agents/prompts/world-basics-system-prompt/README.md)；文件和目录能力由[独立应用入口](../app/README.md)显式装配。
 - `world-initialization-main-agent/preset.ts`：世界初始化主 Agent 的内置 Preset，组合提示词、Skill 及基础服务。
-- `world-initialization-main-agent/plugins/system-prompt/`：世界初始化主 Agent 的专有提示词插件独立工作区包，包含 Harness 注册定义。
+- `packages/agents/prompts/world-initialization-system-prompt/`：世界初始化主 Agent 的专有提示词插件独立工作区包，包含 Harness 注册定义。
 - `world-initialization-main-agent/skills/`：世界初始化主 Agent 的 Skill 样例；运行时来源由可信应用提供。
 - `tests/`：按包运行的自动化测试。
 
@@ -80,7 +79,8 @@ Agent 初始化先激活父作用域，再等待所选插件及其依赖链启�
 以下示例展示可信代码直接委派；`adapter`、`provider` 和 `model` 由应用提供。父 Agent 与子 Agent 使用同一配置仅为演示，应用可以分别配置。
 
 ```ts
-import { bootstrapAgents, characterAgentPreset, createSpawnAgentCreator } from '@fly-novel/agents'
+import { bootstrapAgents, characterAgentPreset } from '@fly-novel/agents'
+import { createSpawnAgentCreator } from '@fly-novel/harness'
 import type { LlmAdapter } from '@fly-novel/llm'
 
 async function delegate(adapter: LlmAdapter, provider: string, model: string) {

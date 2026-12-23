@@ -1,4 +1,4 @@
-import type { AgentPreset } from '../core/contracts/index.js'
+import type { AgentPreset } from '../roles.js'
 
 export const directorAgentPreset: AgentPreset = {
   id: 'director-agent',

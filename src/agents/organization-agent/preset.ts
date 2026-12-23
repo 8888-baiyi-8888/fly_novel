@@ -1,4 +1,4 @@
-import type { AgentPreset } from '../core/contracts/index.js'
+import type { AgentPreset } from '../roles.js'
 
 /** 组织工具与存储由可信应用装配。 */
 export const organizationAgentPreset: AgentPreset = {

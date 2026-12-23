@@ -4,7 +4,7 @@ import type { Context } from '@deepseek-ai/cordis'
 import { LlmAdapter, type GenerateOptions, type StreamChunk } from '@fly-novel/llm'
 import { subagentRunId, type SubagentProvider, type SubagentStartRequest } from '@fly-novel/subagent'
 import { startInProcessRun } from '@fly-novel/subagent-in-process-driver'
-import { bootstrapAgents } from '../core/bootstrap.js'
+import { bootstrapAgents } from '@fly-novel/agents'
 import { createTestAgent, EchoLlmAdapter, withAgentLoop } from './agent-loop-fixtures.js'
 
 function deferred<T>() {

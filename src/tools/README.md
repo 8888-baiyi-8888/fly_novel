@@ -2,7 +2,7 @@
 
 `subagent-character/delegate-character.ts` 提供角色专用工具 `createCharacterDelegationTool`。可信调用方使用同一父 Agent 的 SubAgent 服务和身份创建工具，并负责将其注册到该 Agent 的 Tools 服务；它直接使用 SubAgent 底层，不依赖通用委派工具包。模型提供任务和角色 ID，工具选择 `character-agent`，把 ID 作为创建参数交给子 Agent，前台等待结果并释放运行。角色 Agent 当前不会根据 ID 检索资料，模型所需的角色资料仍由调用方在任务中提供。
 
-`index.ts` 是普通具体工具的统一导出入口，应用可以从该入口导入 `readFileTool` 和 `createCharacterDelegationTool`。Skill 工具使用其独立工作区包入口。
+`index.ts` 是普通具体工具的统一导出入口，应用可以从该入口导入 `createCharacterDelegationTool`。Skill 工具使用其独立工作区包入口。
 
 
 
@@ -16,7 +16,7 @@
 
 `catalog_check_page` 检查已登记成果的单页，返回负责人、文件状态及分页进度；取消时保留已完成结果。全量完成的判断与版本限制见[目录服务说明](../world-init/README.md)。
 
-`filesystem/read-file.ts` 定义 `read_file`，通过 `execute({ path }, { callId, name, workingDirectory, signal })` 直接读取授权目录内不超过 1 MiB 的 UTF-8 普通文件。绝对路径、越界路径和解析后指向目录外的符号链接被拒绝；无效 UTF-8 和文件系统错误会使调用失败。授权目录必须由可信调用方提供，路径检查不保证抵御其他进程在检查与打开之间恶意替换目录或符号链接，调用方应确保授权目录不被不可信进程并发修改。
+[Harness 通用文件工具](../../packages/harness/src/tools/read-file.ts) 定义 `read_file`，通过 `execute({ path }, { callId, name, workingDirectory, signal })` 直接读取授权目录内不超过 1 MiB 的 UTF-8 普通文件。绝对路径、越界路径和解析后指向目录外的符号链接被拒绝；无效 UTF-8 和文件系统错误会使调用失败。授权目录必须由可信调用方提供，路径检查不保证抵御其他进程在检查与打开之间恶意替换目录或符号链接，调用方应确保授权目录不被不可信进程并发修改。
 
 独立工作区包 `@fly-novel/skill-tool-core` 位于 `packages/harness/plugins/skill-tool-core/`，其 `createSkillTool(skills)` 使用可信调用方传入的 Skill 服务。[`tool-skill` 插件](../../packages/harness/plugins/tool-skill/README.md)已加入 Harness 内置注册表，依赖当前 Agent 的 `skills` 和 `tools` 服务，并随作用域注销工具。模型只传入名称；工具通过该服务查询与加载，不能指定来源或路径。文件系统来源检查授权工作目录、元信息、权限和文件边界；加载结果包含名称、来源、资源目录和正文。读取正文中引用的其他资源仍由对应工具独立授权。
 

@@ -5,7 +5,7 @@ import { join } from 'node:path'
 import test from 'node:test'
 import { LlmAdapter, type GenerateOptions, type StreamChunk, type ToolCallId } from '@fly-novel/llm'
 import configured = require('../../app/call-llm.js')
-import { jsonlSessionPersistencePlugin } from '@fly-novel/agents'
+import { jsonlSessionPersistencePlugin } from '@fly-novel/harness'
 import { Context } from '@deepseek-ai/cordis'
 import { LocalFileSystem } from '@fly-novel/fs-local'
 import { WorldAccess } from '@fly-novel/util'

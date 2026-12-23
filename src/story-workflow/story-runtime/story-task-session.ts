@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import type { Agent } from '@fly-novel/agents'
+import type { Agent } from '@fly-novel/harness'
 import type { ToolCallBlock } from '@fly-novel/llm'
 import { z } from 'zod'
 import { PlanStore } from '../records/story-store.js'

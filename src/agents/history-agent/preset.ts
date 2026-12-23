@@ -1,4 +1,4 @@
-import type { AgentPreset } from '../core/contracts/index.js'
+import type { AgentPreset } from '../roles.js'
 
 /** 历史存储和工具由可信应用装配。 */
 export const historyAgentPreset: AgentPreset = {

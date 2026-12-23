@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { LlmAdapter, type GenerateOptions, type StreamChunk, type ToolCallId } from '@fly-novel/llm'
-import { bootstrapAgents } from '../core/bootstrap.js'
-import { createForkAgentCreator } from '../runtime/subagent-in-process-creator.js'
+import { bootstrapAgents } from '@fly-novel/agents'
+import { createForkAgentCreator } from '@fly-novel/harness'
 import { SubagentRuntime } from '@fly-novel/subagent'
 import { createTestAgent, EchoLlmAdapter, withAgentLoop } from './agent-loop-fixtures.js'
 

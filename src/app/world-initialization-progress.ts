@@ -1,4 +1,4 @@
-import type { Agent } from '@fly-novel/agents'
+import type { Agent } from '@fly-novel/harness'
 import type { ToolCallId } from '@fly-novel/llm'
 
 const toolLabels: Readonly<Record<string, string>> = {

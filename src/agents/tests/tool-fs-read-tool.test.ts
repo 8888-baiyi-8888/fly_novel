@@ -8,7 +8,7 @@ import type { ToolCallId } from '@fly-novel/llm'
 import { LocalFileSystem } from '@fly-novel/fs-local'
 import { fsObservationPolicyPluginDefinition } from '@fly-novel/fs-observation-policy'
 import { toolFsReadPluginDefinition } from '@fly-novel/tool-fs'
-import { bootstrapAgents } from '../core/bootstrap.js'
+import { bootstrapAgents } from '@fly-novel/agents'
 import { createTestAgent, withAgentLoop } from './agent-loop-fixtures.js'
 
 test('真实工具服务读取成功才记录版本，读取期间变化拒绝且不记录', async t => {

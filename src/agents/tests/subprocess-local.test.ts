@@ -4,7 +4,7 @@ import { Context } from '@deepseek-ai/cordis'
 import type { SubprocessSpawnSpec } from '@fly-novel/subprocess'
 import { LocalSubprocessRuntime } from '@fly-novel/subprocess-local'
 import { setTimeout as delay } from 'node:timers/promises'
-import { bootstrapAgents } from '../core/bootstrap.js'
+import { bootstrapAgents } from '@fly-novel/agents'
 import { localSubprocessPluginDefinition } from '@fly-novel/subprocess-local'
 import { createTestAgent, withAgentLoop } from './agent-loop-fixtures.js'
 

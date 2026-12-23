@@ -8,8 +8,8 @@ import { LocalFileSystem } from '@fly-novel/fs-local'
 import { fsObservationPolicyPluginDefinition } from '@fly-novel/fs-observation-policy'
 import type { FsTarget } from '@fly-novel/fs'
 import { parsePatch } from '@fly-novel/fs-patch'
-import { bootstrapAgents } from '../core/bootstrap.js'
-import type { Agent } from '../core/contracts/agent.js'
+import { bootstrapAgents } from '@fly-novel/agents'
+import type { Agent } from '@fly-novel/harness'
 import { createTestAgent, withAgentLoop } from './agent-loop-fixtures.js'
 
 // 可信测试适配器：只在观察或修改完成后发布事件，不是生产文件工具。

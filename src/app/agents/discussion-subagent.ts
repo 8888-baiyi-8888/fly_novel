@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto'
-import { bootstrapAgents, jsonlSessionPersistencePlugin } from '@fly-novel/agents'
+import { bootstrapAgents } from '@fly-novel/agents'
+import { jsonlSessionPersistencePlugin } from '@fly-novel/harness'
 import type { LlmAdapter } from '@fly-novel/llm'
 import { sandboxPolicyPluginDefinition } from '@fly-novel/sandbox-policy'
 import { fsSandboxPluginDefinition } from '@fly-novel/fs-sandbox'

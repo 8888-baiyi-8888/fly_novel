@@ -41,6 +41,9 @@ importers:
       '@fly-novel/fs-sandbox':
         specifier: workspace:*
         version: link:packages/harness/plugins/fs/fs-sandbox
+      '@fly-novel/harness':
+        specifier: workspace:*
+        version: link:packages/harness
       '@fly-novel/history':
         specifier: workspace:*
         version: link:packages/agents/plugins/history
@@ -399,6 +402,66 @@ importers:
         version: link:../../../harness/plugins/system-prompt
 
   packages/config: {}
+
+  packages/harness:
+    dependencies:
+      '@deepseek-ai/cordis':
+        specifier: ^4.0.2
+        version: 4.0.2
+      '@fly-novel/agent-loop':
+        specifier: workspace:*
+        version: link:plugins/loop
+      '@fly-novel/fs':
+        specifier: workspace:*
+        version: link:plugins/fs/fs
+      '@fly-novel/llm':
+        specifier: workspace:*
+        version: link:../llm
+      '@fly-novel/sandbox-policy':
+        specifier: workspace:*
+        version: link:plugins/sandbox/sandbox-policy
+      '@fly-novel/session':
+        specifier: workspace:*
+        version: link:plugins/session
+      '@fly-novel/session-persistence':
+        specifier: workspace:*
+        version: link:plugins/session-persistence
+      '@fly-novel/skill':
+        specifier: workspace:*
+        version: link:plugins/skill
+      '@fly-novel/skill-filesystem':
+        specifier: workspace:*
+        version: link:plugins/skill-filesystem
+      '@fly-novel/subagent':
+        specifier: workspace:*
+        version: link:plugins/subagent/subagent
+      '@fly-novel/subagent-fork-in-process':
+        specifier: workspace:*
+        version: link:plugins/subagent/subagent-fork-in-process
+      '@fly-novel/subagent-in-process-driver':
+        specifier: workspace:*
+        version: link:plugins/subagent/subagent-in-process-driver
+      '@fly-novel/subagent-persistent-in-process':
+        specifier: workspace:*
+        version: link:plugins/subagent/subagent-persistent-in-process
+      '@fly-novel/subagent-spawn-in-process':
+        specifier: workspace:*
+        version: link:plugins/subagent/subagent-spawn-in-process
+      '@fly-novel/system-prompt':
+        specifier: workspace:*
+        version: link:plugins/system-prompt
+      '@fly-novel/tool-skill':
+        specifier: workspace:*
+        version: link:plugins/tool-skill
+      '@fly-novel/tool-subagent':
+        specifier: workspace:*
+        version: link:plugins/subagent/tool-subagent
+      '@fly-novel/tools':
+        specifier: workspace:*
+        version: link:plugins/tools
+      '@fly-novel/util':
+        specifier: workspace:*
+        version: link:../util
 
   packages/harness/plugins/fs/fs:
     dependencies:
@@ -772,9 +835,6 @@ importers:
       '@deepseek-ai/cordis':
         specifier: ^4.0.2
         version: 4.0.2
-      '@fly-novel/agent-loop':
-        specifier: workspace:*
-        version: link:../../packages/harness/plugins/loop
       '@fly-novel/character-creator-system-prompt':
         specifier: workspace:*
         version: link:../../packages/agents/prompts/character-creator-system-prompt
@@ -784,54 +844,12 @@ importers:
       '@fly-novel/director-system-prompt':
         specifier: workspace:*
         version: link:../../packages/agents/prompts/director-system-prompt
-      '@fly-novel/llm':
+      '@fly-novel/harness':
         specifier: workspace:*
-        version: link:../../packages/llm
-      '@fly-novel/sandbox-policy':
-        specifier: workspace:*
-        version: link:../../packages/harness/plugins/sandbox/sandbox-policy
-      '@fly-novel/session':
-        specifier: workspace:*
-        version: link:../../packages/harness/plugins/session
-      '@fly-novel/session-persistence':
-        specifier: workspace:*
-        version: link:../../packages/harness/plugins/session-persistence
-      '@fly-novel/skill':
-        specifier: workspace:*
-        version: link:../../packages/harness/plugins/skill
-      '@fly-novel/skill-filesystem':
-        specifier: workspace:*
-        version: link:../../packages/harness/plugins/skill-filesystem
-      '@fly-novel/subagent':
-        specifier: workspace:*
-        version: link:../../packages/harness/plugins/subagent/subagent
-      '@fly-novel/subagent-fork-in-process':
-        specifier: workspace:*
-        version: link:../../packages/harness/plugins/subagent/subagent-fork-in-process
-      '@fly-novel/subagent-in-process-driver':
-        specifier: workspace:*
-        version: link:../../packages/harness/plugins/subagent/subagent-in-process-driver
-      '@fly-novel/subagent-persistent-in-process':
-        specifier: workspace:*
-        version: link:../../packages/harness/plugins/subagent/subagent-persistent-in-process
-      '@fly-novel/subagent-spawn-in-process':
-        specifier: workspace:*
-        version: link:../../packages/harness/plugins/subagent/subagent-spawn-in-process
+        version: link:../../packages/harness
       '@fly-novel/system-prompt':
         specifier: workspace:*
         version: link:../../packages/harness/plugins/system-prompt
-      '@fly-novel/tool-skill':
-        specifier: workspace:*
-        version: link:../../packages/harness/plugins/tool-skill
-      '@fly-novel/tool-subagent':
-        specifier: workspace:*
-        version: link:../../packages/harness/plugins/subagent/tool-subagent
-      '@fly-novel/tools':
-        specifier: workspace:*
-        version: link:../../packages/harness/plugins/tools
-      '@fly-novel/util':
-        specifier: workspace:*
-        version: link:../../packages/util
       '@fly-novel/world-basics-system-prompt':
         specifier: workspace:*
         version: link:../../packages/agents/prompts/world-basics-system-prompt

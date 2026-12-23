@@ -1,4 +1,4 @@
-import type { AgentPreset } from '../core/contracts/index.js'
+import type { AgentPreset } from '../roles.js'
 
 /** 世界初始化主 Agent 的基础装配；模型和 Skill 来源由可信应用提供。 */
 export const worldInitializationMainAgentPreset: AgentPreset = {

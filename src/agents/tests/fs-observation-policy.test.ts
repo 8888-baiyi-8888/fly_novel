@@ -4,7 +4,7 @@ import test from 'node:test'
 import { FsTargetKey, FsVersion } from '@fly-novel/fs'
 import type { FsTarget, FsWriteIntent } from '@fly-novel/fs'
 import { fsObservationPolicyPluginDefinition } from '@fly-novel/fs-observation-policy'
-import { bootstrapAgents } from '../core/bootstrap.js'
+import { bootstrapAgents } from '@fly-novel/agents'
 import { createTestAgent, withAgentLoop } from './agent-loop-fixtures.js'
 
 const policyRequire = createRequire(require.resolve('@fly-novel/fs-observation-policy'))

@@ -1,5 +1,6 @@
 import type { Context } from '@deepseek-ai/cordis'
 import type {} from '@fly-novel/sandbox-policy'
+import type {} from '@fly-novel/fs'
 import { AgentInstance } from '../core/agent.js'
 import type {
   AgentInfo,

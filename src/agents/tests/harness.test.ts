@@ -5,8 +5,8 @@ import { subagentRunId, type SubagentRun } from '@fly-novel/subagent'
 import { startInProcessRun } from '@fly-novel/subagent-in-process-driver'
 import { LlmAdapter, type GenerateOptions, type MessageId, type StreamChunk } from '@fly-novel/llm'
 import { loadConfiguredAdapter } from '../../app/call-llm.js'
-import { bootstrapAgents } from '../core/bootstrap.js'
-import type { AgentFramework } from '../core/bootstrap.js'
+import { bootstrapAgents } from '@fly-novel/agents'
+import type { AgentFramework } from '@fly-novel/harness'
 import { createTestAgent, withAgentLoop } from './agent-loop-fixtures.js'
 
 declare module '@deepseek-ai/cordis' {

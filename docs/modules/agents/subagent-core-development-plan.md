@@ -14,14 +14,14 @@
 
 官方服务的一次性 `start()` 在 Provider 发布运行后返回句柄；句柄中的结果异步结算，调用方负责释放。Provider 在发布前负责失败清理。官方还提供持续会话及其他能力，本步骤仅借鉴与一次性模拟启动有关的职责和所有权边界，不声称两者接口或完整行为相同。
 
-项目的 [Agent 契约](../../../src/agents/core/contracts/agent.ts)提供实例身份、运行、取消和销毁；[Agent Manager](../../../src/agents/runtime/agent-manager.ts)管理普通 Agent 实例，并不管理委派关系。当前 Agent 的 `run()` 返回文本结果，尚无官方所需的子 Agent 持续会话及通知接口。核心服务不直接调用 Factory 或把现有 Agent Manager 当作官方 SubAgent 管理器。
+项目的 [Agent 契约](../../../packages/harness/src/core/contracts/agent.ts)提供实例身份、运行、取消和销毁；[Agent Manager](../../../packages/harness/src/runtime/agent-manager.ts)管理普通 Agent 实例，并不管理委派关系。当前 Agent 的 `run()` 返回文本结果，尚无官方所需的子 Agent 持续会话及通知接口。核心服务不直接调用 Factory 或把现有 Agent Manager 当作官方 SubAgent 管理器。
 
 ## 开发步骤
 
 ### 1. 对照入口与划定职责
 
 1. 从官方 `registerProvider()`、`getProvider()` 和一次性 `start()` 出发，阅读其调用的必要代码，再核对 `SubagentProvider`、`SubagentRun` 和 `SubagentResult`。
-2. 对照项目 [Harness 使用说明](../../../src/agents/README.md)、[插件注册汇总](../../../src/agents/plugins/index.ts)、[Agent Factory](../../../src/agents/runtime/agent-factory.ts) 和现有插件测试，确认 Context 作用域与插件装配方式。
+2. 对照项目 [Harness 使用说明](../../../src/agents/README.md)、[插件注册汇总](../../../src/agents/plugins/index.ts)、[Agent Factory](../../../packages/harness/src/runtime/agent-factory.ts) 和现有插件测试，确认 Context 作用域与插件装配方式。
 3. 写出职责边界：服务负责注册、查找、启动路由及本步骤约定的运行标识；Provider 负责具体启动；调用方接收句柄并负责释放。标出官方依赖的 Session、事件和持续会话能力，不将其假定为项目已有能力。
 4. 确认服务实例的作用域，以及后续 Provider 如何与调用方访问同一注册表；使用实际 Cordis 装配验证，不能仅凭类型声明推断服务共享。
 
@@ -42,7 +42,7 @@
 
 #### 项目装配验证与建议
 
-项目 [Agent Factory](../../../src/agents/runtime/agent-factory.ts) 从根 Context 派生每个 Agent 的 Context，并隔离 Preset 中插件声明提供的服务；[AgentInstance](../../../src/agents/core/agent.ts) 在该 Agent 的作用域中装配插件。现有 [Provider 插件](../../../packages/harness/plugins/skill-filesystem/plugin.ts)展示了通过 `inject` 获取同作用域服务、通过 Effect 注销注册的方式。
+项目 [Agent Factory](../../../packages/harness/src/runtime/agent-factory.ts) 从根 Context 派生每个 Agent 的 Context，并隔离 Preset 中插件声明提供的服务；[AgentInstance](../../../packages/harness/src/core/agent.ts) 在该 Agent 的作用域中装配插件。现有 [Provider 插件](../../../packages/harness/plugins/skill-filesystem/plugin.ts)展示了通过 `inject` 获取同作用域服务、通过 Effect 注销注册的方式。
 
 使用现有构建产物和临时模拟插件进行了实际装配：根 Context 中的模拟服务可被两个 Agent 继承；两个 Agent 通过 Preset 分别装配的模拟服务是不同实例；同一 Agent 内的 Provider 插件访问该 Agent 的服务；销毁其中一个 Agent 后，其 Provider 注册被移除，另一 Agent 的注册仍在。验证命令为 `node tmp/subagent-scope-study.cjs`，输出 `PASS: root service inherited; sibling provider shares local service; Agents isolated; provider cleanup scoped`。该脚本是被 Git 忽略的临时验证文件，依赖当时已有的构建产物，并非项目维护的测试入口；实验只验证现有 Cordis 装配，不验证 SubAgent 实现。
 

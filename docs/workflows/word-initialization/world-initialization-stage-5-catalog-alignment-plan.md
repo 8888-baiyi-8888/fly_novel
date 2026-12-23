@@ -62,7 +62,7 @@
 | 环节 | 当前代码 | 下一步需要建立的连接 |
 | --- | --- | --- |
 | 发现 | [目录服务](../../../src/world-init/workspace/catalog/service.ts)的 `search` 每页读取目录快照并逐条计算状态；`catalog_search` 暴露分页。记录顺序按路径排序，第二页需携带目录文件摘要版本。 | 增加显式检查入口，保留各条状态、扫描版本和覆盖范围；当前 `search` 中途取消会抛错，不能直接声称保留了本页已检查结果。 |
-| 读取 | [普通 `read`](../../../packages/harness/plugins/fs/tool-fs/read.ts)每次最多 2000 行、50 KiB 输出，单行也可能截断；[旧 `read_file`](../../../src/tools/filesystem/read-file.ts)最多 1 MiB，完整读取但不返回文件摘要或版本。 | 使用目录服务的原始字节读取、目标及前后版本检查提供完整文本和凭据；不能把截断的普通读取或旧 `read_file` 当作完整读取证明。 |
+| 读取 | [普通 `read`](../../../packages/harness/plugins/fs/tool-fs/read.ts)每次最多 2000 行、50 KiB 输出，单行也可能截断；[旧 `read_file`](../../../packages/harness/src/tools/read-file.ts)最多 1 MiB，完整读取但不返回文件摘要或版本。 | 使用目录服务的原始字节读取、目标及前后版本检查提供完整文本和凭据；不能把截断的普通读取或旧 `read_file` 当作完整读取证明。 |
 | 委派 | [角色委派工具](../../../src/tools/subagent-character/delegate-character-creator.ts)只接收 `task`，固定 `character-creator`；通用 `delegate` 使用 `spawn` 和固定只读 Preset。`persistent` 路由接受可信绑定，模型参数不能指定创建配置。 | 世界入口从可信配置注册负责人和其专用工具的对应关系；保持角色专用工具职责，另一个负责人使用测试工具与绑定，不能把通用只读 `delegate` 当作负责人更新工具。 |
 | 更新与复查 | `catalog_update` 输入只有 `path`、`summary`、`revision`；服务在内部两次计算文件摘要，发布后返回 `fileStatus`。 | 增加实例绑定的读取凭据，核验所读摘要与提交时内容；主 Agent 在委派返回后再调用 `catalog_read`，而不是把子 Agent 文本回复视为对齐证明。 |
 | 生命周期 | 世界入口持有目录服务；主 Agent 释放后关闭服务。角色 Agent 独立创建与销毁，但当前入口在创建子实例前就调用一次 `catalog.bind(creator.agentId)` 并把同一绑定复用于后续实例。 | 每次子实例创建时新建受限绑定；关闭该实例时撤销其凭据，世界服务及其他身份的绑定继续可用。不能以当前复用绑定直接满足“实例关闭即撤销”。 |

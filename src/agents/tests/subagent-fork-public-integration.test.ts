@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { bootstrapAgents, characterAgentPreset, createForkAgentCreator } from '@fly-novel/agents'
+import { bootstrapAgents, characterAgentPreset } from '@fly-novel/agents'
+import { createForkAgentCreator } from '@fly-novel/harness'
 import { LlmAdapter, type GenerateOptions, type StreamChunk } from '@fly-novel/llm'
 
 function deferred() {

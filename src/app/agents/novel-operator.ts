@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto'
-import { bootstrapAgents, genericSubagentPreset } from '@fly-novel/agents'
+import { bootstrapAgents } from '@fly-novel/agents'
+import { genericSubagentPreset } from '@fly-novel/harness'
 import type { NovelOperations } from '../../novel-writing/index.js'
 import { createChaptersOperationTool, createNovelOperationTool, createReadNovelTool } from '../../tools/novel-writing/index.js'
 import { loadConfiguredAdapter } from '../call-llm.js'

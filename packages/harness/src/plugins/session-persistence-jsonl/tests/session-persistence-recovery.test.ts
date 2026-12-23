@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { createAssistantMessage, createSystemMessage, createToolResultMessage, createUserMessage, type ToolCallId } from '@fly-novel/llm'
 import { sessionPlugin, type SessionEvent } from '@fly-novel/session'
-import { jsonlSessionPersistencePlugin } from '../plugins/session-persistence-jsonl/index.js'
+import { jsonlSessionPersistencePlugin } from '@fly-novel/harness'
 
 test('Session 事件写入真实 JSONL 并恢复模型历史', async (t) => {
   const directory = await mkdtemp(join(tmpdir(), 'fly-session-recovery-'))

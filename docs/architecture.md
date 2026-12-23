@@ -20,7 +20,7 @@ Story Workflow 的 Scene Runtime 提供已保存场景的独立启动和状态�
 | [scripts](../scripts/AGENTS.md) | 工作区依赖校验与测试发现。 |
 | `src/` | 项目源码与所属模块的测试，包含应用入口、Agent 和工具。详见[源码目录说明](../src/README.md)。 |
 | `clients/` | 小说工作台的客户端，浏览器端的应用接入边界见 [Web 工作台说明](../clients/web/README.md)。 |
-| `src/agents/` | Harness 按 Agent 隔离插件服务；文件后端、观察策略与修改策略由可信调用方显式装配。[七个独立资料插件](../packages/agents/plugins/AGENTS.md)提供各自的格式、存储、查询与工具。业务模块按包名直接使用资料能力，插件不反向依赖工作流或领域装配。世界初始化入口和 Session 装配见[应用说明](../src/app/README.md)和 [Agent 包说明](../src/agents/README.md)。 |
+| `src/agents/` | [领域装配](../src/agents/bootstrap.ts)选择角色和插件。文件后端、观察策略与修改策略由可信调用方显式装配。[七个独立资料插件](../packages/agents/plugins/AGENTS.md)提供各自的格式、存储、查询与工具。业务模块按包名直接使用资料能力，插件不反向依赖工作流或领域装配。世界初始化入口和 Session 装配见[应用说明](../src/app/README.md)和 [Agent 包说明](../src/agents/README.md)。 |
 | `src/world-init/` | 世界初始化业务能力的源码归属，包含世界工作区配置、进程内身份占用及资料目录服务。应用入口为主子 Agent 绑定目录权限，见[模块说明](../src/world-init/README.md)和[应用说明](../src/app/README.md)。 |
 | `src/story-workflow/` | 故事级规划、多层模拟演绎、分批推进和整轮结果核查。导演由可信应用装配，见[模块说明](../src/story-workflow/README.md)。 |
 | `docs/` | 面向开发者的项目架构、模块设计、业务工作流和工程决策文档。详见[文档协作规则](AGENTS.md)。 |
@@ -45,6 +45,8 @@ Story Workflow 的 Scene Runtime 提供已保存场景的独立启动和状态�
 ## 工作区依赖
 
 [工具包](../packages/util/README.md)只提供基础能力。文件后端和业务存储通过同一包入口共享进程内目录协调。模型适配和路由由 [LLM](../packages/llm/README.md) 提供，依赖 Util。独立的[配置包](../packages/config/README.md)按进程启动目录定位本机配置。调用方组合模型和配置，LLM 不读取本机凭据。
+
+[Harness](../packages/harness/README.md) 负责 Cordis 执行、会话隔离、取消及实例清理，只依赖通用能力。Agents 选择角色和插件，保留独立的 Deep Agents 路径。故事运行通过 Harness 的 Agent 契约使用导演，实例由可信调用方提供。
 
 应用可依赖能力包，包不得依赖应用。工作区直接依赖在消费方声明，类型与运行时导入使用目标包显式公开的入口。禁止跨包相对路径、内部路径和循环。根类型检查从源码解析，子包产物按依赖顺序构建。依赖检查按最近清单区分宿主和嵌套插件，覆盖迁入工作区新布局的代码。
 

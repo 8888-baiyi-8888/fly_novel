@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto'
-import { bootstrapAgents, jsonlSessionPersistencePlugin, sceneDirectorAgentPreset } from '@fly-novel/agents'
+import { bootstrapAgents, sceneDirectorAgentPreset } from '@fly-novel/agents'
+import { jsonlSessionPersistencePlugin } from '@fly-novel/harness'
 import type { LlmAdapter } from '@fly-novel/llm'
 import { createMapDelegationTool } from '@fly-novel/map'
 import { createPersistentAgentCreator, createPersistentAgentRouter, type PersistentAgentCreatorConfig } from '@fly-novel/subagent-persistent-in-process'

@@ -8,7 +8,7 @@ import { LocalFileSystem } from '@fly-novel/fs-local'
 import { toolFsReadPluginDefinition } from '@fly-novel/tool-fs'
 import { localSubprocessPluginDefinition } from '@fly-novel/subprocess-local'
 import { toolFsSearchPluginDefinition } from '@fly-novel/tool-fs-search'
-import { bootstrapAgents } from '../core/bootstrap.js'
+import { bootstrapAgents } from '@fly-novel/agents'
 import { createTestAgent, withAgentLoop } from './agent-loop-fixtures.js'
 
 class SearchAdapter extends LlmAdapter {

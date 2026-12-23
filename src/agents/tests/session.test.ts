@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict'
 import { afterEach, describe, it } from 'node:test'
 import type { MessageId, UserMessage } from '@fly-novel/llm'
-import { bootstrapAgents } from '../core/bootstrap.js'
+import { bootstrapAgents } from '@fly-novel/agents'
 import { createTestAgent, withAgentLoop } from './agent-loop-fixtures.js'
-import type { AgentFramework } from '../core/bootstrap.js'
+import type { AgentFramework } from '@fly-novel/harness'
 
 function userMessage(text: string): UserMessage {
   return {

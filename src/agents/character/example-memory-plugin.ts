@@ -1,5 +1,5 @@
 import type { Context } from '@deepseek-ai/cordis'
-import type { AgentPluginDefinition } from '../core/contracts/agent.js'
+import type { AgentPluginDefinition } from '@fly-novel/harness'
 
 /** 角色专有插件示例服务；数据只保存在当前 Harness Agent 实例中。 */
 export interface CharacterExampleMemory {

@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto'
-import { bootstrapAgents, writerAgentPreset, type Agent } from '@fly-novel/agents'
+import { bootstrapAgents, writerAgentPreset } from '@fly-novel/agents'
+import { type Agent } from '@fly-novel/harness'
 import type { ToolDefinition } from '@fly-novel/tools'
 import type { NovelWorkspaceReader } from '../../novel-writing/index.js'
 import type { ChapterEvaluation, ChapterMaterial } from '../../novel-writing/chapter/index.js'

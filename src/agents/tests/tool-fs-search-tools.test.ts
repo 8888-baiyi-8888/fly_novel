@@ -7,7 +7,7 @@ import type { ToolCallId } from '@fly-novel/llm'
 import { LocalFileSystem } from '@fly-novel/fs-local'
 import { localSubprocessPluginDefinition } from '@fly-novel/subprocess-local'
 import { toolFsSearchPluginDefinition } from '@fly-novel/tool-fs-search'
-import { bootstrapAgents } from '../core/bootstrap.js'
+import { bootstrapAgents } from '@fly-novel/agents'
 import { createTestAgent, withAgentLoop } from './agent-loop-fixtures.js'
 
 test('真实工具服务搜索文件并拒绝越界目录与链接', async t => {

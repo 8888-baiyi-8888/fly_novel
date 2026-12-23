@@ -4,7 +4,7 @@ import { test } from 'node:test'
 import { LlmAdapter, type GenerateOptions, type StreamChunk } from '@fly-novel/llm'
 import { subagentRunId, type SubagentStartRequest } from '@fly-novel/subagent'
 import { startInProcessRun, type InProcessAgentCreator } from '@fly-novel/subagent-in-process-driver'
-import { bootstrapAgents } from '../core/bootstrap.js'
+import { bootstrapAgents } from '@fly-novel/agents'
 import { EchoLlmAdapter, withAgentLoop } from './agent-loop-fixtures.js'
 
 class CaptureAdapter extends LlmAdapter {

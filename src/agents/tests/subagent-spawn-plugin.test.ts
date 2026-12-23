@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { subagentRunId, type SubagentStartRequest } from '@fly-novel/subagent'
 import type { InProcessAgentCreator } from '@fly-novel/subagent-in-process-driver'
-import { bootstrapAgents } from '../core/bootstrap.js'
+import { bootstrapAgents } from '@fly-novel/agents'
 import { createTestAgent, withAgentLoop } from './agent-loop-fixtures.js'
 
 test('Spawn Provider 在各 Agent 作用域注册并传递类型和任务', async () => {

@@ -29,9 +29,9 @@
 | 对照项 | 项目当前事实 | 开发时需要解决的问题 |
 | --- | --- | --- |
 | 父 Agent | [SubagentStartRequest](../../../packages/harness/plugins/subagent/subagent/types.ts) 只暴露父 Agent 的最小身份视图。 | Driver 如何取得创建子 Agent 所需能力，同时避免核心包与 `@fly-novel/agents` 的循环依赖；不跨包引用内部源码。 |
-| 创建和登记 | [AgentFactory](../../../src/agents/runtime/agent-factory.ts) 创建实例；[AgentManager](../../../src/agents/runtime/agent-manager.ts) 管理创建、ID 冲突和销毁。 | 明确谁拥有创建和释放职责；经 Manager 创建的实例应由对应 Manager 移除，不能只销毁 Agent 而留下登记。 |
+| 创建和登记 | [AgentFactory](../../../packages/harness/src/runtime/agent-factory.ts) 创建实例；[AgentManager](../../../packages/harness/src/runtime/agent-manager.ts) 管理创建、ID 冲突和销毁。 | 明确谁拥有创建和释放职责；经 Manager 创建的实例应由对应 Manager 移除，不能只销毁 Agent 而留下登记。 |
 | 创建期间取消 | 现有 `CreateAgentOptions` 和 Factory 创建入口没有取消信号。 | 定义取消发生在创建前、创建期间、创建完成交接时的处理和等待边界；不能声称能够中断尚未支持取消的初始化。 |
-| 运行与结果 | [Agent](../../../src/agents/core/contracts/agent.ts) 的 `run({ prompt })` 成功返回文本，失败以 Promise 拒绝；`cancel()` 不接收信号。 | 明确任务失败、取消和基础设施故障的映射，不能仅因信号已取消就吞掉不相关的清理或持久化错误。 |
+| 运行与结果 | [Agent](../../../packages/harness/src/core/contracts/agent.ts) 的 `run({ prompt })` 成功返回文本，失败以 Promise 拒绝；`cancel()` 不接收信号。 | 明确任务失败、取消和基础设施故障的映射，不能仅因信号已取消就吞掉不相关的清理或持久化错误。 |
 | Session 与 Fork | [Agent Loop](../../../packages/harness/plugins/loop/README.md) 持有 Session；持久化恢复和普通 Session seed 存在，但公开 Agent 创建入口没有官方式的 Fork 历史参数。 | 不将内部 Session seed 等同于可用的 Fork 接口；历史边界及持久化兼容留到 Fork 设计时确认。 |
 | 关闭边界 | 核心服务关闭会取消并等待尚未交付的启动；已交付句柄由调用方释放。 | Driver 的发布、监听器交接与清理必须和核心服务一致，避免重复释放或产生无人持有的运行。 |
 
@@ -42,7 +42,7 @@ Manager 的单实例清理和整体关闭必须允许父 Agent 等待子 Agent �
 ### 1. 追踪官方与核实项目调用关系
 
 1. 按 `Provider.start()` → `startInProcessRun()` → Agent 创建 → 单次执行 → `result` / `dispose()` 的顺序阅读固定版本源码，标记发布前后资源所有者。
-2. 阅读项目的 [Agent Factory](../../../src/agents/runtime/agent-factory.ts)、[Agent Manager](../../../src/agents/runtime/agent-manager.ts)、[Agent 实例](../../../src/agents/core/agent.ts)、[Agent Loop](../../../packages/harness/plugins/loop/README.md) 和[核心服务](../../../packages/harness/plugins/subagent/subagent/runtime.ts)，对照实际创建、取消与销毁路径。
+2. 阅读项目的 [Agent Factory](../../../packages/harness/src/runtime/agent-factory.ts)、[Agent Manager](../../../packages/harness/src/runtime/agent-manager.ts)、[Agent 实例](../../../packages/harness/src/core/agent.ts)、[Agent Loop](../../../packages/harness/plugins/loop/README.md) 和[核心服务](../../../packages/harness/plugins/subagent/subagent/runtime.ts)，对照实际创建、取消与销毁路径。
 3. 确认 `AgentManager.create()` 初始化完成后才登记，`dispose(id)` 如何等待初始化、移除并销毁；核查失败时的清理和错误传播。确认项目 `Agent.run()` 返回值与官方 Session 结果提取方式的不同。
 4. 整理可复用的能力、尚缺的创建取消能力和当前不支持的官方功能。必要时用受控替身验证交接时序，区分实测结果与源码推断。
 

@@ -4,7 +4,8 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
 import { LlmAdapter, type GenerateOptions, type StreamChunk } from '@fly-novel/llm'
-import { bootstrapAgents, jsonlSessionPersistencePlugin } from '@fly-novel/agents'
+import { bootstrapAgents } from '@fly-novel/agents'
+import { jsonlSessionPersistencePlugin } from '@fly-novel/harness'
 
 class FixedAdapter extends LlmAdapter {
   readonly requests: GenerateOptions[] = []

@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { Context } from '@deepseek-ai/cordis'
-import { bootstrapAgents, directorAgentPreset, jsonlSessionPersistencePlugin } from '@fly-novel/agents'
+import { bootstrapAgents, directorAgentPreset } from '@fly-novel/agents'
+import { jsonlSessionPersistencePlugin } from '@fly-novel/harness'
 import type { ToolDefinition } from '@fly-novel/tools'
 import type { OpenDirectors, StoryPlanningOptions } from '../../story-workflow/index.js'
 import { StoryDirectorSessionCleanupError, type StoryDirectorSession, type StorySessionStorage } from '../../story-workflow/story-runtime/story-task-session.js'

@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto'
-import { bootstrapAgents, type Agent } from '@fly-novel/agents'
+import { bootstrapAgents } from '@fly-novel/agents'
+import { type Agent } from '@fly-novel/harness'
 import { registerAll } from '@fly-novel/util'
 import { loadConfiguredAdapter } from '../call-llm.js'
 import type { ToolDefinition } from '@fly-novel/tools'

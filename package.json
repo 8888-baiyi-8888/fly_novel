@@ -89,7 +89,8 @@
     "@langchain/openai": "^1.5.13",
     "yaml": "^2.9.1",
     "zod": "^4.6.5",
-    "@fly-novel/config": "workspace:*"
+    "@fly-novel/config": "workspace:*",
+    "@fly-novel/harness": "workspace:*"
   },
   "private": true
 }

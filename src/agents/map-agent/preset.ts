@@ -1,4 +1,4 @@
-import type { AgentPreset } from '../core/contracts/index.js'
+import type { AgentPreset } from '../roles.js'
 
 /** 地图 Agent 的职责与基础服务；地图存储和工具由可信应用装配。 */
 export const mapAgentPreset: AgentPreset = {

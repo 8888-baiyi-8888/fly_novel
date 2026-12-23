@@ -25,10 +25,10 @@ node --test --test-name-pattern="LLM 插件由 Preset 选择" .test-dist/agents/
 打开“运行和调试”，选择本机现有的“调试 Cordis Agent Harness 测试（真实请求跳过）”，按 F5。该配置的 `preLaunchTask` 是“编译调试测试”，入口是 `.test-dist/agents/tests/harness.test.js`；默认运行此文件中的全部 Harness 测试，真实模型用例会跳过。要在 VS Code 中只执行第 2 步的用例，可在本机 `.vscode/launch.json` 的该配置中将 `runtimeArgs` 临时改为 `["--test", "--test-isolation=none", "--test-name-pattern=LLM 插件由 Preset 选择"]`；检查第 4、5 步时换成对应命令中的测试名称。随后在下面位置下断点：
 
 1. [测试入口](../../src/agents/tests/harness.test.ts)中“通过外部注册的 Preset 装配角色和导演 Agent”用例：观察 `framework.plugins.list()` 含 `llm`，以及两个内置 Preset 都包含真实 Loop 依赖。
-2. [Agent 工厂](../../src/agents/runtime/agent-factory.ts)中解析 `preset.plugins` 的位置：观察本次 `llm-debug` Preset 选中 `llm`，以及 `options.pluginConfigs.llm` 分别包含 `first`、`second` 路由。
-3. [LLM 插件](../../src/agents/plugins/llm/index.ts)中 `new LlmRuntime(ctx)` 和 `ctx.effect(...)`：观察每个 Agent 创建自己的服务，并注册对应适配器。
+2. [Agent 工厂](../../packages/harness/src/runtime/agent-factory.ts)中解析 `preset.plugins` 的位置：观察本次 `llm-debug` Preset 选中 `llm`，以及 `options.pluginConfigs.llm` 分别包含 `first`、`second` 路由。
+3. [LLM 插件](../../packages/harness/src/plugins/llm/index.ts)中 `new LlmRuntime(ctx)` 和 `ctx.effect(...)`：观察每个 Agent 创建自己的服务，并注册对应适配器。
 4. [LLM 运行时](../../packages/llm/runtime.ts)中 `registerAdapter(...)` 和 `stream(...)`：观察 `first`、`second` 请求各自命中适配器；在第一个 Agent 的服务中请求 `second` 应返回 `NO_ADAPTER` 结束块。
-5. 返回测试用例的 `manager.dispose('first')`：单步进入 [Agent 实例](../../src/agents/core/agent.ts)的 `dispose()`；清理后 `first.context.get('llm')` 为 `undefined`，保存的 `firstLlm` 再请求 `first` 返回 `NO_ADAPTER`，`second` 仍能成功。
+5. 返回测试用例的 `manager.dispose('first')`：单步进入 [Agent 实例](../../packages/harness/src/core/agent.ts)的 `dispose()`；清理后 `first.context.get('llm')` 为 `undefined`，保存的 `firstLlm` 再请求 `first` 返回 `NO_ADAPTER`，`second` 仍能成功。
 
 VS Code 的“继续”跳到下一个断点，“单步跳入”进入当前函数；如果进入 Cordis 依赖源码，可用“单步跳出”回到项目代码。测试中的 `assert` 失败时，终端会显示失败用例和断言位置。
 
@@ -38,7 +38,7 @@ VS Code 的“继续”跳到下一个断点，“单步跳入”进入当前函
 node --test --test-name-pattern="LLM 插件拒绝空配置" .test-dist/agents/tests/harness.test.js
 ```
 
-预期结果同样是 `tests 1`、`pass 1`、`fail 0`。在[失败路径用例](../../src/agents/tests/harness.test.ts)的两次 `manager.create(...)`、[LLM 插件](../../src/agents/plugins/llm/index.ts)的配置检查和路由注册、[Agent 实例](../../src/agents/core/agent.ts)的异常清理处下断点：空 `adapters` 被拒绝；第二条路由的适配器元数据错误使创建失败；`manager.list()` 为空，同一 ID 随后可用有效配置创建。要观察第一条路由的注销，可在 [LLM 运行时](../../packages/llm/runtime.ts)的 `registerAdapter()` 返回的清理函数中下断点，跟进失败后的作用域销毁。
+预期结果同样是 `tests 1`、`pass 1`、`fail 0`。在[失败路径用例](../../src/agents/tests/harness.test.ts)的两次 `manager.create(...)`、[LLM 插件](../../packages/harness/src/plugins/llm/index.ts)的配置检查和路由注册、[Agent 实例](../../packages/harness/src/core/agent.ts)的异常清理处下断点：空 `adapters` 被拒绝；第二条路由的适配器元数据错误使创建失败；`manager.list()` 为空，同一 ID 随后可用有效配置创建。要观察第一条路由的注销，可在 [LLM 运行时](../../packages/llm/runtime.ts)的 `registerAdapter()` 返回的清理函数中下断点，跟进失败后的作用域销毁。
 
 ## 5. 检查内置真实 Loop Preset
 
@@ -78,7 +78,7 @@ Remove-Item Env:\FLY_NOVEL_REAL_LLM_TEST
 
 1. [Harness 测试入口](../../src/agents/tests/harness.test.ts)中“LLM 插件调用真实模型”用例的 `loadConfiguredAdapter(...)`：观察 provider 和 model；不要在调试日志中输出解密后的凭据。
 2. [配置读取](../../src/app/call-llm.ts)的 `readSettings()`、`decryptSecret(...)` 和 `createAdapter(...)`：确认从本机配置选择适配器。
-3. [Agent 工厂](../../src/agents/runtime/agent-factory.ts)处理 `preset.plugins` 的位置及 [LLM 插件](../../src/agents/plugins/llm/index.ts)的 `ctx.effect(...)`：确认 `llm-real` Preset 选择插件，路由注册在本次 Agent 的作用域。
+3. [Agent 工厂](../../packages/harness/src/runtime/agent-factory.ts)处理 `preset.plugins` 的位置及 [LLM 插件](../../packages/harness/src/plugins/llm/index.ts)的 `ctx.effect(...)`：确认 `llm-real` Preset 选择插件，路由注册在本次 Agent 的作用域。
 4. 用例的 `llm.stream(...)`，以及 [DeepSeek 适配器](../../packages/llm/adapters/deepseek.ts)的请求位置：继续执行后观察模型返回的 `block-end` 文本和 `finish` 原因。
 5. 用例结束后的 `afterEach` 与 [LLM 运行时](../../packages/llm/runtime.ts)的路由注销位置：确认 Agent 和适配器路由完成清理。
 

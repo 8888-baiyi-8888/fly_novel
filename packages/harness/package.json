@@ -1,0 +1,36 @@
+{
+  "name": "@fly-novel/harness",
+  "version": "0.0.0",
+  "private": true,
+  "type": "commonjs",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json"
+  },
+  "dependencies": {
+    "@deepseek-ai/cordis": "^4.0.2",
+    "@fly-novel/agent-loop": "workspace:*",
+    "@fly-novel/fs": "workspace:*",
+    "@fly-novel/llm": "workspace:*",
+    "@fly-novel/sandbox-policy": "workspace:*",
+    "@fly-novel/session": "workspace:*",
+    "@fly-novel/session-persistence": "workspace:*",
+    "@fly-novel/skill": "workspace:*",
+    "@fly-novel/skill-filesystem": "workspace:*",
+    "@fly-novel/subagent": "workspace:*",
+    "@fly-novel/subagent-fork-in-process": "workspace:*",
+    "@fly-novel/subagent-in-process-driver": "workspace:*",
+    "@fly-novel/subagent-persistent-in-process": "workspace:*",
+    "@fly-novel/subagent-spawn-in-process": "workspace:*",
+    "@fly-novel/system-prompt": "workspace:*",
+    "@fly-novel/tool-skill": "workspace:*",
+    "@fly-novel/tool-subagent": "workspace:*",
+    "@fly-novel/tools": "workspace:*",
+    "@fly-novel/util": "workspace:*"
+  }
+}

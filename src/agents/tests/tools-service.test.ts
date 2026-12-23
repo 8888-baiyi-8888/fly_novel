@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { bootstrapAgents } from '../core/bootstrap.js'
+import { bootstrapAgents } from '@fly-novel/agents'
 import { defineTool } from '@fly-novel/tools'
 import { createTestAgent, withAgentLoop } from './agent-loop-fixtures.js'
 

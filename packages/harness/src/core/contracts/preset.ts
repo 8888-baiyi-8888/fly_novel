@@ -1,4 +1,4 @@
-import type { AgentParameters, AgentRole } from './agent.js'
+import type { AgentParameters } from './agent.js'
 
 export interface PresetPluginBinding {
   pluginId: string
@@ -9,7 +9,7 @@ export interface AgentPreset {
   id: string
   version: string
   description?: string
-  role: AgentRole
+  role: string
   defaultParameters?: AgentParameters
   plugins: PresetPluginBinding[]
 }

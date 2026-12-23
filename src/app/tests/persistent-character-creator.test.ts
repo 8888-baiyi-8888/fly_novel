@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os'
 import { test } from 'node:test'
 import { LlmAdapter, type GenerateOptions, type StreamChunk } from '@fly-novel/llm'
 import { createPersistentAgentCreator } from '@fly-novel/subagent-persistent-in-process'
-import { bootstrapAgents } from '../../agents/core/bootstrap.js'
+import { bootstrapAgents } from '@fly-novel/agents'
 import { createTestAgent, withAgentLoop } from '../../agents/tests/agent-loop-fixtures.js'
 import { createCharacterCreator } from '../agents/character-creator.js'
 

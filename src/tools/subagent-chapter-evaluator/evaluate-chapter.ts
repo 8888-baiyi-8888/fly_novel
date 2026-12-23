@@ -1,5 +1,5 @@
 import { chapterEvaluatorPreset } from '@fly-novel/agents'
-import type { Agent } from '@fly-novel/agents'
+import type { Agent } from '@fly-novel/harness'
 import { defineTool } from '@fly-novel/tools'
 import { assertChapterBodyFormat, normalizeChapterDraft, parseChapterEvaluation } from '../../novel-writing/chapter/index.js'
 import type { ChapterEvaluation, ChapterMaterial } from '../../novel-writing/chapter/index.js'

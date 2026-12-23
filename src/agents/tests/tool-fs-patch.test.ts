@@ -7,7 +7,7 @@ import { SandboxedFileSystem, fsSandboxPluginDefinition } from '@fly-novel/fs-sa
 import { sandboxPolicyPluginDefinition } from '@fly-novel/sandbox-policy'
 import { fsObservationPolicyPluginDefinition } from '@fly-novel/fs-observation-policy'
 import { toolFsPatchPluginDefinition, toolFsReadPluginDefinition } from '@fly-novel/tool-fs'
-import { bootstrapAgents } from '../core/bootstrap.js'
+import { bootstrapAgents } from '@fly-novel/agents'
 import { createTestAgent, withAgentLoop } from './agent-loop-fixtures.js'
 
 async function setup(t: TestContext) {

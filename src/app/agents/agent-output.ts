@@ -1,4 +1,4 @@
-import type { Agent } from '@fly-novel/agents'
+import type { Agent } from '@fly-novel/harness'
 
 export type AgentOutputListener = (agentName: string, output: string) => void
 

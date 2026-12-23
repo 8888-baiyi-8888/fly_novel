@@ -1,6 +1,6 @@
 import { LlmAdapter } from '@fly-novel/llm'
 import type { GenerateOptions, StreamChunk } from '@fly-novel/llm'
-import type { AgentFramework, CreateAgentOptions, AgentPreset } from '../core/index.js'
+import type { AgentFramework, CreateAgentOptions, AgentPreset } from '@fly-novel/harness'
 
 const provider = 'test-provider'
 const model = 'test-model'
