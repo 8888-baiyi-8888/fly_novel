@@ -1,6 +1,6 @@
 # 初始局势资料契约
 
-本文定义[初始局势计划](world-initialization-stage-6a-initial-situation-plan.md)的版本 1 文件边界；实际存储入口见[局势包](../../../src/agents/plugins/initial-situation/README.md)。
+本文定义[初始局势计划](world-initialization-stage-6a-initial-situation-plan.md)的版本 1 文件边界；实际存储入口见[局势包](../../../packages/agents/plugins/initial-situation/README.md)。
 
 一个世界在负责人目录的 `start.json` 独占保存初始化起点说明；初始化期间可按读取版本更新，调用方须先检查已有历史相对时间等影响，不能静默视为已经换算。说明可表达未知或世界内纪年，不将文件时间当作世界时间；现有历史时间格式不会自动读取或换算该文件。起点确认后的修改和自动影响检查留给后续明确设计。
 

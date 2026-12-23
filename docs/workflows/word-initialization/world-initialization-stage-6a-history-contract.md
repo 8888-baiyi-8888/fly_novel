@@ -1,6 +1,6 @@
 # 历史设定：事件格式与时间契约
 
-本文细化[历史设定详细计划](world-initialization-stage-6a-history-plan.md)的数据契约。版本 1 格式、完整事件图校验、受控文件存储及查询工具由[历史包](../../../src/agents/plugins/history/README.md)提供；候选确认提交及历史 Agent 尚未实现。历史事件资料归世界所有，保存不等于用户确认。
+本文细化[历史设定详细计划](world-initialization-stage-6a-history-plan.md)的数据契约。版本 1 格式、完整事件图校验、受控文件存储及查询工具由[历史包](../../../packages/agents/plugins/history/README.md)提供；候选确认提交及历史 Agent 尚未实现。历史事件资料归世界所有，保存不等于用户确认。
 
 ## 文件、身份和版本
 

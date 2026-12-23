@@ -20,11 +20,11 @@
 
 双世界固定替身和真实模型样例的运行方式与限制见[初始局势验证指南](../../docs/cookbook/initial-situation-agent-validation.md)。
 
-世界发展规划入口 `createWorldDevelopmentAgent` 使用可信世界、负责人目录、Session 和联合规划插件，按配置借用初始局势、历史、地图、组织与人物的只读句柄。世界初始化部署配置可提供 `worldDevelopmentAgent`，主 Agent 使用 `delegate_world_development` 委派，不获得规划写工具。调用方准备[规划插件说明](../agents/plugins/world-development/README.md)列出的子目录和独立 Session 根，并负责借用句柄的生命周期。规划保存或目录登记不代表用户确认。
+世界发展规划入口 `createWorldDevelopmentAgent` 使用可信世界、负责人目录、Session 和联合规划插件，按配置借用初始局势、历史、地图、组织与人物的只读句柄。世界初始化部署配置可提供 `worldDevelopmentAgent`，主 Agent 使用 `delegate_world_development` 委派，不获得规划写工具。调用方准备[规划插件说明](../../packages/agents/plugins/world-development/README.md)列出的子目录和独立 Session 根，并负责借用句柄的生命周期。规划保存或目录登记不代表用户确认。
 
 双世界固定替身与真实模型样例的命令和范围见[世界发展规划验证指南](../../docs/cookbook/world-development-agent-validation.md)。
 
-世界专有内容入口 `createWorldSpecificAgent` 使用可信世界、负责人目录和 Session 装配[专有内容插件](../agents/plugins/world-specific/README.md)，按配置借用地图、组织、人物、历史、初始局势和世界发展规划的只读句柄。世界初始化部署配置可提供 `worldSpecificAgent`，主 Agent 使用 `delegate_world_specific` 委派，不获得专有写工具。调用方准备 `topics/`、`items/`、`candidates/` 和独立 Session 根，并管理借用句柄的生命周期；保存与目录登记不等于用户确认。
+世界专有内容入口 `createWorldSpecificAgent` 使用可信世界、负责人目录和 Session 装配[专有内容插件](../../packages/agents/plugins/world-specific/README.md)，按配置借用地图、组织、人物、历史、初始局势和世界发展规划的只读句柄。世界初始化部署配置可提供 `worldSpecificAgent`，主 Agent 使用 `delegate_world_specific` 委派，不获得专有写工具。调用方准备 `topics/`、`items/`、`candidates/` 和独立 Session 根，并管理借用句柄的生命周期；保存与目录登记不等于用户确认。
 
 双世界固定替身和真实模型样例的运行方式及限制见[世界专有内容 Agent 验证指南](../../docs/cookbook/world-specific-agent-validation.md)。
 

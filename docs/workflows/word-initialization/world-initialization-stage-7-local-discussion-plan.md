@@ -17,9 +17,9 @@
 | --- | --- |
 | 世界入口与会话 | [世界初始化入口](../../../src/app/agents/world-initialization.ts)按可信配置装配主 Agent、各专用 Agent、共享存储、可选目录服务和持久化 Session。Session 保存对话，不能代替当前方案、候选或用户确认状态。 |
 | 资料目录与总览 | [资料目录设计](../../modules/world-information-access.md)及[第 6A 整合计划](world-initialization-stage-6a-integration-delivery-plan.md)约定目录是查找线索，正文需实际读取；总览是独立 Markdown，不自动成为所有模块的权威副本。 |
-| 人物资料 | [人物插件](../../../src/agents/plugins/character/README.md)已有 `character_prepare`、`character_pending_read`、基线摘要及可信应用提交能力；已有候选按角色独占，重复准备可以更新同一候选。角色初始化工具和人物关系工具还提供直接写入能力，需要按讨论阶段限制。既有提交会将角色标为 confirmed，不能直接当成跨模块的第 8 阶段确认流程。 |
-| 地图与组织 | [地图](../../../src/agents/plugins/map/README.md)和[组织](../../../src/agents/plugins/organization/README.md)的初始化工具可以创建或按版本直接更新部分资料；地图地点、连通和组织、成员关系的接口并不完全相同。讨论时不能直接装配能改写当前成果的这些工具。 |
-| 历史、局势、规划和专有内容 | 对应[历史](../../../src/agents/plugins/history/README.md)、[初始局势](../../../src/agents/plugins/initial-situation/README.md)、[世界发展规划](../../../src/agents/plugins/world-development/README.md)和[世界专有内容](../../../src/agents/plugins/world-specific/README.md)插件提供各自的初始化存储和候选能力；其候选范围、状态限制及更新语义需要逐项核实，不能假定已有统一候选工作区。 |
+| 人物资料 | [人物插件](../../../packages/agents/plugins/character/README.md)已有 `character_prepare`、`character_pending_read`、基线摘要及可信应用提交能力；已有候选按角色独占，重复准备可以更新同一候选。角色初始化工具和人物关系工具还提供直接写入能力，需要按讨论阶段限制。既有提交会将角色标为 confirmed，不能直接当成跨模块的第 8 阶段确认流程。 |
+| 地图与组织 | [地图](../../../packages/agents/plugins/map/README.md)和[组织](../../../packages/agents/plugins/organization/README.md)的初始化工具可以创建或按版本直接更新部分资料；地图地点、连通和组织、成员关系的接口并不完全相同。讨论时不能直接装配能改写当前成果的这些工具。 |
+| 历史、局势、规划和专有内容 | 对应[历史](../../../packages/agents/plugins/history/README.md)、[初始局势](../../../packages/agents/plugins/initial-situation/README.md)、[世界发展规划](../../../packages/agents/plugins/world-development/README.md)和[世界专有内容](../../../packages/agents/plugins/world-specific/README.md)插件提供各自的初始化存储和候选能力；其候选范围、状态限制及更新语义需要逐项核实，不能假定已有统一候选工作区。 |
 | 世界基础信息与主 Agent 补充 | 世界基础信息及第一版总览使用文件成果；主 Agent 的草稿目录有写能力。需要识别具体资料及版本，确保讨论候选与原文分离，也不能让普通文件写工具绕开这一边界。 |
 | 跨模块存储 | [共享存储设计](world-initialization-stage-6a-shared-storage-fix-plan.md)使用可信所有者与借用句柄；单可信写入进程不意味着跨文件事务、原子快照或操作系统级隔离。讨论模式应继承相同的生命周期和信任边界。 |
 

@@ -68,25 +68,25 @@
         "./packages/harness/plugins/skill/index.ts"
       ],
       "@fly-novel/map": [
-        "./src/agents/plugins/map/index.ts"
+        "./packages/agents/plugins/map/index.ts"
       ],
       "@fly-novel/history": [
-        "./src/agents/plugins/history/index.ts"
+        "./packages/agents/plugins/history/index.ts"
       ],
       "@fly-novel/initial-situation": [
-        "./src/agents/plugins/initial-situation/index.ts"
+        "./packages/agents/plugins/initial-situation/index.ts"
       ],
       "@fly-novel/world-development": [
-        "./src/agents/plugins/world-development/index.ts"
+        "./packages/agents/plugins/world-development/index.ts"
       ],
       "@fly-novel/world-specific": [
-        "./src/agents/plugins/world-specific/index.ts"
+        "./packages/agents/plugins/world-specific/index.ts"
       ],
       "@fly-novel/character": [
-        "./src/agents/plugins/character/index.ts"
+        "./packages/agents/plugins/character/index.ts"
       ],
       "@fly-novel/organization": [
-        "./src/agents/plugins/organization/index.ts"
+        "./packages/agents/plugins/organization/index.ts"
       ],
       "@fly-novel/skill-filesystem": [
         "./packages/harness/plugins/skill-filesystem/index.ts"

@@ -69,5 +69,5 @@
 以下命令记录历史版本的验收过程。
 
 ```powershell
-node --test ".test-dist/story-workflow/legacy/tests/*.test.js" .test-dist/world-init/tests/initialization-delivery-e2e.test.js .test-dist/agents/tests/character-store.test.js .test-dist/agents/tests/character-system-prompt.test.js
+node --test ".test-dist/story-workflow/legacy/tests/*.test.js" .test-dist/world-init/tests/initialization-delivery-e2e.test.js packages/agents/plugins/character/.test-dist/tests/character-store.test.js .test-dist/agents/tests/character-system-prompt.test.js
 ```

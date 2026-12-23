@@ -1,6 +1,6 @@
 # 世界专有模块资料契约
 
-本文定义[世界专有模块计划](world-initialization-stage-6a-world-specific-content-plan.md)的初始化 JSON 版本 1；实际能力以[插件说明](../../../src/agents/plugins/world-specific/README.md)为准。保存、目录登记或 Agent 返回不代表用户确认。
+本文定义[世界专有模块计划](world-initialization-stage-6a-world-specific-content-plan.md)的初始化 JSON 版本 1；实际能力以[插件说明](../../../packages/agents/plugins/world-specific/README.md)为准。保存、目录登记或 Agent 返回不代表用户确认。
 
 ## 文件与身份
 

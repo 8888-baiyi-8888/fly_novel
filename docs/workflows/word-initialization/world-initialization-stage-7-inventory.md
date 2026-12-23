@@ -16,7 +16,7 @@
 | 世界专有主题和内容 | 按 ID 读取主题、内容及文件版本，内容保留全部主题归属。 | 已确认资料可独占创建候选，未确认资料直接更新；候选没有更新或提交入口。 |
 | 世界基础信息、主 Agent 总览及补充文件 | 文件通过可信读取范围访问；目录登记是线索，不能替代读取正文。 | 基础信息和总览保存工具创建独立文件；主 Agent 普通文件工具可修改草稿根。尚无按可信成果绑定的讨论候选。 |
 
-历史、局势、发展规划和专有内容的候选只接受已确认正文，因此不能直接满足对未确认第一版也隔离修改的要求。各模块的文件版本与查询分页版本用途不同，不应混用。来源分别见[地图](../../../src/agents/plugins/map/README.md)、[人物](../../../src/agents/plugins/character/README.md)、[组织](../../../src/agents/plugins/organization/README.md)、[历史](../../../src/agents/plugins/history/README.md)、[局势](../../../src/agents/plugins/initial-situation/README.md)、[规划](../../../src/agents/plugins/world-development/README.md)和[专有内容](../../../src/agents/plugins/world-specific/README.md)。
+历史、局势、发展规划和专有内容的候选只接受已确认正文，因此不能直接满足对未确认第一版也隔离修改的要求。各模块的文件版本与查询分页版本用途不同，不应混用。来源分别见[地图](../../../packages/agents/plugins/map/README.md)、[人物](../../../packages/agents/plugins/character/README.md)、[组织](../../../packages/agents/plugins/organization/README.md)、[历史](../../../packages/agents/plugins/history/README.md)、[局势](../../../packages/agents/plugins/initial-situation/README.md)、[规划](../../../packages/agents/plugins/world-development/README.md)和[专有内容](../../../packages/agents/plugins/world-specific/README.md)。
 
 人物候选的 `pending.json` 和 `pending.md` 分别保存基线及正文；可信 `commit` 检查基线与候选摘要，将人物标记为 confirmed，并通过备份和操作记录支持中断恢复。保存状态与正文分开，失败时必须核查实际文件；既有恢复针对提交及初始化更新，不等于跨模块事务，也没有讨论身份或候选版本条件更新。
 

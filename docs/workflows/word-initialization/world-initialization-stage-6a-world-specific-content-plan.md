@@ -29,9 +29,9 @@
 ## 已有能力与限制
 
 - [世界基础信息 Agent](../../../src/app/README.md)保存待审 Markdown 成果，按需供其他 Agent 读取。它提供整体背景，但目前不存在可对所有基础信息按路径无关 ID 读取的统一对象服务。
-- [地图](../../../src/agents/plugins/map/README.md)、[组织](../../../src/agents/plugins/organization/README.md)、[人物](../../../src/agents/plugins/character/README.md)、[历史](../../../src/agents/plugins/history/README.md)、[初始局势](../../../src/agents/plugins/initial-situation/README.md)和[世界发展规划](../../../src/agents/plugins/world-development/README.md)各自维护自己的格式、工具、身份与版本；不能假定跨模块自动关联或统一存储已经存在。
+- [地图](../../../packages/agents/plugins/map/README.md)、[组织](../../../packages/agents/plugins/organization/README.md)、[人物](../../../packages/agents/plugins/character/README.md)、[历史](../../../packages/agents/plugins/history/README.md)、[初始局势](../../../packages/agents/plugins/initial-situation/README.md)和[世界发展规划](../../../packages/agents/plugins/world-development/README.md)各自维护自己的格式、工具、身份与版本；不能假定跨模块自动关联或统一存储已经存在。
 - [世界工作区及资料目录](../../../src/world-init/README.md)提供世界、负责人和资料登记；目录简介是导航线索，不能代替成果正文或用户确认。现有专用 Agent 的 Preset、SystemPrompt、Tools、Session、受控文件和可信委派可复用，实际权限以[应用说明](../../../src/app/README.md)及具体装配为准。
-- [世界专有内容插件](../../../src/agents/plugins/world-specific/README.md)提供版本化格式、受控存储和查询工具；专用 Agent 及主 Agent 委派见[应用说明](../../../src/app/README.md)。提示词中的观察方向本身不能证明模型已完成任务。
+- [世界专有内容插件](../../../packages/agents/plugins/world-specific/README.md)提供版本化格式、受控存储和查询工具；专用 Agent 及主 Agent 委派见[应用说明](../../../src/app/README.md)。提示词中的观察方向本身不能证明模型已完成任务。
 
 ## 示例走查
 
@@ -73,7 +73,7 @@ Agent 的工作方式建议如下：
 
 根据用户确认使用版本化 JSON：一个主题有独立的主题资料，专有内容按需拆成可独立定位的文件。这样可以分别读取和更新境界、功法或航行限制，也允许主题只有简短说明而不预先创建全部子项。字段以名称、身份、正文、引用和确需程序判断的状态为主；长篇规则可使用正文文本，不为不同题材预建通用动态 Schema 引擎。
 
-建议为世界专有模块建立 `src/agents/plugins/world-specific/` 专用插件，格式、受控存储、查询、工具定义和 Cordis 注册集中在该插件中。可信应用配置实际负责人的世界目录，以下为可讨论的文件示意：
+建议为世界专有模块建立 `packages/agents/plugins/world-specific/` 专用插件，格式、受控存储、查询、工具定义和 Cordis 注册集中在该插件中。可信应用配置实际负责人的世界目录，以下为可讨论的文件示意：
 
 ```text
 <世界专有内容负责人目录>/

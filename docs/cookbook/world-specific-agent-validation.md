@@ -4,7 +4,7 @@
 
 ```powershell
 pnpm run build:tests
-node --test --test-concurrency=1 .test-dist/agents/tests/world-specific-store.test.js .test-dist/agents/tests/world-specific-tools.test.js .test-dist/app/tests/world-specific-references.test.js .test-dist/app/tests/world-specific-agent.test.js .test-dist/app/tests/world-specific-agent-e2e.test.js
+node --test --test-concurrency=1 packages/agents/plugins/world-specific/.test-dist/tests/world-specific-store.test.js packages/agents/plugins/world-specific/.test-dist/tests/world-specific-tools.test.js .test-dist/app/tests/world-specific-references.test.js .test-dist/app/tests/world-specific-agent.test.js .test-dist/app/tests/world-specific-agent-e2e.test.js
 ```
 
 真实模型检查需要[本机模型配置](../../packages/config/README.md)，会发送请求并产生费用；在 `tmp/specific-real-*` 中保留隔离世界和 Session。测试让 Agent 从世界背景自主识别并保存主题和关联内容，检查实际文件及待审状态；内容质量、未知和留白仍需人工审阅，不验证真实主 Agent 的委派。

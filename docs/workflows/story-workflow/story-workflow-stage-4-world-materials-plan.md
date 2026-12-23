@@ -16,7 +16,7 @@
 | --- | --- | --- |
 | [世界配置](../../../src/world-init/workspace/config.ts)和[初始化交付](../../../src/world-init/README.md) | 可信世界 ID、负责人及目录校验。初始化应用提供按 ID 重读交付，交付内含审阅过的正文、版本、范围、留白及暂留候选。 | 确认最小只读交付入口及句柄归属。交付正文表达所交付版本，故事入口还需核对所选世界和所需资料是否在交付范围。 |
 | [资料目录](../../../src/world-init/workspace/catalog/service.ts)及所属模块存储 | 目录帮助定位已登记资料，`readSharedSource` 可重读正文并校验目录 revision 和实际摘要。地图等结构化存储可按业务 ID 读取。 | 确认哪些来源可作为本次授权下的当前资料。目录状态、暂留候选和不可读内容分别表示。分页未完成时保留范围限制。 |
-| [地图存储与查询](../../../src/agents/plugins/map/README.md)及[地图 Agent 入口](../../../src/app/agents/map-agent.ts) | 地图提供按 ID 读取、局部查询及图一致性校验。现有地图 Agent 具备面向初始化工作区的装配和生命周期管理。 | 初始化地图 Agent 装配含写能力。故事补充须核查可复用的委派和只读地图能力，按故事用途限制可见资料，以结构化提案返回结果。 |
+| [地图存储与查询](../../../packages/agents/plugins/map/README.md)及[地图 Agent 入口](../../../src/app/agents/map-agent.ts) | 地图提供按 ID 读取、局部查询及图一致性校验。现有地图 Agent 具备面向初始化工作区的装配和生命周期管理。 | 初始化地图 Agent 装配含写能力。故事补充须核查可复用的委派和只读地图能力，按故事用途限制可见资料，以结构化提案返回结果。 |
 | [故事记录和进度核查](../../../src/story-workflow/README.md) | 现有运行、故事、场景身份和暂停继续路径可关联读取及补充证据。 | 约定来源凭据、补充结果的归属和重读规则。保留既有独立规划和无世界绑定记录的语义。 |
 
 ## 读取与补充边界
@@ -44,8 +44,8 @@
 | 初始化交付 | 可信调用方指定世界、各业务记录根、Session 根和交付 UUID。`openWorldInitializationWorkflow` 返回 `workflow`，由 `workflow.readDelivery(id)` 读取 `<delivery>/deliveries/<id>.json`。返回值含交付文件 `FsVersion`、格式版本 1、`reviewVersion` 及各所选正文的来源版本和摘要。 | 读取校验外层世界与交付 ID、文件边界及记录格式。文件缺失、路径失配、重复键、未知版本、编码或大小异常及读取期间变化都会拒绝。现有入口需要整套初始化业务服务与协调器。调用方等待 `opened.close()`，文件后端、模块存储和 Session 服务由借出者关闭。见[应用装配](../../../src/app/world-initialization-entry.ts#L23)、[交付读取](../../../src/world-init/recovery/delivery.ts#L239)及[固定替身重开测试](../../../src/world-init/tests/initialization-delivery-e2e.test.ts#L107)。 |
 | 交付范围与历史正文 | `review.artifacts` 保存选定 `target`、来源 `version`、完整 `content` 与 SHA-256 `digest`。正文或 `notes` 可保留留白。`uncovered` 与 `acknowledgedUncovered` 分别记录未覆盖项与知悉决定。`deferred` 保存暂留候选的 ID、版本、目标和摘要。 | 重读返回历史快照，当前读入口没有逐项重算正文摘要或复核当前正文。候选正文需按候选身份另读。实现明确把目录及登记成果状态列入交付未复核范围，已交付的模块正文仍可保留 `suggested`。见[交付结构](../../../src/world-init/recovery/delivery.ts#L19)、[未覆盖项](../../../src/world-init/recovery/delivery.ts#L133)及[暂留测试](../../../src/world-init/tests/recovery-orchestrator.test.ts#L77)。 |
 | 资料目录和当前正文 | 可信装配以同世界 `agentId` 绑定 `CatalogService`。`read`、`search` 定位登记项。`readSharedSource(path, revision)` 按登记负责人解析实际文件，返回正文、实际摘要和 `current` 或 `stale`。后续页使用同一目录版本和 `nextOffset`。 | 文件须位于登记负责人的专属目录。共享读取允许同世界跨负责人读取登记正文，`readSource` 仅给本人签发更新凭据。应用须另行限制本轮可读路径。旧 revision、越权路径、文件缺失、超限及编码错误有不同失败方式。绑定由使用者关闭，服务及后端由装配方关闭。见[目录服务](../../../src/world-init/workspace/catalog/service.ts#L87)及[路径校验](../../../src/world-init/workspace/catalog/path.ts#L19)。 |
-| 模块业务读取 | 可信应用按世界、负责人及业务 ID 使用 `MapStore.readOverview/readPlace/readConnection` 和 `MapQueries`。发展规划使用 `DevelopmentStore.readDocument(kind, id)`，初始局势使用 `SituationStore.readStart/readOverview/readSituation`。模块读返回正文、路径及文件版本。 | 地图核对身份、格式、父级图和查询版本。只读模式限制写入，地点范围仍由应用筛选。`SharedMapStorage` 由可信装配持有并关闭，借用者不关闭。初始局势可提供初始化起点，故事入口尚缺当前可信事件来源。见[地图存储](../../../src/agents/plugins/map/store.ts#L229)、[共享句柄](../../../src/world-init/storage/map.ts#L7)、[发展读取](../../../src/agents/plugins/world-development/store.ts#L128)及[局势读取](../../../src/agents/plugins/initial-situation/store.ts#L109)。 |
-| 地图 Agent | 初始化普通委派由可信装配选择地图预设、世界和负责人，并可借用共享地图存储。工具包含地图读取、局部查询、坐标和连通查询，也包含创建概览、地点、连通和更新连通。另配文件读搜，可选配目录登记、更新和移除。初始化讨论模式使用专用的只读子 Agent 装配。 | 普通入口要求可写地图存储，文件沙箱的写根为负责人目录。可复用 Agent 身份、取消与释放、只读地图工具和地图查询。场景补充仍需限定地点、文件与目录访问，且缺少结构化提案返回。调用方等待 `dispose()`，外层装配关闭借出的存储。见[地图 Agent](../../../src/app/agents/map-agent.ts#L52)、[初始化委派](../../../src/app/agents/world-initialization.ts#L386)及[地图工具](../../../src/agents/plugins/map/tools.ts#L30)。 |
+| 模块业务读取 | 可信应用按世界、负责人及业务 ID 使用 `MapStore.readOverview/readPlace/readConnection` 和 `MapQueries`。发展规划使用 `DevelopmentStore.readDocument(kind, id)`，初始局势使用 `SituationStore.readStart/readOverview/readSituation`。模块读返回正文、路径及文件版本。 | 地图核对身份、格式、父级图和查询版本。只读模式限制写入，地点范围仍由应用筛选。`SharedMapStorage` 由可信装配持有并关闭，借用者不关闭。初始局势可提供初始化起点，故事入口尚缺当前可信事件来源。见[地图存储](../../../packages/agents/plugins/map/store.ts#L229)、[共享句柄](../../../src/world-init/storage/map.ts#L7)、[发展读取](../../../packages/agents/plugins/world-development/store.ts#L128)及[局势读取](../../../packages/agents/plugins/initial-situation/store.ts#L109)。 |
+| 地图 Agent | 初始化普通委派由可信装配选择地图预设、世界和负责人，并可借用共享地图存储。工具包含地图读取、局部查询、坐标和连通查询，也包含创建概览、地点、连通和更新连通。另配文件读搜，可选配目录登记、更新和移除。初始化讨论模式使用专用的只读子 Agent 装配。 | 普通入口要求可写地图存储，文件沙箱的写根为负责人目录。可复用 Agent 身份、取消与释放、只读地图工具和地图查询。场景补充仍需限定地点、文件与目录访问，且缺少结构化提案返回。调用方等待 `dispose()`，外层装配关闭借出的存储。见[地图 Agent](../../../src/app/agents/map-agent.ts#L52)、[初始化委派](../../../src/app/agents/world-initialization.ts#L386)及[地图工具](../../../packages/agents/plugins/map/tools.ts#L30)。 |
 
 #### 故事资料接入位置
 
@@ -144,5 +144,5 @@
 以下命令记录历史版本的验收过程。
 
 ```powershell
-node --test ".test-dist/story-workflow/legacy/tests/*.test.js" .test-dist/world-init/tests/initialization-delivery-e2e.test.js .test-dist/world-init/tests/catalog-service.test.js .test-dist/agents/tests/map-store.test.js .test-dist/agents/tests/map-query.test.js
+node --test ".test-dist/story-workflow/legacy/tests/*.test.js" .test-dist/world-init/tests/initialization-delivery-e2e.test.js .test-dist/world-init/tests/catalog-service.test.js packages/agents/plugins/map/.test-dist/tests/map-store.test.js packages/agents/plugins/map/.test-dist/tests/map-query.test.js
 ```

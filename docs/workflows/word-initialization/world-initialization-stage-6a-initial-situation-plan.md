@@ -20,11 +20,11 @@
 ## 已有能力与复用
 
 - [世界工作区](../../../src/world-init/README.md)提供世界、负责人、目录和身份约束；[资料目录](../../modules/world-information-access.md)用于发现成果和读取授权正文，目录简介不是局势正文或事实确认。
-- [历史插件](../../../src/agents/plugins/history/README.md)提供事件 JSON、事件层级、时间及查询，历史 Agent 支持可信绑定的地图、组织和人物只读工具；历史事件引用不自动成为局势影响，需要实际读取与判断。
-- [组织插件](../../../src/agents/plugins/organization/README.md)维护组织、组织关系和成员关系，提供规划者查询。它的角色等级过滤只适用于组织查询，并不自动保护复制到局势中的内容。
-- [地图插件](../../../src/agents/plugins/map/README.md)维护地点及空间关系；[人物插件](../../../src/agents/plugins/character/README.md)维护人物和人物关系。各模块有各自存储、身份和版本规则，不存在已经实现的统一跨模块对象或局势引用服务。
+- [历史插件](../../../packages/agents/plugins/history/README.md)提供事件 JSON、事件层级、时间及查询，历史 Agent 支持可信绑定的地图、组织和人物只读工具；历史事件引用不自动成为局势影响，需要实际读取与判断。
+- [组织插件](../../../packages/agents/plugins/organization/README.md)维护组织、组织关系和成员关系，提供规划者查询。它的角色等级过滤只适用于组织查询，并不自动保护复制到局势中的内容。
+- [地图插件](../../../packages/agents/plugins/map/README.md)维护地点及空间关系；[人物插件](../../../packages/agents/plugins/character/README.md)维护人物和人物关系。各模块有各自存储、身份和版本规则，不存在已经实现的统一跨模块对象或局势引用服务。
 - 专用 Agent 可参考[历史 Agent 装配](../../../src/app/agents/history-agent.ts)和[历史引用绑定](../../../src/world-init/storage/history-references.ts)：可信应用绑定同世界负责人、目录、Session、模型和已授权存储句柄；模型提供任务和必要背景，不自报权限。
-- 初始局势格式、受控存储和局势工具见[局势插件](../../../src/agents/plugins/initial-situation/README.md)；专用 Agent 和主 Agent 委派见[应用说明](../../../src/app/README.md)。宏观发展蓝图和完整世界演化能力尚待后续开发。
+- 初始局势格式、受控存储和局势工具见[局势插件](../../../packages/agents/plugins/initial-situation/README.md)；专用 Agent 和主 Agent 委派见[应用说明](../../../src/app/README.md)。宏观发展蓝图和完整世界演化能力尚待后续开发。
 
 ## 两个世界与边界走查
 
@@ -74,7 +74,7 @@
 
 ## 文件与版本方案（建议）
 
-参考历史和组织，建议建立 `src/agents/plugins/initial-situation/` 工作区包，插件内部集中格式校验、存储、查询和工具定义。由可信配置提供实际负责人目录，以下名称仅为示意：
+参考历史和组织，建议建立 `packages/agents/plugins/initial-situation/` 工作区包，插件内部集中格式校验、存储、查询和工具定义。由可信配置提供实际负责人目录，以下名称仅为示意：
 
 ```text
 <局势负责人目录>/

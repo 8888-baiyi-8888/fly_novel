@@ -4,7 +4,7 @@
 
 ```powershell
 pnpm run build:tests
-node --test --test-concurrency=1 .test-dist/app/tests/initial-situation-agent-e2e.test.js .test-dist/app/tests/initial-situation-agent.test.js .test-dist/app/tests/initial-situation-references.test.js .test-dist/agents/tests/initial-situation-store.test.js .test-dist/agents/tests/initial-situation-tools.test.js
+node --test --test-concurrency=1 .test-dist/app/tests/initial-situation-agent-e2e.test.js .test-dist/app/tests/initial-situation-agent.test.js .test-dist/app/tests/initial-situation-references.test.js packages/agents/plugins/initial-situation/.test-dist/tests/initial-situation-store.test.js packages/agents/plugins/initial-situation/.test-dist/tests/initial-situation-tools.test.js
 ```
 
 真实模型检查需要[本机模型配置](../../packages/config/README.md)，会发送请求并产生费用。它在 `tmp/situation-real-*` 创建并保留独立世界和 Session，检查起点、方案与条目的实际文件；内容及未知项仍需人工审阅，不验证真实主 Agent 的委派或完整规划质量。

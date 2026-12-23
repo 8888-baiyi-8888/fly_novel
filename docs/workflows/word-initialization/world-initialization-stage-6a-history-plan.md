@@ -19,9 +19,9 @@
 
 ## 当前实现及可复用能力
 
-历史专用 Agent、历史插件、事件格式和结构化时间线已实现，具体范围见[历史包说明](../../../src/agents/plugins/history/README.md)和[应用入口说明](../../../src/app/README.md)；尚无历史与角色运行时认知联动接口。成果可通过[工作区与资料目录](../../../src/world-init/README.md)按世界、负责人和目录读取；目录简介只是导航，不能替代正文或用户确认。
+历史专用 Agent、历史插件、事件格式和结构化时间线已实现，具体范围见[历史包说明](../../../packages/agents/plugins/history/README.md)和[应用入口说明](../../../src/app/README.md)；尚无历史与角色运行时认知联动接口。成果可通过[工作区与资料目录](../../../src/world-init/README.md)按世界、负责人和目录读取；目录简介只是导航，不能替代正文或用户确认。
 
-[地图插件](../../../src/agents/plugins/map/README.md)提供地点 ID 和地图查询；[组织插件](../../../src/agents/plugins/organization/README.md)维护组织、组织关系和成员关系，并提供规划者及按组织授权的角色查询；[人物插件](../../../src/agents/plugins/character/README.md)维护人物及公共人物关系。引用这些资料须复用可信应用提供的已打开句柄或后续明确的共享读取能力，核验实际世界和身份；不能假设存在统一对象存储、自动跨模块关联服务或路径无关读取接口。
+[地图插件](../../../packages/agents/plugins/map/README.md)提供地点 ID 和地图查询；[组织插件](../../../packages/agents/plugins/organization/README.md)维护组织、组织关系和成员关系，并提供规划者及按组织授权的角色查询；[人物插件](../../../packages/agents/plugins/character/README.md)维护人物及公共人物关系。引用这些资料须复用可信应用提供的已打开句柄或后续明确的共享读取能力，核验实际世界和身份；不能假设存在统一对象存储、自动跨模块关联服务或路径无关读取接口。
 
 沿用现有 TypeScript、Cordis Preset、SystemPrompt、Tools、Session、工作区和文件后端；专用插件的格式、存储、查询及工具定义集中在插件内，Agent 的职责提示词与应用装配按现有专用 Agent 惯例组织。Session 能恢复对话，不证明历史成果已保存或任务完成；单可信写入进程和现有路径检查不等于跨进程锁或系统级隔离。
 
@@ -86,7 +86,7 @@
 
 ## 历史插件与拟提供的工具
 
-建议建立 `src/agents/plugins/history/` 独立工作区包，集中历史事件格式、受控存储、查询、工具定义和插件注册；历史 Agent 使用自己的 Preset 和 SystemPrompt。以下名称均为规划，参数及接口以开发时确认的契约为准；工具不接受模型指定世界、目录、身份、权限或初始化阶段。
+建议建立 `packages/agents/plugins/history/` 独立工作区包，集中历史事件格式、受控存储、查询、工具定义和插件注册；历史 Agent 使用自己的 Preset 和 SystemPrompt。以下名称均为规划，参数及接口以开发时确认的契约为准；工具不接受模型指定世界、目录、身份、权限或初始化阶段。
 
 | 工具提案 | 用途与关键约束 |
 | --- | --- |
@@ -114,7 +114,7 @@
 
 第一步的实际能力核对和双世界验收场景见[历史设定现状与场景走查](world-initialization-stage-6a-history-scenarios.md)。
 
-第二步的数据格式、时间和版本规则见[历史资料契约](world-initialization-stage-6a-history-contract.md)；当前实现范围以[历史包说明](../../../src/agents/plugins/history/README.md)为准。
+第二步的数据格式、时间和版本规则见[历史资料契约](world-initialization-stage-6a-history-contract.md)；当前实现范围以[历史包说明](../../../packages/agents/plugins/history/README.md)为准。
 
 角色初始化认知及后续运行边界见[历史与角色认知边界](world-initialization-stage-6a-history-character-knowledge.md)。
 

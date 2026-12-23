@@ -6,12 +6,6 @@
       "@fly-novel/agents": [
         "./index.ts"
       ],
-      "@fly-novel/map": [
-        "./plugins/map/index.ts"
-      ],
-      "@fly-novel/organization": [
-        "./plugins/organization/index.ts"
-      ],
       "@fly-novel/character-system-prompt": [
         "./character/plugins/system-prompt/index.ts"
       ],
@@ -36,13 +30,6 @@
     "**/node_modules",
     "**/dist",
     "**/.test-dist",
-    "plugins/history",
-    "plugins/initial-situation",
-    "plugins/character",
-    "plugins/world-specific",
-    "plugins/world-development",
-    "plugins/map",
-    "plugins/organization",
     "character/plugins/system-prompt",
     "character-creator/plugins/system-prompt",
     "world-basics/plugins/system-prompt",

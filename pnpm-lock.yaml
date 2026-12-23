@@ -19,7 +19,7 @@ importers:
         version: link:src/agents
       '@fly-novel/character':
         specifier: workspace:*
-        version: link:src/agents/plugins/character
+        version: link:packages/agents/plugins/character
       '@fly-novel/character-creator-system-prompt':
         specifier: workspace:*
         version: link:src/agents/character-creator/plugins/system-prompt
@@ -43,19 +43,19 @@ importers:
         version: link:packages/harness/plugins/fs/fs-sandbox
       '@fly-novel/history':
         specifier: workspace:*
-        version: link:src/agents/plugins/history
+        version: link:packages/agents/plugins/history
       '@fly-novel/initial-situation':
         specifier: workspace:*
-        version: link:src/agents/plugins/initial-situation
+        version: link:packages/agents/plugins/initial-situation
       '@fly-novel/llm':
         specifier: workspace:*
         version: link:packages/llm
       '@fly-novel/map':
         specifier: workspace:*
-        version: link:src/agents/plugins/map
+        version: link:packages/agents/plugins/map
       '@fly-novel/organization':
         specifier: workspace:*
-        version: link:src/agents/plugins/organization
+        version: link:packages/agents/plugins/organization
       '@fly-novel/sandbox':
         specifier: workspace:*
         version: link:packages/harness/plugins/sandbox/sandbox
@@ -106,13 +106,13 @@ importers:
         version: link:src/agents/world-basics/plugins/system-prompt
       '@fly-novel/world-development':
         specifier: workspace:*
-        version: link:src/agents/plugins/world-development
+        version: link:packages/agents/plugins/world-development
       '@fly-novel/world-initialization-system-prompt':
         specifier: workspace:*
         version: link:src/agents/world-initialization-main-agent/plugins/system-prompt
       '@fly-novel/world-specific':
         specifier: workspace:*
-        version: link:src/agents/plugins/world-specific
+        version: link:packages/agents/plugins/world-specific
       '@langchain/langgraph':
         specifier: ^1.4.18
         version: 1.4.18(@langchain/core@1.2.14(openai@7.27.0(zod@4.6.5)))(zod@4.6.5)
@@ -159,6 +159,199 @@ importers:
       typescript:
         specifier: ^7.0.2
         version: 7.0.2
+
+  packages/agents/plugins/character:
+    dependencies:
+      '@deepseek-ai/cordis':
+        specifier: ^4.0.2
+        version: 4.0.2
+      '@fly-novel/tools':
+        specifier: workspace:*
+        version: link:../../../harness/plugins/tools
+      '@fly-novel/util':
+        specifier: workspace:*
+        version: link:../../../util
+      yaml:
+        specifier: ^2.9.1
+        version: 2.9.1
+      zod:
+        specifier: ^4.6.5
+        version: 4.6.5
+    devDependencies:
+      '@fly-novel/llm':
+        specifier: workspace:*
+        version: link:../../../llm
+
+  packages/agents/plugins/history:
+    dependencies:
+      '@deepseek-ai/cordis':
+        specifier: ^4.0.2
+        version: 4.0.2
+      '@fly-novel/fs':
+        specifier: workspace:*
+        version: link:../../../harness/plugins/fs/fs
+      '@fly-novel/tools':
+        specifier: workspace:*
+        version: link:../../../harness/plugins/tools
+      '@fly-novel/util':
+        specifier: workspace:*
+        version: link:../../../util
+      yaml:
+        specifier: ^2.9.1
+        version: 2.9.1
+      zod:
+        specifier: ^4.6.5
+        version: 4.6.5
+    devDependencies:
+      '@fly-novel/fs-local':
+        specifier: workspace:*
+        version: link:../../../harness/plugins/fs/fs-local
+      '@fly-novel/llm':
+        specifier: workspace:*
+        version: link:../../../llm
+
+  packages/agents/plugins/initial-situation:
+    dependencies:
+      '@deepseek-ai/cordis':
+        specifier: ^4.0.2
+        version: 4.0.2
+      '@fly-novel/fs':
+        specifier: workspace:*
+        version: link:../../../harness/plugins/fs/fs
+      '@fly-novel/tools':
+        specifier: workspace:*
+        version: link:../../../harness/plugins/tools
+      '@fly-novel/util':
+        specifier: workspace:*
+        version: link:../../../util
+      yaml:
+        specifier: ^2.9.1
+        version: 2.9.1
+      zod:
+        specifier: ^4.6.5
+        version: 4.6.5
+    devDependencies:
+      '@fly-novel/fs-local':
+        specifier: workspace:*
+        version: link:../../../harness/plugins/fs/fs-local
+      '@fly-novel/llm':
+        specifier: workspace:*
+        version: link:../../../llm
+
+  packages/agents/plugins/map:
+    dependencies:
+      '@deepseek-ai/cordis':
+        specifier: ^4.0.2
+        version: 4.0.2
+      '@fly-novel/fs':
+        specifier: workspace:*
+        version: link:../../../harness/plugins/fs/fs
+      '@fly-novel/subagent':
+        specifier: workspace:*
+        version: link:../../../harness/plugins/subagent/subagent
+      '@fly-novel/tools':
+        specifier: workspace:*
+        version: link:../../../harness/plugins/tools
+      '@fly-novel/util':
+        specifier: workspace:*
+        version: link:../../../util
+      yaml:
+        specifier: ^2.9.1
+        version: 2.9.1
+      zod:
+        specifier: ^4.6.5
+        version: 4.6.5
+    devDependencies:
+      '@fly-novel/fs-local':
+        specifier: workspace:*
+        version: link:../../../harness/plugins/fs/fs-local
+      '@fly-novel/llm':
+        specifier: workspace:*
+        version: link:../../../llm
+
+  packages/agents/plugins/organization:
+    dependencies:
+      '@deepseek-ai/cordis':
+        specifier: ^4.0.2
+        version: 4.0.2
+      '@fly-novel/fs':
+        specifier: workspace:*
+        version: link:../../../harness/plugins/fs/fs
+      '@fly-novel/tools':
+        specifier: workspace:*
+        version: link:../../../harness/plugins/tools
+      '@fly-novel/util':
+        specifier: workspace:*
+        version: link:../../../util
+      yaml:
+        specifier: ^2.9.1
+        version: 2.9.1
+      zod:
+        specifier: ^4.6.5
+        version: 4.6.5
+    devDependencies:
+      '@fly-novel/fs-local':
+        specifier: workspace:*
+        version: link:../../../harness/plugins/fs/fs-local
+      '@fly-novel/llm':
+        specifier: workspace:*
+        version: link:../../../llm
+
+  packages/agents/plugins/world-development:
+    dependencies:
+      '@deepseek-ai/cordis':
+        specifier: ^4.0.2
+        version: 4.0.2
+      '@fly-novel/fs':
+        specifier: workspace:*
+        version: link:../../../harness/plugins/fs/fs
+      '@fly-novel/tools':
+        specifier: workspace:*
+        version: link:../../../harness/plugins/tools
+      '@fly-novel/util':
+        specifier: workspace:*
+        version: link:../../../util
+      yaml:
+        specifier: ^2.9.1
+        version: 2.9.1
+      zod:
+        specifier: ^4.6.5
+        version: 4.6.5
+    devDependencies:
+      '@fly-novel/fs-local':
+        specifier: workspace:*
+        version: link:../../../harness/plugins/fs/fs-local
+      '@fly-novel/llm':
+        specifier: workspace:*
+        version: link:../../../llm
+
+  packages/agents/plugins/world-specific:
+    dependencies:
+      '@deepseek-ai/cordis':
+        specifier: ^4.0.2
+        version: 4.0.2
+      '@fly-novel/fs':
+        specifier: workspace:*
+        version: link:../../../harness/plugins/fs/fs
+      '@fly-novel/tools':
+        specifier: workspace:*
+        version: link:../../../harness/plugins/tools
+      '@fly-novel/util':
+        specifier: workspace:*
+        version: link:../../../util
+      yaml:
+        specifier: ^2.9.1
+        version: 2.9.1
+      zod:
+        specifier: ^4.6.5
+        version: 4.6.5
+    devDependencies:
+      '@fly-novel/fs-local':
+        specifier: workspace:*
+        version: link:../../../harness/plugins/fs/fs-local
+      '@fly-novel/llm':
+        specifier: workspace:*
+        version: link:../../../llm
 
   packages/config: {}
 
@@ -655,153 +848,6 @@ importers:
       '@fly-novel/system-prompt':
         specifier: workspace:*
         version: link:../../../../../packages/harness/plugins/system-prompt
-
-  src/agents/plugins/character:
-    dependencies:
-      '@deepseek-ai/cordis':
-        specifier: ^4.0.2
-        version: 4.0.2
-      '@fly-novel/tools':
-        specifier: workspace:*
-        version: link:../../../../packages/harness/plugins/tools
-      '@fly-novel/util':
-        specifier: workspace:*
-        version: link:../../../../packages/util
-      yaml:
-        specifier: ^2.9.1
-        version: 2.9.1
-      zod:
-        specifier: ^4.6.5
-        version: 4.6.5
-
-  src/agents/plugins/history:
-    dependencies:
-      '@deepseek-ai/cordis':
-        specifier: ^4.0.2
-        version: 4.0.2
-      '@fly-novel/fs':
-        specifier: workspace:*
-        version: link:../../../../packages/harness/plugins/fs/fs
-      '@fly-novel/tools':
-        specifier: workspace:*
-        version: link:../../../../packages/harness/plugins/tools
-      '@fly-novel/util':
-        specifier: workspace:*
-        version: link:../../../../packages/util
-      yaml:
-        specifier: ^2.9.1
-        version: 2.9.1
-      zod:
-        specifier: ^4.6.5
-        version: 4.6.5
-
-  src/agents/plugins/initial-situation:
-    dependencies:
-      '@deepseek-ai/cordis':
-        specifier: ^4.0.2
-        version: 4.0.2
-      '@fly-novel/fs':
-        specifier: workspace:*
-        version: link:../../../../packages/harness/plugins/fs/fs
-      '@fly-novel/tools':
-        specifier: workspace:*
-        version: link:../../../../packages/harness/plugins/tools
-      '@fly-novel/util':
-        specifier: workspace:*
-        version: link:../../../../packages/util
-      yaml:
-        specifier: ^2.9.1
-        version: 2.9.1
-      zod:
-        specifier: ^4.6.5
-        version: 4.6.5
-
-  src/agents/plugins/map:
-    dependencies:
-      '@deepseek-ai/cordis':
-        specifier: ^4.0.2
-        version: 4.0.2
-      '@fly-novel/fs':
-        specifier: workspace:*
-        version: link:../../../../packages/harness/plugins/fs/fs
-      '@fly-novel/subagent':
-        specifier: workspace:*
-        version: link:../../../../packages/harness/plugins/subagent/subagent
-      '@fly-novel/tools':
-        specifier: workspace:*
-        version: link:../../../../packages/harness/plugins/tools
-      '@fly-novel/util':
-        specifier: workspace:*
-        version: link:../../../../packages/util
-      yaml:
-        specifier: ^2.9.1
-        version: 2.9.1
-      zod:
-        specifier: ^4.6.5
-        version: 4.6.5
-
-  src/agents/plugins/organization:
-    dependencies:
-      '@deepseek-ai/cordis':
-        specifier: ^4.0.2
-        version: 4.0.2
-      '@fly-novel/fs':
-        specifier: workspace:*
-        version: link:../../../../packages/harness/plugins/fs/fs
-      '@fly-novel/tools':
-        specifier: workspace:*
-        version: link:../../../../packages/harness/plugins/tools
-      '@fly-novel/util':
-        specifier: workspace:*
-        version: link:../../../../packages/util
-      yaml:
-        specifier: ^2.9.1
-        version: 2.9.1
-      zod:
-        specifier: ^4.6.5
-        version: 4.6.5
-
-  src/agents/plugins/world-development:
-    dependencies:
-      '@deepseek-ai/cordis':
-        specifier: ^4.0.2
-        version: 4.0.2
-      '@fly-novel/fs':
-        specifier: workspace:*
-        version: link:../../../../packages/harness/plugins/fs/fs
-      '@fly-novel/tools':
-        specifier: workspace:*
-        version: link:../../../../packages/harness/plugins/tools
-      '@fly-novel/util':
-        specifier: workspace:*
-        version: link:../../../../packages/util
-      yaml:
-        specifier: ^2.9.1
-        version: 2.9.1
-      zod:
-        specifier: ^4.6.5
-        version: 4.6.5
-
-  src/agents/plugins/world-specific:
-    dependencies:
-      '@deepseek-ai/cordis':
-        specifier: ^4.0.2
-        version: 4.0.2
-      '@fly-novel/fs':
-        specifier: workspace:*
-        version: link:../../../../packages/harness/plugins/fs/fs
-      '@fly-novel/tools':
-        specifier: workspace:*
-        version: link:../../../../packages/harness/plugins/tools
-      '@fly-novel/util':
-        specifier: workspace:*
-        version: link:../../../../packages/util
-      yaml:
-        specifier: ^2.9.1
-        version: 2.9.1
-      zod:
-        specifier: ^4.6.5
-        version: 4.6.5
 
   src/agents/world-basics/plugins/system-prompt:
     dependencies:

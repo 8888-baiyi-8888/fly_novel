@@ -1,6 +1,6 @@
 # 第 6A 阶段：组织模块详细开发计划
 
-本文细化[内容模块逐项开发计划的组织步骤](world-initialization-stage-6a-content-modules-plan.md#3-组织)，为后续设计、实现和验收提供依据。组织 JSON 与初始化存储的实际格式见[组织数据契约](world-initialization-stage-6a-organization-contract.md)和[组织包说明](../../../src/agents/plugins/organization/README.md)；组织 Agent 的独立运行与主 Agent 委派见[应用说明](../../../src/app/README.md)。本文不实现人物关系、历史或世界运行工作流。
+本文细化[内容模块逐项开发计划的组织步骤](world-initialization-stage-6a-content-modules-plan.md#3-组织)，为后续设计、实现和验收提供依据。组织 JSON 与初始化存储的实际格式见[组织数据契约](world-initialization-stage-6a-organization-contract.md)和[组织包说明](../../../packages/agents/plugins/organization/README.md)；组织 Agent 的独立运行与主 Agent 委派见[应用说明](../../../src/app/README.md)。本文不实现人物关系、历史或世界运行工作流。
 
 ## 目标与边界
 
@@ -39,7 +39,7 @@
 ## 当前实现与复用范围
 
 - [世界工作区和资料目录](../../../src/world-init/README.md)提供可信世界及负责人目录校验、进程内身份占用、目录登记和按登记记录读取正文。目录简介用于导航，不是成果正文或用户确认；它不自动发现未登记文件，也不是组织对象或关系服务。
-- [地图包](../../../src/agents/plugins/map/README.md)提供世界地图、地点与空间查询，地点有稳定 ID；可信应用可复用已打开的地图服务核验同世界地点引用，具体边界见[应用说明](../../../src/app/README.md)。`MapStore` 在同进程对世界和根目录占用，不能假设组织 Agent 随时再打开同世界地图存储；通用路径无关资料读取服务尚未建立。
+- [地图包](../../../packages/agents/plugins/map/README.md)提供世界地图、地点与空间查询，地点有稳定 ID；可信应用可复用已打开的地图服务核验同世界地点引用，具体边界见[应用说明](../../../src/app/README.md)。`MapStore` 在同进程对世界和根目录占用，不能假设组织 Agent 随时再打开同世界地图存储；通用路径无关资料读取服务尚未建立。
 - [角色资料与工具](../../../src/world-init/README.md)提供角色 ID、资料、分类、查询和角色待审修改。当前 `categories` 中的 `faction` 只是可查询分类：实现不校验其 ID 是否指向组织，不提供组织成员关系的统一写入、双向读取或自动同步。既有分类可能存在用户数据，不能直接当作权威成员关系或静默覆盖。
 - 地图和组织专用 Agent 均由可信应用按需装配委派、Session 和目录绑定，详见[应用说明](../../../src/app/README.md)。共享工作区依赖单个可信写入进程；当前路径检查不能替代跨进程锁或细粒度访问控制。
 
@@ -109,7 +109,7 @@
 
 ### 目录及格式
 
-**用户已确定：组织模块需要独立的专用插件。** 组织资料、组织关系、成员关系、受控存取、查询和组织 Agent 使用的工具定义及 Cordis 注册集中在 `src/agents/plugins/organization/`。主 Agent 使用的组织专用委派工具定义放在 `src/tools/subagent-organization/`。专用 Agent 的 Preset、职责提示词和应用装配按现有 Agent 结构单独组织，由可信应用为 Agent 装配插件。
+**用户已确定：组织模块需要独立的专用插件。** 组织资料、组织关系、成员关系、受控存取、查询和组织 Agent 使用的工具定义及 Cordis 注册集中在 `packages/agents/plugins/organization/`。主 Agent 使用的组织专用委派工具定义放在 `src/tools/subagent-organization/`。专用 Agent 的 Preset、职责提示词和应用装配按现有 Agent 结构单独组织，由可信应用为 Agent 装配插件。
 
 下图仅展示建议的文档布局，实际根目录由可信应用从组织负责人配置绑定：
 
@@ -173,7 +173,7 @@
 
 ## 专用插件、工具与 Agent
 
-组织专用插件负责格式校验、受控存储、查询和组织工具；工具使用 Cordis / Tools 按 Agent 身份注册和注销。插件按可信应用提供的身份和访问模式装配，不因模型参数获得权限。可信应用拥有存储及关联读取服务的生命周期，明确取消传播、并发占用、失败回滚与关闭等待。写能力只给组织负责人；主 Agent 和其他 Agent 按需要取得只读能力或使用已登记成果，不把组织写工具直接暴露给主 Agent。现有工具见[组织包说明](../../../src/agents/plugins/organization/README.md)；下表也包括尚待装配的 Agent 和历史能力。
+组织专用插件负责格式校验、受控存储、查询和组织工具；工具使用 Cordis / Tools 按 Agent 身份注册和注销。插件按可信应用提供的身份和访问模式装配，不因模型参数获得权限。可信应用拥有存储及关联读取服务的生命周期，明确取消传播、并发占用、失败回滚与关闭等待。写能力只给组织负责人；主 Agent 和其他 Agent 按需要取得只读能力或使用已登记成果，不把组织写工具直接暴露给主 Agent。现有工具见[组织包说明](../../../packages/agents/plugins/organization/README.md)；下表也包括尚待装配的 Agent 和历史能力。
 
 | 拟议工具 | 主要用途与边界 |
 | --- | --- |

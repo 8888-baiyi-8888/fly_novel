@@ -8,3 +8,4 @@
 - [llm](llm/README.md) 提供模型调用、适配器和消息协议，只依赖基础工具与 Cordis。
 - [config](config/README.md) 处理本机配置和凭据，独立于模型及业务执行。
 - [harness](harness/AGENTS.md) 管理独立通用插件与工具。
+- [agents](agents/AGENTS.md) 管理独立小说资料插件。
