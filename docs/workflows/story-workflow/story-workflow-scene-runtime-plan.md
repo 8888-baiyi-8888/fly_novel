@@ -143,7 +143,7 @@ flowchart TD
 | Story Workflow Manager、Story Execution | 应用入口可建立规划、核对进度并推进或恢复故事。故事执行处理父子决定、场景分派、批次、提前汇报及评估。见[故事执行](../../../src/story-workflow/README.md#故事执行)。 |
 | Story Director Agent、Scene Director Agent | 两种导演均已可装配。场景导演已有专用 Preset 和提示词，应用负责实例与模型、Session 的装配。场景和故事的业务逻辑各自留在所属运行层。见[故事导演装配](../../../src/app/agents/story-director.ts)、[场景导演 Preset](../../../src/agents/scene-director/preset.ts)和[场景导演装配](../../../src/app/agents/scene-director.ts)。 |
 | Scene Runtime | 可从直接演绎回调启动已保存的场景，记录开场、领取、退出和 Session 关联，支持取消和重复启动保护。见[现有运行入口](../../../src/story-workflow/scene-runtime/scene-runtime.ts)和[独立场景运行测试](../../../src/story-workflow/tests/scene-runtime.test.ts)。 |
-| Agent 能力调度层 | 复用现有 Harness 的 Factory、Manager、Preset 和插件装配。模型通过所属 Tools 目录发现能力，Tools 已提供参数校验、分发、结果回送和异常处理。一次性或持续委派使用现有 SubAgent。复用链路已有测试覆盖，场景专用绑定随角色和世界构建接入。见[Tools](../../../src/agents/plugins/tools/README.md)、[Agent Loop](../../../src/agents/plugins/loop/README.md)、[工具委派测试](../../../src/agents/tests/tool-subagent.test.ts)和[持续角色创建测试](../../../src/app/tests/persistent-character-creator.test.ts)。 |
+| Agent 能力调度层 | 复用现有 Harness 的 Factory、Manager、Preset 和插件装配。模型通过所属 Tools 目录发现能力，Tools 已提供参数校验、分发、结果回送和异常处理。一次性或持续委派使用现有 SubAgent。复用链路已有测试覆盖，场景专用绑定随角色和世界构建接入。见[Tools](../../../packages/harness/plugins/tools/README.md)、[Agent Loop](../../../packages/harness/plugins/loop/README.md)、[工具委派测试](../../../src/agents/tests/tool-subagent.test.ts)和[持续角色创建测试](../../../src/app/tests/persistent-character-creator.test.ts)。 |
 
 ### 第一阶段：Scene Runtime
 

@@ -13,7 +13,7 @@ importers:
         version: 4.0.2
       '@fly-novel/agent-loop':
         specifier: workspace:*
-        version: link:src/agents/plugins/loop
+        version: link:packages/harness/plugins/loop
       '@fly-novel/agents':
         specifier: workspace:*
         version: link:src/agents
@@ -64,19 +64,19 @@ importers:
         version: link:src/agents/plugins/sandbox/sandbox-policy
       '@fly-novel/session':
         specifier: workspace:*
-        version: link:src/agents/plugins/session
+        version: link:packages/harness/plugins/session
       '@fly-novel/session-persistence':
         specifier: workspace:*
-        version: link:src/agents/plugins/session-persistence
+        version: link:packages/harness/plugins/session-persistence
       '@fly-novel/skill':
         specifier: workspace:*
-        version: link:src/agents/plugins/skill
+        version: link:packages/harness/plugins/skill
       '@fly-novel/skill-filesystem':
         specifier: workspace:*
-        version: link:src/agents/plugins/skill-filesystem
+        version: link:packages/harness/plugins/skill-filesystem
       '@fly-novel/skill-tool-core':
         specifier: workspace:*
-        version: link:src/tools/skill
+        version: link:packages/harness/plugins/skill-tool-core
       '@fly-novel/subagent-persistent-in-process':
         specifier: workspace:*
         version: link:src/agents/plugins/subagent/subagent-persistent-in-process
@@ -85,7 +85,7 @@ importers:
         version: link:src/agents/plugins/subprocess/subprocess-local
       '@fly-novel/system-prompt':
         specifier: workspace:*
-        version: link:src/agents/plugins/system-prompt
+        version: link:packages/harness/plugins/system-prompt
       '@fly-novel/tool-fs':
         specifier: workspace:*
         version: link:src/agents/plugins/fs/tool-fs
@@ -94,10 +94,10 @@ importers:
         version: link:src/agents/plugins/fs/tool-fs-search
       '@fly-novel/tool-skill':
         specifier: workspace:*
-        version: link:src/agents/plugins/tool-skill
+        version: link:packages/harness/plugins/tool-skill
       '@fly-novel/tools':
         specifier: workspace:*
-        version: link:src/agents/plugins/tools
+        version: link:packages/harness/plugins/tools
       '@fly-novel/util':
         specifier: workspace:*
         version: link:packages/util
@@ -159,6 +159,121 @@ importers:
 
   packages/config: {}
 
+  packages/harness/plugins/loop:
+    dependencies:
+      '@deepseek-ai/cordis':
+        specifier: ^4.0.2
+        version: 4.0.2
+      '@fly-novel/llm':
+        specifier: workspace:*
+        version: link:../../../llm
+      '@fly-novel/session':
+        specifier: workspace:*
+        version: link:../session
+      '@fly-novel/session-persistence':
+        specifier: workspace:*
+        version: link:../session-persistence
+      '@fly-novel/system-prompt':
+        specifier: workspace:*
+        version: link:../system-prompt
+      '@fly-novel/tools':
+        specifier: workspace:*
+        version: link:../tools
+    devDependencies:
+      '@types/node':
+        specifier: ^22.20.2
+        version: 22.20.2
+      typescript:
+        specifier: ^7.0.2
+        version: 7.0.2
+
+  packages/harness/plugins/session:
+    dependencies:
+      '@deepseek-ai/cordis':
+        specifier: ^4.0.2
+        version: 4.0.2
+      '@fly-novel/llm':
+        specifier: workspace:*
+        version: link:../../../llm
+      '@fly-novel/util':
+        specifier: workspace:*
+        version: link:../../../util
+
+  packages/harness/plugins/session-persistence:
+    dependencies:
+      '@deepseek-ai/cordis':
+        specifier: ^4.0.2
+        version: 4.0.2
+      '@fly-novel/session':
+        specifier: workspace:*
+        version: link:../session
+
+  packages/harness/plugins/skill:
+    dependencies:
+      '@deepseek-ai/cordis':
+        specifier: ^4.0.2
+        version: 4.0.2
+
+  packages/harness/plugins/skill-filesystem:
+    dependencies:
+      '@deepseek-ai/cordis':
+        specifier: ^4.0.2
+        version: 4.0.2
+      '@fly-novel/skill':
+        specifier: workspace:*
+        version: link:../skill
+      yaml:
+        specifier: ^2.9.1
+        version: 2.9.1
+
+  packages/harness/plugins/skill-tool-core:
+    dependencies:
+      '@fly-novel/skill':
+        specifier: workspace:*
+        version: link:../skill
+      '@fly-novel/tools':
+        specifier: workspace:*
+        version: link:../tools
+
+  packages/harness/plugins/system-prompt:
+    dependencies:
+      '@deepseek-ai/cordis':
+        specifier: ^4.0.2
+        version: 4.0.2
+
+  packages/harness/plugins/tool-skill:
+    dependencies:
+      '@deepseek-ai/cordis':
+        specifier: ^4.0.2
+        version: 4.0.2
+      '@fly-novel/agent-loop':
+        specifier: workspace:*
+        version: link:../loop
+      '@fly-novel/skill':
+        specifier: workspace:*
+        version: link:../skill
+      '@fly-novel/skill-tool-core':
+        specifier: workspace:*
+        version: link:../skill-tool-core
+      '@fly-novel/tools':
+        specifier: workspace:*
+        version: link:../tools
+
+  packages/harness/plugins/tools:
+    dependencies:
+      '@deepseek-ai/cordis':
+        specifier: ^4.0.2
+        version: 4.0.2
+      '@fly-novel/llm':
+        specifier: workspace:*
+        version: link:../../../llm
+      '@fly-novel/session':
+        specifier: workspace:*
+        version: link:../session
+      '@fly-novel/util':
+        specifier: workspace:*
+        version: link:../../../util
+
   packages/llm:
     dependencies:
       '@deepseek-ai/cordis':
@@ -177,7 +292,7 @@ importers:
         version: 4.0.2
       '@fly-novel/agent-loop':
         specifier: workspace:*
-        version: link:plugins/loop
+        version: link:../../packages/harness/plugins/loop
       '@fly-novel/character-creator-system-prompt':
         specifier: workspace:*
         version: link:character-creator/plugins/system-prompt
@@ -195,16 +310,16 @@ importers:
         version: link:plugins/sandbox/sandbox-policy
       '@fly-novel/session':
         specifier: workspace:*
-        version: link:plugins/session
+        version: link:../../packages/harness/plugins/session
       '@fly-novel/session-persistence':
         specifier: workspace:*
-        version: link:plugins/session-persistence
+        version: link:../../packages/harness/plugins/session-persistence
       '@fly-novel/skill':
         specifier: workspace:*
-        version: link:plugins/skill
+        version: link:../../packages/harness/plugins/skill
       '@fly-novel/skill-filesystem':
         specifier: workspace:*
-        version: link:plugins/skill-filesystem
+        version: link:../../packages/harness/plugins/skill-filesystem
       '@fly-novel/subagent':
         specifier: workspace:*
         version: link:plugins/subagent/subagent
@@ -222,16 +337,16 @@ importers:
         version: link:plugins/subagent/subagent-spawn-in-process
       '@fly-novel/system-prompt':
         specifier: workspace:*
-        version: link:plugins/system-prompt
+        version: link:../../packages/harness/plugins/system-prompt
       '@fly-novel/tool-skill':
         specifier: workspace:*
-        version: link:plugins/tool-skill
+        version: link:../../packages/harness/plugins/tool-skill
       '@fly-novel/tool-subagent':
         specifier: workspace:*
         version: link:plugins/subagent/tool-subagent
       '@fly-novel/tools':
         specifier: workspace:*
-        version: link:plugins/tools
+        version: link:../../packages/harness/plugins/tools
       '@fly-novel/util':
         specifier: workspace:*
         version: link:../../packages/util
@@ -277,7 +392,7 @@ importers:
         version: 4.0.2
       '@fly-novel/system-prompt':
         specifier: workspace:*
-        version: link:../../../plugins/system-prompt
+        version: link:../../../../../packages/harness/plugins/system-prompt
 
   src/agents/character/plugins/system-prompt:
     dependencies:
@@ -286,7 +401,7 @@ importers:
         version: 4.0.2
       '@fly-novel/system-prompt':
         specifier: workspace:*
-        version: link:../../../plugins/system-prompt
+        version: link:../../../../../packages/harness/plugins/system-prompt
 
   src/agents/director/plugins/system-prompt:
     dependencies:
@@ -295,7 +410,7 @@ importers:
         version: 4.0.2
       '@fly-novel/system-prompt':
         specifier: workspace:*
-        version: link:../../../plugins/system-prompt
+        version: link:../../../../../packages/harness/plugins/system-prompt
 
   src/agents/plugins/character:
     dependencies:
@@ -304,7 +419,7 @@ importers:
         version: 4.0.2
       '@fly-novel/tools':
         specifier: workspace:*
-        version: link:../tools
+        version: link:../../../../packages/harness/plugins/tools
       '@fly-novel/util':
         specifier: workspace:*
         version: link:../../../../packages/util
@@ -364,10 +479,10 @@ importers:
         version: link:../fs
       '@fly-novel/session':
         specifier: workspace:*
-        version: link:../../session
+        version: link:../../../../../packages/harness/plugins/session
       '@fly-novel/tools':
         specifier: workspace:*
-        version: link:../../tools
+        version: link:../../../../../packages/harness/plugins/tools
 
   src/agents/plugins/fs/fs-patch: {}
 
@@ -408,7 +523,7 @@ importers:
         version: link:../fs-sandbox
       '@fly-novel/tools':
         specifier: workspace:*
-        version: link:../../tools
+        version: link:../../../../../packages/harness/plugins/tools
 
   src/agents/plugins/fs/tool-fs-search:
     dependencies:
@@ -429,7 +544,7 @@ importers:
         version: link:../tool-fs
       '@fly-novel/tools':
         specifier: workspace:*
-        version: link:../../tools
+        version: link:../../../../../packages/harness/plugins/tools
       '@vscode/ripgrep':
         specifier: 1.18.0
         version: 1.18.0
@@ -444,7 +559,7 @@ importers:
         version: link:../fs/fs
       '@fly-novel/tools':
         specifier: workspace:*
-        version: link:../tools
+        version: link:../../../../packages/harness/plugins/tools
       '@fly-novel/util':
         specifier: workspace:*
         version: link:../../../../packages/util
@@ -465,7 +580,7 @@ importers:
         version: link:../fs/fs
       '@fly-novel/tools':
         specifier: workspace:*
-        version: link:../tools
+        version: link:../../../../packages/harness/plugins/tools
       '@fly-novel/util':
         specifier: workspace:*
         version: link:../../../../packages/util
@@ -475,34 +590,6 @@ importers:
       zod:
         specifier: ^4.6.5
         version: 4.6.5
-
-  src/agents/plugins/loop:
-    dependencies:
-      '@deepseek-ai/cordis':
-        specifier: ^4.0.2
-        version: 4.0.2
-      '@fly-novel/llm':
-        specifier: workspace:*
-        version: link:../../../../packages/llm
-      '@fly-novel/session':
-        specifier: workspace:*
-        version: link:../session
-      '@fly-novel/session-persistence':
-        specifier: workspace:*
-        version: link:../session-persistence
-      '@fly-novel/system-prompt':
-        specifier: workspace:*
-        version: link:../system-prompt
-      '@fly-novel/tools':
-        specifier: workspace:*
-        version: link:../tools
-    devDependencies:
-      '@types/node':
-        specifier: ^22.20.2
-        version: 22.20.2
-      typescript:
-        specifier: ^7.0.2
-        version: 7.0.2
 
   src/agents/plugins/map:
     dependencies:
@@ -517,7 +604,7 @@ importers:
         version: link:../subagent/subagent
       '@fly-novel/tools':
         specifier: workspace:*
-        version: link:../tools
+        version: link:../../../../packages/harness/plugins/tools
       '@fly-novel/util':
         specifier: workspace:*
         version: link:../../../../packages/util
@@ -538,7 +625,7 @@ importers:
         version: link:../fs/fs
       '@fly-novel/tools':
         specifier: workspace:*
-        version: link:../tools
+        version: link:../../../../packages/harness/plugins/tools
       '@fly-novel/util':
         specifier: workspace:*
         version: link:../../../../packages/util
@@ -564,39 +651,6 @@ importers:
         specifier: workspace:*
         version: link:../sandbox
 
-  src/agents/plugins/session:
-    dependencies:
-      '@fly-novel/llm':
-        specifier: workspace:*
-        version: link:../../../../packages/llm
-
-  src/agents/plugins/session-persistence:
-    dependencies:
-      '@deepseek-ai/cordis':
-        specifier: ^4.0.2
-        version: 4.0.2
-      '@fly-novel/session':
-        specifier: workspace:*
-        version: link:../session
-
-  src/agents/plugins/skill:
-    dependencies:
-      '@deepseek-ai/cordis':
-        specifier: ^4.0.2
-        version: 4.0.2
-
-  src/agents/plugins/skill-filesystem:
-    dependencies:
-      '@deepseek-ai/cordis':
-        specifier: ^4.0.2
-        version: 4.0.2
-      '@fly-novel/skill':
-        specifier: workspace:*
-        version: link:../skill
-      yaml:
-        specifier: ^2.9.1
-        version: 2.9.1
-
   src/agents/plugins/subagent/subagent:
     dependencies:
       '@deepseek-ai/cordis':
@@ -610,10 +664,10 @@ importers:
         version: 4.0.2
       '@fly-novel/agent-loop':
         specifier: workspace:*
-        version: link:../../loop
+        version: link:../../../../../packages/harness/plugins/loop
       '@fly-novel/session':
         specifier: workspace:*
-        version: link:../../session
+        version: link:../../../../../packages/harness/plugins/session
       '@fly-novel/subagent':
         specifier: workspace:*
         version: link:../subagent
@@ -622,7 +676,7 @@ importers:
         version: link:../subagent-in-process-driver
       '@fly-novel/tools':
         specifier: workspace:*
-        version: link:../../tools
+        version: link:../../../../../packages/harness/plugins/tools
 
   src/agents/plugins/subagent/subagent-in-process-driver:
     dependencies:
@@ -667,7 +721,7 @@ importers:
         version: link:../subagent
       '@fly-novel/tools':
         specifier: workspace:*
-        version: link:../../tools
+        version: link:../../../../../packages/harness/plugins/tools
 
   src/agents/plugins/subprocess/subprocess:
     dependencies:
@@ -686,45 +740,6 @@ importers:
 
   src/agents/plugins/subprocess/timeout: {}
 
-  src/agents/plugins/system-prompt:
-    dependencies:
-      '@deepseek-ai/cordis':
-        specifier: ^4.0.2
-        version: 4.0.2
-
-  src/agents/plugins/tool-skill:
-    dependencies:
-      '@deepseek-ai/cordis':
-        specifier: ^4.0.2
-        version: 4.0.2
-      '@fly-novel/agent-loop':
-        specifier: workspace:*
-        version: link:../loop
-      '@fly-novel/skill':
-        specifier: workspace:*
-        version: link:../skill
-      '@fly-novel/skill-tool-core':
-        specifier: workspace:*
-        version: link:../../../tools/skill
-      '@fly-novel/tools':
-        specifier: workspace:*
-        version: link:../tools
-
-  src/agents/plugins/tools:
-    dependencies:
-      '@deepseek-ai/cordis':
-        specifier: ^4.0.2
-        version: 4.0.2
-      '@fly-novel/llm':
-        specifier: workspace:*
-        version: link:../../../../packages/llm
-      '@fly-novel/session':
-        specifier: workspace:*
-        version: link:../session
-      '@fly-novel/util':
-        specifier: workspace:*
-        version: link:../../../../packages/util
-
   src/agents/plugins/world-development:
     dependencies:
       '@deepseek-ai/cordis':
@@ -735,7 +750,7 @@ importers:
         version: link:../fs/fs
       '@fly-novel/tools':
         specifier: workspace:*
-        version: link:../tools
+        version: link:../../../../packages/harness/plugins/tools
       '@fly-novel/util':
         specifier: workspace:*
         version: link:../../../../packages/util
@@ -756,7 +771,7 @@ importers:
         version: link:../fs/fs
       '@fly-novel/tools':
         specifier: workspace:*
-        version: link:../tools
+        version: link:../../../../packages/harness/plugins/tools
       '@fly-novel/util':
         specifier: workspace:*
         version: link:../../../../packages/util
@@ -774,7 +789,7 @@ importers:
         version: 4.0.2
       '@fly-novel/system-prompt':
         specifier: workspace:*
-        version: link:../../../plugins/system-prompt
+        version: link:../../../../../packages/harness/plugins/system-prompt
 
   src/agents/world-initialization-main-agent/plugins/system-prompt:
     dependencies:
@@ -783,16 +798,7 @@ importers:
         version: 4.0.2
       '@fly-novel/system-prompt':
         specifier: workspace:*
-        version: link:../../../plugins/system-prompt
-
-  src/tools/skill:
-    dependencies:
-      '@fly-novel/skill':
-        specifier: workspace:*
-        version: link:../../agents/plugins/skill
-      '@fly-novel/tools':
-        specifier: workspace:*
-        version: link:../../agents/plugins/tools
+        version: link:../../../../../packages/harness/plugins/system-prompt
 
 packages:
 

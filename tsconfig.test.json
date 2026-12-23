@@ -20,9 +20,6 @@
       "@fly-novel/sandbox-policy": [
         "./src/agents/plugins/sandbox/sandbox-policy/index.ts"
       ],
-      "@fly-novel/session": [
-        "./src/agents/plugins/session/index.ts"
-      ],
       "@fly-novel/fs": [
         "./src/agents/plugins/fs/fs/index.ts"
       ],
@@ -37,24 +34,6 @@
       ],
       "@fly-novel/tool-fs-search": [
         "./src/agents/plugins/fs/tool-fs-search/index.ts"
-      ],
-      "@fly-novel/system-prompt": [
-        "./src/agents/plugins/system-prompt/index.ts"
-      ],
-      "@fly-novel/skill": [
-        "./src/agents/plugins/skill/index.ts"
-      ],
-      "@fly-novel/skill-filesystem": [
-        "./src/agents/plugins/skill-filesystem/index.ts"
-      ],
-      "@fly-novel/tool-skill": [
-        "./src/agents/plugins/tool-skill/index.ts"
-      ],
-      "@fly-novel/skill-tool-core": [
-        "./src/tools/skill/index.ts"
-      ],
-      "@fly-novel/tools": [
-        "./src/agents/plugins/tools/index.ts"
       ],
       "@fly-novel/subagent": [
         "./src/agents/plugins/subagent/subagent/index.ts"

@@ -12,7 +12,7 @@
 | --- | --- | --- |
 | 场景与资料证据 | [场景设置、读取和模拟入口](../../../src/story-workflow/README.md#保存和读取场景设置)已有运行、故事和场景身份。世界证据读取（`54b352d:src/story-workflow/legacy/scene/story-map-scene.ts` 第 211 行）可追踪第四阶段的世界、交付、地图及提案。 | 在场景设置保存后、角色执行前建立参与核对点。可信应用选取可感知的片段，角色只收到选定材料。 |
 | 人物身份与档案 | [人物存储](../../../src/agents/plugins/character/store.ts#L149)按 ID 读取当前档案及正文摘要。现有[角色委派](../../../src/tools/subagent-character/delegate-character.ts)能把 `characterId` 传入子 Agent 参数。 | 校验世界、人物身份及档案版本，保留授权的档案片段和来源。当前预设不会根据参数自动读取档案，名称和角色实例 ID 各自只用于展示和实例管理。 |
-| 角色实例与提示词 | [角色预设](../../../src/agents/character/preset.ts)提供 Agent Loop、角色提示词和 Session，还含示例记忆。[AgentFactory](../../../src/agents/runtime/agent-factory.ts#L25)按预设及配置装配插件。[Agent Loop](../../../src/agents/plugins/loop/agent-loop-runtime.ts#L69)支持同一实例执行多轮。 | 由应用按角色选择预设、插件、适配器和授权。保留角色职责提示词，去掉示例记忆。每个角色的实例和会话在当前子故事内独立复用。 |
+| 角色实例与提示词 | [角色预设](../../../src/agents/character/preset.ts)提供 Agent Loop、角色提示词和 Session，还含示例记忆。[AgentFactory](../../../src/agents/runtime/agent-factory.ts#L25)按预设及配置装配插件。[Agent Loop](../../../packages/harness/plugins/loop/agent-loop-runtime.ts#L69)支持同一实例执行多轮。 | 由应用按角色选择预设、插件、适配器和授权。保留角色职责提示词，去掉示例记忆。每个角色的实例和会话在当前子故事内独立复用。 |
 | 认知与业务记录 | [角色 Agent 设计](../../modules/agents/character-agent.md)提供设定、场景感知、记忆和反应的长期契约。 | 先固定单场景、单次反应所需材料与来源。参与记录独立于 Session。跨轮传播、记忆形成、多轮互动、行动裁决及世界状态更新由对应后续阶段设计。 |
 
 ## 曲水城的验收资料

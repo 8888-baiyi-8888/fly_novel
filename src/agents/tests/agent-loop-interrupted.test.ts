@@ -8,7 +8,6 @@ import { Session } from '@fly-novel/session'
 import { bootstrapAgents, jsonlSessionPersistencePlugin } from '@fly-novel/agents'
 import { defineTool } from '@fly-novel/tools'
 import type { Session as SessionType } from '@fly-novel/session'
-import { interruptedTurnClosers } from '../plugins/loop/interrupted-turn.js'
 
 class Adapter extends LlmAdapter {
   readonly requests: GenerateOptions[] = []
@@ -58,17 +57,6 @@ test('恢复中断工具调用并保留工具结果状态', async (t) => {
     llm: { adapters: [{ providers: ['test'], adapter }] },
   } })
   assert.equal(resumed.context.sessions.list()[0]?.read().filter(event => event.type === 'tool/result').length, 2)
-})
-
-test('没有工具检查点依据的旧会话保守标记结果未知', () => {
-  const session = new Session({ id: 'old' })
-  session.append('turn/start', { turn: 1 })
-  session.append('step/start', { turn: 1, step: 1 })
-  session.append('assistant/message', { turn: 1, step: 1, message: createAssistantMessage({ source: { provider: 'test', model: 'test' },
-    content: [{ type: 'tool-call', id: 'call' as ToolCallId, name: 'action', arguments: '{}' }] }) })
-  const results = interruptedTurnClosers(session.read(), false)
-  assert.deepEqual(results.filter(event => event.type === 'tool/result').map(event => event.data.error?.code), ['TOOL_OUTCOME_UNKNOWN'])
-  session.close()
 })
 
 test('旧 v1 日志迁移保留原文件，残缺尾部只恢复完整前缀', async (t) => {

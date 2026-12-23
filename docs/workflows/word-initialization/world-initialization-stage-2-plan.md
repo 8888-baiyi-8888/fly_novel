@@ -59,7 +59,7 @@
 
 参考 DeepSeek Harness 的 [Skill 子系统](https://github.com/deepseek-ai/deepseek-harness/blob/master/docs/subsystems/skills.md)、[Skill 工具](https://github.com/deepseek-ai/deepseek-harness/blob/master/packages/skill/tool-skill/README.md)及[文件系统 Skill 提供方](https://github.com/deepseek-ai/deepseek-harness/blob/master/packages/skill/skill-filesystem/README.md)。其实现区分 Skill 注册与来源、文件系统发现，以及面向模型的 Skill 目录与加载工具；开发前核对实际源码与参考版本，再决定本项目需要的最小能力，不直接假定所有上游能力都适用。
 
-本项目已有 [Tools 服务](../../../src/agents/plugins/tools/README.md)，提供工具定义、注册和执行；需要结合该扩展点确定 Skill 如何接入。Skill 的发现、提供和读取如何分工，以及哪些能力需要独立服务或插件，应先通过实际使用方式讨论，不预先规定包结构。
+本项目已有 [Tools 服务](../../../packages/harness/plugins/tools/README.md)，提供工具定义、注册和执行；需要结合该扩展点确定 Skill 如何接入。Skill 的发现、提供和读取如何分工，以及哪些能力需要独立服务或插件，应先通过实际使用方式讨论，不预先规定包结构。
 
 ### 开发内容
 

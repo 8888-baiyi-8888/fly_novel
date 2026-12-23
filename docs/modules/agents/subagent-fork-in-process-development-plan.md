@@ -23,7 +23,7 @@ Spawn 适合任务说明本身包含所需上下文的子任务；Fork 面向需
 
 本项目已有 [SubAgent 服务](../../../src/agents/plugins/subagent/subagent/README.md)、[共享 Driver](../../../src/agents/plugins/subagent/subagent-in-process-driver/README.md)、[Spawn Provider](../../../src/agents/plugins/subagent/subagent-spawn-in-process/README.md)和[可信 Spawn 创建方](../../../src/agents/runtime/subagent-in-process-creator.ts)。服务请求中的父对象目前只要求身份视图；仅凭这个身份无法直接取得可信父 Session。Driver 接收创建函数并负责运行和释放，不提供历史读取或导入。Spawn 创建方拒绝通过 Loop 配置指定持久化 Session ID，并不负责 Fork。
 
-[Session](../../../src/agents/plugins/session/session.ts) 和 [Session Manager](../../../src/agents/plugins/session/session-manager.ts)提供 seed 相关能力；[Agent Loop](../../../src/agents/plugins/loop/agent-loop-runtime.ts)内部的持久化恢复路径使用 seed，但公开的 Agent 创建和普通 Loop 配置尚没有可直接用于 Fork 的历史注入契约。需要核实事件验证、序号、轮次、消息投影、系统提示词与持久化，不把内部 seed 等同于可用的 Fork 功能。
+[Session](../../../packages/harness/plugins/session/session.ts) 和 [Session Manager](../../../packages/harness/plugins/session/session-manager.ts)提供 seed 相关能力；[Agent Loop](../../../packages/harness/plugins/loop/agent-loop-runtime.ts)内部的持久化恢复路径使用 seed，但公开的 Agent 创建和普通 Loop 配置尚没有可直接用于 Fork 的历史注入契约。需要核实事件验证、序号、轮次、消息投影、系统提示词与持久化，不把内部 seed 等同于可用的 Fork 功能。
 
 当前[通用委派工具](../../../src/agents/plugins/subagent/tool-subagent/index.ts)和[角色委派工具](../../../src/tools/subagent-character/delegate-character.ts)都固定选择 `spawn`；角色工具传递 `characterId`，角色 Agent 尚未按 ID 检索资料。新增 Fork Provider 本身不会让这两个工具自动改用 Fork，也不能把 Provider 注册当成模型已经可以选择 Fork。
 
@@ -63,8 +63,8 @@ Spawn 适合任务说明本身包含所需上下文的子任务；Fork 面向需
 
 #### 本项目：从 Agent 到 Session 和模型请求
 
-1. [AgentInstance.run](../../../src/agents/core/agent.ts)将输入交给本实例 Context 中的 Agent Loop。标准 [AgentLoopRuntime](../../../src/agents/plugins/loop/agent-loop-runtime.ts)持有一个私有 `session`：普通初始化时通过当前 Agent 的 `ctx.sessions.create()` 新建；它把请求排队执行，为每轮追加 `turn/start`，结束时追加 `turn/end`，成功、取消、错误和达到 Step 上限均有不同结束原因。Session Manager 可以管理多个 Session，`list()` 返回实例列表；仅凭列表顺序不能作为通用的活动 Loop Session 契约。
-2. [Session.append / read](../../../src/agents/plugins/session/session.ts)以当前事件数量生成从零开始的连续 `seq`，写入时深复制并冻结事件；`read()` 返回新的数组，但数组中的事件是冻结的既有快照。`Session` 初始化 seed 时检查从零连续的序号，深复制并冻结，再调用 `deriveMessages()`。这证明了序号和消息配对检查的具体行为，不能据此声称 seed 已完整验证所有轮次不变量。
+1. [AgentInstance.run](../../../src/agents/core/agent.ts)将输入交给本实例 Context 中的 Agent Loop。标准 [AgentLoopRuntime](../../../packages/harness/plugins/loop/agent-loop-runtime.ts)持有一个私有 `session`：普通初始化时通过当前 Agent 的 `ctx.sessions.create()` 新建；它把请求排队执行，为每轮追加 `turn/start`，结束时追加 `turn/end`，成功、取消、错误和达到 Step 上限均有不同结束原因。Session Manager 可以管理多个 Session，`list()` 返回实例列表；仅凭列表顺序不能作为通用的活动 Loop Session 契约。
+2. [Session.append / read](../../../packages/harness/plugins/session/session.ts)以当前事件数量生成从零开始的连续 `seq`，写入时深复制并冻结事件；`read()` 返回新的数组，但数组中的事件是冻结的既有快照。`Session` 初始化 seed 时检查从零连续的序号，深复制并冻结，再调用 `deriveMessages()`。这证明了序号和消息配对检查的具体行为，不能据此声称 seed 已完整验证所有轮次不变量。
 3. `deriveMessages()` 从事件构造模型消息：只保留最新系统消息并放在最前，其余用户、助手及工具结果消息按顺序保留；工具执行记录等非消息事件不直接进入模型消息。它拒绝缺少结果、错配或重复的工具调用结果。Loop 每个 Step 重新组装自身系统提示并追加系统消息，再把 `deriveMessages()` 的结果送入模型。因此种入父历史后子提示词如何影响最终模型上下文，需要结合实际初始化和运行验证，不能简单认为父系统消息永远生效。
 4. Loop 将模型完成块中的 `replayState` 写入助手消息来源；[LLM Runtime](../../../packages/llm/runtime.ts)向适配器分发前，若历史消息来源 Provider 对应的适配器实例与当前适配器不同，会移除该消息的私有 `replayState`。这是现有路由处理，不代表不同供应商、模型或工具历史在 Fork 中已经过兼容性验证。
 5. 持久化恢复路径读取同一 Session 的存储事件，对中断轮次补充必要的收尾记录后，以 seed 建立 Session，并由 Loop 根据 `turn/start` 的最大轮次继续编号；这不同于从父会话复制历史创建另一个独立子会话。[恢复测试](../../../src/agents/tests/agent-loop-persistence.test.ts)和[中断恢复测试](../../../src/agents/tests/agent-loop-interrupted.test.ts)覆盖这条恢复路径，不能把它当作 Fork 已可用的证据。
@@ -73,7 +73,7 @@ Spawn 适合任务说明本身包含所需上下文的子任务；Fork 面向需
 
 当前通用工具与角色工具分别构造 `generic-subagent` 和 `character-agent` 的 Spawn 请求，传入的 `parent` 都是只包含 ID 的身份视图；角色工具额外携带 `parameters.characterId`。`SubagentRuntime.start()` 路由至已注册 Provider；Spawn Provider 调用共享 Driver 和可信创建函数；创建函数用 Preset 注册表及显式配置创建独立 Agent，发布后的 Run 由工具等待并释放。参见[核心请求契约](../../../src/agents/plugins/subagent/subagent/types.ts)、[Spawn 创建方](../../../src/agents/runtime/subagent-in-process-creator.ts)和[进程内 Driver](../../../src/agents/plugins/subagent/subagent-in-process-driver/run.ts)。
 
-实际 Agent 对象有自身 `context`，且 SubAgent 与 Session 服务按作用域装配，但上述工具传入的最小 `parent` 不提供 Context 或 Session。现有核心请求也没有历史字段，标准 Loop 插件的公开配置没有普通 Fork seed 注入项；[Session Manager](../../../src/agents/plugins/session/session-manager.ts)支持 seed，并不意味着新建 Agent 时已接通此能力。需要第 2 步确定可信父会话取得方式、活动 Session 选择、历史注入入口和其所有权；不能仅按请求中的 ID 信任任意会话。
+实际 Agent 对象有自身 `context`，且 SubAgent 与 Session 服务按作用域装配，但上述工具传入的最小 `parent` 不提供 Context 或 Session。现有核心请求也没有历史字段，标准 Loop 插件的公开配置没有普通 Fork seed 注入项；[Session Manager](../../../packages/harness/plugins/session/session-manager.ts)支持 seed，并不意味着新建 Agent 时已接通此能力。需要第 2 步确定可信父会话取得方式、活动 Session 选择、历史注入入口和其所有权；不能仅按请求中的 ID 信任任意会话。
 
 `createSpawnAgentCreator` 根据可信配置允许的 `presetId` 创建实例，校验并复制每次创建参数，同时拒绝在 Spawn Loop 配置中指定持久化 Session ID。角色工具携带的 ID 目前只到创建参数，角色 Agent 尚未使用它检索资料。Fork 如何支持类型和参数、对历史工具调用或供应商重放状态采用何种兼容策略，均留到第 2 步决定；不意味着所有 Preset 可以直接继承所有父历史。
 
@@ -145,7 +145,7 @@ Spawn 适合任务说明本身包含所需上下文的子任务；Fork 面向需
 
 #### 第 3 步实现与验证
 
-标准 Agent Loop 提供可选的 `ForkHistorySource` 能力：`snapshotForkHistory()` 从自身持有的 Session 截取最后一个 `turn/end` 前缀，并验证其纯文本事件和轮次结构。可信装配可以通过 `initialSessionEvents` 为标准 Loop 创建独立内存 Session；历史与持久化 Session ID 互斥，内容不符合首版约束时拒绝创建。具体接口见 [Agent Loop 说明](../../../src/agents/plugins/loop/README.md)。
+标准 Agent Loop 提供可选的 `ForkHistorySource` 能力：`snapshotForkHistory()` 从自身持有的 Session 截取最后一个 `turn/end` 前缀，并验证其纯文本事件和轮次结构。可信装配可以通过 `initialSessionEvents` 为标准 Loop 创建独立内存 Session；历史与持久化 Session ID 互斥，内容不符合首版约束时拒绝创建。具体接口见 [Agent Loop 说明](../../../packages/harness/plugins/loop/README.md)。
 
 [聚焦测试](../../../src/agents/tests/agent-loop-fork-history.test.ts)通过真实 Agent 和固定模型替身验证空历史、进行中轮次截断、独立 Session、子任务使用自己的系统提示和轮次续写，以及未闭合历史、工具事件、私有重放状态和持久化配置的拒绝。Fork Provider、可信父作用域校验和基于 Preset 的 Fork 创建方仍属于后续步骤，本步没有运行 Fork 或真实模型。
 

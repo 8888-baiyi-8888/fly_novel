@@ -20,7 +20,7 @@
 
 开发时对照官方的职责和真实接口，结合本项目已有能力逐步实现；官方的全部提供方、目录优先级、文件监听、会话目录更新和显式命令调用不自动纳入第一版。具体参考文件、差异和固定上游版本应随实现记录。
 
-本项目已有按 Agent 实例隔离的 [Tools 服务](../../../src/agents/plugins/tools/README.md)、SystemPrompt、Session 和 Agent Loop。Loop 可以把工具声明交给模型，并将调用与结果记入 Session；Skill 的目录发现、授权绑定和加载仍需实现。当前工具的 `workingDirectory` 是调用方提供的授权工作目录，不能仅凭 Agent 名称或 Skill 文件所在路径推断访问权限。
+本项目已有按 Agent 实例隔离的 [Tools 服务](../../../packages/harness/plugins/tools/README.md)、SystemPrompt、Session 和 Agent Loop。Loop 可以把工具声明交给模型，并将调用与结果记入 Session；Skill 的目录发现、授权绑定和加载仍需实现。当前工具的 `workingDirectory` 是调用方提供的授权工作目录，不能仅凭 Agent 名称或 Skill 文件所在路径推断访问权限。
 
 ## 使用示例
 

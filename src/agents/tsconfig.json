@@ -3,20 +3,60 @@
   "compilerOptions": {
     "rootDir": ".",
     "paths": {
-      "@fly-novel/agents": ["./index.ts"],
-      "@fly-novel/agent-loop": ["./plugins/loop/index.ts"],
-      "@fly-novel/subagent": ["./plugins/subagent/subagent/index.ts"],
-      "@fly-novel/subagent-persistent-in-process": ["./plugins/subagent/subagent-persistent-in-process/index.ts"],
-      "@fly-novel/system-prompt": ["./plugins/system-prompt/index.ts"],
-      "@fly-novel/map": ["./plugins/map/index.ts"],
-      "@fly-novel/organization": ["./plugins/organization/index.ts"],
-      "@fly-novel/character-system-prompt": ["./character/plugins/system-prompt/index.ts"],
-      "@fly-novel/character-creator-system-prompt": ["./character-creator/plugins/system-prompt/index.ts"],
-      "@fly-novel/world-basics-system-prompt": ["./world-basics/plugins/system-prompt/index.ts"],
-      "@fly-novel/director-system-prompt": ["./director/plugins/system-prompt/index.ts"],
-      "@fly-novel/world-initialization-system-prompt": ["./world-initialization-main-agent/plugins/system-prompt/index.ts"]
+      "@fly-novel/agents": [
+        "./index.ts"
+      ],
+      "@fly-novel/subagent": [
+        "./plugins/subagent/subagent/index.ts"
+      ],
+      "@fly-novel/subagent-persistent-in-process": [
+        "./plugins/subagent/subagent-persistent-in-process/index.ts"
+      ],
+      "@fly-novel/map": [
+        "./plugins/map/index.ts"
+      ],
+      "@fly-novel/organization": [
+        "./plugins/organization/index.ts"
+      ],
+      "@fly-novel/character-system-prompt": [
+        "./character/plugins/system-prompt/index.ts"
+      ],
+      "@fly-novel/character-creator-system-prompt": [
+        "./character-creator/plugins/system-prompt/index.ts"
+      ],
+      "@fly-novel/world-basics-system-prompt": [
+        "./world-basics/plugins/system-prompt/index.ts"
+      ],
+      "@fly-novel/director-system-prompt": [
+        "./director/plugins/system-prompt/index.ts"
+      ],
+      "@fly-novel/world-initialization-system-prompt": [
+        "./world-initialization-main-agent/plugins/system-prompt/index.ts"
+      ]
     }
   },
-  "include": ["**/*.ts"],
-  "exclude": ["node_modules", "dist", "plugins/sandbox", "plugins/subprocess", "plugins/session", "plugins/session-persistence", "plugins/system-prompt", "plugins/tools", "plugins/subagent", "plugins/skill", "plugins/skill-filesystem", "plugins/tool-skill", "plugins/map", "plugins/organization", "character/plugins/system-prompt", "character-creator/plugins/system-prompt", "world-basics/plugins/system-prompt", "director/plugins/system-prompt", "world-initialization-main-agent/plugins/system-prompt"]
+  "include": [
+    "**/*.ts"
+  ],
+  "exclude": [
+    "**/node_modules",
+    "**/dist",
+    "**/.test-dist",
+    "plugins/fs",
+    "plugins/subprocess",
+    "plugins/history",
+    "plugins/initial-situation",
+    "plugins/character",
+    "plugins/world-specific",
+    "plugins/world-development",
+    "plugins/sandbox",
+    "plugins/subagent",
+    "plugins/map",
+    "plugins/organization",
+    "character/plugins/system-prompt",
+    "character-creator/plugins/system-prompt",
+    "world-basics/plugins/system-prompt",
+    "director/plugins/system-prompt",
+    "world-initialization-main-agent/plugins/system-prompt"
+  ]
 }

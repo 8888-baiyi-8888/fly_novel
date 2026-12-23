@@ -42,7 +42,7 @@
 
 #### 项目装配验证与建议
 
-项目 [Agent Factory](../../../src/agents/runtime/agent-factory.ts) 从根 Context 派生每个 Agent 的 Context，并隔离 Preset 中插件声明提供的服务；[AgentInstance](../../../src/agents/core/agent.ts) 在该 Agent 的作用域中装配插件。现有 [Provider 插件](../../../src/agents/plugins/skill-filesystem/plugin.ts)展示了通过 `inject` 获取同作用域服务、通过 Effect 注销注册的方式。
+项目 [Agent Factory](../../../src/agents/runtime/agent-factory.ts) 从根 Context 派生每个 Agent 的 Context，并隔离 Preset 中插件声明提供的服务；[AgentInstance](../../../src/agents/core/agent.ts) 在该 Agent 的作用域中装配插件。现有 [Provider 插件](../../../packages/harness/plugins/skill-filesystem/plugin.ts)展示了通过 `inject` 获取同作用域服务、通过 Effect 注销注册的方式。
 
 使用现有构建产物和临时模拟插件进行了实际装配：根 Context 中的模拟服务可被两个 Agent 继承；两个 Agent 通过 Preset 分别装配的模拟服务是不同实例；同一 Agent 内的 Provider 插件访问该 Agent 的服务；销毁其中一个 Agent 后，其 Provider 注册被移除，另一 Agent 的注册仍在。验证命令为 `node tmp/subagent-scope-study.cjs`，输出 `PASS: root service inherited; sibling provider shares local service; Agents isolated; provider cleanup scoped`。该脚本是被 Git 忽略的临时验证文件，依赖当时已有的构建产物，并非项目维护的测试入口；实验只验证现有 Cordis 装配，不验证 SubAgent 实现。
 

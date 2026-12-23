@@ -100,7 +100,7 @@
 
 服务以带 `code` 的受控错误区分 `CATALOG_INVALID_INPUT`、`CATALOG_FORBIDDEN`、`CATALOG_CONFLICT`、`CATALOG_NOT_FOUND`、`CATALOG_INVALID_DOCUMENT`、`CATALOG_IO_ERROR` 和 `CATALOG_CLOSED`；工具执行器把未取消情况下的 `Error.code` 传入工具错误信息。`catalog_read` 的未登记是正常结果，已登记文件丢失则返回 `fileStatus: "missing"`；对于被替换到越权位置的单项，使用 `fileStatus: "forbidden"` 且不读取该目标。`unreadable`、`changing` 逐项保留，不等同于空查询。外部摘要不一致的结果为 `stale`，不由工具自动更新简介。
 
-文件写入工具均设置 `reportOnAbort: true`。现有 [ToolsService](../../../src/agents/plugins/tools/tools-service.ts) 在信号已取消且工具抛错时会将错误码覆盖为 `ABORTED`；因此目录工具对**可能已发布**的提交结果返回结构化结果，包含 `status: "committed"` 或 `"unknown"` 和可用的操作、路径与检查状态，不能依赖异常码传递提交结果。发布前取消则报告未提交的取消；其他失败与清理同时失败时，服务保留两个原因，工具返回不泄露宿主路径的稳定失败信息，并在可信调用侧保留完整错误。实现须测试取消发生在发布前、发布中、发布后及报告过程中；不得把 `isError: false` 单独当作提交成功，必须检查 `status`。
+文件写入工具均设置 `reportOnAbort: true`。现有 [ToolsService](../../../packages/harness/plugins/tools/tools-service.ts) 在信号已取消且工具抛错时会将错误码覆盖为 `ABORTED`；因此目录工具对**可能已发布**的提交结果返回结构化结果，包含 `status: "committed"` 或 `"unknown"` 和可用的操作、路径与检查状态，不能依赖异常码传递提交结果。发布前取消则报告未提交的取消；其他失败与清理同时失败时，服务保留两个原因，工具返回不泄露宿主路径的稳定失败信息，并在可信调用侧保留完整错误。实现须测试取消发生在发布前、发布中、发布后及报告过程中；不得把 `isError: false` 单独当作提交成功，必须检查 `status`。
 
 #### 第 1 步核对结论：调用示例
 

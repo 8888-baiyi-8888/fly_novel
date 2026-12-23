@@ -1,5 +1,7 @@
 # @fly-novel/agents
 
+通用插件通过[独立工作区包](../../packages/harness/plugins/AGENTS.md)装配，注册顺序以[内置清单](plugins/index.ts)为准。
+
 Spawn 请求的可选 `parameters` 由可信创建函数校验并复制，作为 Agent Factory 创建参数合并到子实例的 `info.parameters`。角色委派工具使用其中的 `characterId`，但当前角色 Agent 不会根据该 ID 检索或加载资料。
 
 小说创作 Agent 的私有 pnpm 工作区包，设计契约见[写作 Agent 模块设计](../../docs/modules/agents/agents.md)。公共入口为 `index.ts`，导入不创建 Agent 或发起网络请求。
@@ -18,7 +20,7 @@ Spawn 请求的可选 `parameters` 由可信创建函数校验并复制，作为
 - `plugins/subprocess/subprocess/`：独立工作区包，定义[前台子进程契约](plugins/subprocess/subprocess/README.md)。
 - `plugins/subprocess/subprocess-local/`：独立工作区包，提供[本机子进程后端](plugins/subprocess/subprocess-local/README.md)。
 - `plugins/subprocess/timeout/`：独立工作区包，提供[期限信号](plugins/subprocess/timeout/README.md)。
-- `plugins/tools/`：独立工作区包 `@fly-novel/tools`，提供工具定义与注册执行服务；具体工具见[工具目录](../tools/README.md)。
+- [通用工具](../../packages/harness/plugins/tools/README.md)由独立工作区包 `@fly-novel/tools` 提供工具定义与注册执行服务；具体工具见[工具目录](../tools/README.md)。
 - `plugins/sandbox/sandbox/`：独立工作区包 [`@fly-novel/sandbox`](plugins/sandbox/sandbox/README.md)，提供文件修改模式与可写根计算。
 - `plugins/sandbox/sandbox-policy/`：独立工作区包 [`@fly-novel/sandbox-policy`](plugins/sandbox/sandbox-policy/README.md)，提供 Agent 作用域文件修改策略。
 - `plugins/subagent/subagent/`：独立工作区包 [`@fly-novel/subagent`](plugins/subagent/subagent/README.md)，提供一次性子 Agent 委派服务及 Cordis 插件。
@@ -57,7 +59,7 @@ Agent 初始化先激活父作用域，再等待所选插件及其依赖链启�
 
 角色和导演 Preset 均装配真实 `agent-loop-runtime`、`system-prompt`、`llm` 与 `session`。创建 Agent 时，应用须通过 `pluginConfigs['agent-loop-runtime']` 提供 `provider`、`model`，并通过 `pluginConfigs.llm` 提供 `{ adapters: [{ providers: [provider], adapter }] }`。`llmPluginDefinition` 在该 Agent 的 Context 中提供独立 LLM 服务，并随插件作用域注销路由。配置和凭据由应用入口读取，插件只接收已创建的适配器。
 
-`systemPromptPluginDefinition` 已加入内置插件注册表。Preset 声明 `{ pluginId: 'system-prompt' }` 后，每个 Agent Context 会获得独立的 `systemPrompt` 服务，可注册 Section、变量并调用 `assemble()`；Agent 销毁时插件会清除并关闭服务。SystemPrompt 核心对象、Cordis 服务插件、注册定义与渲染接口由独立的 [`@fly-novel/system-prompt`](plugins/system-prompt/README.md) 包提供。
+`systemPromptPluginDefinition` 已加入内置插件注册表。Preset 声明 `{ pluginId: 'system-prompt' }` 后，每个 Agent Context 会获得独立的 `systemPrompt` 服务，可注册 Section、变量并调用 `assemble()`；Agent 销毁时插件会清除并关闭服务。SystemPrompt 核心对象、Cordis 服务插件、注册定义与渲染接口由独立的 [`@fly-novel/system-prompt`](../../packages/harness/plugins/system-prompt/README.md) 包提供。
 
 `skills`、`skill-filesystem` 和 `tool-skill` 插件定义已加入内置注册表，世界初始化主 Agent 的 Preset 装配这些插件和 `tools`。`skills` 提供独立的 Skill 服务，`skill-filesystem` 需要可信调用方配置绝对 `root` 并向服务注册来源，`tool-skill` 使用同一实例的服务并在每个模型 Step 前提供可调用的 Skill 摘要。Skill、工具和文件系统服务不会从根 Context 继承注册；作用域销毁时注销工具和来源并关闭服务。其他 Agent 可在自己的 Preset 中选择这些插件。
 
@@ -160,7 +162,7 @@ Preset 声明 `{ pluginId: 'tools' }` 后，Agent Context 获得独立的 `tools
 
 `AgentLoop.run({ prompt })` 每次调用对应一个 Turn，成功返回 `{ content }`；执行失败或取消时以拒绝的 Promise 向调用方传播错误。`agent.cancel()` 中止当前请求并拒绝尚未开始的排队调用；活动 Turn 在 Session 写入 `aborted` 结束原因。`agent.dispose()` 先等待 Loop 取消并完成 Session 收尾，再销毁 Cordis 插件作用域。Loop 按顺序执行同一 Agent 的并发 `run()` 调用；工具调用后进入下一 Step。
 
-`@fly-novel/agent-loop` 导出 `AgentLoopRuntime`、插件和 Harness 注册定义。模型请求、工具调用、Session 记录及配置见 [Agent Loop 包说明](plugins/loop/README.md)。
+`@fly-novel/agent-loop` 导出 `AgentLoopRuntime`、插件和 Harness 注册定义。模型请求、工具调用、Session 记录及配置见 [Agent Loop 包说明](../../packages/harness/plugins/loop/README.md)。
 
 逐步检查注册、装配、路由隔离和清理时，使用[LLM 插件调试步骤](../../docs/cookbook/llm-plugin-debug.md)。
 

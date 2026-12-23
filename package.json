@@ -20,7 +20,7 @@
     "typecheck": "tsc -p tsconfig.json && node scripts/check-dependencies.mjs",
     "test": "pnpm run build:tests && node scripts/tests.mjs run",
     "test:deepseek": "pnpm run build:tests && node .test-dist/app/tests/deepseek.manual.js",
-    "test:scene-runtime": "pnpm run build:tests && node --test .test-dist/story-workflow/tests/scene-runtime-manager.test.js .test-dist/story-workflow/tests/scene-runtime.test.js .test-dist/story-workflow/tests/scene-execution.test.js .test-dist/story-workflow/tests/scene-tools.test.js .test-dist/story-workflow/tests/story-execution.test.js .test-dist/agents/tests/agent-loop-interrupted.test.js .test-dist/agents/tests/agent-loop-tool-recovery.test.js && node .test-dist/story-workflow/tests/scene-runtime-manager-real.manual.js",
+    "test:scene-runtime": "pnpm run build:tests && node --test .test-dist/story-workflow/tests/scene-runtime-manager.test.js .test-dist/story-workflow/tests/scene-runtime.test.js .test-dist/story-workflow/tests/scene-execution.test.js .test-dist/story-workflow/tests/scene-tools.test.js .test-dist/story-workflow/tests/story-execution.test.js .test-dist/agents/tests/agent-loop-interrupted.test.js packages/harness/plugins/loop/.test-dist/tests/agent-loop-interrupted.test.js .test-dist/agents/tests/agent-loop-tool-recovery.test.js && node .test-dist/story-workflow/tests/scene-runtime-manager-real.manual.js",
     "test:scene-runtime-real": "pnpm run build:tests && node .test-dist/story-workflow/tests/scene-runtime-manager-real.manual.js",
     "test:story-workflow-release": "pnpm run build && node --test src/story-workflow/tests/story-workflow-release.cjs",
     "test:story-workflow-real": "pnpm run build && node dist/app/story-workflow-real-example.js",

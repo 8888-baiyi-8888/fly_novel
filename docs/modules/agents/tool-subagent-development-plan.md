@@ -21,8 +21,8 @@
 
 | 项目能力 | 当前事实 | 本阶段要解决的问题 |
 | --- | --- | --- |
-| Tools | [工具服务](../../../src/agents/plugins/tools/README.md)按 Agent 作用域注册工具、校验和执行调用；批次串行执行，执行上下文有 signal 与身份快照。 | 在父 Agent 的 Tools 服务注册两类工具；厘清作用域注销、依赖缺失和重复名称。 |
-| 父 Agent 上下文 | [工具执行契约](../../../src/agents/plugins/tools/contracts.ts)中的 `agent` 是可选身份快照，不是完整 Agent；[核心服务请求](../../../src/agents/plugins/subagent/subagent/types.ts)需要父 Agent 的最小身份视图。 | 确定由可信装配如何提供父身份及同一作用域的 SubAgent 服务；身份值不等同于授权凭证。 |
+| Tools | [工具服务](../../../packages/harness/plugins/tools/README.md)按 Agent 作用域注册工具、校验和执行调用；批次串行执行，执行上下文有 signal 与身份快照。 | 在父 Agent 的 Tools 服务注册两类工具；厘清作用域注销、依赖缺失和重复名称。 |
+| 父 Agent 上下文 | [工具执行契约](../../../packages/harness/plugins/tools/contracts.ts)中的 `agent` 是可选身份快照，不是完整 Agent；[核心服务请求](../../../src/agents/plugins/subagent/subagent/types.ts)需要父 Agent 的最小身份视图。 | 确定由可信装配如何提供父身份及同一作用域的 SubAgent 服务；身份值不等同于授权凭证。 |
 | Spawn | [Spawn Provider](../../../src/agents/plugins/subagent/subagent-spawn-in-process/README.md)要求 `presetId`，使用可信创建函数及共享 Driver；返回的 Run 需要调用方释放。 | 工具内部指定 Preset，传递取消信号；确定执行期间和结果交付后的资源所有权。 |
 | 通用类型 | [bootstrap](../../../src/agents/core/bootstrap.ts)注册现有业务 Preset；不能假设已有可直接使用的通用子 Agent。 | 核对现有 `AgentRole`、Preset 和插件依赖，确定能实际运行的通用 Preset 及可信配置。 |
 | 角色参数 | 请求没有每次委派的业务参数；[创建函数](../../../src/agents/runtime/subagent-in-process-creator.ts)不会接收角色 ID，[角色提示词插件](../../../src/agents/character/plugins/system-prompt/plugin.ts)也不读取它。 | 设计角色 ID 的校验、跨层传递和消费；明确角色数据加载不属于当前已实现能力。 |
@@ -43,7 +43,7 @@
 ### 1. 追踪官方工具与项目调用链
 
 1. 从固定 commit 的官方插件 `apply`、工具注册、参数解析、`subagents.start()`、前台结果结算及 `dispose()` 追踪一次委派。区分一次性前台、一次性后台和可继续模式的依赖与返回结果；按源码记录观察，不把源码推断称作真实模型运行。
-2. 对照项目的 [Tools 定义与执行](../../../src/agents/plugins/tools/contracts.ts)、工具注册、Agent Loop、SubAgent 服务、Spawn 和现有集成测试，画出一次模型工具调用的输入、执行、结果与取消链。
+2. 对照项目的 [Tools 定义与执行](../../../packages/harness/plugins/tools/contracts.ts)、工具注册、Agent Loop、SubAgent 服务、Spawn 和现有集成测试，画出一次模型工具调用的输入、执行、结果与取消链。
 3. 核对工具执行上下文能否提供完整父 Agent、哪个作用域持有 SubAgent 服务，以及现有信号如何传播。列出模型工具与可信代码直接调用之间的差异，不假设父身份就是授权。
 4. 核对角色 ID、通用 Preset、结果通知和后台任务的项目现状；明确尚缺能力及不能声称的行为。
 
@@ -67,7 +67,7 @@
 
 #### 本项目的现有调用链
 
-当前已有的**模型工具链**，以 [Agent Loop](../../../src/agents/plugins/loop/agent-loop-runtime.ts) 和 [ToolsService](../../../src/agents/plugins/tools/tools-service.ts)为依据：
+当前已有的**模型工具链**，以 [Agent Loop](../../../packages/harness/plugins/loop/agent-loop-runtime.ts) 和 [ToolsService](../../../packages/harness/plugins/tools/tools-service.ts)为依据：
 
 ```text
 父 Agent.run({ prompt }) → Agent Loop 将已注册工具 Schema 提供给模型
@@ -92,7 +92,7 @@ Tools 服务逐项串行执行同一批次，普通工具异常转换为错误�
 
 #### 父身份、作用域与取消
 
-[工具上下文](../../../src/agents/plugins/tools/contracts.ts)的 `agent` 是可选的 `id`、`name`、`role` 身份快照；Harness [工具插件](../../../src/agents/plugins/tools/plugin.ts)从当前 Agent 作用域获取身份。它不是完整 Agent handle，也不提供其 Session、模型适配器或所有配置。独立创建 ToolsService 时身份可以不存在。[SubagentParent](../../../src/agents/plugins/subagent/subagent/types.ts)目前仅要求 `info.identity.id` 的结构视图，不能因此推断这个值已被认证或授权。
+[工具上下文](../../../packages/harness/plugins/tools/contracts.ts)的 `agent` 是可选的 `id`、`name`、`role` 身份快照；Harness [工具插件](../../../packages/harness/plugins/tools/plugin.ts)从当前 Agent 作用域获取身份。它不是完整 Agent handle，也不提供其 Session、模型适配器或所有配置。独立创建 ToolsService 时身份可以不存在。[SubagentParent](../../../src/agents/plugins/subagent/subagent/types.ts)目前仅要求 `info.identity.id` 的结构视图，不能因此推断这个值已被认证或授权。
 
 Agent Factory 为实例提供的插件服务建立隔离作用域；在同一父 Agent 装配 `tools`、`subagent` 和 Spawn 后，两个服务属于该实例的作用域。项目 SubAgent 注册表目前提供注册、查找和注销，**没有官方工具使用的 Provider 增删事件机制**；工具如何取得同一作用域的服务、验证依赖以及在 Provider 移除时如何表现，留给第 2 步设计，不假设自动镜像官方生命周期。
 

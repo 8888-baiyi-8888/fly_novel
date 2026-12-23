@@ -6,7 +6,7 @@
 
 | 子目录 | 作用 |
 | --- | --- |
-| [agents/](agents/README.md) | 独立工作区包 `@fly-novel/agents`，承载写作 Agent 的公共入口与实现；其 `plugins/loop/` 是独立工作区包 `@fly-novel/agent-loop`。 |
+| [agents/](agents/README.md) | 独立工作区包 `@fly-novel/agents`，承载写作 Agent 的公共入口与实现；[Agent Loop](../packages/harness/plugins/loop/README.md) 是独立工作区包 `@fly-novel/agent-loop`。 |
 | [app/](app/README.md) | 应用入口、模型配置组装、凭据命令与 Agent 示例。 |
 | [novel-writing/](novel-writing/ARCHITECTURE.md) | 小说工作区绑定、小说文件读写和已结算素材接入。 |
 | [story-workflow/](story-workflow/README.md) | 故事级规划与业务记录。 |

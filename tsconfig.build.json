@@ -11,8 +11,7 @@
     "**/dist",
     "**/.test-dist",
     "**/tests/**",
-    "src/agents",
-    "src/tools/skill"
+    "src/agents"
   ],
   "include": [
     "src/**/*.ts"

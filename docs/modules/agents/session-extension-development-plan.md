@@ -4,7 +4,7 @@
 
 ## 目标与当前边界
 
-当前 [`@fly-novel/session`](../../../src/agents/plugins/session/README.md) 在内存中保存只追加事件，并从事件派生模型消息；Agent 销毁时关闭并清空 Session。[Agent Loop](../../../src/agents/plugins/loop/README.md) 创建并持有该实例，进程退出后无法恢复。`Session.append()` 是同步操作，事件使用连续 `seq` 和时间戳；持久化读取、异步写入与恢复不能仅靠把 `read()` 的结果写入文件完成。
+当前 [`@fly-novel/session`](../../../packages/harness/plugins/session/README.md) 在内存中保存只追加事件，并从事件派生模型消息；Agent 销毁时关闭并清空 Session。[Agent Loop](../../../packages/harness/plugins/loop/README.md) 创建并持有该实例，进程退出后无法恢复。`Session.append()` 是同步操作，事件使用连续 `seq` 和时间戳；持久化读取、异步写入与恢复不能仅靠把 `read()` 的结果写入文件完成。
 
 目标是在调用方明确选择并配置持久化时，保存已有 Session 事件，并在进程重启后恢复同一会话、继续模型调用。对话事件归 Session；小说角色档案、经历、认知和正式剧情数据不属于本计划。旧角色 Agent 的 SQLite checkpointer 与新 Session 使用不同执行路径，是否需要读取或迁移旧数据另行决定，本计划不自动读取、转换或删除旧数据。
 

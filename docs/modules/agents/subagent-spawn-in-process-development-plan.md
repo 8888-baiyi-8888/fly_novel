@@ -32,7 +32,7 @@
 | 父 Agent | [SubagentStartRequest](../../../src/agents/plugins/subagent/subagent/types.ts)只公开父 Agent 的最小身份视图。 | 它不足以读取父 Agent 模型路由、完整配置或会话；如确需额外能力，先确定无循环依赖的公开接口和调用方。 |
 | 模型与 Preset | [Agent 创建参数](../../../src/agents/core/contracts/preset.ts)以 `presetId`、`pluginConfigs` 等指定装配；[LLM 插件](../../../src/agents/plugins/llm/index.ts)需要可信调用方提供适配器和路由。 | 明确子 Agent 的 Preset、模型及适配器从哪里来；不得静默假设父 Agent 的适配器或配置会被复制。 |
 | 可创建的类型 | [bootstrapAgents](../../../src/agents/core/bootstrap.ts)注册内置 Preset，[PresetRegistry](../../../src/agents/core/preset.ts)提供查询与列表，[AgentFactory](../../../src/agents/runtime/agent-factory.ts)按 `presetId` 创建并拒绝未注册的 Preset。 | 优先复用现有注册和创建机制；已注册表示框架知道该 Preset，并不表示它的模型配置齐全，也不自动表达某个父 Agent 的委派范围。 |
-| Session | [Agent Loop](../../../src/agents/plugins/loop/README.md)在不指定持久化 Session ID 时创建内存 Session；显式 `sessionId` / `resumeSessionId` 走持久化路径。 | 验证子 Session 与父 Session 独立且没有父历史；不得复制父级恢复标识、覆盖或删除已有持久化数据。 |
+| Session | [Agent Loop](../../../packages/harness/plugins/loop/README.md)在不指定持久化 Session ID 时创建内存 Session；显式 `sessionId` / `resumeSessionId` 走持久化路径。 | 验证子 Session 与父 Session 独立且没有父历史；不得复制父级恢复标识、覆盖或删除已有持久化数据。 |
 | 工具和作用域 | Factory 对所提供的插件服务建立 Agent 作用域隔离；工具是否可用取决于 Preset 和可信配置。 | 明确子 Agent 工具由何处装配，并验证实际可见性和授权目录；不假设自动继承或自动禁止所有工具。 |
 
 ## 三、详细开发步骤

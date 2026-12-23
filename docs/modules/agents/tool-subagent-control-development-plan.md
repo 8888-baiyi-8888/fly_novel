@@ -16,7 +16,7 @@
 
 本项目的 [SubAgent 核心服务](../../../src/agents/plugins/subagent/subagent/README.md)按作用域注册 Provider；[Run 契约](../../../src/agents/plugins/subagent/subagent/types.ts)提供 `result` 与 `dispose()`，不维护已交付运行的父子目录或消息服务。[共享 Driver](../../../src/agents/plugins/subagent/subagent-in-process-driver/README.md)执行一次任务。现有 [Spawn](../../../src/agents/plugins/subagent/subagent-spawn-in-process/README.md) 和 [Fork](../../../src/agents/plugins/subagent/subagent-fork-in-process/README.md)是一次性运行；Fork 控制初始历史，不代表子 Agent 可以持续对话。Fork 当前还拒绝包含工具调用等不支持的父历史。
 
-[Agent Loop 契约](../../../src/agents/plugins/loop/types.ts)提供 `run`、`cancel` 和 `dispose`；标准 Loop 的多次 `run` 排队执行，`cancel()` 还会拒绝已排队调用。当前没有官方式的执行中消息注入或持久化子 Agent 恢复契约，不能把排队执行声称为在当前模型步骤中途引导。[通用委派工具](../../../src/agents/plugins/subagent/tool-subagent/README.md)和[角色委派工具](../../../src/tools/README.md)均使用前台 Spawn；角色工具传递角色 ID，角色 Agent 目前不按 ID 检索资料。
+[Agent Loop 契约](../../../packages/harness/plugins/loop/types.ts)提供 `run`、`cancel` 和 `dispose`；标准 Loop 的多次 `run` 排队执行，`cancel()` 还会拒绝已排队调用。当前没有官方式的执行中消息注入或持久化子 Agent 恢复契约，不能把排队执行声称为在当前模型步骤中途引导。[通用委派工具](../../../src/agents/plugins/subagent/tool-subagent/README.md)和[角色委派工具](../../../src/tools/README.md)均使用前台 Spawn；角色工具传递角色 ID，角色 Agent 目前不按 ID 检索资料。
 
 ## 三、首版设计需要解决的边界
 

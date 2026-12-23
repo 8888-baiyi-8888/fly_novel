@@ -1,6 +1,6 @@
 # @fly-novel/world-initialization-system-prompt
 
-世界初始化主 Agent 的专有 Cordis 提示词插件。插件依赖 `systemPrompt` 服务，在当前 Agent 作用域注册职责提示词；插件作用域销毁时注销该提示词。通用提示词的注册、组装和渲染由 [`@fly-novel/system-prompt`](../../../plugins/system-prompt/README.md) 提供。
+世界初始化主 Agent 的专有 Cordis 提示词插件。插件依赖 `systemPrompt` 服务，在当前 Agent 作用域注册职责提示词；插件作用域销毁时注销该提示词。通用提示词的注册、组装和渲染由 [`@fly-novel/system-prompt`](../../../../../packages/harness/plugins/system-prompt/README.md) 提供。
 
 第一版总览按世界构想协调专用 Agent，区分多份待审初始局势及适用的未来方向，并提供可核查的资料线索；缺少必要能力或成果时说明缺口。提示词不验证内容完整性，也不代表用户已确认。
 

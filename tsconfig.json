@@ -56,16 +56,16 @@
         "./packages/llm/index.ts"
       ],
       "@fly-novel/session": [
-        "./src/agents/plugins/session/index.ts"
+        "./packages/harness/plugins/session/index.ts"
       ],
       "@fly-novel/session-persistence": [
-        "./src/agents/plugins/session-persistence/index.ts"
+        "./packages/harness/plugins/session-persistence/index.ts"
       ],
       "@fly-novel/system-prompt": [
-        "./src/agents/plugins/system-prompt/index.ts"
+        "./packages/harness/plugins/system-prompt/index.ts"
       ],
       "@fly-novel/skill": [
-        "./src/agents/plugins/skill/index.ts"
+        "./packages/harness/plugins/skill/index.ts"
       ],
       "@fly-novel/map": [
         "./src/agents/plugins/map/index.ts"
@@ -89,13 +89,13 @@
         "./src/agents/plugins/organization/index.ts"
       ],
       "@fly-novel/skill-filesystem": [
-        "./src/agents/plugins/skill-filesystem/index.ts"
+        "./packages/harness/plugins/skill-filesystem/index.ts"
       ],
       "@fly-novel/tool-skill": [
-        "./src/agents/plugins/tool-skill/index.ts"
+        "./packages/harness/plugins/tool-skill/index.ts"
       ],
       "@fly-novel/skill-tool-core": [
-        "./src/tools/skill/index.ts"
+        "./packages/harness/plugins/skill-tool-core/index.ts"
       ],
       "@fly-novel/character-system-prompt": [
         "./src/agents/character/plugins/system-prompt/index.ts"
@@ -119,10 +119,10 @@
         "./src/agents/index.ts"
       ],
       "@fly-novel/agent-loop": [
-        "./src/agents/plugins/loop/index.ts"
+        "./packages/harness/plugins/loop/index.ts"
       ],
       "@fly-novel/tools": [
-        "./src/agents/plugins/tools/index.ts"
+        "./packages/harness/plugins/tools/index.ts"
       ],
       "@fly-novel/subagent": [
         "./src/agents/plugins/subagent/subagent/index.ts"

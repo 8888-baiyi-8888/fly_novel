@@ -8,7 +8,6 @@
 - `index.ts`：模块入口和导出。
 - `novel-writing/`：小说创建、章节批次、成果读取及写作提交工具，含批次风格候选提交，由应用绑定到当前工作区和任务。
 - `scene/`：场景导演的角色调用、续场计划和上级协助工具。
-- `skill/`：Skill 加载工具及其文件系统提供方。
 - `subagent-character/`：角色专用工具实现。
 - `subagent-chapter-evaluator/`：绑定特定稿件和本章素材的评估委派工具。
 - `subagent-history/`：历史 Agent 的专用委派工具。

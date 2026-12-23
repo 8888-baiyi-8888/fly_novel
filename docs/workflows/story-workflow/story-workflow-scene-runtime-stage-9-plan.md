@@ -53,7 +53,7 @@ Story Runtime 在一个故事任务的作用域内运行故事导演。导演在
 
 ### 5. 接通会话持久化和恢复
 
-在可信运行记录中关联任务身份与故事导演 Session。规划在获得业务规划 ID 之前使用调用方预留的任务身份，保存后关联规划 ID。已有故事按业务运行标识、故事 ID 和导演任务核对会话归属。复用 [Agent Loop 的会话恢复](../../../src/agents/plugins/loop/README.md)和 [Session 持久化](../../../src/agents/plugins/session-persistence/README.md)。恢复前核对任务身份、当前授权和已保存业务进度，再用原 Session 恢复导演。新增持久化记录须声明格式版本及对未知版本的读取策略。
+在可信运行记录中关联任务身份与故事导演 Session。规划在获得业务规划 ID 之前使用调用方预留的任务身份，保存后关联规划 ID。已有故事按业务运行标识、故事 ID 和导演任务核对会话归属。复用 [Agent Loop 的会话恢复](../../../packages/harness/plugins/loop/README.md)和 [Session 持久化](../../../packages/harness/plugins/session-persistence/README.md)。恢复前核对任务身份、当前授权和已保存业务进度，再用原 Session 恢复导演。新增持久化记录须声明格式版本及对未知版本的读取策略。
 
 恢复时依据原工具调用位置和业务请求身份核对进度。已保存的业务结果在归属与输入一致时用于重建丢失的工具结果；场景执行的恢复交由 Scene Runtime Manager 继续原任务。证据证明调用从未开始时可在复核权限后按原身份执行。已开始且结果无法确认时，保留原请求并返回待核查。Session 保存模型上下文和检查点，业务记录决定步骤是否已经生效。
 

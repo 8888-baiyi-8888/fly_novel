@@ -15,7 +15,7 @@
 - `map-agent/`：地图与空间专用 Agent 的 Preset 和职责提示词。
 - `organization-agent/`：组织专用 Agent 的 Preset 和职责提示词。
 - `package.json`：包定义与脚本。
-- `plugins/`：所属模块的插件。
+- `plugins/`：宿主内置插件和注册清单。独立通用插件见[插件目录](../../packages/harness/plugins/AGENTS.md)。
 - `runtime/`：Harness 装配和生命周期。
 - `scene-director/`：场景导演 Agent 的 Preset 和职责提示词插件。
 - `tests/`：所属模块的自动化测试。

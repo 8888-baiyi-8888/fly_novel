@@ -33,7 +33,7 @@
 
 首先规划通用工具的存储结构，区分 Tools 基础设施插件与具体工具实现。
 
-- `src/agents/plugins/tools/`：存放 ToolDefinition 契约、注册服务和 Cordis 基础插件。
+- `packages/harness/plugins/tools/`：存放 ToolDefinition 契约、注册服务和 Cordis 基础插件。
 - `src/tools/`：存放具体工具实现，按能力或业务领域划分子目录。
 - `src/tools/filesystem/`：存放文件系统工具，第一版实现 `read_file`。
 
@@ -47,7 +47,7 @@
 
 **3. 建立 Tools Service 与 Cordis 插件**
 
-在 `src/agents/plugins/tools/` 中实现工具服务，接入项目现有 Cordis 插件注册机制及 Agent Preset。
+在 `packages/harness/plugins/tools/` 中实现工具服务，接入项目现有 Cordis 插件注册机制及 Agent Preset。
 
 支持工具注册、查询、模型 schema 投影、按名称查找及注销。
 

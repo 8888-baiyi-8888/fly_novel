@@ -8,7 +8,7 @@
 
 本包通过文件观察和意图事件产生版本或创建保护，不读写磁盘、不注册模型工具、不提供路径授权或沙箱。策略只对调用方实际触发事件并将返回保护传给后端的修改生效；直接调用未受保护的后端方法可绕过它。本阶段不把本机后端或策略加入生产 Agent，不提前开发文件工具或通用沙箱。
 
-用户提供的 DeepSeek Harness 官方下载快照中，本包为 `0.2.2-rc.1`，包括 `src/index.ts`、`src/types.ts` 和 `tests/policy.spec.ts`；源码快照没有可核验的 Git 提交标识，实施时记录文件哈希及许可证，不宣称其属于先前固定提交。上游通过 `actor.agent.session` 的对象身份作为观察所有者；项目 [`ToolRunContext`](../../../src/agents/plugins/tools/contracts.ts) 的 `agent` 只有身份字段，Session 出现在工具批次日志而非执行上下文中，不能假定两者兼容。
+用户提供的 DeepSeek Harness 官方下载快照中，本包为 `0.2.2-rc.1`，包括 `src/index.ts`、`src/types.ts` 和 `tests/policy.spec.ts`；源码快照没有可核验的 Git 提交标识，实施时记录文件哈希及许可证，不宣称其属于先前固定提交。上游通过 `actor.agent.session` 的对象身份作为观察所有者；项目 [`ToolRunContext`](../../../packages/harness/plugins/tools/contracts.ts) 的 `agent` 只有身份字段，Session 出现在工具批次日志而非执行上下文中，不能假定两者兼容。
 
 项目文件事件共用 Cordis 总线，而意图事件采用首个决策者获胜的 waterfall。上游监听器不按 Agent 匹配且不调用 `next()`；若多个实例直接注册，一个实例可能截获其他 Agent 的事件。必须先验证并确定事件归属、稳定所有者和监听器路由，再决定最小适配；不能仅凭服务作用域隔离声称事件已隔离。
 
