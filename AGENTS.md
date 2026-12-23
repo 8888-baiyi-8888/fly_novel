@@ -22,7 +22,7 @@
 .agents/            Agent 决策记录
 .fly-novel/         模型配置样例与本机配置
 artifacts/          项目产物与样例资料
-clients/            小说工作台的客户端
+apps/               浏览器与 HTTP 应用
 docs/               开发文档
 packages/           独立能力包
 scripts/            工作区依赖、构建和测试检查

@@ -178,6 +178,40 @@ importers:
         specifier: ^7.0.2
         version: 7.0.2
 
+  apps/server:
+    dependencies:
+      '@fly-novel/agents':
+        specifier: workspace:*
+        version: link:../../packages/agents
+      '@fly-novel/config':
+        specifier: workspace:*
+        version: link:../../packages/config
+      '@fly-novel/contracts':
+        specifier: workspace:*
+        version: link:../../packages/contracts
+      '@fly-novel/novel-writing':
+        specifier: workspace:*
+        version: link:../../packages/novel-writing
+      '@fly-novel/workbench':
+        specifier: workspace:*
+        version: link:../../packages/workbench
+      zod:
+        specifier: ^4.6.5
+        version: 4.6.5
+    devDependencies:
+      '@fly-novel/llm':
+        specifier: workspace:*
+        version: link:../../packages/llm
+      '@fly-novel/world-init':
+        specifier: workspace:*
+        version: link:../../packages/world-init
+
+  apps/web:
+    dependencies:
+      '@fly-novel/contracts':
+        specifier: workspace:*
+        version: link:../../packages/contracts
+
   packages/agents:
     dependencies:
       '@deepseek-ai/cordis':

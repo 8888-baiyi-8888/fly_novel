@@ -1,0 +1,21 @@
+{
+  "name": "@fly-novel/server",
+  "version": "0.0.0",
+  "private": true,
+  "type": "commonjs",
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json"
+  },
+  "dependencies": {
+    "zod": "^4.6.5",
+    "@fly-novel/workbench": "workspace:*",
+    "@fly-novel/contracts": "workspace:*",
+    "@fly-novel/novel-writing": "workspace:*",
+    "@fly-novel/config": "workspace:*",
+    "@fly-novel/agents": "workspace:*"
+  },
+  "devDependencies": {
+    "@fly-novel/llm": "workspace:*",
+    "@fly-novel/world-init": "workspace:*"
+  }
+}

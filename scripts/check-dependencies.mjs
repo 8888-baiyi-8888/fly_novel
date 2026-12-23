@@ -61,6 +61,7 @@ const allowed = {
   agents: ['harness', 'material', 'plugin', 'prompt', 'world-init', 'story-workflow', 'novel-writing', 'config', 'llm', 'util'],
   workbench: ['contracts', 'agents', 'harness', 'material', 'plugin', 'world-init', 'story-workflow', 'novel-writing', 'config', 'llm', 'util'],
   web: ['contracts'],
+  server: ['contracts', 'workbench', 'agents', 'config', 'novel-writing', 'llm', 'world-init'],
 }
 
 
@@ -139,11 +140,11 @@ if (import.meta.main) {
   const api = new API()
   try {
     const packages = workspace()
-    const projects = api.updateSnapshot({ openProjects: [resolve('tsconfig.json')] }).getProjects()
+    const projects = api.updateSnapshot({ openProjects: [resolve('tsconfig.json'), resolve('apps/web/tsconfig.check.json')] }).getProjects()
     const files = new Map()
     for (const file of sources()) {
       if (!/^(packages|apps|examples)\//.test(file) || !file.endsWith('.ts')) continue
-      const source = projects[0].program.getSourceFile(resolve(file))
+      const source = projects.map(project => project.program.getSourceFile(resolve(file))).find(Boolean)
       if (!source) throw new Error('未纳入类型检查 ' + file)
       files.set(file, imports(source))
     }

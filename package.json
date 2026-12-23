@@ -6,7 +6,7 @@
     "doc": "docs"
   },
   "scripts": {
-    "build": "node -e \"require('node:fs').rmSync('dist', { recursive: true, force: true })\" && pnpm run build:packages && tsc -p tsconfig.build.json && node scripts/tests.mjs check-build",
+    "build": "node -e \"require('node:fs').rmSync('dist', { recursive: true, force: true })\" && pnpm run build:packages && pnpm --filter @fly-novel/server run build && tsc -p tsconfig.build.json && node scripts/tests.mjs check-build",
     "credentials": "pnpm run build && node dist/app/credentials-cli.js",
     "agent-harness-debug": "pnpm run build && node dist/app/agent_harness.js",
     "world-initialization-debug": "pnpm run build && node dist/app/world-initialization-debug.js",
@@ -14,17 +14,17 @@
     "world-initialization-files-debug": "pnpm run build && node dist/app/world-initialization-files-debug.js",
     "writer-agent-example": "pnpm run build && node dist/app/writer-agent-example.js",
     "novel-workbench": "pnpm run build && node dist/app/novel-workbench-cli.js",
-    "build:web": "pnpm --filter @fly-novel/contracts run build && tsc -p clients/web/tsconfig.json && node clients/web/copy-assets.mjs && node scripts/tests.mjs check-build",
-    "web": "node dist/app/web/index.js",
+    "build:web": "pnpm --filter @fly-novel/contracts run build && pnpm --filter @fly-novel/web run build && node scripts/tests.mjs check-build",
+    "web": "node apps/server/dist/index.js",
     "init-encryption-key": "pnpm run build && node dist/app/init-encryption-key.js",
-    "typecheck": "tsc -p tsconfig.json && node scripts/check-dependencies.mjs",
+    "typecheck": "tsc -p tsconfig.json && tsc -p apps/web/tsconfig.check.json && node scripts/check-dependencies.mjs",
     "test": "pnpm run build:tests && node scripts/tests.mjs run",
     "test:deepseek": "pnpm run build:tests && node .test-dist/app/tests/deepseek.manual.js",
     "test:scene-runtime": "pnpm run build:tests && node --conditions=fly-novel-test --test packages/workbench/.test-dist/src/story/tests/scene-runtime-manager.test.js packages/workbench/.test-dist/src/story/tests/scene-runtime.test.js packages/workbench/.test-dist/src/story/tests/scene-execution.test.js packages/workbench/.test-dist/src/story/tests/scene-tools.test.js packages/workbench/.test-dist/src/story/tests/story-execution.test.js packages/agents/.test-dist/tests/agent-loop-interrupted.test.js packages/harness/plugins/loop/.test-dist/tests/agent-loop-interrupted.test.js packages/agents/.test-dist/tests/agent-loop-tool-recovery.test.js && node --conditions=fly-novel-test packages/workbench/.test-dist/src/story/tests/scene-runtime-manager-real.manual.js",
     "test:scene-runtime-real": "pnpm run build:tests && node --conditions=fly-novel-test packages/workbench/.test-dist/src/story/tests/scene-runtime-manager-real.manual.js",
     "test:story-workflow-release": "pnpm run build && node --test packages/workbench/src/story/tests/story-workflow-release.cjs",
     "test:story-workflow-real": "pnpm run build && node dist/app/story-workflow-real-example.js",
-    "build:packages": "pnpm -r run build",
+    "build:packages": "pnpm --filter \"./packages/**\" run build",
     "build:tests": "pnpm run build:packages && node scripts/tests.mjs build"
   },
   "repository": {

@@ -13,7 +13,7 @@ import {
   WebNovels,
   WebStorage,
 } from '@fly-novel/workbench'
-import { listWebTasks } from '../web/tasks.js'
+import { listWebTasks } from '../src/tasks.js'
 import { readDeliveredWorldSnapshot } from '@fly-novel/world-init'
 import { openNovelWorkspace } from '@fly-novel/novel-writing'
 import { fixture } from '@fly-novel/novel-writing/testing/workspace'

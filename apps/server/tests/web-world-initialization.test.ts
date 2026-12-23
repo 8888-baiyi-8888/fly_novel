@@ -1,4 +1,4 @@
-import { actionSchema } from '../web/world-action.js'
+import { actionSchema } from '../src/world-action.js'
 import assert from 'node:assert/strict'
 import { mkdir, mkdtemp, realpath, rm } from 'node:fs/promises'
 import { join } from 'node:path'

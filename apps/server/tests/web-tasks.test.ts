@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { projectTasks } from '../web/tasks.js'
+import { projectTasks } from '../src/tasks.js'
 
 test('任务按世界名和跳转地址排序，编码世界、故事和小说标识', () => {
   const task = { status: 'waiting' as const, title: '核对', worldId: 'a/b', worldName: 'B' }

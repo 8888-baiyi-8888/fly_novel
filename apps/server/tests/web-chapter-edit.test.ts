@@ -10,7 +10,7 @@ import { openNovelWorkspace } from '@fly-novel/novel-writing'
 import { fixture, settleStory } from '@fly-novel/novel-writing/testing/workspace'
 import { readDeliveredWorld } from '@fly-novel/world-init'
 import { WebNovels, WebStoryRuns, ManagedWorldStorage, WebWorldInitialization } from '@fly-novel/workbench'
-import { listWebTasks } from '../web/tasks.js'
+import { listWebTasks } from '../src/tasks.js'
 import { WebChapterModel } from './web-chapter-model.js'
 
 test('Web 只写获准的章稿，保留旧稿和旧评估，并以新版本重新送评', { timeout: 30000 }, async t => {

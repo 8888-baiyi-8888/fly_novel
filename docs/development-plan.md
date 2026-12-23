@@ -8,7 +8,7 @@ Fly Novel 独立运行，提供完整的可视化工作台。用户可以手动�
 
 ## 二、总体架构
 
-下图描述目标架构。当前实现见[项目目录架构](architecture.md)和 [Web 工作台说明](../clients/web/README.md)。
+下图描述目标架构。当前实现见[项目目录架构](architecture.md)和 [Web 工作台说明](../apps/web/README.md)。
 
 ```mermaid
 flowchart TD
@@ -129,7 +129,7 @@ flowchart TD
 
 ## 五、开发主线
 
-先完成第一阶段的架构设计，再用已有的[章节创作流程](../clients/web/README.md#章节创作)贯穿第二至第五阶段。先验证一个可实际使用的创作流程，再将能力推广到其他模块。
+先完成第一阶段的架构设计，再用已有的[章节创作流程](../apps/web/README.md#章节创作)贯穿第二至第五阶段。先验证一个可实际使用的创作流程，再将能力推广到其他模块。
 
 ```mermaid
 flowchart TD

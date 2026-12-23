@@ -1,4 +1,4 @@
-# clients/web 目录说明
+# apps/web 目录说明
 
 ## 仓库结构
 
@@ -6,6 +6,7 @@
 - `index.html` 承载平台布局和首页入口。
 - `workspace.html` 承载世界工作区及其页面入口。
 - `tsconfig.json` 单独编译浏览器 TypeScript。
+- `tsconfig.check.json` 在没有已有产物时按源码解析共享类型。
 - `copy-assets.mjs` 将 HTML 和静态资源复制到浏览器构建输出。
 - `src/` 按启动入口、HTTP API 和页面分组维护浏览器代码。
 

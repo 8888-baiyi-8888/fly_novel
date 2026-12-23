@@ -1,0 +1,8 @@
+# 应用入口
+
+## 仓库结构
+
+- [web](web/AGENTS.md) 管理浏览器请求、页面和静态资源。
+- [server](server/AGENTS.md) 提供本机 HTTP 接口与资源白名单。
+
+应用独立装配，不相互导入源码。跨应用通信使用 Contracts，业务操作通过 Workbench。浏览器只加载公开资源，不引入 Node 能力。

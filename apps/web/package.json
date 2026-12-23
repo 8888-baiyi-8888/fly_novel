@@ -1,0 +1,12 @@
+{
+  "name": "@fly-novel/web",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "tsc -p tsconfig.json && node copy-assets.mjs"
+  },
+  "dependencies": {
+    "@fly-novel/contracts": "workspace:*"
+  }
+}

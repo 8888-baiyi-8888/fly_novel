@@ -85,7 +85,7 @@ async function main() {
     if (activeRequests) throw new StorageError('当前工作区正在读写或运行任务，请稍后再试。')
     await services.change(path, action)
   }
-  const dist = resolve(__dirname, '../../../clients/web/dist')
+  const dist = resolve(__dirname, '../../web/dist')
   const files = new Map<string, { body: Buffer; contentType: string }>()
   try {
     for (const [route, [file, contentType]] of assets) {

@@ -1,0 +1,12 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "rootDir": "../..",
+    "paths": {
+      "@fly-novel/contracts": [
+        "../../packages/contracts/src/index.ts"
+      ]
+    }
+  }
+}

@@ -77,7 +77,7 @@ if (import.meta.main) {
   const [command, ...filters] = process.argv.slice(2)
   const packages = workspace()
   if (command === 'check-build') {
-    for (const dir of ['dist', 'clients/web/dist', ...packages.map(pkg => pkg.dir + '/dist')]) checkOutput(dir)
+    for (const dir of ['dist', ...packages.map(pkg => pkg.dir + '/dist')]) checkOutput(dir)
   } else {
     const { groups, expected } = testPlan(sources(), packages)
     if (command === 'build') compile(groups, packages)
