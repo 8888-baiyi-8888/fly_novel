@@ -6,7 +6,7 @@ import {
   ChapterRevisionConflict,
   listChapterBatches,
 } from '@fly-novel/novel-writing'
-import { reviewSavedDraft } from './agents/chapter-evaluator.js'
+import { reviewSavedDraft } from '@fly-novel/agents'
 import { advanceChapterBatch, confirmChapterBatch, createNovel, inspectChapterBatch, openNovelWorkspace, prepareChapterBatch, readNovelSynopsis } from './novel-writing.js'
 
 const chapterRequest = z.object({ chapterCount: z.number().int().positive().optional(), batchId: z.uuid().optional() }).strict()

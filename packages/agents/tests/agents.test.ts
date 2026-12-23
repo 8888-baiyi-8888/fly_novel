@@ -3,8 +3,12 @@ import { test } from 'node:test'
 import { LlmAdapter, LlmError, type GenerateOptions, type StreamChunk, type ToolCallId } from '@fly-novel/llm'
 import { ToolsService, type ToolDefinition } from '@fly-novel/tools'
 import configured = require('@fly-novel/agents/model')
-import { createCharacterAgent, createDirectorAgent, createWorldInitializationAgent } from '@fly-novel/agents'
-import { createWriterAgent } from '../agents/index.js'
+import {
+  createCharacterAgent,
+  createDirectorAgent,
+  createWorldInitializationAgent,
+  createWriterAgent,
+} from '@fly-novel/agents'
 
 class Adapter extends LlmAdapter {
   readonly requests: GenerateOptions[] = []

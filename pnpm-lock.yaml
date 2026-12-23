@@ -222,6 +222,9 @@ importers:
       '@fly-novel/map':
         specifier: workspace:*
         version: link:plugins/map
+      '@fly-novel/novel-writing':
+        specifier: workspace:*
+        version: link:../novel-writing
       '@fly-novel/organization':
         specifier: workspace:*
         version: link:plugins/organization

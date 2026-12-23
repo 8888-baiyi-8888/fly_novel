@@ -64,3 +64,7 @@ export { openStoryDirectors, storySessionStorage, type StoryDirectorOutputOption
 export { createDirectorAgent } from './story/story-director/director.js'
 export { type AgentOutputListener } from './story/shared/agent-output.js'
 export { createSceneCharacterTool } from './story/scene-director/tools/call-scene-character.js'
+export { reviewSavedDraft } from './writing/chapter-evaluator/runtime.js'
+export { createWriterAgent } from './writing/writer/runtime.js'
+export { runAgentTurn } from './writing/shared/run-agent-turn.js'
+export { generateNovelTitle, generateNovelSynopsis, generateChapterStyles, writeChapterDraft } from './writing/writer/tasks.js'

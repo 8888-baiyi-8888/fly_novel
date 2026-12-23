@@ -338,7 +338,7 @@ packages/agents/src/story/scene-director/
 | --- | --- |
 | 单个 Agent 或其他模块 | [写作 Agent 测试](../../packages/agents/src/writing/writer/tests/writer-agent.test.ts)随写作实现放入 `packages/agents/src/writing/writer/tests/`。只验证章节存储的用例放入 `packages/novel-writing/src/chapter/tests/` |
 | 同一领域的多个模块 | [世界模块联调](../../packages/agents/src/world/tests/world-modules-integration.test.ts)中验证主 Agent 和多个专业 Agent 协作的用例放入 `packages/agents/src/world/tests/`。场景导演与角色的协作用例放入 `packages/agents/src/story/tests/`，涉及故事执行权和结算的断言按业务范围归属 |
-| 包级集成 | [跨领域 Agent 装配](../../src/app/tests/agents.test.ts)归 `packages/agents/tests/`。世界、演绎、小说服务共同参与的工作区切换归 `packages/workbench/tests/` |
+| 包级集成 | [跨领域 Agent 装配](../../packages/agents/tests/agents.test.ts)归 `packages/agents/tests/`。世界、演绎、小说服务共同参与的工作区切换归 `packages/workbench/tests/` |
 | 独立插件和宿主装配 | [Session 测试](../../packages/agents/tests/session.test.ts)中的事件与消息行为归 `packages/harness/plugins/session/tests/`，由 Harness 创建实例并验证服务隔离的用例归宿主集成层。Loop、文件、子进程、子 Agent 和资料插件同样区分插件自身行为与宿主组合 |
 | 应用与跨应用端到端 | CLI 参数、HTTP 请求、浏览器交互分别跟随所测模块。只有实际贯穿多个应用的端到端用例才按需建立项目根 `tests/`。单独的工作台服务测试及人工走查不触发建目录 |
 

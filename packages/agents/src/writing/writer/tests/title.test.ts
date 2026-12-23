@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { LlmAdapter, type GenerateOptions, type StreamChunk, type ToolCallId } from '@fly-novel/llm'
 import configured = require('@fly-novel/agents/model')
-import { generateNovelTitle } from '../../novel-writing.js'
+import { generateNovelTitle } from '@fly-novel/agents'
 import type { NovelWorkspaceReader } from '@fly-novel/novel-writing'
 
 const workspace: NovelWorkspaceReader = {

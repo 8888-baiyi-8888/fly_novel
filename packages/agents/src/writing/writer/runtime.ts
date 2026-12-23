@@ -1,12 +1,13 @@
 import { randomUUID } from 'node:crypto'
-import { bootstrapAgents, writerAgentPreset } from '@fly-novel/agents'
+import { bootstrapAgents } from '../../bootstrap.js'
+import { writerAgentPreset } from './preset.js'
 import { type Agent } from '@fly-novel/harness'
 import type { ToolDefinition } from '@fly-novel/tools'
 import type { NovelWorkspaceReader, ChapterEvaluation, ChapterMaterial } from '@fly-novel/novel-writing'
-import { createNovelWorkspaceReadTool } from '../../tools/novel-writing/index.js'
-import { createEvaluateChapterTool } from '../../tools/subagent-chapter-evaluator/index.js'
+import { createNovelWorkspaceReadTool } from './tools/read-workspace.js'
+import { createEvaluateChapterTool } from '../chapter-evaluator/tools/evaluate-chapter.js'
 import { loadConfiguredAdapter } from '@fly-novel/agents/model'
-import { configureChapterEvaluator } from './chapter-evaluator.js'
+import { configureChapterEvaluator } from '../chapter-evaluator/runtime.js'
 
 export interface WriterTask {
   readonly instructions: string

@@ -1,10 +1,11 @@
 import { randomUUID } from 'node:crypto'
-import { bootstrapAgents, chapterEvaluatorPreset, chapterEvaluatorPromptPlugin } from '@fly-novel/agents'
+import { bootstrapAgents } from '../../bootstrap.js'
+import { chapterEvaluatorPreset, chapterEvaluatorPromptPlugin } from './index.js'
 import { createSpawnAgentCreator } from '@fly-novel/harness'
 import type { AgentFramework, SpawnPresetConfigs } from '@fly-novel/harness'
 import { parseChapterEvaluation, type ChapterDraft, type ChapterMaterial } from '@fly-novel/novel-writing'
 import { loadConfiguredAdapter } from '@fly-novel/agents/model'
-import { runAgentTurn } from './run-agent-turn.js'
+import { runAgentTurn } from '../shared/run-agent-turn.js'
 
 function registerEvaluator(framework: AgentFramework) {
   framework.plugins.register(chapterEvaluatorPromptPlugin)

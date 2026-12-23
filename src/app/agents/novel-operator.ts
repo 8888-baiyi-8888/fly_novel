@@ -1,10 +1,9 @@
 import { randomUUID } from 'node:crypto'
-import { bootstrapAgents } from '@fly-novel/agents'
+import { bootstrapAgents, runAgentTurn } from '@fly-novel/agents'
 import { genericSubagentPreset } from '@fly-novel/harness'
 import type { NovelOperations } from '@fly-novel/novel-writing'
 import { createChaptersOperationTool, createNovelOperationTool, createReadNovelTool } from '../../tools/novel-writing/index.js'
 import { loadConfiguredAdapter } from '@fly-novel/agents/model'
-import { runAgentTurn } from './run-agent-turn.js'
 
 /** 用当前工作区的操作能力运行一次面向用户的 Agent 任务。 */
 export async function runNovelOperator(operations: NovelOperations, prompt: string, signal?: AbortSignal): Promise<string> {
