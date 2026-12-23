@@ -8,7 +8,7 @@ import { jsonlSessionPersistencePlugin } from '@fly-novel/harness'
 import { CharacterStore } from '@fly-novel/character'
 import type { AgentOutputListener, SceneCharacterModel } from '@fly-novel/agents'
 import { loadConfiguredAdapter } from '@fly-novel/agents/model'
-import { createStoryPlan, openStoryExecution } from '../../story-workflow.js'
+import { createStoryPlan, openStoryExecution } from '../story-workflow.js'
 import { readStory, listStoryScenes, openSceneExecution, sceneCharacterOperation } from '@fly-novel/story-workflow'
 import { createTestDirectory } from './story-fixtures.js'
 

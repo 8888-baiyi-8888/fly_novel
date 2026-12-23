@@ -4,7 +4,7 @@ import { mkdir, readdir } from 'node:fs/promises'
 import { join } from 'node:path'
 import { test } from 'node:test'
 import { LlmAdapter, type GenerateOptions, type StreamChunk, type ToolCallId } from '@fly-novel/llm'
-import { openStoryExecution } from '../../story-workflow.js'
+import { openStoryExecution } from '../story-workflow.js'
 import { createStoryScene, readStory } from '@fly-novel/story-workflow'
 import { achieved, advanceStory, leaf, ScriptedAdapter, setup, simulation } from './story-fixtures.js'
 

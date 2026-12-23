@@ -6,7 +6,7 @@ import { join } from 'node:path'
 import { test, type TestContext } from 'node:test'
 import { LlmAdapter, type GenerateOptions, type StreamChunk } from '@fly-novel/llm'
 import { createStoryScene, readStoryScene, type SceneRuntimeTask } from '@fly-novel/story-workflow'
-import { openSceneRuntime } from '../../story-workflow.js'
+import { openSceneRuntime } from '../story-workflow.js'
 import { advanceStory, achieved, leaf, ScriptedAdapter, setup, simulation } from './story-fixtures.js'
 
 async function fixture(t: TestContext, adapter: LlmAdapter) {

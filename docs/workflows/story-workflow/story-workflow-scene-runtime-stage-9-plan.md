@@ -61,10 +61,10 @@ Story Runtime 在一个故事任务的作用域内运行故事导演。导演在
 
 ## 检查与交付
 
-新增第九阶段的聚焦测试放在 `src/app/tests/story/`，覆盖单轮工具闭环、权限、显式完成证据及恢复。执行 `pnpm run build:tests` 后运行新增用例，并回归以下现有用例。
+新增第九阶段的聚焦测试放在 `packages/workbench/src/story/tests/`，覆盖单轮工具闭环、权限、显式完成证据及恢复。执行 `pnpm run build:tests` 后运行新增用例，并回归以下现有用例。
 
 ```powershell
-node --conditions=fly-novel-test --test .test-dist/app/tests/story/story-execution.test.js .test-dist/app/tests/story/scene-runtime-manager.test.js packages/agents/.test-dist/tests/agent-loop-tool-recovery.test.js
+node --conditions=fly-novel-test --test packages/workbench/.test-dist/src/story/tests/story-execution.test.js packages/workbench/.test-dist/src/story/tests/scene-runtime-manager.test.js packages/agents/.test-dist/tests/agent-loop-tool-recovery.test.js
 git diff --check
 ```
 

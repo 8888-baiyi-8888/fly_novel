@@ -1,10 +1,10 @@
 # 故事级工作流业务模块
 
-[公共入口](src/index.ts)导出现行规划、故事执行和场景能力。[应用入口](../../src/app/story-workflow.ts)负责可信装配。现行业务记录继续校验已有版本和证据。目录职责见 [AGENTS.md](src/AGENTS.md)。
+[公共入口](src/index.ts)导出现行规划、故事执行和场景能力。[应用入口](../workbench/src/story/story-workflow.ts)负责可信装配。现行业务记录继续校验已有版本和证据。目录职责见 [AGENTS.md](src/AGENTS.md)。
 
 故事入口由 [Story Workflow Manager](src/story-workflow-manager/AGENTS.md)管理执行权和批次，[Story Runtime](src/story-runtime/AGENTS.md)负责导演调用，[Story Execution](src/story-execution/AGENTS.md)核对决定、分派场景并形成回报。场景由 [Scene Runtime Manager](src/scene-runtime-manager/AGENTS.md)编排和恢复，[Scene Runtime](src/scene-runtime/AGENTS.md)负责单场领取和运行，[Scene Execution](src/scene-execution/AGENTS.md)处理操作和结算。导演侧的工具位于 [Scene Tools](../../src/tools/scene/AGENTS.md)。
 
-当前模块管理单轮初步事件规划：调用方提供任务、已知事实和发展方向，导演返回事件初步安排或无可推进事件及原因。程序生成独立运行 ID 与事件 ID；计划不代表事件已发生，也不更新世界状态。导演和模型由[应用入口](../../src/app/story-workflow.ts)装配。
+当前模块管理单轮初步事件规划：调用方提供任务、已知事实和发展方向，导演返回事件初步安排或无可推进事件及原因。程序生成独立运行 ID 与事件 ID；计划不代表事件已发生，也不更新世界状态。导演和模型由[应用入口](../workbench/src/story/story-workflow.ts)装配。
 
 ### 读取父子故事
 
@@ -22,39 +22,39 @@
 
 ### 独立场景运行
 
-可信调用方通过 `openSceneRuntime(roots, options)` 创建场景运行入口，传入 `sessionRoot` 和导演运行函数。会话目录须为与故事业务和受保护资料目录隔离的现有绝对目录。在故事树的直接演绎回调中可将已保存场景的 `runId`、`storyId`、`sceneId` 交给 `run(task, signal?)`。Scene Runtime 从存储核对故事归属及初始设置，读取任务作为导演上下文，并传入 Session ID 和取消信号。应用层负责导演实例、模型和 Session 后端的装配及释放。见[应用入口](../../src/app/story-workflow.ts)。
+可信调用方通过 `openSceneRuntime(roots, options)` 创建场景运行入口，传入 `sessionRoot` 和导演运行函数。会话目录须为与故事业务和受保护资料目录隔离的现有绝对目录。在故事树的直接演绎回调中可将已保存场景的 `runId`、`storyId`、`sceneId` 交给 `run(task, signal?)`。Scene Runtime 从存储核对故事归属及初始设置，读取任务作为导演上下文，并传入 Session ID 和取消信号。应用层负责导演实例、模型和 Session 后端的装配及释放。见[应用入口](../workbench/src/story/story-workflow.ts)。
 
 场景运行沿用版本化运行步骤记录。一次领取保存开场上下文和导演 Session ID，退出记录绑定同一 Session 并记录返回、失败或取消。JSONL Session 存放导演的模型上下文。仅有领取记录时，`inspect(task)` 返回 `started`，表示运行中或退出结果待核查。有匹配的退出记录时返回 `returned`、`failed` 或 `cancelled`。其中 `returned` 表示导演 Turn 已返回，场景结果仍由业务结算提供。
 
 无领取记录时，任意已保存的场景结果（含 `unresolved`）对应 `{ status: 'blocked', reason: 'scene-result' }`，其余有效场景返回 `{ status: 'ready' }`。查询只读。启动时重新执行同样的检查，只有成功独占发布领取记录的一方才会创建导演 Session。
 
-该入口供独立场景验证和业务工具接入。连续续场和恢复使用下文的 Scene Runtime Manager。示例见[故事树启动独立场景的测试](../../src/app/tests/story/scene-runtime.test.ts)。
+该入口供独立场景验证和业务工具接入。连续续场和恢复使用下文的 Scene Runtime Manager。示例见[故事树启动独立场景的测试](../workbench/src/story/tests/scene-runtime.test.ts)。
 
 ### 连续场景运行与恢复
 
-应用通过 [`openSceneRuntimeManager(roots, config, options?)`](../../src/app/story-workflow.ts) 装配导演，并调用 `run({ runId, storyId }, signal?)` 演绎一个直接演绎的最小子故事。`inspect({ runId, storyId, sceneId })` 只读检查已保存的场景。演绎 Turn 正常返回后程序自动结算，导演在单独的计划 Turn 根据前场结算、导演叙述和已保存的角色原话更新剩余列表与下一场设置。程序保存续场安排并立即启动下一场。规划完成时运行返回各场结果。故事层负责按最小子故事计数和暂停。
+应用通过 [`openSceneRuntimeManager(roots, config, options?)`](../workbench/src/story/story-workflow.ts) 装配导演，并调用 `run({ runId, storyId }, signal?)` 演绎一个直接演绎的最小子故事。`inspect({ runId, storyId, sceneId })` 只读检查已保存的场景。演绎 Turn 正常返回后程序自动结算，导演在单独的计划 Turn 根据前场结算、导演叙述和已保存的角色原话更新剩余列表与下一场设置。程序保存续场安排并立即启动下一场。规划完成时运行返回各场结果。故事层负责按最小子故事计数和暂停。
 
 取消或异常退出后，以同样的故事身份调用 `run`。Manager 复用已保存的场景设置、结算及会话，从首个未结算场景继续。执行权由故事协作目录独占发布，异常接手使用同一机器与进程命名空间内的进程退出证据。无法确认原进程退出或导演及会话清理失败时返回阻塞诊断。已开始的世界工具缺少 Session 结果时，配置中的 `recoverWorldTool` 须按原 Session、Turn、Step 和调用 ID 只读核对业务回执，原请求无法核对时保留现场。
 
-可选的 `requestAssistance` 为导演装配上级协助工具。`checkPermit` 提供只读排期核查，`withScenePermit` 可将演绎和结算作为一项排期任务执行，并可核对重入时已结算但回执缺失的任务。排期装配调用 `run(signal, permit)` 时显式交付场景角色许可，角色行动核对许可并仅接收自己获准的经历。已保存的剧情未决事项可通过 `unresolved` 提供给结算。[Manager 联调](../../src/app/tests/story/scene-runtime-manager.test.ts)
+可选的 `requestAssistance` 为导演装配上级协助工具。`checkPermit` 提供只读排期核查，`withScenePermit` 可将演绎和结算作为一项排期任务执行，并可核对重入时已结算但回执缺失的任务。排期装配调用 `run(signal, permit)` 时显式交付场景角色许可，角色行动核对许可并仅接收自己获准的经历。已保存的剧情未决事项可通过 `unresolved` 提供给结算。[Manager 联调](../workbench/src/story/tests/scene-runtime-manager.test.ts)
 
 从仓库根目录运行 `pnpm run test:scene-runtime -- <角色库目录> [角色名称] [供应商]` 验证本阶段的自动回归和真实模型演绎。单独验收正常演绎时使用 `pnpm run test:scene-runtime-real -- <角色库目录> [角色名称] [供应商]`。角色库目录为已有的 `world/characters`，库中只有一个角色时可省略角色名称，供应商默认为 DeepSeek。
 
-真实模型验收从指定角色的现有档案出发，由故事导演规划、分派任务，场景导演自行决定安排几场以及何时结束。测试限定验收一个已完成的最小子故事，核对导演实际安排的场景结算、角色回复、独立会话、子故事回报和档案版本。固定的两场交接由自动回归另行验证。模型请求会携带所用角色档案及演绎上下文。测试记录写到临时目录，整条流程限时 10 分钟，单次请求超时沿用本机模型配置。[真实模型验收](../../src/app/tests/story/scene-runtime-manager-real.manual.ts) · [Manager 自动测试](../../src/app/tests/story/scene-runtime-manager.test.ts)
+真实模型验收从指定角色的现有档案出发，由故事导演规划、分派任务，场景导演自行决定安排几场以及何时结束。测试限定验收一个已完成的最小子故事，核对导演实际安排的场景结算、角色回复、独立会话、子故事回报和档案版本。固定的两场交接由自动回归另行验证。模型请求会携带所用角色档案及演绎上下文。测试记录写到临时目录，整条流程限时 10 分钟，单次请求超时沿用本机模型配置。[真实模型验收](../workbench/src/story/tests/scene-runtime-manager-real.manual.ts) · [Manager 自动测试](../workbench/src/story/tests/scene-runtime-manager.test.ts)
 
 验收运行时，终端按 `[Agent 名称] 正文` 显示故事导演、场景导演和角色 Agent 的输出。角色使用档案姓名，有获准的世界构建委派时也显示对应 Agent 返回的正文。计划轮只显示工具核验通过的场景安排，首场尚未结算时计划工具会拒绝空列表。[Agent 输出监听](../agents/src/story/shared/agent-output.ts) · [计划工具](../agents/src/story/scene-director/tools/plan-scene-continuation.ts)
 
 ### 故事执行
 
-应用通过 [`bindStoryScenes`](../../src/app/story-workflow.ts) 绑定故事树分派的直接演绎任务，根据其背景、目标和约束提供场景导演、角色及排期配置。分派前核对任务与已保存的故事节点、上级决定和进度。
+应用通过 [`bindStoryScenes`](../workbench/src/story/story-workflow.ts) 绑定故事树分派的直接演绎任务，根据其背景、目标和约束提供场景导演、角色及排期配置。分派前核对任务与已保存的故事节点、上级决定和进度。
 
 绑定返回的 `simulate` 可用于故事树的演绎回调。它重读每一场结算，从场景结果生成摘要、变化和未决事项，同时向故事导演提供带出处的角色回复和导演叙述。
 
 场景导演可通过上级协助工具取得所属子故事的直接上级裁决。相同请求复用保存的结果。上级决定终止时，场景收尾为已终止，故事树保留发生过的经过并记录终止原因。
 
-应用用 [`openStoryExecution`](../../src/app/story-workflow.ts) 绑定已保存的规划和场景配置，通过 `inspect()` 核对进度，`advance(signal?)` 推进或恢复。执行权、批次起点和已核验的导演输出存入故事协作目录。中断批次沿用原数量，正常暂停后的下一批采用本次装配的数量。
+应用用 [`openStoryExecution`](../workbench/src/story/story-workflow.ts) 绑定已保存的规划和场景配置，通过 `inspect()` 核对进度，`advance(signal?)` 推进或恢复。执行权、批次起点和已核验的导演输出存入故事协作目录。中断批次沿用原数量，正常暂停后的下一批采用本次装配的数量。
 
-[故事导演装配](../agents/src/story/story-director/runtime.ts)在创建实例时注册调用方提供的工具。调用方绑定当前任务，提交故事树决定前须持有该树的执行权。[故事执行测试](../../src/app/tests/story/story-execution.test.ts)通过该入口验证工具调用。
+[故事导演装配](../agents/src/story/story-director/runtime.ts)在创建实例时注册调用方提供的工具。调用方绑定当前任务，提交故事树决定前须持有该树的执行权。[故事执行测试](../workbench/src/story/tests/story-execution.test.ts)通过该入口验证工具调用。
 
 | 工具 | 保存或返回的结果 |
 | --- | --- |
@@ -66,19 +66,19 @@
 
 提交类工具以 `proposal` 接收结构化决定。`run_story_scenes` 接受空对象。工具定义见 [Story Tools 目录说明](src/story-execution/tools/AGENTS.md)。
 
-正常演绎验收从该应用入口启动，重读已完成子故事的回报和直接上级回执，并按回报中的场景顺序核对结算、各场导演会话及角色回复。沿用上文的真实模型命令。仅运行 Story Execution 自动回归时，先运行 `pnpm run build:tests`，再运行 `node --conditions=fly-novel-test --test .test-dist/app/tests/story/story-execution.test.js .test-dist/app/tests/story/scene-runtime-manager.test.js`。
+正常演绎验收从该应用入口启动，重读已完成子故事的回报和直接上级回执，并按回报中的场景顺序核对结算、各场导演会话及角色回复。沿用上文的真实模型命令。仅运行 Story Execution 自动回归时，先运行 `pnpm run build:tests`，再运行 `node --conditions=fly-novel-test --test packages/workbench/.test-dist/src/story/tests/story-execution.test.js packages/workbench/.test-dist/src/story/tests/scene-runtime-manager.test.js`。
 
 ### 独立故事任务
 
-可信调用方持有故事树执行权后，可用[应用入口](../../src/app/story-workflow.ts)的 `runStoryDecision(options, { runId, storyId }, signal?)` 推进一个已分派子故事的演绎决定。Runtime 根据已保存的任务装配导演，并在一轮对话中提供 `submit_story_decision`。调用返回 `completed` 时附带重读到的决定。导演正常结束但缺少业务决定时返回 `needs-verification` 和 `decision-missing`。取消、装配和运行失败经异常传播，释放导演作用域后返回。
+可信调用方持有故事树执行权后，可用[应用入口](../workbench/src/story/story-workflow.ts)的 `runStoryDecision(options, { runId, storyId }, signal?)` 推进一个已分派子故事的演绎决定。Runtime 根据已保存的任务装配导演，并在一轮对话中提供 `submit_story_decision`。调用返回 `completed` 时附带重读到的决定。导演正常结束但缺少业务决定时返回 `needs-verification` 和 `decision-missing`。取消、装配和运行失败经异常传播，释放导演作用域后返回。
 
 已获准直接演绎的子故事可通过同一应用入口调用 `runDirectStory(options, { runId, storyId }, configure, signal?)`。导演在同一轮内使用 `run_story_scenes` 取得已保存的模拟输入，再调用 `submit_story_report` 提交回报。直属上级在独立会话提供接收回执。完成结果返回按顺序关联场景结算的故事回报。导演结束但缺少演绎结果或回报时，返回 `needs-verification`，原因分别为 `simulation-missing` 和 `report-missing`。
 
-重复调用优先重读已保存的决定、模拟输入或回报。场景和角色沿用各自的会话装配。执行 `pnpm run build:tests` 后，运行 `node --conditions=fly-novel-test --test .test-dist/app/tests/story/story-runtime.test.js` 验证同轮工具调用、业务结果、会话恢复和资源释放。
+重复调用优先重读已保存的决定、模拟输入或回报。场景和角色沿用各自的会话装配。执行 `pnpm run build:tests` 后，运行 `node --conditions=fly-novel-test --test packages/workbench/.test-dist/src/story/tests/story-runtime.test.js` 验证同轮工具调用、业务结果、会话恢复和资源释放。
 
 ### 正式故事运行
 
-用[应用入口](../../src/app/story-workflow.ts)的 `createStoryPlan(options, input, signal?)` 让导演通过工具保存初步规划。规划有事件时，用 `openStoryExecution(options, planId, configure)` 打开管理器。Story Execution 沿用故事树的任务分派、批次及证据核查，调用 Story Runtime 提交演绎决定、启动场景并回报、执行父级评估。父级补充安排进入同一故事树继续推进。上级终止时保存实际场景、裁决和回报，终止的子故事不计入已完成演绎数。
+用[应用入口](../workbench/src/story/story-workflow.ts)的 `createStoryPlan(options, input, signal?)` 让导演通过工具保存初步规划。规划有事件时，用 `openStoryExecution(options, planId, configure)` 打开管理器。Story Execution 沿用故事树的任务分派、批次及证据核查，调用 Story Runtime 提交演绎决定、启动场景并回报、执行父级评估。父级补充安排进入同一故事树继续推进。上级终止时保存实际场景、裁决和回报，终止的子故事不计入已完成演绎数。
 
 正式入口在取得故事执行权后核对入口归属。仅有规划时绑定 Story Runtime。已有绑定时沿用原执行方式，仍可核对的原入口运行保留树根、批次和已结算结果。旧审阅暂停、旧场景占用和不支持的记录格式通过 `inspect` 返回待核查原因，`advance` 拒绝接续。
 
@@ -118,15 +118,15 @@
 
 应用通过 `SceneDirectorConfig.characters(scene)` 提供角色存储、获准候选和角色模型。导演通过 [`call_scene_character`](../agents/src/story/scene-director/tools/call-scene-character.ts) 提交角色 ID、任务及可选的本轮新信息。[角色提示词插件](../agents/prompts/character-system-prompt/plugin.ts)使用应用传入的档案，本轮新信息随任务进入角色对话。角色用自然语言回应，工具将原文交给导演，Scene Execution 记录请求、档案版本、信息摘要和结果。成功结果关联角色 JSONL Session 中的本轮消息。
 
-同一次场景运行内，角色首次被调用时创建独立 Agent 和会话，后续调用延续该角色的对话。运行失败时释放该实例，场景退出时由 Agent Manager 释放其余实例。见[场景工具集成测试](../../src/app/tests/story/scene-tools.test.ts)。
+同一次场景运行内，角色首次被调用时创建独立 Agent 和会话，后续调用延续该角色的对话。运行失败时释放该实例，场景退出时由 Agent Manager 释放其余实例。见[场景工具集成测试](../workbench/src/story/tests/scene-tools.test.ts)。
 
 工具每次执行前通过 `characters(scene)` 重新核对角色授权。移除候选会释放其 Agent 并拒绝后续调用。可信应用撤回曾交付的本场信息时，更新该候选的可选 `knowledgeRevision`，并只在后续任务中交付当前获准的信息。授权标记或档案版本发生变化时，仅重建受影响角色的会话。原会话仍可用于核对已有操作记录，新会话从当前档案和本轮任务开始。
 
 ### 场景导演委派世界构建
 
-应用调用 [`openSceneRuntime(roots, config)`](../../src/app/story-workflow.ts) 时，可通过 `config.worldSubagents` 绑定当前世界的专用 Agent。配置键使用现有 Preset ID，可选 `character-creator`、`world-basics`、`map-agent`、`organization-agent`、`history-agent`、`initial-situation-agent`、`world-development-agent` 和 `world-specific-agent`。每项配置提供 `sessionMode` 和 `create({ sessionMode, initial })`。创建回调调用对应的[应用装配入口](../../packages/agents/src/AGENTS.md)，返回子 Agent 及其释放方法。身份、世界目录、模型和 Session 由应用绑定。
+应用调用 [`openSceneRuntime(roots, config)`](../workbench/src/story/story-workflow.ts) 时，可通过 `config.worldSubagents` 绑定当前世界的专用 Agent。配置键使用现有 Preset ID，可选 `character-creator`、`world-basics`、`map-agent`、`organization-agent`、`history-agent`、`initial-situation-agent`、`world-development-agent` 和 `world-specific-agent`。每项配置提供 `sessionMode` 和 `create({ sessionMode, initial })`。创建回调调用对应的[应用装配入口](../../packages/agents/src/AGENTS.md)，返回子 Agent 及其释放方法。身份、世界目录、模型和 Session 由应用绑定。
 
-场景导演只看到已配置的委派工具。导演在工具参数中提供任务和必要背景，工具通过现有 `persistent` Provider 运行子 Agent，并将返回文本交给导演。后续委派可恢复子 Agent 的独立会话。资料写入、待审状态和确认由对应专业 Agent 的现有业务入口管理。[场景工具联调](../../src/app/tests/story/scene-tools.test.ts)
+场景导演只看到已配置的委派工具。导演在工具参数中提供任务和必要背景，工具通过现有 `persistent` Provider 运行子 Agent，并将返回文本交给导演。后续委派可恢复子 Agent 的独立会话。资料写入、待审状态和确认由对应专业 Agent 的现有业务入口管理。[场景工具联调](../workbench/src/story/tests/scene-tools.test.ts)
 
 ### 独立场景执行
 

@@ -60,7 +60,7 @@
 
 ### 故事执行与恢复
 
-[应用入口](story-workflow.ts)使用可信调用方提供的模型、任务、事实和发展方向，通过 `createStoryPlan` 调用规划工具并保存初步规划。调用方提供隔离的规划、业务和 Session 目录。用 `openStoryExecution` 绑定已保存的规划和场景导演配置，取得对应规划的 `StoryWorkflowManager`。调用 `inspect()` 核对进度，调用 `advance(signal?)` 推进或恢复，调用 `close()` 取消当前推进并等待资源释放。场景结算、角色会话、上级协助和运行批次见[故事执行说明](../../packages/story-workflow/README.md#故事执行)。
+[应用入口](../../packages/workbench/src/story/story-workflow.ts)使用可信调用方提供的模型、任务、事实和发展方向，通过 `createStoryPlan` 调用规划工具并保存初步规划。调用方提供隔离的规划、业务和 Session 目录。用 `openStoryExecution` 绑定已保存的规划和场景导演配置，取得对应规划的 `StoryWorkflowManager`。调用 `inspect()` 核对进度，调用 `advance(signal?)` 推进或恢复，调用 `close()` 取消当前推进并等待资源释放。场景结算、角色会话、上级协助和运行批次见[故事执行说明](../../packages/story-workflow/README.md#故事执行)。
 
 需要在父故事分派前等待用户决定时，通过应用开启[故事用户审阅](../../packages/story-workflow/README.md#用户审阅)。
 

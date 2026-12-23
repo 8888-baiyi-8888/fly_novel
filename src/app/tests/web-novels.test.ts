@@ -9,7 +9,7 @@ import { openNovelWorkspace, parseChapterEvaluation } from '@fly-novel/novel-wri
 import { fixture, settleStory } from './writing/workspace-fixture.js'
 import { readDeliveredWorld } from '@fly-novel/world-init'
 import { WebNovels } from '../web/novels/index.js'
-import { WebStoryRuns } from '../web/story-runs/index.js'
+import { WebStoryRuns } from '@fly-novel/workbench'
 import { WebNovelModel } from './web-novel-model.js'
 
 test('Web 打开已有小说、定位同章评估，并从正式结算创建独立工作区', { timeout: 30000 }, async t => {

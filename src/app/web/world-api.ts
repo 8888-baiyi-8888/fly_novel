@@ -1,3 +1,4 @@
+import { storyActionSchema } from './story-action.js'
 import { actionSchema } from './world-action.js'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { z } from 'zod'
@@ -8,9 +9,10 @@ import {
   listWorlds,
   projectWorldResources,
   findWorldDeliveries,
+  StoryRunError,
+  type WebStoryRuns,
+  createStoryRunSchema,
 } from '@fly-novel/workbench'
-import { StoryRunError, type WebStoryRuns } from './story-runs/index.js'
-import { createStoryRunSchema, storyActionSchema } from './story-runs/types.js'
 import { NovelBindingError, type WebNovels } from './novels/index.js'
 import { chapterActionSchema, createNovelSchema } from './novels/types.js'
 import { ChapterBatchError } from './novels/batches.js'

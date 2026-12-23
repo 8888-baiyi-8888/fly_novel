@@ -8,7 +8,7 @@ import { test, type TestContext } from 'node:test'
 import { CharacterStore } from '@fly-novel/character'
 import { LlmAdapter, createAssistantMessage, type GenerateOptions, type StreamChunk, type ToolCallId } from '@fly-novel/llm'
 import { Session } from '@fly-novel/session'
-import { openSceneRuntimeManager as openManager, openStoryExecution } from '../../story-workflow.js'
+import { openSceneRuntimeManager as openManager, openStoryExecution } from '../story-workflow.js'
 import {
   createStoryScene,
   listStoryScenes,

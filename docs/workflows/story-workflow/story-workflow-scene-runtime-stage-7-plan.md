@@ -2,7 +2,7 @@
 
 历史文件可通过 `git show 54b352d:<路径>` 查阅。现行入口见[故事工作流说明](../../../packages/story-workflow/README.md)。
 
-应用接线入口为 [`openStoryExecution`](../../../src/app/story-workflow.ts)。[验收入口](../../../src/app/tests/story/scene-runtime-manager-real.manual.ts) 从已保存的规划推进故事，重读上级回执，并按故事记录中的场景顺序核对结算和角色回复。
+应用接线入口为 [`openStoryExecution`](../../../packages/workbench/src/story/story-workflow.ts)。[验收入口](../../../packages/workbench/src/story/tests/scene-runtime-manager-real.manual.ts) 从已保存的规划推进故事，重读上级回执，并按故事记录中的场景顺序核对结算和角色回复。
 
 Story Execution 把故事导演的决定落实到故事树。最小子故事进入直接演绎时，Story Execution 将任务和授权交给 Scene Runtime Manager，接收可核对的场景结算，交回原故事节点。回报和父故事评估使用这些结果继续推进。阶段范围见[总体计划](story-workflow-scene-runtime-plan.md#第七阶段story-execution)。
 
@@ -21,7 +21,7 @@ Story Execution 把故事导演的决定落实到故事树。最小子故事进�
 
 1. **核对故事身份与决定。** 使用故事树的业务运行标识和故事 ID 读取现有节点，核对父子关系、已保存任务和当前进度。计划为拆分时沿用子节点推进；已保存为直接演绎时才进入场景边界。正式运行的运行 ID 与故事树使用的规划 ID 含义不同，装配时明确映射。
 2. **按原任务分派最小子故事。** 通过现有 `StorySimulationInput` 获取目标、背景、约束、准备信息及可选地图需求，由应用把适用的世界资料和排期许可绑定到同一故事。Scene Runtime Manager 使用原故事身份继续场景，程序只在收到场景导演的有效安排后启动下一场。
-3. **重读实际结算再交回故事树。** 对照 Manager 返回的场景 ID，按归属和顺序重读结果。模拟回报输入从已保存的场景结果派生，包含结算摘要、确认变化、剧情未决事项和可重读的场景证据引用。当前[真实模型验收](../../../src/app/tests/story/scene-runtime-manager-real.manual.ts)里的固定摘要改由这条业务路径生成。故事导演根据角色发言、导演叙述及结算决定回报内容。程序核对引用归属及业务效果所需的结算或回执。
+3. **重读实际结算再交回故事树。** 对照 Manager 返回的场景 ID，按归属和顺序重读结果。模拟回报输入从已保存的场景结果派生，包含结算摘要、确认变化、剧情未决事项和可重读的场景证据引用。当前[真实模型验收](../../../packages/workbench/src/story/tests/scene-runtime-manager-real.manual.ts)里的固定摘要改由这条业务路径生成。故事导演根据角色发言、导演叙述及结算决定回报内容。程序核对引用归属及业务效果所需的结算或回执。
 4. **进入子故事回报和父级评估。** 沿用现有回报、上级接收及评估流程。子导演引用归属核对通过的场景，父导演根据实际回报决定后续故事安排。故事结果引用按顺序保存的场景身份，供进度检查和读稿重读。
 
 角色 Agent 的回复沿用自然语言。Scene Execution 保存场景结算，Story Execution 保存故事回报及其场景引用。故事回报所需的身份、场景引用和已确认变化由程序从业务记录组装。地图需求使用既有核对证据和保存入口，确认中的世界资料和共享状态变化沿用既有授权及采用回执。故事侧引用世界效果前核对相应事件及回执的存在和归属。
@@ -53,4 +53,4 @@ Scene Runtime Manager 返回 `completed` 时才消费本次完整结算。`runni
 4. **验证恢复和批次边界。** 覆盖场景结算后、故事回报前中断，以及子故事回报保存后、父级评估前中断。再运行只补缺失步骤。使用含多场的子故事核对每批按子故事计数，达到默认数量时在下一子故事前暂停，继续时可指定本批数量。
 5. **完成正常路径联调。** 从已有角色档案和实际故事目标进入可信应用入口，真实故事导演分派任务，场景导演自行决定场数。核对角色发言、已结算场景、实际汇报输入及上级回报。保留固定输入测试单场和多场回报，以及故障和权限分支。
 
-实现后运行 `pnpm run build:tests`。聚焦回归覆盖故事树（`54b352d:src/story-workflow/legacy/tests/tree.test.ts`）、场景回报（`54b352d:src/story-workflow/legacy/tests/scenes.test.ts`）、提前汇报（`54b352d:src/story-workflow/legacy/tests/early-report.test.ts`）、进度（`54b352d:src/story-workflow/legacy/tests/progress.test.ts`）和[场景运行管理器](../../../src/app/tests/story/scene-runtime-manager.test.ts)。真实模型联调沿用[角色库验收入口](../../../src/app/tests/story/scene-runtime-manager-real.manual.ts)，按需增加第七阶段的断言。最后运行 `git diff --check`。
+实现后运行 `pnpm run build:tests`。聚焦回归覆盖故事树（`54b352d:src/story-workflow/legacy/tests/tree.test.ts`）、场景回报（`54b352d:src/story-workflow/legacy/tests/scenes.test.ts`）、提前汇报（`54b352d:src/story-workflow/legacy/tests/early-report.test.ts`）、进度（`54b352d:src/story-workflow/legacy/tests/progress.test.ts`）和[场景运行管理器](../../../packages/workbench/src/story/tests/scene-runtime-manager.test.ts)。真实模型联调沿用[角色库验收入口](../../../packages/workbench/src/story/tests/scene-runtime-manager-real.manual.ts)，按需增加第七阶段的断言。最后运行 `git diff --check`。

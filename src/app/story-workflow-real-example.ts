@@ -5,7 +5,7 @@ import { isPathUnder } from '@fly-novel/fs-sandbox'
 import type { SceneCharacterCandidate } from '@fly-novel/story-workflow'
 import { readDeliveredWorld } from '@fly-novel/world-init'
 import { loadConfiguredAdapter } from '@fly-novel/agents/model'
-import { createStoryPlan, openStoryExecution } from './story-workflow.js'
+import { createStoryPlan, openStoryExecution } from '@fly-novel/workbench'
 
 async function readExampleDelivery(path: string) {
   const source = await realpath(path)

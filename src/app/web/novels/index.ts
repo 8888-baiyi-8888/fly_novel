@@ -6,8 +6,7 @@ import { chapterDraftVersion, inspectSavedChapterEvaluation, type NovelWorkspace
 import { publishRunFile, readRunFile } from '@fly-novel/story-workflow'
 import { readDeliveredWorld } from '@fly-novel/world-init'
 import { openNovelWorkbench } from '../../novel-workbench.js'
-import { type WebStoryRuns } from '../story-runs/index.js'
-import { isMissing, requireDirectory } from '@fly-novel/workbench'
+import { type WebStoryRuns, isMissing, requireDirectory } from '@fly-novel/workbench'
 import { managedNovelSchema, type ChapterAction, type CreateNovelInput, type ExistingNovelBinding, type ManagedNovel, type ReviewJob } from './types.js'
 import { WebChapterBatches } from './batches.js'
 

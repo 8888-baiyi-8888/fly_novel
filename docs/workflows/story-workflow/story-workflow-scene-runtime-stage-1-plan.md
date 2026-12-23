@@ -48,7 +48,7 @@
 
 沿用应用层的导演创建、取消和释放逻辑。启动前取消不领取，已启动后取消按现有语义保留可重读现场。正常返回、执行失败及取消的退出记录应与初始领取的 Session ID 匹配。重新打开运行入口后可以只读查询。同一故事的两个场景各有独立 Session；导演返回后，场景读取仍反映业务结算是否存在。
 
-更新[模块说明](../../../packages/story-workflow/README.md#独立场景运行)中的启动状态说明，并在原有[场景运行测试](../../../src/app/tests/story/scene-runtime.test.ts)内补齐用例。持久化格式沿用现有版本，无需迁移既有记录。
+更新[模块说明](../../../packages/story-workflow/README.md#独立场景运行)中的启动状态说明，并在原有[场景运行测试](../../../packages/workbench/src/story/tests/scene-runtime.test.ts)内补齐用例。持久化格式沿用现有版本，无需迁移既有记录。
 
 ## 验证与完成条件
 

@@ -10,3 +10,18 @@ export { listWorlds } from './world/world-list.js'
 export { projectWorldResources, openWorldResources } from './world/world-resources.js'
 export { findWorldDeliveries } from './world/world-deliveries.js'
 export { WorldInitializationWorkflow } from './world/world-initialization-workflow.js'
+export {
+  createStoryPlan,
+  openStoryExecution,
+  openSceneRuntime,
+  openSceneRuntimeManager,
+  bindStoryScenes,
+  runStoryDecision,
+  runDirectStory,
+  runStoryPlanning,
+  type StoryDiagnosticsOptions,
+  type StorySceneManagerOptions,
+  type ConfigureStoryScenes,
+} from './story/story-workflow.js'
+export { WebStoryRuns, webStorySessionBinding, StoryRunError } from './story/story-runs/index.js'
+export { createStoryRunSchema, type StoryAction } from './story/story-runs/types.js'

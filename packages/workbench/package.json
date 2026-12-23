@@ -23,13 +23,16 @@
     "@fly-novel/character": "workspace:*",
     "yaml": "^2.9.1",
     "@fly-novel/agents": "workspace:*",
-    "zod": "^4.6.5"
+    "zod": "^4.6.5",
+    "@fly-novel/story-workflow": "workspace:*",
+    "@fly-novel/fs-sandbox": "workspace:*"
   },
   "devDependencies": {
     "@fly-novel/map": "workspace:*",
     "@fly-novel/history": "workspace:*",
     "@fly-novel/organization": "workspace:*",
     "@fly-novel/system-prompt": "workspace:*",
-    "@fly-novel/session": "workspace:*"
+    "@fly-novel/session": "workspace:*",
+    "@fly-novel/tools": "workspace:*"
   }
 }

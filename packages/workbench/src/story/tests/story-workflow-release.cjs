@@ -7,7 +7,7 @@ const { join } = require('node:path')
 const { test } = require('node:test')
 const { CharacterStore } = require('@fly-novel/character')
 const { LlmAdapter } = require('@fly-novel/llm')
-const { createStoryPlan, openStoryExecution } = require('../../../dist/app/story-workflow.js')
+const { createStoryPlan, openStoryExecution } = require('@fly-novel/workbench')
 
 function* answer(text) {
   yield { type: 'block-end', index: 0, block: { type: 'text', text } }

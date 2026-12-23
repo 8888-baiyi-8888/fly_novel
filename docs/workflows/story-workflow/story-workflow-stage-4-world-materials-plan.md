@@ -6,7 +6,7 @@
 
 ## 当前基础与阶段目标
 
-第三阶段已经能重读规划、父子故事、场景、模拟结果和运行进度。[故事入口](../../../src/app/story-workflow.ts)仍由调用方传入任务、事实和发展方向。导演可以获取这些输入，场景演绎由可信模拟器提供。第四阶段让导演从可信应用选定的世界和资料范围取得可追溯的故事起点，并在当前任务需要时请求补充设定。
+第三阶段已经能重读规划、父子故事、场景、模拟结果和运行进度。[故事入口](../../../packages/workbench/src/story/story-workflow.ts)仍由调用方传入任务、事实和发展方向。导演可以获取这些输入，场景演绎由可信模拟器提供。第四阶段让导演从可信应用选定的世界和资料范围取得可追溯的故事起点，并在当前任务需要时请求补充设定。
 
 首个贯通示例只覆盖曲水城与城门。现有初始化交付提供夜间闭门规则，商贸趋紧使用固定故事输入，具体来源见[曲水城最小验收输入](#曲水城最小验收输入)。商队是否已经抵达应看选定的可信局势或事件依据。若已授权读取的城门资料缺少可用等候点，导演可以请求地图 Agent 提议一处临时安置点。应用核对提案适用的地点、依据和冲突，再决定本次场景是否可采用。用固定模拟器验证组织场景所需资料已经齐备，角色调用、角色认知、世界事实写入和通用发布仍按后续阶段推进。
 
@@ -49,7 +49,7 @@
 
 #### 故事资料接入位置
 
-- **初步规划前。** `createStoryPlan` 校验调用方提供的 `task`、`facts`、`directions`，整体传给导演并随规划保存。应用可在调用前读取并核对世界资料。现有规划输入为文本，尚无世界、来源版本和授权范围的可重读凭据。见[规划入口](../../../src/app/story-workflow.ts#L97)和规划实现（`54b352d:src/story-workflow/legacy/story/workflow.ts` 第 33 行）。
+- **初步规划前。** `createStoryPlan` 校验调用方提供的 `task`、`facts`、`directions`，整体传给导演并随规划保存。应用可在调用前读取并核对世界资料。现有规划输入为文本，尚无世界、来源版本和授权范围的可重读凭据。见[规划入口](../../../packages/workbench/src/story/story-workflow.ts#L97)和规划实现（`54b352d:src/story-workflow/legacy/story/workflow.ts` 第 33 行）。
 - **父子导演调用。** 单事件协作给父导演完整规划输入、当前事件，以及可选的兄弟结果和决定，子导演收到父导演生成的 `background`、`goal`、`constraints`。多层运行将事实和方向放进根任务 `background`，父导演根据父节点、当前子项和既有回报与决定生成子任务，子导演收到该子节点。依赖世界资料的决定需要保留应用核过的来源，嵌入任务文字后无法仅凭现有字段重建依据。见单事件协作（`54b352d:src/story-workflow/legacy/story/workflow.ts` 第 94 行）和多层推进（`54b352d:src/story-workflow/legacy/story/workflow.ts` 第 270 行）。
 - **创建场景前。** 多层子导演返回 `direct.preparation` 后，可信模拟器得到 `runId`、`storyId`、任务、准备信息、提前汇报及场景结果写入回调。整轮测试通过模拟器提交 `order`、`situation`、`preparation`。城门和等候点核查可在直接演绎决定之后、`createStoryScene` 之前进行。场景设置版本 1 尚无资料引用和缺口字段。见模拟器调用（`54b352d:src/story-workflow/legacy/story/simulation.ts` 第 81 行）、场景设置（`54b352d:src/story-workflow/legacy/scene/scenes.ts` 第 25 行）和整轮测试（`54b352d:src/story-workflow/legacy/tests/round.test.ts` 第 13 行）。
 

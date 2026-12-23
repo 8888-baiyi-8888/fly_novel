@@ -10,18 +10,12 @@ export const storyRunSchema = createStoryRunSchema.extend({
   formatVersion: z.literal(1), id: uuid, worldId: z.string().min(1),
   createdAt: z.iso.datetime(), deliveryDigest: z.string().regex(/^[0-9a-f]{64}$/),
 }).strict()
-export const storyActionSchema = z.discriminatedUnion('action', [
-  z.object({ action: z.literal('plan') }).strict(),
-  z.object({ action: z.literal('advance') }).strict(),
-  z.object({ action: z.literal('review'), storyId: uuid, reviewId: uuid,
-    choice: z.discriminatedUnion('kind', [
-      z.object({ kind: z.literal('accept'), optionId: text.min(1).max(200) }).strict(),
-      z.object({ kind: z.literal('cancel') }).strict(),
-    ]),
-  }).strict(),
-])
+
 
 export type CreateStoryRun = z.infer<typeof createStoryRunSchema>
 export type StoryRun = z.infer<typeof storyRunSchema>
-export type StoryAction = z.infer<typeof storyActionSchema>
+export type StoryAction =
+  | { action: 'plan' }
+  | { action: 'advance' }
+  | { action: 'review'; storyId: string; reviewId: string; choice: { kind: 'accept'; optionId: string } | { kind: 'cancel' } }
 export type StoryDelivery = Awaited<ReturnType<typeof import('@fly-novel/world-init').readDeliveredWorldSnapshot>> & { sourcePath: string }

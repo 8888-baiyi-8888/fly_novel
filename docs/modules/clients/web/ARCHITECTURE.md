@@ -19,7 +19,7 @@ Node.js 启动入口负责读取配置、绑定获准的工作区并启动 HTTP 
 | 页面分组 | 页面职责 | 复用的应用能力 |
 | --- | --- | --- |
 | `pages/world/` | 世界总览、资料浏览、第一版确认、讨论、修改审阅和交付。 | 通过现有初始化应用绑定世界，读取第一版、局部讨论、检查影响、确认发布并生成交付。 [世界初始化入口](../../../../packages/workbench/src/world/world-initialization-entry.ts) |
-| `pages/world/story-*/` | 演绎列表、新建演绎及演绎详情。详情页内展示故事树、场景结算及用户审阅。 | 使用 `createStoryPlan()` 创建规划，使用 `openStoryExecution()` 提供的管理器查看、推进和恢复演绎。 [故事应用入口](../../../../src/app/story-workflow.ts) |
+| `pages/world/story-*/` | 演绎列表、新建演绎及演绎详情。详情页内展示故事树、场景结算及用户审阅。 | 使用 `createStoryPlan()` 创建规划，使用 `openStoryExecution()` 提供的管理器查看、推进和恢复演绎。 [故事应用入口](../../../../packages/workbench/src/story/story-workflow.ts) |
 | `pages/world/novel-*/`、`pages/novel/` | 在世界空间管理和创建小说，进入小说空间后查看总览、章节、评估和创作批次。 | 由 `openNovelWorkbench()` 提供创建、读章、批次准备、确认、查看和推进。 [小说工作台服务](../../../../src/app/novel-workbench.ts) |
 
 从世界交付进入演绎时，传递已选交付的 ID。从演绎进入小说时，传递供小说绑定的演绎标识。导航和返回位置由 `app/` 管理，各页面通过 `api/` 读取自己所需的数据。世界列表、最近访问、全局任务视图所需的跨工作区索引由 Node.js 在接入对应页面时提供。

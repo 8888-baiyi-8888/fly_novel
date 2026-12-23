@@ -10,7 +10,7 @@ import { CharacterStore } from '@fly-novel/character'
 import { createAssistantMessage, LlmAdapter, type GenerateOptions, type StreamChunk, type ToolCallId } from '@fly-novel/llm'
 import { Session } from '@fly-novel/session'
 import { openStoryDirectors, storySessionStorage } from '@fly-novel/agents'
-import { bindStoryScenes, openStoryExecution, runDirectStory, runStoryDecision, runStoryPlanning } from '../../story-workflow.js'
+import { bindStoryScenes, openStoryExecution, runDirectStory, runStoryDecision, runStoryPlanning } from '../story-workflow.js'
 import { CollaborationStore } from '@fly-novel/story-workflow/testing/stores'
 import { bindStoryAssistance } from '@fly-novel/story-workflow/testing/assistance'
 import {

@@ -1,6 +1,5 @@
 import type { WebNovels } from './novels/index.js'
-import type { WebStoryRuns } from './story-runs/index.js'
-import { type WorldBinding, type WebWorldInitialization, listWorlds } from '@fly-novel/workbench'
+import { type WebStoryRuns, type WorldBinding, type WebWorldInitialization, listWorlds } from '@fly-novel/workbench'
 
 export interface WebTask {
   kind: 'world' | 'story' | 'novel'

@@ -9,8 +9,7 @@ import { isPathUnder } from '@fly-novel/fs-sandbox'
 import { z } from 'zod'
 import { publishRunFile, readRunFile } from '@fly-novel/story-workflow'
 import { portableWorldBindingFingerprint, taskSchema, worldBindingFingerprint } from '@fly-novel/world-init'
-import { initializationWorld, isMissing, requireDirectory } from '@fly-novel/workbench'
-import { webStorySessionBinding } from './story-runs/index.js'
+import { initializationWorld, isMissing, requireDirectory, webStorySessionBinding } from '@fly-novel/workbench'
 
 const marker = 'fly-novel.json'
 const roles = ['worlds', 'stories', 'novels'] as const

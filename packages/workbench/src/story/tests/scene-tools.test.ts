@@ -9,7 +9,7 @@ import { LlmAdapter, type GenerateOptions, type StreamChunk, type ToolCallId } f
 import { Session } from '@fly-novel/session'
 import { ToolsService } from '@fly-novel/tools'
 import { createCharacterCreator, createSceneCharacterTool } from '@fly-novel/agents'
-import { openSceneRuntime } from '../../story-workflow.js'
+import { openSceneRuntime } from '../story-workflow.js'
 import {
   bindSceneCharacters,
   sceneCharacterOperation as name,

@@ -30,7 +30,7 @@
 
 ### 1. 核查现有配置与入口
 
-**输入与动作。** 从[故事应用入口](../../../src/app/story-workflow.ts)、真实模型调试入口（旧应用入口）和固定替身测试追踪实际生效的配置。核对规划与运行记录的根目录、受保护目录、目录的创建方和读取方，以及每批数量、模型、模拟器、取消和超时分别在哪里设置。按需对照[配置说明](../../../packages/config/README.md)和已保存样例，区分入口参数、代码默认值、测试配置与本机配置。
+**输入与动作。** 从[故事应用入口](../../../packages/workbench/src/story/story-workflow.ts)、真实模型调试入口（旧应用入口）和固定替身测试追踪实际生效的配置。核对规划与运行记录的根目录、受保护目录、目录的创建方和读取方，以及每批数量、模型、模拟器、取消和超时分别在哪里设置。按需对照[配置说明](../../../packages/config/README.md)和已保存样例，区分入口参数、代码默认值、测试配置与本机配置。
 
 **本步交付。** 一份配置核查清单，每项记录来源、生效入口、默认值或必填条件，以及是否能直接复用。列出文档、配置或实现之间的差异，以及第三阶段确实需要补的缺口。模型配置只记录非敏感设置和凭据引用是否可用。
 
@@ -41,7 +41,7 @@
 | 项目 | 来源、生效入口和默认值 | 第三阶段复用与缺口 |
 | --- | --- | --- |
 | 规划目录 | 可信调用方创建并提供现有真实绝对目录，规划入口用 `root`，运行及继续入口用 `planRoot`。`PlanStore` 按 `<规划 ID>.json` 写读。无默认目录。 | 复用目录和规划 ID，继续及查询时传回原目录。见存储实现（`54b352d:src/story-workflow/legacy/storage/store.ts`）。 |
-| 运行记录目录 | 调用方创建并提供 `collaborationRoot`，无默认目录。`CollaborationStore` 在此写读故事、回报、模拟经过和批次等记录。 | 复用同一记录根。已有整轮结果读取。单事件协作的 `readStorySimulation` 与多层推进的 `readStoryStep(..., 'simulation')` 读取不同记录。第三阶段补齐按故事读取层级及按场景追溯结果的路径。见[应用入口](../../../src/app/story-workflow.ts)和工作流实现（`54b352d:src/story-workflow/legacy/story/workflow.ts`）。 |
+| 运行记录目录 | 调用方创建并提供 `collaborationRoot`，无默认目录。`CollaborationStore` 在此写读故事、回报、模拟经过和批次等记录。 | 复用同一记录根。已有整轮结果读取。单事件协作的 `readStorySimulation` 与多层推进的 `readStoryStep(..., 'simulation')` 读取不同记录。第三阶段补齐按故事读取层级及按场景追溯结果的路径。见[应用入口](../../../packages/workbench/src/story/story-workflow.ts)和工作流实现（`54b352d:src/story-workflow/legacy/story/workflow.ts`）。 |
 | 受保护目录 | 调用方显式提供 `protectedRoots`，每一项须为现有真实绝对目录。存储拒绝记录根与受保护根相同或互为祖先。调试入口首次规划时把协作根加入保护列表，运行和继续时传入空的额外保护列表，由业务入口核对两套记录根的隔离。 | 复用校验。接入世界或持久化 Session 时，由可信调用方提供所有需要隔离的根。当前故事入口未装配导演 Session 持久化。见调试入口（旧应用入口）和存储实现（`54b352d:src/story-workflow/legacy/storage/store.ts`）。 |
 | 批次继续 | `continueStoryTree` 使用原规划根、原协作根、规划 ID 和上次返回的 `batch`。重读时核对规划摘要、暂停身份、父子关系、安排、决定和已保存的结果，然后独占创建 `continued` 标记并进入下一批。 | 复用正常暂停的核查和独占消费。调试命令只在进程内自动接续，每次启动都会创建新目录。消费后失败的批次保留记录供核查。见进度核查（`54b352d:src/story-workflow/legacy/story/progress.ts`）。 |
 | 每批演绎数量 | 运行和继续各自读取 `options.limit`，省略时为 5，要求正安全整数。真实调试固定为 1。整轮固定替身测试首批传 1、第二批传 2、第三批省略。直接演绎的最小子故事在回报保存并重读后计数，拆分、取消、提前终止的演绎和父故事评估均不占名额。 | 复用按最小子故事计数的规则，同一故事包含多个场景时仍只计一次。见工作流实现（`54b352d:src/story-workflow/legacy/story/workflow.ts`）和整轮测试（`54b352d:src/story-workflow/legacy/tests/round.test.ts`）。 |
@@ -101,7 +101,7 @@ DeepSeek Harness 的持久化接口按 Session 保存和重读 Agent 交互事�
 
 **完成标准。** 从重新打开的存储读取根故事、子故事和孙故事，查到正确上级。用其他规划的故事 ID、失配的父 ID 和缺失记录验证拒绝路径。同一规划里尚未开工的子项仍可在安排中找到。
 
-**读取入口。** [应用层 `readStory`](../../../src/app/story-workflow.ts) 接收可信记录根、规划 ID 和可选的故事 ID。调用方可以先读取根故事，再从返回的子项取得「商队夜间抵达」的故事 ID，由该故事查询「交涉入城」。读取时沿上级链核对归属，未开工或取消的子项可在上级安排中查看。结果字段及不完整记录的处理见[读取父子故事](../../../packages/story-workflow/README.md#读取父子故事)。
+**读取入口。** [应用层 `readStory`](../../../packages/workbench/src/story/story-workflow.ts) 接收可信记录根、规划 ID 和可选的故事 ID。调用方可以先读取根故事，再从返回的子项取得「商队夜间抵达」的故事 ID，由该故事查询「交涉入城」。读取时沿上级链核对归属，未开工或取消的子项可在上级安排中查看。结果字段及不完整记录的处理见[读取父子故事](../../../packages/story-workflow/README.md#读取父子故事)。
 
 ### 4. 保存和重读一个场景
 

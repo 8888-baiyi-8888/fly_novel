@@ -13,7 +13,7 @@ import {
   openStoryTreeExecution,
   readStory,
 } from '@fly-novel/story-workflow'
-import { bindStoryScenes } from '../../story-workflow.js'
+import { bindStoryScenes } from '../story-workflow.js'
 import { openStoryDirectors } from '@fly-novel/agents'
 import { bindStoryPlanSubmission } from '@fly-novel/story-workflow/testing/planning'
 import { createRunStoryScenesTool } from '@fly-novel/story-workflow/testing/scene-tools'

@@ -294,13 +294,13 @@ packages/agents/src/story/scene-director/
 | 边界 | 应承担的工作 | 验收条件 |
 | --- | --- | --- |
 | Workbench 与业务包 | 由可信绑定解析业务 ID、读写权限和来源关系。Workbench 管理任务、超时、取消、借用资源与状态聚合，实际校验和写入仍由所属业务包执行 | 不启动 HTTP 即可用固定模型调用同一工作台操作。拒绝只读写入、错误世界归属和过期版本。任务定位用业务标识与类别，无 `href` |
-| Server 与 Workbench | Server 处理 Host、Origin、请求体、路由参数、状态码、响应裁剪与任务链接。业务输入 schema 可由工作台导出给 Server 校验。例如[故事运行类型](../../src/app/web/story-runs/types.ts)中 `storyRunSchema` 继承 `createStoryRunSchema`，二者一起归工作台，避免工作台反向导入 HTTP 模块 | 比对成功和失败响应、任务链接与排序，不透出内部交付路径或密钥。保存冲突仍返回 409，切换期间业务请求仍返回 503 |
+| Server 与 Workbench | Server 处理 Host、Origin、请求体、路由参数、状态码、响应裁剪与任务链接。业务输入 schema 可由工作台导出给 Server 校验。例如[故事运行类型](../../packages/workbench/src/story/story-runs/types.ts)中 `storyRunSchema` 继承 `createStoryRunSchema`，二者一起归工作台，避免工作台反向导入 HTTP 模块 | 比对成功和失败响应、任务链接与排序，不透出内部交付路径或密钥。保存冲突仍返回 409，切换期间业务请求仍返回 503 |
 | Server 与资源生命周期 | Server 持有进程信号、活动请求和切换期间的请求拦截。Workbench 持有已打开的世界、演绎、小说服务和存储，按原有忙碌检查、切换和关闭顺序执行。谁创建谁关闭，借用者不关闭共享句柄 | 切换被拒绝或失败时核对实际生效根，切换成功后旧服务释放。停止时等待切换结果、后台取消和清理，不重复启动任务 |
 | 浏览器与 Server | 路由导航、表单、倒计时、轮询、最近访问与页面状态归 Web。任务链接由 Server 按现有协议提供。浏览器根据返回的业务状态渲染 | 刷新可重读，停止轮询不取消业务。对比原始 API 响应与页面跳转，浏览器验证不被静态类型替代 |
 
 沿用 [CLI 入口](../../src/app/novel-workbench-cli.ts) 与 Web 对同一组小说操作的调用，不新增通用命令总线、任务状态机或外部入口。
 
-对已有深层导入逐个确定用途。例如[演绎工作区](../../src/app/web/story-runs/index.ts)读取 `PlanStore`、`openStory`、`readStory` 和 `readSceneViews`，优先导出所需查询，若调用方只需一项读取就把该读取放回故事包。工作台多个模块使用的 `readRunFile` 和 `publishRunFile` 仍复用故事包实现及严格 JSON 校验，不复制到 Util。对[场景恢复](../../packages/story-workflow/src/scene-runtime-manager/scene-tool-recovery.ts)与故事会话清理错误也仅开放实际需要的符号，不使用通配符导出所有内部文件。
+对已有深层导入逐个确定用途。例如[演绎工作区](../../packages/workbench/src/story/story-runs/index.ts)读取 `PlanStore`、`openStory`、`readStory` 和 `readSceneViews`，优先导出所需查询，若调用方只需一项读取就把该读取放回故事包。工作台多个模块使用的 `readRunFile` 和 `publishRunFile` 仍复用故事包实现及严格 JSON 校验，不复制到 Util。对[场景恢复](../../packages/story-workflow/src/scene-runtime-manager/scene-tool-recovery.ts)与故事会话清理错误也仅开放实际需要的符号，不使用通配符导出所有内部文件。
 
 ### 4.4 应用、样例和根文件
 
@@ -355,7 +355,7 @@ packages/agents/src/story/scene-director/
 #### 5.2.3 迁移期间和收尾
 
 - [根测试配置](../../tsconfig.test.json)在过渡期间编译剩余旧测试。各 Node 项目将测试编译到各自的 `.test-dist/`。若项目根已有端到端测试，保留其独立编译归属。仅在没有消费者后移除旧配置。跨包生产能力通过公开入口加载，避免同一进程加载两份服务。
-- 更新 [批次恢复](../../packages/world-init/tests/batch-process-recovery.test.ts)、[交付集成](../../packages/workbench/src/world/tests/initialization-delivery-e2e.test.ts)、[完整样例](../../src/app/tests/world-initialization-full-example.test.ts)中的 `.test-dist` 引用和[故事正式产物测试](../../src/app/tests/story-workflow-release.cjs)中的 `dist/app` 引用。同步所有专项脚本和聚焦命令，检查 `require.resolve`、`createRequire`、相对夹具路径与 CommonJS 模型替身确实命中目标模块。
+- 更新 [批次恢复](../../packages/world-init/tests/batch-process-recovery.test.ts)、[交付集成](../../packages/workbench/src/world/tests/initialization-delivery-e2e.test.ts)、[完整样例](../../src/app/tests/world-initialization-full-example.test.ts)中的 `.test-dist` 引用和[故事正式产物测试](../../packages/workbench/src/story/tests/story-workflow-release.cjs)中的 `dist/app` 引用。同步所有专项脚本和聚焦命令，检查 `require.resolve`、`createRequire`、相对夹具路径与 CommonJS 模型替身确实命中目标模块。
 - `test:story-workflow-release` 保持先构建再加载 Workbench 正式产物。`test:deepseek`、`test:scene-runtime-real`、`test:story-workflow-real` 属于手工验收。`test:scene-runtime` 包含真实模型步骤，离线聚焦验证只运行其中的自动测试部分。保留 `FLY_NOVEL_REAL_LLM_TEST` 等现有开关。
 
 ### 5.3 长期架构约束的维护位置
