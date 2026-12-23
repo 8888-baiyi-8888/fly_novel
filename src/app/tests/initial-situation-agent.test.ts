@@ -5,7 +5,7 @@ import { test, type TestContext } from 'node:test'
 import { LlmAdapter, type GenerateOptions, type StreamChunk, type ToolCallId } from '@fly-novel/llm'
 import { initializeCatalog } from '@fly-novel/world-init'
 import configured = require('@fly-novel/agents/model')
-import { createInitialSituationAgent } from '../agents/initial-situation-agent.js'
+import { createInitialSituationAgent } from '@fly-novel/agents'
 import { createWorldInitializationAgentWithWorldWorkspaces } from '../agents/index.js'
 
 class Script extends LlmAdapter {

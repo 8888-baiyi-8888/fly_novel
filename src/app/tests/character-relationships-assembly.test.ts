@@ -8,10 +8,8 @@ import { MapStore } from '@fly-novel/map'
 import { OrganizationStore } from '@fly-novel/organization'
 import { CharacterStore } from '@fly-novel/character'
 import { LlmAdapter, type GenerateOptions, type StreamChunk, type ToolCallId } from '@fly-novel/llm'
-import { createCharacterCreator } from '../agents/character-creator.js'
+import { createCharacterCreator, createMapAgent, createOrganizationAgent } from '@fly-novel/agents'
 import { createWorldInitializationAgentWithWorldWorkspaces } from '../agents/world-initialization.js'
-import { createMapAgent } from '../agents/map-agent.js'
-import { createOrganizationAgent } from '../agents/organization-agent.js'
 import configured = require('@fly-novel/agents/model')
 
 class Script extends LlmAdapter {

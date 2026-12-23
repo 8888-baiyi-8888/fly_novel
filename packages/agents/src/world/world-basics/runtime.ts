@@ -1,4 +1,5 @@
-import { validateAgentMaxSteps, bootstrapAgents } from '@fly-novel/agents'
+import { validateAgentMaxSteps } from '../../shared/runtime/loop-options.js'
+import { bootstrapAgents } from '../../bootstrap.js'
 import { createHash, randomUUID } from 'node:crypto'
 import { realpath, stat } from 'node:fs/promises'
 import { isAbsolute, relative, resolve, sep } from 'node:path'
@@ -12,7 +13,7 @@ import { toolFsSearchPluginDefinition } from '@fly-novel/tool-fs-search'
 import { localSubprocessPluginDefinition } from '@fly-novel/subprocess-local'
 import { defineTool } from '@fly-novel/tools'
 import type { LlmAdapter } from '@fly-novel/llm'
-import { createCatalogTools } from '../../tools/index.js'
+import { createCatalogTools } from '../shared/catalog-tools.js'
 import { readFileTool } from '@fly-novel/harness'
 import {
   validateWorldWorkspaceConfigs,
@@ -21,7 +22,7 @@ import {
   CatalogService,
   type CatalogBinding,
 } from '@fly-novel/world-init'
-import { worldInitializationDraftFsPluginDefinition } from './world-initialization-draft-fs.js'
+import { worldInitializationDraftFsPluginDefinition } from '../shared/world-initialization-draft-fs.js'
 
 /** 可信调用方指定世界、身份、持久会话和模型；所有目录必须已经存在。 */
 export interface WorldBasicsConfig {

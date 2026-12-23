@@ -112,7 +112,7 @@ test('未配置时不暴露基础信息委派；子任务失败和父 Agent 关�
   await started
   await parent.dispose()
   await rejected
-  const { createWorldBasicsAgent } = await import('../agents/world-basics.js')
+  const { createWorldBasicsAgent } = await import('@fly-novel/agents')
   const resumed = await createWorldBasicsAgent({ ...basics, workspaces: [world], worldId: world.worldId, singleWriterProcess: true, sessionMode: 'resume', adapter: new ParentAdapter() })
   await resumed.dispose()
 })

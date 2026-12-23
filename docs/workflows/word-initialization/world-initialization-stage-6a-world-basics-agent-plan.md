@@ -12,8 +12,8 @@
 
 ## 现有能力与待开发部分
 
-- [世界入口](../../../src/app/agents/world-initialization.ts)可配置共享读取、主 Agent 草稿目录、角色创建 Agent、基础信息 Agent、可选目录与 Session；基础信息也可通过[独立入口](../../../src/app/agents/world-basics.ts)运行。
-- [角色创建入口](../../../src/app/agents/character-creator.ts)及[角色创建委派工具](../../../packages/agents/src/shared/tools/delegate-character-creator.ts)可作为可信身份、独立 Session、持久委派和释放的参考。角色资料格式及工具服务于角色，不直接作为基础信息契约。
+- [世界入口](../../../src/app/agents/world-initialization.ts)可配置共享读取、主 Agent 草稿目录、角色创建 Agent、基础信息 Agent、可选目录与 Session；基础信息也可通过[独立入口](../../../packages/agents/src/world/world-basics/runtime.ts)运行。
+- [角色创建入口](../../../packages/agents/src/world/character-creator/runtime.ts)及[角色创建委派工具](../../../packages/agents/src/shared/tools/delegate-character-creator.ts)可作为可信身份、独立 Session、持久委派和释放的参考。角色资料格式及工具服务于角色，不直接作为基础信息契约。
 - [资料目录与共享读取](../../../packages/world-init/README.md)可按世界和负责人登记文件并读取已登记成果正文；目录简介是导航线索，目录可以不装配，也不提供跨文件快照。现有草稿文件与独立总览保存能力不等于已有基础信息专用存储。
 - [主 Agent 基础提示词](../../../packages/agents/prompts/world-initialization-system-prompt/plugin.ts)包含一般规划指引；装配基础信息专用 Agent 时，[工作区提示词](../../../src/app/agents/world-initialization-workspace-prompt.ts)补充该模块的委派分工。提示词不保证真实模型遵循。
 
@@ -45,7 +45,7 @@
 - **修仙世界。** 用户要求：力量本身无善恶，世界不围绕单一主角。Agent 建议：不同修行群体对力量使用形成不同社会规范。留白：远方地区尚未展开；修炼机制的深入规则另待设计。
 - **城邦群。** 用户要求：多个城邦的资源有限。已有资料：读取授权范围内的水源概况并引用其实际路径及可获得的版本线索。Agent 建议：城邦之间可能形成不同的供水协作方式。明确留白：外海暂不设定。
 
-**核对依据。** [受控草稿文件系统](../../../src/app/agents/world-initialization-draft-fs.ts)限制修改根，[通用写入工具](../../../packages/harness/plugins/fs/tool-fs/mutation.ts)允许创建或完整替换；[总览保存工具](../../../src/app/agents/world-initialization.ts)使用 `createIfAbsent` 并在结果不确定时返回核查路径。[总览文件测试](../../../src/app/tests/world-initialization-files-e2e.test.ts)覆盖独立文件和结果不确定；[持久委派测试](../../../src/app/tests/world-initialization-persistent-delegation.test.ts)及[工作区生命周期测试](../../../src/app/tests/world-workspace-lifecycle.test.ts)覆盖已有角色委派、会话恢复、取消和身份占用的部分路径。它们是可复用能力的证据，不是基础信息 Agent 已实现或已通过测试的证据。
+**核对依据。** [受控草稿文件系统](../../../packages/agents/src/world/shared/world-initialization-draft-fs.ts)限制修改根，[通用写入工具](../../../packages/harness/plugins/fs/tool-fs/mutation.ts)允许创建或完整替换；[总览保存工具](../../../src/app/agents/world-initialization.ts)使用 `createIfAbsent` 并在结果不确定时返回核查路径。[总览文件测试](../../../src/app/tests/world-initialization-files-e2e.test.ts)覆盖独立文件和结果不确定；[持久委派测试](../../../src/app/tests/world-initialization-persistent-delegation.test.ts)及[工作区生命周期测试](../../../src/app/tests/world-workspace-lifecycle.test.ts)覆盖已有角色委派、会话恢复、取消和身份占用的部分路径。它们是可复用能力的证据，不是基础信息 Agent 已实现或已通过测试的证据。
 
 ## 场景走查
 

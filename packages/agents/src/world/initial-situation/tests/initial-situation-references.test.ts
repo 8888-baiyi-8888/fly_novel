@@ -9,7 +9,7 @@ import { OrganizationStore } from '@fly-novel/organization'
 import { HistoryStore } from '@fly-novel/history'
 import { CharacterStore, CharacterRelationshipStore } from '@fly-novel/character'
 import { createSituationReferenceResolver } from '@fly-novel/world-init'
-import { createInitialSituationAgent } from '../agents/initial-situation-agent.js'
+import { createInitialSituationAgent } from '../runtime.js'
 import { LlmAdapter, type GenerateOptions, type StreamChunk } from '@fly-novel/llm'
 
 test('局势引用借用同世界负责人资料并取得实际版本', async t => {

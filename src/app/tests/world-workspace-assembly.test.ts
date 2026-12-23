@@ -3,7 +3,7 @@ import { mkdir, mkdtemp, readFile, realpath, rm, symlink, writeFile } from 'node
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import test from 'node:test'
-import { bootstrapAgents } from '@fly-novel/agents'
+import { bootstrapAgents, worldInitializationDraftFsPluginDefinition } from '@fly-novel/agents'
 import { type Agent } from '@fly-novel/harness'
 import { LlmAdapter, type GenerateOptions, type StreamChunk, type ToolCallId } from '@fly-novel/llm'
 import { sandboxPolicyPluginDefinition } from '@fly-novel/sandbox-policy'
@@ -15,7 +15,6 @@ import { createPersistentAgentCreator } from '@fly-novel/subagent-persistent-in-
 import { startInProcessRun } from '@fly-novel/subagent-in-process-driver'
 import configured = require('@fly-novel/agents/model')
 import { createWorldInitializationAgentWithWorldWorkspaces } from '../agents/index.js'
-import { worldInitializationDraftFsPluginDefinition } from '../agents/world-initialization-draft-fs.js'
 import type { WorldWorkspaceConfig } from '@fly-novel/world-init'
 
 class FixedAdapter extends LlmAdapter {

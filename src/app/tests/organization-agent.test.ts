@@ -4,7 +4,8 @@ import { join } from 'node:path'
 import { test, type TestContext } from 'node:test'
 import { LlmAdapter, type GenerateOptions, type StreamChunk, type ToolCallId } from '@fly-novel/llm'
 import configured = require('@fly-novel/agents/model')
-import { createOrganizationAgent, createWorldInitializationAgentWithWorldWorkspaces } from '../agents/index.js'
+import { createOrganizationAgent } from '@fly-novel/agents'
+import { createWorldInitializationAgentWithWorldWorkspaces } from '../agents/index.js'
 import { initializeCatalog } from '@fly-novel/world-init'
 
 const content = { name: '青云宗', aliases: [], organizationType: '宗门', detailLevel: 'overview', minLevel: 0,

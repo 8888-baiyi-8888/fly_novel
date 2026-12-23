@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { test } from 'node:test'
 import { LlmAdapter, type GenerateOptions, type StreamChunk, type ToolCallId } from '@fly-novel/llm'
-import { createCharacterCreator, type CharacterCreatorConfig } from '../agents/character-creator.js'
+import { createCharacterCreator, type CharacterCreatorConfig } from '../runtime.js'
 
 class CreatorAdapter extends LlmAdapter {
   readonly requests: GenerateOptions[] = []

@@ -3,7 +3,7 @@ import { mkdir, mkdtemp, readFile, readdir, realpath, writeFile } from 'node:fs/
 import { join } from 'node:path'
 import { test } from 'node:test'
 import { parseJson, situationSchema, overviewSchema, startSchema } from '@fly-novel/initial-situation'
-import { createInitialSituationAgent } from '../agents/initial-situation-agent.js'
+import { createInitialSituationAgent } from '../runtime.js'
 import { loadConfiguredAdapter } from '@fly-novel/agents/model'
 
 test('真实模型保存城邦初始局势', { skip: process.env.FLY_NOVEL_REAL_LLM_TEST !== '1', timeout: 240000 }, async t => {

@@ -8,7 +8,7 @@ import { MapStore } from '@fly-novel/map'
 import { OrganizationStore } from '@fly-novel/organization'
 import { CharacterStore } from '@fly-novel/character'
 import { createHistoryReferenceResolvers } from '@fly-novel/world-init'
-import { createHistoryAgent } from '../agents/history-agent.js'
+import { createHistoryAgent } from '../runtime.js'
 import { LlmAdapter, type GenerateOptions, type StreamChunk } from '@fly-novel/llm'
 
 test('历史引用只借用同世界和正确负责人持有的地图、组织和人物服务', async t => {

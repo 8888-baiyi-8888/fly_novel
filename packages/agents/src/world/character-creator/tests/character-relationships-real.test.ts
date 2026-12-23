@@ -3,7 +3,7 @@ import { mkdir, mkdtemp, readFile, readdir, realpath } from 'node:fs/promises'
 import { join } from 'node:path'
 import { test } from 'node:test'
 import { CharacterStore, parseCharacterRelationship } from '@fly-novel/character'
-import { createCharacterCreator } from '../agents/character-creator.js'
+import { createCharacterCreator } from '../runtime.js'
 import { loadConfiguredAdapter } from '@fly-novel/agents/model'
 
 test('真实模型创建人物及初始化时已有关系', { skip: process.env.FLY_NOVEL_REAL_LLM_TEST !== '1', timeout: 240000 }, async t => {

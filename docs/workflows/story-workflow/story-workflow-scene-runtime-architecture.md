@@ -28,7 +28,7 @@
 | 角色实例、提示词、授权和回应 | 复用角色 Preset、提示词、档案及认知授权校验、单角色执行保护和回应校验。角色互动任务由场景导演提供。把直接注入的资料改接到角色自己的按需读取工具，按实际交付的资料记录来源和版本。每个角色独立维护 Session，恢复时重新核对授权，避免沿用已撤销资料的会话历史。 |
 | 世界实体查询、创建、一致性和保存 | 第一项接入现有角色创建 Agent。其应用装配已有独立 JSONL Session、受控资料和人物工具。Scene Runtime 用业务工具传递需求并记录调用和结果。专业 Agent 在自身权限内查证和保存，具体效果以业务回执核实。现有地图缺口核查及采纳继续由可信业务机制负责，新增地图和组织能力按计划推进。 |
 
-角色运行器（`54b352d:src/story-workflow/legacy/agents/story-character-runtime.ts`）在正式路径中随单场创建和释放，同一角色在该作用域拥有独立内存 Session。它将已授权资料（`54b352d:src/story-workflow/legacy/scene/story-character-participation.ts`）整批注入提示，配置单步运行并拒绝通用工具、文件和 Session 持久化服务。现有来源版本因此能证明本次提示中交付的资料，后续的按需读取则需要单独记录实际返回给角色的内容。[角色创建入口](../../../src/app/agents/character-creator.ts)提供独立的创建和恢复装配，可通过已有持续身份委派验证其 Session 连续性。
+角色运行器（`54b352d:src/story-workflow/legacy/agents/story-character-runtime.ts`）在正式路径中随单场创建和释放，同一角色在该作用域拥有独立内存 Session。它将已授权资料（`54b352d:src/story-workflow/legacy/scene/story-character-participation.ts`）整批注入提示，配置单步运行并拒绝通用工具、文件和 Session 持久化服务。现有来源版本因此能证明本次提示中交付的资料，后续的按需读取则需要单独记录实际返回给角色的内容。[角色创建入口](../../../packages/agents/src/world/character-creator/runtime.ts)提供独立的创建和恢复装配，可通过已有持续身份委派验证其 Session 连续性。
 
 ## 基础设施复用
 

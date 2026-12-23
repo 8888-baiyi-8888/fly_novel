@@ -7,7 +7,7 @@ import { LocalFileSystem } from '@fly-novel/fs-local'
 import { SituationStore } from '@fly-novel/initial-situation'
 import { DevelopmentStore } from '@fly-novel/world-development'
 import { createWorldSpecificResolver } from '@fly-novel/world-init'
-import { createWorldSpecificAgent } from '../agents/world-specific-agent.js'
+import { createWorldSpecificAgent } from '../runtime.js'
 import { LlmAdapter, type GenerateOptions, type StreamChunk } from '@fly-novel/llm'
 
 test('专有内容引用核验真实局势与规划的世界和负责人', async t => {

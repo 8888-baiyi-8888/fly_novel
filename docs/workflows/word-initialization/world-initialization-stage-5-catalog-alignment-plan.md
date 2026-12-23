@@ -6,7 +6,7 @@
 
 - [资料目录服务](../../../packages/world-init/src/workspace/catalog/service.ts)按文件实际字节计算 SHA-256；查询或读取记录时返回 `current`、`stale`、`missing`、`unreadable`、`changing` 或 `forbidden`。`catalog_read` 的 `not_registered` 是请求路径没有登记，不等于成果文件缺失；当前没有自动发现所有未登记成果的能力。
 - 目录记录含负责人、世界相对路径、简介、`contentSha256` 和记录 `revision`；目录分页使用整个目录文件的版本。三种版本用途不同：内容摘要描述成果字节，记录 revision 控制记录更新冲突，分页版本固定目录记录快照。状态检查和登记不会确认世界事实。
-- [目录工具](../../../src/tools/catalog/catalog-tools.ts)只允许负责人更新或删除自己的记录，主 Agent 可查询其他 Agent 的记录但不能代改。`catalog_update` 要求负责人先完整读取成果并提交实例绑定的一次性凭据；服务重新核对文件摘要，但不能证明简介的语义正确。
+- [目录工具](../../../packages/agents/src/world/shared/catalog-tools.ts)只允许负责人更新或删除自己的记录，主 Agent 可查询其他 Agent 的记录但不能代改。`catalog_update` 要求负责人先完整读取成果并提交实例绑定的一次性凭据；服务重新核对文件摘要，但不能证明简介的语义正确。
 - [世界入口](../../../src/app/agents/world-initialization.ts)可装配主 Agent、角色创建 Agent 和一个共享目录服务；现有 [角色委派工具](../../../packages/agents/src/shared/tools/delegate-character-creator.ts)固定指向角色创建职责。`persistent` 支持可信创建绑定和路由，但当前生产装配并不提供按任意负责人选择的通用特殊 Agent 工具；第二个特殊 Agent 仅有测试装配。不能把配置中的任意 ID 假定为可调用 Agent。
 - 角色 Agent 的资料由专用工具和直接文件访问维护；不能依靠普通文件观察事件捕捉所有成果变化。已有 Session 按可信配置恢复对话历史，长期记忆、自动压缩和跨进程写锁不在本步实现。
 
@@ -109,7 +109,7 @@
 
 可信应用从世界配置和用户选择的专用 Agent 配置建立**只包含已装配能力**的映射：`ownerAgentId → 专用工具名 → 固定 persistent 创建绑定`。映射仅在应用层生成并以提示词或工具说明展示，模型只选择已注册的专用工具并提供任务；它不能提供或改变路由中的世界、身份、目录、Provider、Preset 或 Session。现有 `delegate_character_creator` 保持角色职责，`createPersistentAgentRouter` 可在确有多个可信绑定时复用；第二种负责人以测试注册验证，不能宣称其他业务 Agent 已实现。配置身份存在但没有专用工具时明确报告未配置；同一身份忙或清理失败遵循现有占用策略。
 
-当前直接使用目录更新接口的代码包括[目录工具](../../../src/tools/catalog/catalog-tools.ts)、[目录服务测试](../../../packages/world-init/src/workspace/catalog/tests/catalog-service.test.ts)及[双世界集成测试](../../../src/app/tests/catalog-two-worlds.test.ts)；步骤 2 须同步这些调用、输入 schema 和行为测试。现有 `catalog_register` 和目录 JSON 版本保持不变；凭据仅在内存持有，不新增持久化字段。`ToolsService` 在取消后对抛出的异常统一标记 `ABORTED`，因此读取、检查及可能已提交的更新需要结合 `reportOnAbort` 和结构化结果设计，不能靠异常代码表达已提交或不确定结果。
+当前直接使用目录更新接口的代码包括[目录工具](../../../packages/agents/src/world/shared/catalog-tools.ts)、[目录服务测试](../../../packages/world-init/src/workspace/catalog/tests/catalog-service.test.ts)及[双世界集成测试](../../../src/app/tests/catalog-two-worlds.test.ts)；步骤 2 须同步这些调用、输入 schema 和行为测试。现有 `catalog_register` 和目录 JSON 版本保持不变；凭据仅在内存持有，不新增持久化字段。`ToolsService` 在取消后对抛出的异常统一标记 `ABORTED`，因此读取、检查及可能已提交的更新需要结合 `reportOnAbort` 和结构化结果设计，不能靠异常代码表达已提交或不确定结果。
 
 ### 2. 实现读取凭据与受控简介更新
 

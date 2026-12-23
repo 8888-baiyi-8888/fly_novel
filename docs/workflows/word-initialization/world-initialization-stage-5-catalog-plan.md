@@ -6,7 +6,7 @@
 
 为每个世界建立一份资料导航目录，让同世界获授权的 Agent 查询成果文件的位置、用途、负责人及简介对应的内容版本；由专用工具受控登记、更新和删除记录。目录记录是导航信息，成果内容和确认状态以原文件及业务流程为准；登记、搜索或对齐均不确认世界事实。
 
-[世界工作区配置](../../../packages/world-init/src/workspace/config.ts)提供读取根、资料目录保护根和各 Agent 专属目录；[工作区装配入口](../../../src/app/agents/world-initialization.ts)按可信配置为主 Agent 与角色 Agent 装配目录服务和工具。角色创建 Agent 由[独立应用入口](../../../src/app/agents/character-creator.ts)创建，拥有独立的框架和 Session；角色资料服务[角色索引](../../../packages/agents/plugins/character/store.ts)负责角色 ID、名称和分类，与跨成果文件的世界资料目录不同。角色服务和旧 `read_file` 使用直接文件访问，不能假设它们会发出普通文件工具的观察事件。
+[世界工作区配置](../../../packages/world-init/src/workspace/config.ts)提供读取根、资料目录保护根和各 Agent 专属目录；[工作区装配入口](../../../src/app/agents/world-initialization.ts)按可信配置为主 Agent 与角色 Agent 装配目录服务和工具。角色创建 Agent 由[独立应用入口](../../../packages/agents/src/world/character-creator/runtime.ts)创建，拥有独立的框架和 Session；角色资料服务[角色索引](../../../packages/agents/plugins/character/store.ts)负责角色 ID、名称和分类，与跨成果文件的世界资料目录不同。角色服务和旧 `read_file` 使用直接文件访问，不能假设它们会发出普通文件工具的观察事件。
 
 主 Agent 当前运行实例 ID 随创建生成，角色 Agent 有可信业务 ID；通用工具的执行上下文绑定实例身份。目录服务必须由可信应用把 `(世界 ID, 稳定 Agent ID, 专属目录)` 绑定到实例及工具作用域，不能用运行 ID 代替业务身份，也不能接受模型传入的世界、负责人或授权根来授予权限。现有生产入口只装配主 Agent 和角色创建 Agent；第二个特殊 Agent 用现有机制及固定测试职责验证，不提前实现新的业务 Agent。
 
@@ -75,7 +75,7 @@
 | 对象 | 当前入口和身份 | 本步后续装配设计 |
 | --- | --- | --- |
 | 主 Agent | [世界入口](../../../src/app/agents/world-initialization.ts)校验世界集合后，按 `(worldId, mainAgent.agentId)` 占用业务身份；底层 Agent 实例 ID 为随机值。 | 世界服务管理器从可信世界配置取得目录及业务身份；主 Agent 创建成功后，以其 `context.tools.agent` 的对象身份绑定目录句柄，并注册五个目录工具。 |
-| 角色 Agent | [角色入口](../../../src/app/agents/character-creator.ts)使用稳定 Agent ID、独立框架和持久 Session；由 `persistent` 创建函数在任务时启动。 | 可信创建回调把同一世界服务的受限句柄传入角色入口；角色实例创建后以该实例 `context.tools.agent` 绑定，角色工具可维护自己的记录。 |
+| 角色 Agent | [角色入口](../../../packages/agents/src/world/character-creator/runtime.ts)使用稳定 Agent ID、独立框架和持久 Session；由 `persistent` 创建函数在任务时启动。 | 可信创建回调把同一世界服务的受限句柄传入角色入口；角色实例创建后以该实例 `context.tools.agent` 绑定，角色工具可维护自己的记录。 |
 | 第二个特殊 Agent | [双世界测试](../../../src/app/tests/world-workspace-assembly.test.ts)通过测试 Provider、独立实例和现有进程内驱动验证；没有通用业务生产装配。 | 测试中由可信应用绑定另一业务 ID 和目录，使用同一目录服务及实际工具链；不增加虚构的生产 Agent。 |
 
 `ToolsService` 在构造时冻结自己的 Agent 身份副本，并在每次执行时将该**同一对象**放入 `exec.agent`；工具注册时捕获所属 `tools.agent` 并要求 `exec.agent === capturedAgent`，缺失或不匹配时拒绝。业务 `ownerAgentId`、世界和目录由可信闭包提供；不与可重复或随机的实例 ID 混用。`exec.workingDirectory` 是工具批次提供的运行上下文，不作为目录授权来源；目录路径始终以受信世界根解析。Session 可用于执行与日志关联，不决定目录负责人；Session 恢复也不恢复工具权限，必须重新可信装配。

@@ -1,4 +1,5 @@
-import { validateAgentMaxSteps, bootstrapAgents } from '@fly-novel/agents'
+import { validateAgentMaxSteps } from '../../shared/runtime/loop-options.js'
+import { bootstrapAgents } from '../../bootstrap.js'
 import { isAbsolute, join, resolve } from 'node:path'
 import { createHash } from 'node:crypto'
 import { mkdir, realpath, stat } from 'node:fs/promises'
@@ -13,7 +14,7 @@ import { toolFsReadPluginDefinition } from '@fly-novel/tool-fs'
 import { toolFsSearchPluginDefinition } from '@fly-novel/tool-fs-search'
 import { localSubprocessPluginDefinition } from '@fly-novel/subprocess-local'
 import type { LlmAdapter } from '@fly-novel/llm'
-import { createCatalogTools } from '../../tools/index.js'
+import { createCatalogTools } from '../shared/catalog-tools.js'
 import { readFileTool } from '@fly-novel/harness'
 import {
   type CatalogBinding,

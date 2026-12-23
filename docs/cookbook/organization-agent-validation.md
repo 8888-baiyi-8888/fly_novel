@@ -15,7 +15,7 @@ node --test --test-concurrency=1 .test-dist/app/tests/organization-agent-e2e.tes
 
 ```powershell
 $env:FLY_NOVEL_REAL_LLM_TEST='1'
-node --test .test-dist/app/tests/organization-agent-real.test.js
+node --test packages/agents/.test-dist/src/world/organization/tests/organization-agent-real.test.js
 Remove-Item Env:FLY_NOVEL_REAL_LLM_TEST
 ```
 

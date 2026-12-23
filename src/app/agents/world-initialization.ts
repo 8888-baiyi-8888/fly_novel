@@ -31,6 +31,24 @@ import {
   createOrganizationDelegationTool,
   createWorldBasicsDelegationTool,
   validateAgentMaxSteps,
+  createCatalogTools,
+  createCharacterCreator,
+  type CharacterCreatorConfig,
+  createWorldBasicsAgentWithCatalogBinding,
+  type WorldBasicsConfig,
+  createMapAgentWithCatalogBinding,
+  type MapAgentConfig,
+  createOrganizationAgentWithCatalogBinding,
+  type OrganizationAgentConfig,
+  createHistoryAgentWithCatalogBinding,
+  type HistoryAgentConfig,
+  createInitialSituationAgentWithCatalogBinding,
+  type InitialSituationAgentConfig,
+  createWorldDevelopmentAgentWithCatalogBinding,
+  type WorldDevelopmentAgentConfig,
+  createWorldSpecificAgentWithCatalogBinding,
+  type WorldSpecificAgentConfig,
+  worldInitializationDraftFsPluginDefinition,
 } from '@fly-novel/agents'
 import { createSpawnAgentCreator, jsonlSessionPersistencePlugin, type Agent } from '@fly-novel/harness'
 import { sandboxPolicyPluginDefinition } from '@fly-novel/sandbox-policy'
@@ -43,19 +61,9 @@ import { localSubprocessPluginDefinition } from '@fly-novel/subprocess-local'
 import { registerAll } from '@fly-novel/util'
 import { defineTool } from '@fly-novel/tools'
 import { loadConfiguredAdapter } from '@fly-novel/agents/model'
-import { createCatalogTools } from '../../tools/index.js'
 import { readFileTool } from '@fly-novel/harness'
-import { createCharacterCreator, type CharacterCreatorConfig } from './character-creator.js'
-import { createWorldBasicsAgentWithCatalogBinding, type WorldBasicsConfig } from './world-basics.js'
-import { createMapAgentWithCatalogBinding, type MapAgentConfig } from './map-agent.js'
 import { createMapDelegationTool } from '@fly-novel/map'
-import { createOrganizationAgentWithCatalogBinding, type OrganizationAgentConfig } from './organization-agent.js'
-import { createHistoryAgentWithCatalogBinding, type HistoryAgentConfig } from './history-agent.js'
-import { createInitialSituationAgentWithCatalogBinding, type InitialSituationAgentConfig } from './initial-situation-agent.js'
-import { createWorldDevelopmentAgentWithCatalogBinding, type WorldDevelopmentAgentConfig } from './world-development-agent.js'
-import { createWorldSpecificAgentWithCatalogBinding, type WorldSpecificAgentConfig } from './world-specific-agent.js'
 import { validateWorldInitializationWorkspace, type WorldInitializationWorkspace } from './world-initialization-workspace.js'
-import { worldInitializationDraftFsPluginDefinition } from './world-initialization-draft-fs.js'
 import { worldInitializationSkillPluginDefinition } from './world-initialization-skill.js'
 import { worldInitializationWorkspacePromptPluginDefinition } from './world-initialization-workspace-prompt.js'
 import type { HistoryStore } from '@fly-novel/history'

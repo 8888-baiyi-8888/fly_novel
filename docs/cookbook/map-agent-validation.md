@@ -15,7 +15,7 @@ node --test .test-dist/app/tests/map-agent-e2e.test.js .test-dist/app/tests/map-
 
 ```powershell
 $env:FLY_NOVEL_REAL_LLM_TEST='1'
-node --test .test-dist/app/tests/map-agent-real.test.js
+node --test packages/agents/.test-dist/src/world/map/tests/map-agent-real.test.js
 Remove-Item Env:FLY_NOVEL_REAL_LLM_TEST
 ```
 

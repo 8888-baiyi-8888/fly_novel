@@ -8,7 +8,7 @@ import { CharacterStore } from '@fly-novel/character'
 import { LlmAdapter, type GenerateOptions, type StreamChunk, type ToolCallId } from '@fly-novel/llm'
 import { Session } from '@fly-novel/session'
 import { ToolsService } from '@fly-novel/tools'
-import { createCharacterCreator } from '../../agents/character-creator.js'
+import { createCharacterCreator } from '@fly-novel/agents'
 import { openSceneRuntime } from '../../story-workflow.js'
 import { createSceneCharacterTool } from '../../../tools/index.js'
 import {

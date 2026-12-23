@@ -5,7 +5,7 @@ import test from 'node:test'
 import type { ToolCallId } from '@fly-novel/llm'
 import { ToolsService } from '@fly-novel/tools'
 import { initializeCatalog, CatalogError, CatalogService, type CatalogBinding, type WorldWorkspaceConfig } from '@fly-novel/world-init'
-import { createCatalogTools } from '../catalog/catalog-tools.js'
+import { createCatalogTools } from '../catalog-tools.js'
 
 test('目录工具绑定实例身份和业务身份，按负责人隔离修改并允许查询', async t => {
   const parent = join(process.cwd(), 'tmp'); await mkdir(parent, { recursive: true })

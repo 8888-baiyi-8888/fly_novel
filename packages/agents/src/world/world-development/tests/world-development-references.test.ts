@@ -6,7 +6,7 @@ import { Context } from '@deepseek-ai/cordis'
 import { LocalFileSystem } from '@fly-novel/fs-local'
 import { SituationStore } from '@fly-novel/initial-situation'
 import { createWorldDevelopmentResolvers } from '@fly-novel/world-init'
-import { createWorldDevelopmentAgent } from '../agents/world-development-agent.js'
+import { createWorldDevelopmentAgent } from '../runtime.js'
 import { LlmAdapter, type GenerateOptions, type StreamChunk } from '@fly-novel/llm'
 
 test('规划引用真实局势方案并拒绝错配及跨世界绑定', async t => {

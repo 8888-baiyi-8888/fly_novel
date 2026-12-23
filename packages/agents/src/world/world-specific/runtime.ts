@@ -1,4 +1,5 @@
-import { validateAgentMaxSteps, bootstrapAgents } from '@fly-novel/agents'
+import { validateAgentMaxSteps } from '../../shared/runtime/loop-options.js'
+import { bootstrapAgents } from '../../bootstrap.js'
 import { createHash } from 'node:crypto'
 import { realpath, stat } from 'node:fs/promises'
 import { isAbsolute, relative, resolve, sep } from 'node:path'
@@ -10,7 +11,9 @@ import { fsObservationPolicyPluginDefinition } from '@fly-novel/fs-observation-p
 import { toolFsReadPluginDefinition } from '@fly-novel/tool-fs'
 import { toolFsSearchPluginDefinition } from '@fly-novel/tool-fs-search'
 import { localSubprocessPluginDefinition } from '@fly-novel/subprocess-local'
-import { SituationStore, situationToolsPluginDefinition } from '@fly-novel/initial-situation'
+import { SpecificStore, specificToolsPluginDefinition } from '@fly-novel/world-specific'
+import { createSituationTools } from '@fly-novel/initial-situation'
+import { createDevelopmentTools } from '@fly-novel/world-development'
 import { createHistoryTools } from '@fly-novel/history'
 import { createMapTools } from '@fly-novel/map'
 import { createOrganizationTools } from '@fly-novel/organization'
@@ -18,7 +21,7 @@ import { createCharacterReadTools, createCharacterRelationshipReadTools } from '
 import { Context } from '@deepseek-ai/cordis'
 import { LocalFileSystem } from '@fly-novel/fs-local'
 import type { LlmAdapter } from '@fly-novel/llm'
-import { createCatalogTools } from '../../tools/index.js'
+import { createCatalogTools } from '../shared/catalog-tools.js'
 import { readFileTool } from '@fly-novel/harness'
 import {
   validateWorldWorkspaceConfigs,
@@ -26,59 +29,59 @@ import {
   acquireWorldAgentLease,
   CatalogService,
   type CatalogBinding,
-  createSituationReferenceResolver,
+  createWorldSpecificResolver,
 } from '@fly-novel/world-init'
-import { worldInitializationDraftFsPluginDefinition } from './world-initialization-draft-fs.js'
+import { worldInitializationDraftFsPluginDefinition } from '../shared/world-initialization-draft-fs.js'
 
-/** 初始局势目录、世界、引用和权限均由可信应用绑定。 */
-export interface InitialSituationAgentConfig {
+/** 世界专有内容目录、世界、引用和权限均由可信应用绑定。 */
+export interface WorldSpecificAgentConfig {
   workspaces: readonly WorldWorkspaceConfig[]; worldId: string; agentId: string; sessionId: string; sessionMode: 'create' | 'resume'
   sessionRoot: string; provider: string; model: string; maxSteps?: number; adapter: LlmAdapter; singleWriterProcess: true
-  references?: Pick<Parameters<typeof createSituationReferenceResolver>[0], 'map' | 'characters' | 'organization' | 'history' | 'relationships'>
+  references?: Pick<Parameters<typeof createWorldSpecificResolver>[0], 'map' | 'characters' | 'organization' | 'history' | 'relationships' | 'situation' | 'development'>
   catalog?: { maxCatalogBytes?: number; maxSourceBytes?: number; receiptTtlMs?: number; maxReceipts?: number }
 }
-export interface InitialSituationAgent { run(input: AgentLoopInput): Promise<AgentLoopResult>; cancel(): void; dispose(): Promise<void> }
+export interface WorldSpecificAgent { run(input: AgentLoopInput): Promise<AgentLoopResult>; cancel(): void; dispose(): Promise<void> }
 
-/** 创建独立初始局势 Agent；调用方必须等待释放。 */
-export function createInitialSituationAgent(config: InitialSituationAgentConfig): Promise<InitialSituationAgent> { return createInitialSituationAgentWithCatalogBinding(config) }
+/** 创建独立世界专有内容 Agent；调用方必须等待释放。 */
+export function createWorldSpecificAgent(config: WorldSpecificAgentConfig): Promise<WorldSpecificAgent> { return createWorldSpecificAgentWithCatalogBinding(config) }
 
 /** 使用外部目录绑定时不拥有目录服务及引用句柄。 */
-export async function createInitialSituationAgentWithCatalogBinding(config: InitialSituationAgentConfig, createCatalogBinding?: () => CatalogBinding, borrowedStore?: SituationStore): Promise<InitialSituationAgent> {
+export async function createWorldSpecificAgentWithCatalogBinding(config: WorldSpecificAgentConfig, createCatalogBinding?: () => CatalogBinding, borrowedStore?: SpecificStore): Promise<WorldSpecificAgent> {
   validateAgentMaxSteps(config.maxSteps)
   if (config?.singleWriterProcess !== true) throw new Error('必须确保同一世界仅由一个可信应用进程写入')
   for (const value of [config.worldId, config.agentId, config.sessionId, config.provider, config.model]) {
-    if (typeof value !== 'string' || !value || value.trim() !== value) throw new Error('初始局势 Agent 身份和模型配置必须非空且无首尾空白')
+    if (typeof value !== 'string' || !value || value.trim() !== value) throw new Error('世界专有内容 Agent 身份和模型配置必须非空且无首尾空白')
   }
   if (config.sessionMode !== 'create' && config.sessionMode !== 'resume') throw new Error('Session 模式无效')
   if (createCatalogBinding && config.catalog) throw new Error('不能同时提供目录服务与目录绑定')
   const worlds = await validateWorldWorkspaceConfigs(config.workspaces); const world = worlds.find(item => item.worldId === config.worldId)
   if (!world) throw new Error('世界配置不存在')
   const owner = world.agents.find(item => item.agentId === config.agentId)
-  if (!owner) throw new Error('初始局势 Agent 身份不属于该世界的特殊 Agent')
-  if (borrowedStore && (borrowedStore.worldId !== world.worldId || borrowedStore.rootDirectory !== owner.writableRoot || !borrowedStore.writable)) throw new Error('共享局势存储与可信世界、负责人或写入权限不匹配')
+  if (!owner) throw new Error('世界专有内容 Agent 身份不属于该世界的特殊 Agent')
+  if (borrowedStore && (borrowedStore.worldId !== world.worldId || borrowedStore.rootDirectory !== owner.writableRoot || !borrowedStore.writable)) throw new Error('共享专有内容存储与可信世界、负责人或写入权限不匹配')
   if (typeof config.sessionRoot !== 'string' || !isAbsolute(config.sessionRoot)) throw new Error('Session 目录必须是绝对路径')
   const sessionRoot = await realpath(config.sessionRoot)
   if (sessionRoot !== resolve(config.sessionRoot) || !(await stat(sessionRoot)).isDirectory()) throw new Error('Session 目录必须是现有真实目录')
   for (const item of worlds) if (await isPathUnder(sessionRoot, item.readRoot) || await isPathUnder(item.readRoot, sessionRoot)) throw new Error('Session 目录不能与任何世界读取根重叠')
-  const sessionId = `initial-situation-agent-${createHash('sha256').update(JSON.stringify([world.worldId, owner.agentId, config.sessionId])).digest('hex')}`
-  const references = await createSituationReferenceResolver({ ...config.references, workspaces: worlds, worldId: world.worldId })
+  const sessionId = `world-specific-agent-${createHash('sha256').update(JSON.stringify([world.worldId, owner.agentId, config.sessionId])).digest('hex')}`
+  const references = await createWorldSpecificResolver({ ...config.references, workspaces: worlds, worldId: world.worldId })
   const releaseIdentity = acquireWorldAgentLease(world.worldId, owner.agentId)
-  let catalog: CatalogService | undefined; let binding: CatalogBinding | undefined; let store: SituationStore | undefined; let agent: Agent | undefined
-  let situationBackend: ReturnType<Context['plugin']> | undefined; let closeFramework: (() => Promise<void>) | undefined
+  let catalog: CatalogService | undefined; let binding: CatalogBinding | undefined; let store: SpecificStore | undefined; let agent: Agent | undefined
+  let specificBackend: ReturnType<Context['plugin']> | undefined; let closeFramework: (() => Promise<void>) | undefined
   try {
     if (config.catalog) catalog = await CatalogService.open(world, { singleWriterProcess: true, ...config.catalog })
     if (borrowedStore) store = borrowedStore
     else {
-      const situationContext = new Context(); situationBackend = situationContext.plugin(LocalFileSystem, { cwd: world.readRoot }); await situationBackend
-      store = await SituationStore.open({ fs: situationContext.fs, root: owner.writableRoot, worldId: world.worldId, access: 'read-write', phase: 'initialization', singleWriterProcess: true, resolveReference: references })
+      const specificContext = new Context(); specificBackend = specificContext.plugin(LocalFileSystem, { cwd: world.readRoot }); await specificBackend
+      store = await SpecificStore.open({ fs: specificContext.fs, root: owner.writableRoot, worldId: world.worldId, access: 'read-write', phase: 'initialization', singleWriterProcess: true, resolveReference: references })
     }
     const framework = await bootstrapAgents()
     for (const definition of [sandboxPolicyPluginDefinition, worldInitializationDraftFsPluginDefinition, fsObservationPolicyPluginDefinition,
-      toolFsReadPluginDefinition, toolFsSearchPluginDefinition, localSubprocessPluginDefinition, situationToolsPluginDefinition]) framework.plugins.register(definition)
-    const base = framework.presets.get('initial-situation-agent'); const presetId = 'initial-situation-agent-workspace'
+      toolFsReadPluginDefinition, toolFsSearchPluginDefinition, localSubprocessPluginDefinition, specificToolsPluginDefinition]) framework.plugins.register(definition)
+    const base = framework.presets.get('world-specific-agent'); const presetId = 'world-specific-agent-workspace'
     framework.presets.register({ ...base, id: presetId, plugins: [...base.plugins,
       { pluginId: 'sandbox-policy' }, { pluginId: 'world-initialization-draft-fs' }, { pluginId: 'fs-observation-policy' },
-      { pluginId: 'subprocess-local' }, { pluginId: 'tool-fs-read' }, { pluginId: 'tool-fs-search' }, { pluginId: 'situation-tools' },
+      { pluginId: 'subprocess-local' }, { pluginId: 'tool-fs-read' }, { pluginId: 'tool-fs-search' }, { pluginId: 'world-specific-tools' },
     ] })
     const backend = framework.context.plugin(jsonlSessionPersistencePlugin, { root: sessionRoot })
     closeFramework = async () => { await framework.manager.disposeAll(); await backend.dispose() }; await backend
@@ -87,11 +90,13 @@ export async function createInitialSituationAgentWithCatalogBinding(config: Init
         ...(config.sessionMode === 'create' ? { sessionId } : { resumeSessionId: sessionId }) },
       'sandbox-policy': { mode: 'workspace-write', workspaceRoot: owner.writableRoot },
       'world-initialization-draft-fs': { cwd: world.readRoot, draftRoot: owner.writableRoot },
-      'situation-tools': { store, access: 'read-write' }, llm: { adapters: [{ providers: [config.provider], adapter: config.adapter }] },
+      'world-specific-tools': { store, access: 'read-write' }, llm: { adapters: [{ providers: [config.provider], adapter: config.adapter }] },
     } })
     const identity = agent.context.tools.agent
-    if (!identity) throw new Error('初始局势 Agent 工具缺少身份')
+    if (!identity) throw new Error('世界专有内容 Agent 工具缺少身份')
     agent.context.tools.register(readFileTool)
+    if (config.references?.situation) for (const tool of createSituationTools(config.references.situation.store, identity, 'read-only')) agent.context.tools.register(tool)
+    if (config.references?.development) for (const tool of createDevelopmentTools(config.references.development.store, identity, 'read-only')) agent.context.tools.register(tool)
     if (config.references?.map) for (const tool of createMapTools(config.references.map.store, identity, 'read-only')) agent.context.tools.register(tool)
     if (config.references?.organization) for (const tool of createOrganizationTools(config.references.organization.store, identity, { kind: 'planner', worldId: world.worldId }, 'read-only')) agent.context.tools.register(tool)
     if (config.references?.history) for (const tool of createHistoryTools(config.references.history.store, identity, 'read-only')) agent.context.tools.register(tool)
@@ -106,20 +111,20 @@ export async function createInitialSituationAgentWithCatalogBinding(config: Init
       } })) if (['character_relationship_read', 'character_relationship_search'].includes(tool.name)) agent.context.tools.register(tool)
     }
     const prefix = relative(world.readRoot, owner.writableRoot).split(sep).join('/')
-    agent.context.systemPrompt.section({ name: 'initial-situation-agent:workspace', order: 10, interpolate: false,
-      text: `世界资料读取根：${JSON.stringify(world.readRoot)}。初始局势资料目录相对该根为 ${JSON.stringify(prefix)}；局势工具返回路径相对于该目录，登记目录时应加此前缀。` })
+    agent.context.systemPrompt.section({ name: 'world-specific-agent:workspace', order: 10, interpolate: false,
+      text: `世界资料读取根：${JSON.stringify(world.readRoot)}。世界专有内容目录相对该根为 ${JSON.stringify(prefix)}；专有内容工具返回路径相对于该目录，登记目录时应加此前缀。` })
     if (catalog || createCatalogBinding) {
       binding = catalog ? catalog.bind(owner.agentId) : createCatalogBinding?.()
-      if (!binding) throw new Error('初始局势 Agent 目录绑定不可用')
+      if (!binding) throw new Error('世界专有内容 Agent 目录绑定不可用')
       for (const tool of createCatalogTools(binding, identity)) agent.context.tools.register(tool)
     }
-    const created = agent; const situationStore = store; const close = closeFramework; const backendScope = situationBackend
+    const created = agent; const specificStore = store; const close = closeFramework; const backendScope = specificBackend
     let disposal: Promise<void> | undefined
     return { run: input => created.run(input), cancel: () => created.cancel(),
-      dispose: () => disposal ??= (async () => { await created.dispose(); if (!borrowedStore) await situationStore.close(); await backendScope?.dispose(); await close(); await binding?.close(); await catalog?.close(); releaseIdentity() })() }
+      dispose: () => disposal ??= (async () => { await created.dispose(); if (!borrowedStore) await specificStore.close(); await backendScope?.dispose(); await close(); await binding?.close(); await catalog?.close(); releaseIdentity() })() }
   } catch (error) {
-    try { await agent?.dispose(); if (!borrowedStore) await store?.close(); await situationBackend?.dispose(); await closeFramework?.(); await binding?.close(); await catalog?.close(); if (!(error instanceof AggregateError)) releaseIdentity() }
-    catch (cleanup) { throw new AggregateError([error, cleanup], '初始局势 Agent 启动及清理失败') }
+    try { await agent?.dispose(); if (!borrowedStore) await store?.close(); await specificBackend?.dispose(); await closeFramework?.(); await binding?.close(); await catalog?.close(); if (!(error instanceof AggregateError)) releaseIdentity() }
+    catch (cleanup) { throw new AggregateError([error, cleanup], '世界专有内容 Agent 启动及清理失败') }
     throw error
   }
 }

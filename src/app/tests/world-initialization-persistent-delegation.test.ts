@@ -4,7 +4,8 @@ import { join } from 'node:path'
 import { test } from 'node:test'
 import { LlmAdapter, type GenerateOptions, type StreamChunk, type ToolCallId } from '@fly-novel/llm'
 import configured = require('@fly-novel/agents/model')
-import { createCharacterCreator, createWorldInitializationAgentWithWorkspace } from '../agents/index.js'
+import { createCharacterCreator } from '@fly-novel/agents'
+import { createWorldInitializationAgentWithWorkspace } from '../agents/index.js'
 
 class ParentAdapter extends LlmAdapter {
   readonly requests: GenerateOptions[] = []

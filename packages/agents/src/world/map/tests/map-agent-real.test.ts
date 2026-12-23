@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { mkdir, mkdtemp, readFile, readdir, realpath } from 'node:fs/promises'
 import { join } from 'node:path'
 import { test } from 'node:test'
-import { createMapAgent } from '../agents/map-agent.js'
+import { createMapAgent } from '../runtime.js'
 import { loadConfiguredAdapter } from '@fly-novel/agents/model'
 import { parseMapPlace, parseWorldMap } from '@fly-novel/map'
 

@@ -7,9 +7,9 @@ import { Context } from '@deepseek-ai/cordis'
 import { LocalFileSystem } from '@fly-novel/fs-local'
 import { MapStore } from '@fly-novel/map'
 import configured = require('@fly-novel/agents/model')
-import { createMapAgent, createWorldInitializationAgentWithWorldWorkspaces } from '../agents/index.js'
+import { createMapAgent, createMapAgentWithCatalogBinding } from '@fly-novel/agents'
+import { createWorldInitializationAgentWithWorldWorkspaces } from '../agents/index.js'
 import { initializeCatalog, SharedMapStorage, SharedCharacterStorage } from '@fly-novel/world-init'
-import { createMapAgentWithCatalogBinding } from '../agents/map-agent.js'
 
 class ScriptAdapter extends LlmAdapter {
   requests: GenerateOptions[] = []

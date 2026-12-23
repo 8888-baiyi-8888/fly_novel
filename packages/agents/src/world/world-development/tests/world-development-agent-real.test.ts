@@ -3,7 +3,7 @@ import { mkdir, mkdtemp, readFile, readdir, realpath, writeFile } from 'node:fs/
 import { join } from 'node:path'
 import { test } from 'node:test'
 import { documentSchema, parseDocumentJson } from '@fly-novel/world-development'
-import { createWorldDevelopmentAgent } from '../agents/world-development-agent.js'
+import { createWorldDevelopmentAgent } from '../runtime.js'
 import { loadConfiguredAdapter } from '@fly-novel/agents/model'
 
 const dirs = ['macro-development/blueprints', 'macro-development/directions', 'macro-development/proposals', 'storylines/stories', 'storylines/growth-lines', 'character-growth/blueprints', 'character-growth/items', 'candidates']

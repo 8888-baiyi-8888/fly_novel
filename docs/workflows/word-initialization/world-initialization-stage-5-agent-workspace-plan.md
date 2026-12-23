@@ -11,9 +11,9 @@
 ## 现状与实施约束
 
 - [受控入口](../../../src/app/agents/world-initialization.ts)为主 Agent 装配草稿写权限、为通用子 Agent 装配只读工具；角色创建工具通过 `persistent` Provider 启动独立 Agent。入口检查角色目录与草稿、已确认根不重叠，但尚未表达通用的每 Agent 可写根及多个世界之间的配置关系。
-- [工作区校验](../../../src/app/agents/world-initialization-workspace.ts)和[草稿文件后端](../../../src/app/agents/world-initialization-draft-fs.ts)保护当前主 Agent 草稿与已确认目录；上游沙箱的 `workspace-write` 还包含系统临时目录，不能把它直接作为 Agent 专属写权限。
+- [工作区校验](../../../src/app/agents/world-initialization-workspace.ts)和[草稿文件后端](../../../packages/agents/src/world/shared/world-initialization-draft-fs.ts)保护当前主 Agent 草稿与已确认目录；上游沙箱的 `workspace-write` 还包含系统临时目录，不能把它直接作为 Agent 专属写权限。
 - [文件读取授权](../../../packages/harness/plugins/fs/tool-fs/read-access.ts)和搜索复用可信读取根；[文件观察策略](../../../packages/harness/plugins/fs/fs-observation-policy/README.md)记录当前 Agent 和 Session 的观察，并不提供目录授权或持久身份。
-- [角色创建入口](../../../src/app/agents/character-creator.ts)使用可信目录、角色资料服务及持久 Session；角色资料服务直接执行文件操作，必须纳入本步的目录和受保护资料检查，不能只给普通文件工具加限制。
+- [角色创建入口](../../../packages/agents/src/world/character-creator/runtime.ts)使用可信目录、角色资料服务及持久 Session；角色资料服务直接执行文件操作，必须纳入本步的目录和受保护资料检查，不能只给普通文件工具加限制。
 - [`persistent` Provider](../../../packages/harness/plugins/subagent/subagent-persistent-in-process/README.md)复用已有运行驱动，同一个创建绑定在运行期间独占；跨绑定及跨进程的身份和写入互斥不能假设已由它保证。可信应用负责为持续身份提供一致的目录和 Session 配置。
 
 ## 1. 核对实际文件路径及装配链
@@ -28,9 +28,9 @@
 
 | 调用方 | 实际读取路径 | 实际修改路径与授权 |
 | --- | --- | --- |
-| 主 Agent | [受控入口](../../../src/app/agents/world-initialization.ts)将 `viewRoot` 作为可信工作目录；文件读取和搜索由文件后端解析并检查读取根。 | `tool-fs` 经[草稿后端](../../../src/app/agents/world-initialization-draft-fs.ts)修改 `draftRoot`；写入、编辑、补丁、删除分别检查目标，移动检查源和目标。 |
+| 主 Agent | [受控入口](../../../src/app/agents/world-initialization.ts)将 `viewRoot` 作为可信工作目录；文件读取和搜索由文件后端解析并检查读取根。 | `tool-fs` 经[草稿后端](../../../packages/agents/src/world/shared/world-initialization-draft-fs.ts)修改 `draftRoot`；写入、编辑、补丁、删除分别检查目标，移动检查源和目标。 |
 | 通用只读子 Agent | 同一入口用 `spawn` 装配相同的 `viewRoot`、只读文件工具和搜索工具。 | 文件后端使用只读策略；没有装配普通修改工具。 |
-| 角色创建 Agent | [独立入口](../../../src/app/agents/character-creator.ts)从可信配置取得 `readRoot`；当前 `read_file` 是[直接读取实现](../../../packages/harness/src/tools/read-file.ts)，自行检查相对路径和真实路径，不经过第四阶段文件观察策略；当前入口没有装配搜索工具。 | [角色工具](../../../packages/agents/plugins/character/character-tools.ts)绑定 `CharacterStore`，由服务直接操作可信 `characterRoot`，不经过草稿后端或普通文件工具的观察策略；模型不能传入授权根。 |
+| 角色创建 Agent | [独立入口](../../../packages/agents/src/world/character-creator/runtime.ts)从可信配置取得 `readRoot`；当前 `read_file` 是[直接读取实现](../../../packages/harness/src/tools/read-file.ts)，自行检查相对路径和真实路径，不经过第四阶段文件观察策略；当前入口没有装配搜索工具。 | [角色工具](../../../packages/agents/plugins/character/character-tools.ts)绑定 `CharacterStore`，由服务直接操作可信 `characterRoot`，不经过草稿后端或普通文件工具的观察策略；模型不能传入授权根。 |
 | 第二个特殊子 Agent | 当前没有该工作区测试装配。 | 后续使用通用机制和真实文件工具建立测试实例，不能把只读子 Agent 当作第二个可写实例。 |
 
 角色资料服务在角色根下直接维护 `index.json`、`requirements.md`、角色 ID 目录中的 `profile.md`、`pending.md` 和 `pending.json`；可信确认、恢复和重建还会使用 `backup.md`、`operation.json`、索引备份以及同目录临时文件。服务使用程序生成的角色 ID，按根目录在进程内排他并串行执行操作；确认提交和恢复不是模型工具。其直接文件访问必须与普通文件工具一起纳入后续边界验证，不能仅检查工具参数。

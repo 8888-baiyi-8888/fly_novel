@@ -8,7 +8,7 @@ import { LocalFileSystem } from '@fly-novel/fs-local'
 import { SpecificStore, specificContentSchema } from '@fly-novel/world-specific'
 import { initializeCatalog } from '@fly-novel/world-init'
 import configured = require('@fly-novel/agents/model')
-import { createWorldSpecificAgent } from '../agents/world-specific-agent.js'
+import { createWorldSpecificAgent } from '@fly-novel/agents'
 import { createWorldInitializationAgentWithWorldWorkspaces } from '../agents/index.js'
 
 class Script extends LlmAdapter {

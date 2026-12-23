@@ -2,12 +2,11 @@ import assert from 'node:assert/strict'
 import { mkdir, mkdtemp, readFile, realpath, rm, symlink, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import test from 'node:test'
-import { bootstrapAgents } from '@fly-novel/agents'
+import { bootstrapAgents, createCatalogTools } from '@fly-novel/agents'
 import { type Agent } from '@fly-novel/harness'
 import { LlmAdapter, type GenerateOptions, type StreamChunk, type ToolCallId } from '@fly-novel/llm'
 import configured = require('@fly-novel/agents/model')
 import { createWorldInitializationAgentWithWorldWorkspaces } from '../agents/index.js'
-import { createCatalogTools } from '../../tools/catalog/catalog-tools.js'
 import { initializeCatalog, CatalogService, type WorldWorkspaceConfig } from '@fly-novel/world-init'
 
 class ParentAdapter extends LlmAdapter {

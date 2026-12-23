@@ -5,7 +5,7 @@ import { test, type TestContext } from 'node:test'
 import { LlmAdapter, type GenerateOptions, type StreamChunk, type ToolCallId } from '@fly-novel/llm'
 import { initializeCatalog } from '@fly-novel/world-init'
 import configured = require('@fly-novel/agents/model')
-import { createWorldDevelopmentAgent } from '../agents/world-development-agent.js'
+import { createWorldDevelopmentAgent } from '@fly-novel/agents'
 import { createWorldInitializationAgentWithWorldWorkspaces } from '../agents/index.js'
 
 const dirs = ['macro-development/blueprints', 'macro-development/directions', 'macro-development/proposals', 'storylines/stories', 'storylines/growth-lines', 'character-growth/blueprints', 'character-growth/items', 'candidates']

@@ -1,4 +1,5 @@
-import { validateAgentMaxSteps, bootstrapAgents } from '@fly-novel/agents'
+import { validateAgentMaxSteps } from '../../shared/runtime/loop-options.js'
+import { bootstrapAgents } from '../../bootstrap.js'
 import { createHash } from 'node:crypto'
 import { realpath, stat } from 'node:fs/promises'
 import { isAbsolute, relative, resolve, sep } from 'node:path'
@@ -17,7 +18,7 @@ import { createCharacterReadTools } from '@fly-novel/character'
 import { Context } from '@deepseek-ai/cordis'
 import { LocalFileSystem } from '@fly-novel/fs-local'
 import type { LlmAdapter } from '@fly-novel/llm'
-import { createCatalogTools } from '../../tools/index.js'
+import { createCatalogTools } from '../shared/catalog-tools.js'
 import { readFileTool } from '@fly-novel/harness'
 import {
   validateWorldWorkspaceConfigs,
@@ -27,7 +28,7 @@ import {
   type CatalogBinding,
   createHistoryReferenceResolvers,
 } from '@fly-novel/world-init'
-import { worldInitializationDraftFsPluginDefinition } from './world-initialization-draft-fs.js'
+import { worldInitializationDraftFsPluginDefinition } from '../shared/world-initialization-draft-fs.js'
 
 /** 历史目录、世界、引用和权限均由可信应用绑定。 */
 export interface HistoryAgentConfig {
