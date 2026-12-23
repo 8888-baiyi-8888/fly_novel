@@ -7,10 +7,9 @@ import { setTimeout as delay } from 'node:timers/promises'
 import { LlmAdapter, type StreamChunk } from '@fly-novel/llm'
 import configured = require('@fly-novel/agents/model')
 import { openNovelWorkspace } from '@fly-novel/novel-writing'
-import { fixture, settleStory } from './writing/workspace-fixture.js'
+import { fixture, settleStory } from '@fly-novel/novel-writing/testing/workspace'
 import { readDeliveredWorld } from '@fly-novel/world-init'
-import { WebNovels } from '../web/novels/index.js'
-import { WebStoryRuns, ManagedWorldStorage, WebWorldInitialization } from '@fly-novel/workbench'
+import { WebNovels, WebStoryRuns, ManagedWorldStorage, WebWorldInitialization } from '@fly-novel/workbench'
 import { listWebTasks } from '../web/tasks.js'
 import { WebChapterModel } from './web-chapter-model.js'
 

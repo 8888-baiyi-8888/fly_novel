@@ -1,7 +1,7 @@
 import { parseArgs } from 'node:util'
 import type { ChapterBatchResult } from '@fly-novel/novel-writing'
 import { runNovelOperator } from '@fly-novel/agents'
-import { openNovelWorkbench } from './novel-workbench.js'
+import { openNovelWorkbench } from '@fly-novel/workbench'
 
 const usage = [
   '用法：pnpm run novel-workbench -- <小说目录> <世界交付 JSON> <故事运行目录> <命令>',

@@ -9,3 +9,7 @@
 ## 故事
 
 `createStoryPlan` 和 `openStoryExecution` 绑定可信导演及场景能力。`WebStoryRuns` 选择交付快照并管理任务和会话目录。执行权、审阅和正式结算以[故事工作流](../story-workflow/README.md)的记录为准。
+
+## 小说
+
+`openNovelWorkbench` 返回绑定到同一工作区的 `NovelOperations`。工作台绑定章节读取范围和确认流程，写作 Agent 仅处理已授权素材。受管小说的只读限制、任务取消和手动重评由工作台核对。

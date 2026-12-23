@@ -43,7 +43,7 @@
 | [应用装配](../../src/app/README.md)、[Agent 创建入口](../../packages/agents/src/AGENTS.md)、[具体工具](../../packages/agents/TOOLS.md) | 实例创建、授权、工具注册、模型装配、业务流程、命令行和样例 | `src/tools` 与独立包 `@fly-novel/tools` 职责不同。领域装配散在三处，多处从相邻业务目录取内部类型或实现 |
 | [世界初始化](../../packages/world-init/README.md) | 工作区、资料目录、共享存储、讨论、影响检查、审阅、发布、发现与交付 | 缺少统一包入口。应用直接使用 `workspace/`、`storage/`、`impact/`、`recovery/`。确认和发布仅能由可信调用方执行 |
 | [故事运行](../../packages/story-workflow/README.md) | 故事与场景管理器、执行权、分批推进、审阅、恢复、结算和回报 | [故事导演运行](../../packages/story-workflow/src/story-runtime/story-director-runtime.ts)与[任务会话](../../packages/story-workflow/src/story-runtime/story-task-session.ts)从 Agents 导入 `Agent` 类型。反向的[导演装配](../../packages/agents/src/story/story-director/runtime.ts)依赖故事会话，[场景装配](../../packages/agents/src/story/scene-director/runtime.ts)依赖工具恢复。合包前须消除反向类型依赖 |
-| [小说创作](../../packages/novel-writing/ARCHITECTURE.md)、[小说工作台](../../src/app/novel-workbench.ts) | 工作区、书名、简介、章节、评估、批次与版本检查。已有 `NovelOperations` | [工作区](../../packages/novel-writing/src/workspace.ts)读取世界交付和正式结算。流程、写作工具、操作 Agent 与 Web/CLI 需要继续共用这套能力 |
+| [小说创作](../../packages/novel-writing/ARCHITECTURE.md)、[小说工作台](../../packages/workbench/src/novel/novel-workbench.ts) | 工作区、书名、简介、章节、评估、批次与版本检查。已有 `NovelOperations` | [工作区](../../packages/novel-writing/src/workspace.ts)读取世界交付和正式结算。流程、写作工具、操作 Agent 与 Web/CLI 需要继续共用这套能力 |
 | [Web 服务](../../src/app/web/AGENTS.md)、[浏览器](../../clients/web/README.md) | 本机 HTTP、世界绑定、数据根切换、任务中心、章节创作和编辑 | [服务器入口](../../src/app/web/index.ts)同时管理请求和工作区生命周期。[任务索引](../../src/app/web/tasks.ts)同时判断业务状态和拼接 URL。两端重复定义部分通信类型 |
 | [配置](../../packages/config/README.md)、[LLM](../../packages/llm/README.md)、[公共工具](../../packages/util/README.md) | 本机凭据与配置、适配器路由、通用函数和进程内目录协调 | `APP_HOME` 由当前工作目录确定。模型工厂在应用层。切换启动目录会改变配置、数据和授权根。文件后端与业务存储须加载同一份协调模块 |
 
@@ -172,7 +172,7 @@ flowchart TD
 ### 3.3 章节创作如何经过这些边界
 
 1. 浏览器沿用 [批次请求](../../clients/web/src/api/novel-batches.ts)，Server 在 [HTTP 入口](../../src/app/web/world-api.ts) 校验来源、业务 ID 和输入。CLI 继续由可信调用方指定工作区。工作台核对绑定、写权限和当前操作。
-2. [批次服务](../../src/app/web/novels/batches.ts) 与终端调用同一套小说操作。准备、确认、推进和超时补选仍由[章节流程](../../packages/novel-writing/src/create-chapters.ts)判断。工作台组合写作与评估回调，Agents 通过 Harness 运行，稿件发布仍由原章节存储完成。
+2. [批次服务](../../packages/workbench/src/novel/novels/batches.ts) 与终端调用同一套小说操作。准备、确认、推进和超时补选仍由[章节流程](../../packages/novel-writing/src/create-chapters.ts)判断。工作台组合写作与评估回调，Agents 通过 Harness 运行，稿件发布仍由原章节存储完成。
 3. 用户停止时沿现有取消信号结束当前执行，页面关闭只结束查询。重开时按批次 ID、确认记录和已发布目录恢复，任务中心重算展示。手动保存按原摘要检查冲突，重新送评只接受对应版本的结果。
 
 ### 3.4 四类调用的界线
@@ -257,7 +257,7 @@ packages/agents/src/story/scene-director/
 | `chapter-evaluator/index.ts` | `chapter-evaluator.ts` | `writing/chapter-evaluator/` | 预设与提示词插件、`configureChapterEvaluator`、`reviewSavedDraft` 和 `subagent-chapter-evaluator/evaluate-chapter.ts`。写作方为当前任务注册委派工具，手动送评沿用独立会话 |
 | 动态 `novel-operator` | `novel-operator.ts` | `writing/novel-operator/` | [操作 Agent](../../packages/agents/src/writing/novel-operator/runtime.ts)沿用通用子 Agent 派生逻辑、身份提示词和 `novel-writing/{create-novel,create-chapters,read-novel}.ts`。只接收已绑定的 `NovelOperations`，不导入 Workbench |
 
-[写作应用](../../src/app/novel-writing.ts)也包含角色代码。M6 将 `runWriterTask`、书名、简介、风格候选和章节的任务指令、输入组装与专属工具绑定迁到 `writing/writer/`。调用方通过已有写作回调传入授权读取器、素材、提交函数和取消信号。工作区选择、`bindChapterReader` 的读取限制与批次编排在 M7 归 Workbench，稿件校验、保存和恢复留在 Novel Writing。按迁移前固定输入比对模型消息和工具列表。
+[写作应用](../../packages/workbench/src/novel/novel-writing.ts)也包含角色代码。M6 将 `runWriterTask`、书名、简介、风格候选和章节的任务指令、输入组装与专属工具绑定迁到 `writing/writer/`。调用方通过已有写作回调传入授权读取器、素材、提交函数和取消信号。工作区选择、`bindChapterReader` 的读取限制与批次编排在 M7 归 Workbench，稿件校验、保存和恢复留在 Novel Writing。按迁移前固定输入比对模型消息和工具列表。
 
 #### 4.2.3 按调用者划分共享能力
 

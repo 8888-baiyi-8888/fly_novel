@@ -7,23 +7,18 @@ export interface ExistingNovelBinding extends NovelWorkspaceOptions {
   writable?: boolean
 }
 
-export const createNovelSchema = z.object({ storyRunId: z.uuid(), deliveryId: z.uuid(), confirm: z.literal(true) }).strict()
-
 export const managedNovelSchema = z.object({
   formatVersion: z.literal(1), id: z.uuid(), worldId: z.string().trim().min(1),
   storyRunId: z.uuid(), deliveryId: z.uuid(), createdAt: z.iso.datetime(),
 }).strict()
 
 export type ManagedNovel = z.infer<typeof managedNovelSchema>
-export type CreateNovelInput = z.infer<typeof createNovelSchema>
+export type CreateNovelInput = { storyRunId: string; deliveryId: string; confirm: true }
 
-const draftVersion = z.string().regex(/^[a-f0-9]{64}$/)
-export const chapterActionSchema = z.discriminatedUnion('action', [
-  z.object({ action: z.literal('save'), version: draftVersion, body: z.string().trim().min(1) }).strict(),
-  z.object({ action: z.literal('evaluate'), version: draftVersion }).strict(),
-  z.object({ action: z.literal('cancel-evaluation') }).strict(),
-])
-export type ChapterAction = z.infer<typeof chapterActionSchema>
+export type ChapterAction =
+  | { action: 'save'; version: string; body: string }
+  | { action: 'evaluate'; version: string }
+  | { action: 'cancel-evaluation' }
 
 export interface ReviewJob {
   status: 'running' | 'failed' | 'completed' | 'cancelled'

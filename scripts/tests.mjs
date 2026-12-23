@@ -43,13 +43,17 @@ export function verifyTests(expected, actual, filters = []) {
   return selected.sort()
 }
 
-function compile(groups) {
+function compile(groups, packages) {
+  // 共享夹具仅在测试条件下导出。先生成其测试声明，供其余包的测试编译使用。
+  const fixtures = new Set(packages.filter(pkg => Object.values(pkg.exports ?? {}).some(
+    entry => entry?.['fly-novel-test']?.startsWith('./.test-dist/'),
+  )).map(pkg => pkg.dir))
   const tsc = resolve(createRequire(import.meta.url).resolve('typescript/package.json'), '../bin/tsc')
   for (const dir of new Set([...groups.keys()].map(output))) {
     rmSync(dir, { recursive: true, force: true })
     mkdirSync(dir, { recursive: true })
   }
-  for (const [dir, files] of groups) {
+  for (const [dir, files] of [...groups].sort(([a], [b]) => Number(fixtures.has(b)) - Number(fixtures.has(a)))) {
     if (dir === 'src') {
       run([tsc, '-p', 'tsconfig.test.json'])
       continue
@@ -61,7 +65,7 @@ function compile(groups) {
       extends: resolve('tsconfig.json'),
       compilerOptions: {
         rootDir: resolve(dir), outDir: resolve(outDir), paths: {},
-        customConditions: ['fly-novel-test'], noEmit: false, declaration: false, noEmitOnError: true,
+        customConditions: ['fly-novel-test'], noEmit: false, declaration: fixtures.has(dir), noEmitOnError: true,
       },
       include: [], files: files.map(file => resolve(file)),
     }))
@@ -76,7 +80,7 @@ if (import.meta.main) {
     for (const dir of ['dist', 'clients/web/dist', ...packages.map(pkg => pkg.dir + '/dist')]) checkOutput(dir)
   } else {
     const { groups, expected } = testPlan(sources(), packages)
-    if (command === 'build') compile(groups)
+    if (command === 'build') compile(groups, packages)
     const outputs = [...new Set([...groups.keys()].map(output))]
     const actual = outputs.flatMap(dir => globSync('**/tests/**/*.test.js', { cwd: dir })
       .map(file => path.join(dir, slash(file))))

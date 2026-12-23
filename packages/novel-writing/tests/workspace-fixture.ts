@@ -1,3 +1,4 @@
+import { openNovelWorkspace } from '@fly-novel/novel-writing'
 import assert from 'node:assert/strict'
 import { CollaborationStore, PlanStore } from '@fly-novel/story-workflow/testing/stores'
 import { createPlanRecord } from '@fly-novel/story-workflow/testing/formats'
@@ -69,4 +70,12 @@ export async function settleStory(storyRunDirectory: string) {
   await store.saveStoryStep({ formatVersion: 1, runId, storyId, kind: 'simulation', value: simulation })
   await store.saveStoryStep({ formatVersion: 2, runId, storyId, kind: 'result', value: report, receipt: '已接收', sceneIds: [scene.sceneId] })
   return storyId
+}
+
+export async function chapterFixture(t: TestContext) {
+  const { first, worldDeliveryPath, storyRunDirectory } = await fixture(t)
+  const options = { novelDirectory: first, worldDeliveryPath, storyRunDirectory }
+  const workspace = await openNovelWorkspace(options)
+  await workspace.initializeNovel(async () => ({ title: '城门以北', synopsis: '入夜前最后一辆马车赶来。' }))
+  return { options, workspace }
 }

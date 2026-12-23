@@ -1,3 +1,4 @@
+import { chapterActionSchema, createNovelSchema } from './novel-action.js'
 import { storyActionSchema } from './story-action.js'
 import { actionSchema } from './world-action.js'
 import type { IncomingMessage, ServerResponse } from 'node:http'
@@ -12,10 +13,10 @@ import {
   StoryRunError,
   type WebStoryRuns,
   createStoryRunSchema,
+  NovelBindingError,
+  type WebNovels,
+  ChapterBatchError,
 } from '@fly-novel/workbench'
-import { NovelBindingError, type WebNovels } from './novels/index.js'
-import { chapterActionSchema, createNovelSchema } from './novels/types.js'
-import { ChapterBatchError } from './novels/batches.js'
 import { ChapterRevisionConflict } from '@fly-novel/novel-writing'
 import { listWebTasks } from './tasks.js'
 import { StorageError, storageAction, type WebStorage } from './storage-settings.js'

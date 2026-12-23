@@ -5,9 +5,8 @@ import { resolve } from 'node:path'
 import { parseArgs } from 'node:util'
 import { isPathUnder } from '@fly-novel/fs-sandbox'
 import { handleModelCredentialsApi, handleStorageApi, handleWorldApi, isWorldApi, json } from './world-api.js'
-import { WebWorldInitialization, ManagedWorldStorage, WebStoryRuns } from '@fly-novel/workbench'
+import { WebWorldInitialization, ManagedWorldStorage, WebStoryRuns, WebNovels } from '@fly-novel/workbench'
 import { loadWebConfig } from './config.js'
-import { WebNovels } from './novels/index.js'
 import { StorageError, WebStorage, type StorageRoots } from './storage-settings.js'
 
 const assets = new Map([

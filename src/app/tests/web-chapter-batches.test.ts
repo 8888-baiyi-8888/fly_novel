@@ -4,10 +4,9 @@ import { readFile } from 'node:fs/promises'
 import { setTimeout as delay } from 'node:timers/promises'
 import { test } from 'node:test'
 import configured = require('@fly-novel/agents/model')
-import { openNovelWorkbench } from '../novel-workbench.js'
+import { openNovelWorkbench, WebChapterBatches } from '@fly-novel/workbench'
 import { openNovelWorkspace } from '@fly-novel/novel-writing'
-import { fixture, settleStory } from './writing/workspace-fixture.js'
-import { WebChapterBatches } from '../web/novels/batches.js'
+import { fixture, settleStory } from '@fly-novel/novel-writing/testing/workspace'
 import { WebChapterModel } from './web-chapter-model.js'
 
 test('Web 章节批次保留选择、到期补齐、逐章保存和失败或取消后的续写', { timeout: 30000 }, async t => {

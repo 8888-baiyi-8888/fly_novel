@@ -189,6 +189,9 @@
       ],
       "@fly-novel/workbench": [
         "./packages/workbench/src/index.ts"
+      ],
+      "@fly-novel/novel-writing/testing/workspace": [
+        "./packages/novel-writing/tests/workspace-fixture.ts"
       ]
     }
   },

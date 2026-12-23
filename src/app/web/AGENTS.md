@@ -7,6 +7,6 @@
 - `tasks.ts` 汇总可访问工作区的全局任务状态与跳转目标。
 - `config.ts` 读取本机世界和已有小说的绑定。
 - `storage-settings.ts` 管理单一数据根目录、迁移和便携格式。
-- `novels/` 管理 Web 小说目录、已有小说绑定、章节批次与手动送评，复用小说工作台操作。
 - `world-action.ts` 校验世界初始化请求。
 - `story-action.ts` 校验规划、推进和审阅请求。
+- `novel-action.ts` 校验小说创建和章节操作。

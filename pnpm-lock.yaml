@@ -1064,6 +1064,9 @@ importers:
       '@fly-novel/llm':
         specifier: workspace:*
         version: link:../llm
+      '@fly-novel/novel-writing':
+        specifier: workspace:*
+        version: link:../novel-writing
       '@fly-novel/session-persistence':
         specifier: workspace:*
         version: link:../harness/plugins/session-persistence

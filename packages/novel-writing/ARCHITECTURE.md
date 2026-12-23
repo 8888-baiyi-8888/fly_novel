@@ -71,4 +71,4 @@ Windows 上替换目录或正文时，短暂占用导致的 `EPERM` 会触发有
 
 [业务源码](src/AGENTS.md)通过 [公共入口](src/index.ts) 提供工作区、生成回调、章节与批次操作。章节内部的素材读取、草稿校验、评估和持久化分别由 [chapter](src/chapter/index.ts) 组织。
 
-[写作装配](../../src/app/novel-writing.ts) 按章限制可读素材，调用[写作任务](../agents/src/writing/writer/tasks.ts)生成题目、简介、风格与章节。写作 Agent 仅取得当前任务需要的工具和评估回调。[工作台](../../src/app/novel-workbench.ts) 绑定操作、目录和确认。工作区、书名、章节与批次的联调测试随装配方维护，复用[工作区夹具](../../src/app/tests/writing/workspace-fixture.ts)。
+[写作装配](../workbench/src/novel/novel-writing.ts) 按章限制可读素材，调用[写作任务](../agents/src/writing/writer/tasks.ts)生成题目、简介、风格与章节。写作 Agent 仅取得当前任务需要的工具和评估回调。[工作台](../workbench/src/novel/novel-workbench.ts) 绑定操作、目录和确认。工作区、书名、章节与批次的联调测试随装配方维护，复用[工作区夹具](tests/workspace-fixture.ts)。

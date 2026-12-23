@@ -4,8 +4,8 @@ import { test } from 'node:test'
 import type { TestContext } from 'node:test'
 import { LlmAdapter, type GenerateOptions, type StreamChunk, type ToolCallId } from '@fly-novel/llm'
 import configured = require('@fly-novel/agents/model')
-import { advanceChapterBatch, confirmChapterBatch, inspectChapterBatch, openNovelWorkspace, prepareChapterBatch } from '../../novel-writing.js'
-import { fixture, settleStory } from './workspace-fixture.js'
+import { advanceChapterBatch, confirmChapterBatch, inspectChapterBatch, openNovelWorkspace, prepareChapterBatch } from '../novel-writing.js'
+import { fixture, settleStory } from '@fly-novel/novel-writing/testing/workspace'
 
 const styles = ['节奏克制的白描', '多视角悬疑']
 

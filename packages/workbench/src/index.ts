@@ -25,3 +25,8 @@ export {
 } from './story/story-workflow.js'
 export { WebStoryRuns, webStorySessionBinding, StoryRunError } from './story/story-runs/index.js'
 export { createStoryRunSchema, type StoryAction } from './story/story-runs/types.js'
+export { type ExistingNovelBinding } from './novel/novels/types.js'
+export { WebChapterBatches, ChapterBatchError } from './novel/novels/batches.js'
+export { WebNovels, NovelBindingError } from './novel/novels/index.js'
+export { openNovelWorkbench } from './novel/novel-workbench.js'
+export { createNovel, prepareChapterBatch, advanceChapterBatch, generateNovelChapterDraft } from './novel/novel-writing.js'

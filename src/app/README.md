@@ -172,25 +172,25 @@ pnpm run world-initialization-full-example -- --resume "D:\路径\world-initiali
 
 要在终端创建小说和创作章节，见[小说终端工作台](#小说终端工作台)。
 
-可信应用通过 [`openNovelWorkspace`](novel-writing.ts) 绑定三个现有位置，分别传入 `novelDirectory`、`worldDeliveryPath` 和 `storyRunDirectory`。新小说可使用预先建立的空目录。相对路径以调用进程的当前目录解析。故事运行目录使用既有的 `plans/` 和 `stories/` 布局。
+可信应用通过 [`openNovelWorkspace`](../../packages/workbench/src/novel/novel-writing.ts) 绑定三个现有位置，分别传入 `novelDirectory`、`worldDeliveryPath` 和 `storyRunDirectory`。新小说可使用预先建立的空目录。相对路径以调用进程的当前目录解析。故事运行目录使用既有的 `plans/` 和 `stories/` 布局。
 
 对已绑定工作区调用 `readWorld()`、`readSettledStories()` 或 `readNovelFile(relativePath)` 获取资料。将工作区传给 `createWriterAgent(workspace)` 后，Agent 可使用 `read_novel_workspace` 从当前小说读取文件，或先列出已获准的素材再按标识读取。小说文件状态、独占写入和素材范围见[小说写作架构](../../packages/novel-writing/ARCHITECTURE.md#小说工作区)。
 
 ### 生成小说书名
 
-从 [`novel-writing.ts`](novel-writing.ts) 调用 `await generateNovelTitle(workspace)`，使用本机配置的写作模型生成书名。返回值来自写作 Agent 的 `submit_title` 提交。正常结束时如果只提交了空书名或缺少工具提交，调用会抛出相应错误。书名任务通过工作区读取素材，文件保存由创建小说流程负责。
+从 [`novel-writing.ts`](../../packages/workbench/src/novel/novel-writing.ts) 调用 `await generateNovelTitle(workspace)`，使用本机配置的写作模型生成书名。返回值来自写作 Agent 的 `submit_title` 提交。正常结束时如果只提交了空书名或缺少工具提交，调用会抛出相应错误。书名任务通过工作区读取素材，文件保存由创建小说流程负责。
 
 ### 生成与读取小说简介
 
-从 [`novel-writing.ts`](novel-writing.ts) 调用 `await generateNovelSynopsis(workspace, title)`，使用指定书名及工作区获准素材生成简介。返回值来自写作 Agent 的 `submit_synopsis` 提交。空书名、无有效提交及模型执行问题均以「简介生成失败」开头说明原因。文件保存由创建小说流程负责。已有简介可通过 `await readNovelSynopsis(workspace)` 直接读取。
+从 [`novel-writing.ts`](../../packages/workbench/src/novel/novel-writing.ts) 调用 `await generateNovelSynopsis(workspace, title)`，使用指定书名及工作区获准素材生成简介。返回值来自写作 Agent 的 `submit_synopsis` 提交。空书名、无有效提交及模型执行问题均以「简介生成失败」开头说明原因。文件保存由创建小说流程负责。已有简介可通过 `await readNovelSynopsis(workspace)` 直接读取。
 
 ### 创建小说
 
-从 [`novel-writing.ts`](novel-writing.ts) 调用 `await createNovel(workspace)`，在当前小说目录创建初始资料。成功后返回 `status: 'created'`、书名、简介与空封面引用。重开工作区后可从 `state` 读取书名，从 `readNovelSynopsis(workspace)` 读取简介，并通过 `readNovelFile('contents.json')` 读取空章节目录。初始化路径、保存顺序和失败行为见[小说写作架构](../../packages/novel-writing/ARCHITECTURE.md#创建小说)。
+从 [`novel-writing.ts`](../../packages/workbench/src/novel/novel-writing.ts) 调用 `await createNovel(workspace)`，在当前小说目录创建初始资料。成功后返回 `status: 'created'`、书名、简介与空封面引用。重开工作区后可从 `state` 读取书名，从 `readNovelSynopsis(workspace)` 读取简介，并通过 `readNovelFile('contents.json')` 读取空章节目录。初始化路径、保存顺序和失败行为见[小说写作架构](../../packages/novel-writing/ARCHITECTURE.md#创建小说)。
 
 ### 生成和保存单章
 
-从 [`novel-writing.ts`](novel-writing.ts) 调用 `readChapterMaterial(workspace, { storyIds, previousChapterIds })` 可查看本章素材。使用同样的选择调用 `generateNovelChapterDraft(workspace, selection)`，返回标题、正文和对应版本的 `evaluation`。写作 Agent 在提交前通过 `evaluate_chapter` 委派评估，修改标题或正文后须重新送评。
+从 [`novel-writing.ts`](../../packages/workbench/src/novel/novel-writing.ts) 调用 `readChapterMaterial(workspace, { storyIds, previousChapterIds })` 可查看本章素材。使用同样的选择调用 `generateNovelChapterDraft(workspace, selection)`，返回标题、正文和对应版本的 `evaluation`。写作 Agent 在提交前通过 `evaluate_chapter` 委派评估，修改标题或正文后须重新送评。
 
 用 `workspace.chapters.save(draft, draft.evaluation)` 保存正文和评估。报告包含稿件版本与问题行号。存储接口从可信调用方接收已有 Markdown 报告的用法仍可用。
 
@@ -198,7 +198,7 @@ pnpm run world-initialization-full-example -- --resume "D:\路径\world-initiali
 
 ### 确认并推进章节批次
 
-从 [`novel-writing.ts`](novel-writing.ts) 调用 `prepareChapterBatch(workspace, { chapterCount, confirmationTimeoutMs })` 获取批次 ID、按序候选和 Unix 毫秒确认期限。选项可省略，默认为一章、五分钟。使用 `confirmChapterBatch(workspace, id, { protagonistIds, style })` 确认一项或两项，主角可多选，风格使用候选中的一个完整字符串。重开后用 `inspectChapterBatch(workspace, id)` 查看已保存的候选、选择和章节进度。
+从 [`novel-writing.ts`](../../packages/workbench/src/novel/novel-writing.ts) 调用 `prepareChapterBatch(workspace, { chapterCount, confirmationTimeoutMs })` 获取批次 ID、按序候选和 Unix 毫秒确认期限。选项可省略，默认为一章、五分钟。使用 `confirmChapterBatch(workspace, id, { protagonistIds, style })` 确认一项或两项，主角可多选，风格使用候选中的一个完整字符串。重开后用 `inspectChapterBatch(workspace, id)` 查看已保存的候选、选择和章节进度。
 
 `advanceChapterBatch(workspace, id)` 在两项均确认后逐章推进。期限以前缺少确认时返回 `awaiting-confirmation`，到期后的推进仅补齐未确认项。推进失败返回 `failed`、失败原因和已发布章节，同一批次 ID 可继续推进。批次持久化及恢复规则见[小说写作架构](../../packages/novel-writing/ARCHITECTURE.md#章节创作批次)。
 
