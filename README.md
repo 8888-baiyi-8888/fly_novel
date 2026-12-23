@@ -68,7 +68,7 @@ Fly Novel 将保持独立运行，支持**人工操作、AI 自主操作和人�
 - [故事执行与恢复](src/app/README.md#故事执行与恢复)
 - [世界初始化工作流方案](docs/workflows/word-initialization/world-initialization.md)
 - [应用入口与 Agent 调试](src/app/README.md)
-- [Agent Harness 和使用方式](src/agents/README.md)
+- [Agent Harness 和使用方式](packages/agents/README.md)
 - [项目目录架构](docs/architecture.md)
 - [后续开发计划](docs/development-plan.md)
 - [版本与发布约定](docs/release-versioning.md)

@@ -20,7 +20,7 @@ node --test .test-dist/agents/tests/session-persistence-acceptance.test.js
   "runtimeArgs": ["--test", "--test-isolation=none"],
   "cwd": "${workspaceFolder}",
   "preLaunchTask": "编译调试测试",
-  "outFiles": ["${workspaceFolder}/.test-dist/**/*.js", "${workspaceFolder}/src/agents/dist/**/*.js", "${workspaceFolder}/src/agents/plugins/*/dist/**/*.js"],
+  "outFiles": ["${workspaceFolder}/.test-dist/**/*.js", "${workspaceFolder}/packages/agents/dist/**/*.js", "${workspaceFolder}/src/agents/plugins/*/dist/**/*.js"],
   "sourceMaps": true,
   "console": "integratedTerminal",
   "skipFiles": ["<node_internals>/**"]
@@ -85,7 +85,7 @@ node --test packages/harness/plugins/session-persistence/.test-dist/tests/sessio
   "runtimeArgs": ["--test", "--test-isolation=none"],
   "cwd": "${workspaceFolder}",
   "preLaunchTask": "编译调试测试",
-  "outFiles": ["${workspaceFolder}/.test-dist/**/*.js", "${workspaceFolder}/src/agents/dist/**/*.js"],
+  "outFiles": ["${workspaceFolder}/.test-dist/**/*.js", "${workspaceFolder}/packages/agents/dist/**/*.js"],
   "sourceMaps": true,
   "console": "integratedTerminal",
   "skipFiles": ["<node_internals>/**"]

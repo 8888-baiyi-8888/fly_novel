@@ -18,7 +18,7 @@ function createSkillToolForRoot(root: string) {
 
 test('通过 Tools 服务按名称加载世界初始化 Skill 并注销工具', async () => {
   const workspace = process.cwd()
-  const root = resolve(workspace, 'src/agents/world-initialization-main-agent/skills')
+  const root = resolve(workspace, 'packages/agents/skills')
   const tools = new ToolsService()
   const unregister = tools.register(createSkillToolForRoot(root))
   try {
@@ -94,7 +94,7 @@ test('Skill 加载拒绝缺失、无效元信息、禁用模型调用和目录�
 
 test('Skill 工具调用在取消时不加载内容', async () => {
   const tools = new ToolsService()
-  tools.register(createSkillToolForRoot(resolve('src/agents/world-initialization-main-agent/skills')))
+  tools.register(createSkillToolForRoot(resolve('packages/agents/skills')))
   const controller = new AbortController()
   controller.abort()
   try {

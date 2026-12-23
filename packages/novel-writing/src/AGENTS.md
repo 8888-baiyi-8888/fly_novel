@@ -12,7 +12,6 @@
 
 ## 仓库结构
 
-- [`ARCHITECTURE.md`](../ARCHITECTURE.md) 记录功能实现逻辑和代码布局。
 - `index.ts` 导出小说工作区入口和公共类型。
 - `types.ts` 定义工作区绑定、小说状态和读写接口。
 - `workspace.ts` 绑定三个位置、读取素材并约束小说文件读写。

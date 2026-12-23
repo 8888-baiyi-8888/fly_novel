@@ -21,7 +21,7 @@
 ### 1. 对照入口与划定职责
 
 1. 从官方 `registerProvider()`、`getProvider()` 和一次性 `start()` 出发，阅读其调用的必要代码，再核对 `SubagentProvider`、`SubagentRun` 和 `SubagentResult`。
-2. 对照项目 [Harness 使用说明](../../../src/agents/README.md)、[插件注册汇总](../../../src/agents/plugins/index.ts)、[Agent Factory](../../../packages/harness/src/runtime/agent-factory.ts) 和现有插件测试，确认 Context 作用域与插件装配方式。
+2. 对照项目 [Harness 使用说明](../../../packages/agents/README.md)、[插件注册汇总](../../../packages/agents/src/plugins/index.ts)、[Agent Factory](../../../packages/harness/src/runtime/agent-factory.ts) 和现有插件测试，确认 Context 作用域与插件装配方式。
 3. 写出职责边界：服务负责注册、查找、启动路由及本步骤约定的运行标识；Provider 负责具体启动；调用方接收句柄并负责释放。标出官方依赖的 Session、事件和持续会话能力，不将其假定为项目已有能力。
 4. 确认服务实例的作用域，以及后续 Provider 如何与调用方访问同一注册表；使用实际 Cordis 装配验证，不能仅凭类型声明推断服务共享。
 

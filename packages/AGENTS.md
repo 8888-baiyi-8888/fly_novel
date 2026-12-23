@@ -8,7 +8,7 @@
 - [llm](llm/README.md) 提供模型调用、适配器和消息协议，只依赖基础工具与 Cordis。
 - [config](config/README.md) 处理本机配置和凭据，独立于模型及业务执行。
 - [harness](harness/AGENTS.md) 管理独立通用插件与工具。
-- [agents](agents/AGENTS.md) 管理独立小说资料插件。
+- [agents](agents/AGENTS.md) 负责领域 Agent、技能、独立提示词及资料插件。
 - [world-init](world-init/AGENTS.md) 负责世界工作区、受控发布、恢复与交付。
 - [story-workflow](story-workflow/AGENTS.md) 负责故事与场景执行、查询、恢复和结算。
 - [novel-writing](novel-writing/AGENTS.md) 负责小说、章节、评估与批次进度。

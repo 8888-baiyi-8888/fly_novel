@@ -30,7 +30,7 @@ test('Skill 从实例来源发布摘要、按需加载正文并记录 Session，
   const character = join(base, 'character')
   await mkdir(join(world, 'fantasy-world-planning'), { recursive: true })
   await mkdir(join(character, 'character-planning'), { recursive: true })
-  await copyFile(resolve('src/agents/world-initialization-main-agent/skills/fantasy-world-planning/SKILL.md'), join(world, 'fantasy-world-planning', 'SKILL.md'))
+  await copyFile(resolve('packages/agents/skills/fantasy-world-planning/SKILL.md'), join(world, 'fantasy-world-planning', 'SKILL.md'))
   await writeFile(join(character, 'character-planning', 'SKILL.md'), '---\nname: character-planning\ndescription: 规划角色\n---\n角色专属指导')
   const framework = await bootstrapAgents()
   framework.presets.register({ id: 'skill-integration', version: '1', role: 'character', plugins: [

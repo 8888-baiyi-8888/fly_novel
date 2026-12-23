@@ -4,7 +4,6 @@ packages:
   - 'packages/agents/plugins/*'
   - 'packages/harness/plugins/*/*'
   - 'packages/harness/plugins/*'
-  - src/agents
 allowBuilds:
   better-sqlite3: true
   koffi: true

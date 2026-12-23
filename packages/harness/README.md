@@ -4,4 +4,4 @@
 
 `manager.create` 在初始化期间占用实例 ID。任务结束后由持有者调用 `manager.dispose(id)`，关闭框架前等待 `manager.disposeAll()`。子任务和 Agent Loop 在作用域释放前结束，插件负责注销自身服务。JSONL 持久化由宿主显式装配。业务进度与 Session 事件各自保存。
 
-独立插件见[插件目录](plugins/AGENTS.md)。框架内的 [read_file](src/tools/read-file.ts) 和文件插件的 `read` 分别注册，不互相替代。小说预设由[领域入口](../../src/agents/bootstrap.ts)组合。
+独立插件见[插件目录](plugins/AGENTS.md)。框架内的 [read_file](src/tools/read-file.ts) 和文件插件的 `read` 分别注册，不互相替代。小说预设由[领域入口](../agents/src/bootstrap.ts)组合。

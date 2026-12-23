@@ -86,7 +86,7 @@ test('显式工作区入口装配文件与委派工具，不注册旧的 read_fi
     assert.match(text, /已确认资料目录："approved"，只能读取和搜索/)
     const execute = async (name: string, args: object) => (await agent.context.tools.execute({ calls: [{ type: 'tool-call', id: 'id' as ToolCallId, name, arguments: JSON.stringify(args) }], workingDirectory: viewRoot, session: agent.context.sessions.list()[0]!, signal: new AbortController().signal })).results[0]!.result
     assert.equal((await execute('skill', { name: 'fantasy-world-planning' })).isError, false)
-    const outside = join(process.cwd(), 'src/agents/world-initialization-main-agent/skills/fantasy-world-planning/SKILL.md')
+    const outside = join(process.cwd(), 'packages/agents/skills/fantasy-world-planning/SKILL.md')
     assert.equal((await execute('read', { file_path: outside })).isError, true)
   } finally { await agent.dispose() }
 })

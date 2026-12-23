@@ -28,10 +28,10 @@
 | --- | --- | --- |
 | 服务和 Provider | [核心服务](../../../packages/harness/plugins/subagent/subagent/README.md)按 Agent 作用域注册 Provider，现无生产 Spawn Provider。 | Spawn 插件要向使用它的父 Agent 注册，并随插件作用域注销；不能把单独加载 Driver 当作注册。 |
 | Driver | [共享 Driver](../../../packages/harness/plugins/subagent/subagent-in-process-driver/README.md)接收调用方提供的创建函数并返回一次性运行句柄。 | Provider 装配创建函数并调用 Driver，不重复实现任务执行、结果映射与运行清理。 |
-| 创建能力 | [AgentFactory](../../../packages/harness/src/runtime/agent-factory.ts)负责创建，[AgentManager](../../../packages/harness/src/runtime/agent-manager.ts)负责登记及按 ID 清理；[bootstrap](../../../src/agents/bootstrap.ts)返回 Manager，但未将其作为 Agent Context 服务提供。 | 先确定可信装配如何向 Spawn 提供创建与移除能力，并验证生命周期；不能假设 `ctx.agents.create()` 已存在。 |
+| 创建能力 | [AgentFactory](../../../packages/harness/src/runtime/agent-factory.ts)负责创建，[AgentManager](../../../packages/harness/src/runtime/agent-manager.ts)负责登记及按 ID 清理；[bootstrap](../../../packages/agents/src/bootstrap.ts)返回 Manager，但未将其作为 Agent Context 服务提供。 | 先确定可信装配如何向 Spawn 提供创建与移除能力，并验证生命周期；不能假设 `ctx.agents.create()` 已存在。 |
 | 父 Agent | [SubagentStartRequest](../../../packages/harness/plugins/subagent/subagent/types.ts)只公开父 Agent 的最小身份视图。 | 它不足以读取父 Agent 模型路由、完整配置或会话；如确需额外能力，先确定无循环依赖的公开接口和调用方。 |
 | 模型与 Preset | [Agent 创建参数](../../../packages/harness/src/core/contracts/preset.ts)以 `presetId`、`pluginConfigs` 等指定装配；[LLM 插件](../../../packages/harness/src/plugins/llm/index.ts)需要可信调用方提供适配器和路由。 | 明确子 Agent 的 Preset、模型及适配器从哪里来；不得静默假设父 Agent 的适配器或配置会被复制。 |
-| 可创建的类型 | [bootstrapAgents](../../../src/agents/bootstrap.ts)注册内置 Preset，[PresetRegistry](../../../packages/harness/src/core/preset.ts)提供查询与列表，[AgentFactory](../../../packages/harness/src/runtime/agent-factory.ts)按 `presetId` 创建并拒绝未注册的 Preset。 | 优先复用现有注册和创建机制；已注册表示框架知道该 Preset，并不表示它的模型配置齐全，也不自动表达某个父 Agent 的委派范围。 |
+| 可创建的类型 | [bootstrapAgents](../../../packages/agents/src/bootstrap.ts)注册内置 Preset，[PresetRegistry](../../../packages/harness/src/core/preset.ts)提供查询与列表，[AgentFactory](../../../packages/harness/src/runtime/agent-factory.ts)按 `presetId` 创建并拒绝未注册的 Preset。 | 优先复用现有注册和创建机制；已注册表示框架知道该 Preset，并不表示它的模型配置齐全，也不自动表达某个父 Agent 的委派范围。 |
 | Session | [Agent Loop](../../../packages/harness/plugins/loop/README.md)在不指定持久化 Session ID 时创建内存 Session；显式 `sessionId` / `resumeSessionId` 走持久化路径。 | 验证子 Session 与父 Session 独立且没有父历史；不得复制父级恢复标识、覆盖或删除已有持久化数据。 |
 | 工具和作用域 | Factory 对所提供的插件服务建立 Agent 作用域隔离；工具是否可用取决于 Preset 和可信配置。 | 明确子 Agent 工具由何处装配，并验证实际可见性和授权目录；不假设自动继承或自动禁止所有工具。 |
 
@@ -80,7 +80,7 @@ Spawn 插件 apply(ctx, config)
   → 创建句柄通过同一 Manager.dispose(childId) 移除子 Agent
 ```
 
-测试 Provider 是在测试中定义并通过 Cordis Effect 注册的对象，不是生产 Spawn 插件。它通过闭包取得测试框架的 Manager、固定的子 Agent ID、Preset 和模型替身；[Driver](../../../packages/harness/plugins/subagent/subagent-in-process-driver/run.ts)接收该创建函数，不自行从父 Agent 查找 Manager 或配置。[bootstrapAgents()](../../../src/agents/bootstrap.ts)将 Manager 作为返回值交给应用，当前没有注册官方式的 `ctx.agents` 创建服务。正式 Spawn 因而仍需解决可信装配如何提供创建、移除、子 Preset 和模型适配器，以及如何避免包循环依赖。
+测试 Provider 是在测试中定义并通过 Cordis Effect 注册的对象，不是生产 Spawn 插件。它通过闭包取得测试框架的 Manager、固定的子 Agent ID、Preset 和模型替身；[Driver](../../../packages/harness/plugins/subagent/subagent-in-process-driver/run.ts)接收该创建函数，不自行从父 Agent 查找 Manager 或配置。[bootstrapAgents()](../../../packages/agents/src/bootstrap.ts)将 Manager 作为返回值交给应用，当前没有注册官方式的 `ctx.agents` 创建服务。正式 Spawn 因而仍需解决可信装配如何提供创建、移除、子 Preset 和模型适配器，以及如何避免包循环依赖。
 
 测试已显式构建 LLM、SubAgent 核心包、Driver、Agent 包并编译测试，随后运行 `node --test .test-dist/agents/tests/subagent-driver-integration.test.js`，5 项通过：固定模型成功响应、固定模型错误、运行中取消、创建失败，以及父 Agent 关闭期间延迟创建后的回滚。成功测试还检查 Provider 注销后已交付 Run 仍可取得结果，并在释放后从 Manager 移除子 Agent。这些结果来自固定测试适配器；未验证正式 Spawn 插件、模型自主委派、真实模型、父子 Session 历史隔离或工具授权继承。
 
@@ -216,7 +216,7 @@ subagents.start('spawn', {
 
 #### 第 6 步的验证
 
-[公开入口集成测试](../../../src/agents/tests/subagent-spawn-public-integration.test.ts)使用构建后的 Agent 包、正式 Provider 和固定模型适配器，验证子任务完成前已返回运行句柄，随后结果与清理正确。结合第 4、5 步的真实 Harness 测试覆盖 Preset 选择、Session 与工具隔离、失败、取消和关闭；[Agent 包说明](../../../src/agents/README.md)提供可信代码的装配与调用示例。本步未调用真实模型，未验证真实模型委派；模型工具、自动结果通知及 Fork 不属于本步。
+[公开入口集成测试](../../../src/agents/tests/subagent-spawn-public-integration.test.ts)使用构建后的 Agent 包、正式 Provider 和固定模型适配器，验证子任务完成前已返回运行句柄，随后结果与清理正确。结合第 4、5 步的真实 Harness 测试覆盖 Preset 选择、Session 与工具隔离、失败、取消和关闭；[Agent 包说明](../../../packages/agents/README.md)提供可信代码的装配与调用示例。本步未调用真实模型，未验证真实模型委派；模型工具、自动结果通知及 Fork 不属于本步。
 
 ## 四、交付及限制
 

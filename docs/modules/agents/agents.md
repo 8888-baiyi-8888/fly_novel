@@ -1,6 +1,6 @@
 # 写作 Agent 模块设计
 
-本文是开发参考，定义 `src/agents/` 的目标契约，供实现与验收使用，不表示所述接口已经存在。范围限于 Agent 建设；工作流编排、小说数据库、界面和正式内容提交不在本轮实现范围。设计取舍见[决策记录](../../decisions/2026-09-22-writing-agent-boundaries.md)。
+本文是开发参考，定义 `packages/agents/` 的目标契约，供实现与验收使用，不表示所述接口已经存在。范围限于 Agent 建设；工作流编排、小说数据库、界面和正式内容提交不在本轮实现范围。设计取舍见[决策记录](../../decisions/2026-09-22-writing-agent-boundaries.md)。
 
 ## 目标与边界
 
@@ -26,7 +26,7 @@
 
 角色“林舟”和“苏晴”使用同一角色模板，差异来自各自的资料和状态。角色的长期身份不依赖一个长期驻留的 JavaScript 对象或无限累积的消息历史。角色状态有变化时，通过下一次运行输入体现。
 
-Deep Agents 模板入口为 `WriterAgent`，由应用创建模型并注入。角色和导演 Agent 使用 Cordis Harness 的 Preset 创建实例，其边界和用法见[Agent 包说明](../../../src/agents/README.md#cordis-harness)。
+Deep Agents 模板入口为 `WriterAgent`，由应用创建模型并注入。角色和导演 Agent 使用 Cordis Harness 的 Preset 创建实例，其边界和用法见[Agent 包说明](../../../packages/agents/README.md#cordis-harness)。
 
 ## 五类模板契约
 
@@ -115,7 +115,7 @@ Deep Agents 模板入口为 `WriterAgent`，由应用创建模型并注入。角
 
 运行材料不挂载正式小说目录或其他角色私有目录。角色模型仅接收结构化输出工具，不开放文件工具、通用 shell 或正式状态更新能力。
 
-SDK 的精确参数、导入和构建方式以[Agent 包依赖配置](../../../src/agents/package.json)、锁文件及安装版本的公开类型为准。接入阶段验证 Node.js 模块格式与正式构建入口，不复制未经验证的在线示例作为项目启动代码。
+SDK 的精确参数、导入和构建方式以[Agent 包依赖配置](../../../packages/agents/package.json)、锁文件及安装版本的公开类型为准。接入阶段验证 Node.js 模块格式与正式构建入口，不复制未经验证的在线示例作为项目启动代码。
 
 官方参考：[配置](https://docs.langchain.com/oss/javascript/deepagents/customization)、[子 Agent](https://docs.langchain.com/oss/javascript/deepagents/subagents)、[记忆](https://docs.langchain.com/oss/javascript/deepagents/memory)。这些链接用于核对依赖能力，不代替本模块业务契约。
 
@@ -143,7 +143,7 @@ Agent 输出携带或关联本次输入依据的版本，版本标识由调用�
 
 ## 代码组织与扩展
 
-代码归属为独立工作区包 `@fly-novel/agents`，包边界与构建方式见[包说明](../../../src/agents/README.md)。测试归属为 `src/agents/tests/`。Deep Agents 模板与 Cordis Harness 分别通过各自入口创建，Harness 的 mock 插件不承担真实业务执行。
+代码归属为独立工作区包 `@fly-novel/agents`，包边界与构建方式见[包说明](../../../packages/agents/README.md)。测试归属为 `src/agents/tests/`。Deep Agents 模板与 Cordis Harness 分别通过各自入口创建，Harness 的 mock 插件不承担真实业务执行。
 
 基础代码通过抽象 `BaseAgent` 和直接继承它的 `WriterAgent` 表达模板关系，由包公共入口导出。`BaseAgent` 负责创建 Deep Agent，并提供把文本作为 user message 提交的受保护调用方法；写作 Agent 传入模型、系统提示词及必要的框架配置。
 

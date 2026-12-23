@@ -10,8 +10,7 @@
     "**/node_modules",
     "**/dist",
     "**/.test-dist",
-    "**/tests/**",
-    "src/agents"
+    "**/tests/**"
   ],
   "include": [
     "src/**/*.ts"

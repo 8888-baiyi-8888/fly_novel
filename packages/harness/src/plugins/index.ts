@@ -15,6 +15,14 @@ import { forkInProcessPluginDefinition } from '@fly-novel/subagent-fork-in-proce
 import { genericSubagentSystemPromptDefinition } from '../generic-subagent/system-prompt.js'
 import { toolSubagentPluginDefinition } from '@fly-novel/tool-subagent'
 
+// 显式保留内置服务对 Cordis Context 的类型扩展，供仅消费声明文件的调用方使用。
+export type {} from '@fly-novel/system-prompt'
+export type {} from '@fly-novel/skill'
+export type {} from '@fly-novel/subagent'
+export type {} from '@fly-novel/session'
+export type {} from '@fly-novel/tools'
+export type {} from '@fly-novel/agent-loop'
+
 /** 仅登记通用能力，实例的授权与绑定由预设决定。 */
 export const harnessPlugins: readonly AgentPluginDefinition[] = [
   agentLoopRuntimePluginDefinition,

@@ -27,7 +27,7 @@
 下列目录用于说明所属关系，不是当前已有文件或已经可运行的目录约定：
 
 ```text
-src/agents/world-initialization-main-agent/
+packages/agents/src/world/world-initialization/
 └── skills/
     └── world-planning/
         └── SKILL.md
@@ -62,7 +62,7 @@ Skill 名称用于定位已授权范围内的内容，不是模型自行选择 A
 
 **官方对照**：按照 [DeepSeek Harness 文件系统 Skill 格式](https://github.com/deepseek-ai/deepseek-harness/blob/f3803c96974ad4a94195fb97e5c637e9c2a3afe3/packages/skill/skill-filesystem/README.md)编写样例，核对 `SKILL.md` 的目录形式、`name`、`description` 和正文格式；样例内容服务本项目的世界初始化任务。
 
-**问题与示例**：在 `src/agents/world-initialization-main-agent/` 下创建一个实际的 Skill 样例，供后续加载工具使用。样例的具体名称与指导内容先结合世界初始化任务讨论，不预设题材分类。
+**问题与示例**：在 `packages/agents/src/world/world-initialization/` 下创建一个实际的 Skill 样例，供后续加载工具使用。样例的具体名称与指导内容先结合世界初始化任务讨论，不预设题材分类。
 
 **范围**：参考官方 Skill 的组织方式，确定样例的目录、名称、用途描述和正文。样例应表达一个实际任务的指导，而不是只有空壳；本步只创建样例，不实现加载工具，也不因为文件位置就声称访问隔离已经生效。
 

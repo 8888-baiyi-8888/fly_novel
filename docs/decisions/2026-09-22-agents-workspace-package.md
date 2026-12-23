@@ -2,7 +2,7 @@
 
 ## 问题与决定
 
-Agent 需要独立管理依赖和构建入口，供小说业务及工作流通过公共接口使用。将 `src/agents/` 登记为私有 pnpm 工作区包 `@fly-novel/agents`，根项目通过 `workspace:*` 引用。Deep Agents 与 LangChain 依赖归属该包，现有版本约束保持不变。
+Agent 需要独立管理依赖和构建入口，供小说业务及工作流通过公共接口使用。将 `packages/agents/` 登记为私有 pnpm 工作区包 `@fly-novel/agents`，根项目通过 `workspace:*` 引用。Deep Agents 与 LangChain 依赖归属该包，现有版本约束保持不变。
 
 ## 影响
 
@@ -10,4 +10,4 @@ Agent 需要独立管理依赖和构建入口，供小说业务及工作流通�
 
 ## 验证
 
-验证工作区安装、类型检查、包和应用构建、声明入口以及通过包名加载的无凭据冒烟检查。根测试入口因编译配置调整进行回归验证。具体使用说明见[包 README](../../src/agents/README.md)。
+验证工作区安装、类型检查、包和应用构建、声明入口以及通过包名加载的无凭据冒烟检查。根测试入口因编译配置调整进行回归验证。具体使用说明见[包 README](../../packages/agents/README.md)。

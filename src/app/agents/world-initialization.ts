@@ -286,7 +286,7 @@ export async function createWorldInitializationAgentWithWorldWorkspaces(
  */
 export async function createWorldInitializationAgent(): Promise<Agent> {
   const workingDirectory = process.cwd()
-  const skillRoot = resolve(workingDirectory, 'src/agents/world-initialization-main-agent/skills')
+  const skillRoot = resolve(workingDirectory, 'packages/agents/skills')
   if (!(await stat(skillRoot)).isDirectory()) throw new Error('世界初始化 Skill 根路径不是目录')
   const { provider, model, adapter } = await loadConfiguredAdapter('deepseek')
   const { factory } = await bootstrapAgents()
@@ -344,7 +344,7 @@ async function createWorldInitializationAgentWithWorkspaceInternal(workspace: Wo
     }
     if (await isPathUnder(sessionRoot, roots.viewRoot) || await isPathUnder(roots.viewRoot, sessionRoot)) throw new Error('角色 Session 目录不能与读取视图重叠')
   }
-  const skillRoot = resolve(process.cwd(), 'src/agents/world-initialization-main-agent/skills')
+  const skillRoot = resolve(process.cwd(), 'packages/agents/skills')
   if (!(await stat(skillRoot)).isDirectory()) throw new Error('世界初始化 Skill 根路径不是目录')
   const { provider, model, adapter } = await loadConfiguredAdapter('deepseek')
   const framework = await bootstrapAgents()

@@ -3,8 +3,6 @@
 ## 仓库结构
 
 - `README.md`：目录职责和使用说明。
-- `agents/`：小说预设、领域注册和 Deep Agents 写作实现。通用执行由 [Harness](../packages/harness/README.md) 提供。
+- `agents/` 仅保留仍与应用装配共用的测试和夹具。
 - `app/`：应用入口、业务装配和示例。
-- `novel-writing/`：小说写作模块，开发前阅读[小说写作架构](../packages/novel-writing/ARCHITECTURE.md)。
-- `story-workflow/`：故事级业务数据和运行能力。
 - `tools/`：具体工具实现。

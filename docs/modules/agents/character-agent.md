@@ -1,6 +1,6 @@
 # 角色 Agent 详细设计
 
-本文是模块设计参考，按功能清单、功能实现方式和外部使用方式组织。文中的接口和 TypeScript 示例是待实现的契约草案，不是当前可运行的 SDK。公共执行规则见[写作 Agent 模块设计](agents.md)，公共入口与构建方式见[包说明](../../../src/agents/README.md)。
+本文是模块设计参考，按功能清单、功能实现方式和外部使用方式组织。文中的接口和 TypeScript 示例是待实现的契约草案，不是当前可运行的 SDK。公共执行规则见[写作 Agent 模块设计](agents.md)，公共入口与构建方式见[包说明](../../../packages/agents/README.md)。
 
 ## 一、需要实现哪些功能
 
@@ -289,7 +289,7 @@ Agent 内部运行时准备这些材料，并向底层框架组装 `memories.rec
 
 #### 输出与状态影响
 
-返回完整有效结果，或明确失败、取消；不直接保存正式状态。详细生命周期沿用[公共设计](agents.md)。代码归属 `src/agents/`，测试归属 `src/agents/tests/`；简单实现可集中在角色文件中，只共享实际共用的执行边界。
+返回完整有效结果，或明确失败、取消；不直接保存正式状态。详细生命周期沿用[公共设计](agents.md)。代码归属 `packages/agents/`，测试归属 `src/agents/tests/`；简单实现可集中在角色文件中，只共享实际共用的执行边界。
 
 #### 验证
 
@@ -402,6 +402,6 @@ Agent 内部运行时准备这些材料，并向底层框架组装 `memories.rec
 
 ## 三、代码的外部使用方式
 
-角色 Agent 通过 Cordis Harness 的角色 Preset 创建。当前角色提示词、模型、会话和实例生命周期的装配方式见 [Agent 包说明](../../../src/agents/README.md#cordis-harness)；前述角色记忆、状态和结构化输出属于业务设计，不能视为现有 Preset 已具备的功能。
+角色 Agent 通过 Cordis Harness 的角色 Preset 创建。当前角色提示词、模型、会话和实例生命周期的装配方式见 [Agent 包说明](../../../packages/agents/README.md#cordis-harness)；前述角色记忆、状态和结构化输出属于业务设计，不能视为现有 Preset 已具备的功能。
 
 已有角色资料和会话数据保留原格式；当前 Harness 不自动迁移或读取旧角色会话数据库。

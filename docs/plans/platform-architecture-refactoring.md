@@ -39,7 +39,7 @@
 
 | 所属代码 | 已有能力 | 迁移要解决的问题 |
 | --- | --- | --- |
-| [Agents](../../src/agents/README.md)、[插件目录](../../src/agents/plugins/AGENTS.md) | Cordis 实例、注册表、Factory、Manager、Loop、Session、工具、子 Agent、小说角色和 Deep Agents 写作入口 | [bootstrap](../../src/agents/bootstrap.ts) 直接列出 14 个预设，[注册清单](../../src/agents/plugins/index.ts) 混合通用与角色插件，[AgentRole](../../packages/harness/src/core/contracts/agent.ts) 写入领域角色。直接移动整个 core 会把领域依赖带进 Harness |
+| [Agents](../../packages/agents/README.md)、[插件目录](../../packages/agents/src/plugins/AGENTS.md) | Cordis 实例、注册表、Factory、Manager、Loop、Session、工具、子 Agent、小说角色和 Deep Agents 写作入口 | [bootstrap](../../packages/agents/src/bootstrap.ts) 直接列出 14 个预设，[注册清单](../../packages/agents/src/plugins/index.ts) 混合通用与角色插件，[AgentRole](../../packages/harness/src/core/contracts/agent.ts) 写入领域角色。直接移动整个 core 会把领域依赖带进 Harness |
 | [应用装配](../../src/app/README.md)、[Agent 创建入口](../../src/app/agents/AGENTS.md)、[具体工具](../../src/tools/README.md) | 实例创建、授权、工具注册、模型装配、业务流程、命令行和样例 | `src/tools` 与独立包 `@fly-novel/tools` 职责不同。领域装配散在三处，多处从相邻业务目录取内部类型或实现 |
 | [世界初始化](../../packages/world-init/README.md) | 工作区、资料目录、共享存储、讨论、影响检查、审阅、发布、发现与交付 | 缺少统一包入口。应用直接使用 `workspace/`、`storage/`、`impact/`、`recovery/`。确认和发布仅能由可信调用方执行 |
 | [故事运行](../../packages/story-workflow/README.md) | 故事与场景管理器、执行权、分批推进、审阅、恢复、结算和回报 | [故事导演运行](../../packages/story-workflow/src/story-runtime/story-director-runtime.ts)与[任务会话](../../packages/story-workflow/src/story-runtime/story-task-session.ts)从 Agents 导入 `Agent` 类型。反向的[导演装配](../../src/app/agents/story-director.ts)依赖故事会话，[场景装配](../../src/app/agents/scene-director.ts)依赖工具恢复。合包前须消除反向类型依赖 |
@@ -236,7 +236,7 @@ packages/agents/src/story/scene-director/
 
 #### 4.2.2 按领域核对角色与装配
 
-下表目标相对 `packages/agents/src/`。左列源码来自[原角色包](../../src/agents/AGENTS.md)，装配文件相对 [src/app/agents](../../src/app/agents/AGENTS.md)。保留预设文件，创建函数通常落在角色的 `runtime.ts`。表中工具路径相对 [src/tools](../../src/tools/AGENTS.md)。
+下表目标相对 `packages/agents/src/`。左列源码来自[原角色包](../../packages/agents/src/AGENTS.md)，装配文件相对 [src/app/agents](../../src/app/agents/AGENTS.md)。保留预设文件，创建函数通常落在角色的 `runtime.ts`。表中工具路径相对 [src/tools](../../src/tools/AGENTS.md)。
 
 | 原角色目录或动态角色 | 原装配文件 | 目标模块 | 随迁内容和边界 |
 | --- | --- | --- | --- |
@@ -322,7 +322,7 @@ packages/agents/src/story/scene-director/
 
 1. 在 [pnpm 工作区](../../pnpm-workspace.yaml)分批登记 `apps/*`、`packages/*`、`examples`、`packages/harness/plugins/*`、`packages/harness/plugins/*/*`、`packages/agents/plugins/*`、`packages/agents/prompts/*`。只匹配已有清单，移走一组就删除旧登记，清除失效的 `src/harness`。保留 `allowBuilds` 中的 `better-sqlite3` 和 `koffi`。
 2. 按直接使用者分配根依赖与开发依赖，工作区引用使用 `workspace:*`，在同一提交更新 [锁文件](../../pnpm-lock.yaml) 并以冻结安装复验。检查实际导入、类型扩展、动态加载和测试依赖。例如 [Session 清单](../../packages/harness/plugins/session/package.json) 仅声明 LLM，[会话实现](../../packages/harness/plugins/session/session.ts) 使用 Util，[插件](../../packages/harness/plugins/session/plugin.ts) 引用 Cordis 类型，迁移时补齐对应声明。根项目只保留工程和根级检查所需依赖。
-3. 保留 CommonJS、NodeNext、ES2022、严格类型和 Cordis 动态加载。用 [根 tsconfig](../../tsconfig.json) 做免构建的源码及测试检查，移除单一 `rootDir: src` 限制，源码映射只指向显式公开入口。子包构建清空源码映射，收窄 `include` 到自身源码，生成本包 `dist/` 和声明。父包不编译插件、测试或其他包。检查 [Agents 构建配置](../../src/agents/tsconfig.build.json) 等所有相对 `extends`、`paths` 和排除项。
+3. 保留 CommonJS、NodeNext、ES2022、严格类型和 Cordis 动态加载。用 [根 tsconfig](../../tsconfig.json) 做免构建的源码及测试检查，移除单一 `rootDir: src` 限制，源码映射只指向显式公开入口。子包构建清空源码映射，收窄 `include` 到自身源码，生成本包 `dist/` 和声明。父包不编译插件、测试或其他包。检查 [Agents 构建配置](../../packages/agents/tsconfig.build.json) 等所有相对 `extends`、`paths` 和排除项。
 4. 保留 [浏览器配置](../../clients/web/tsconfig.json) 的 ES2022 模块、Bundler、DOM 和 `types: []`。Contracts 使用平台无关类型，类型检查可解析源码，构建时先生成声明。Web 用 `import type` 消除运行时包引用，浏览器构建中不得出现 Node 内置模块、凭据实现或无法解析的裸包导入。
 5. 保持根命令和参数透传。调整 `build:packages` 只构建库及插件，`build` 再按依赖构建 Node 应用及样例，`build:web` 单独生成 `apps/web/dist/`。禁止根递归调用自身或 Web 混入 Node 编译。切换期间 [根构建配置](../../tsconfig.build.json) 只负责剩余旧代码，最后一个调用方迁出后再移除。清理只针对明确归属的生成目录。
 6. `web` 从根目录启动 `apps/server` 的正式产物，静态目录按服务产物位置解析。所有 CLI、样例和调试脚本也从仓库根调用对应产物，保持原工作目录。同步 `credentials`、`init-encryption-key`、`novel-workbench`、`agent-harness-debug`、`world-initialization-debug`、`world-initialization-files-debug`、`writer-agent-example`、`world-initialization-full-example` 及所有 `test:*`。根清单中同名重复的 `world-initialization-files-debug` 只保留一条等效定义。
@@ -336,7 +336,7 @@ packages/agents/src/story/scene-director/
 
 | 验证范围与现有用例 | 目标位置与处理 |
 | --- | --- |
-| 单个 Agent 或其他模块 | [写作 Agent 测试](../../src/agents/tests/writer-agent.test.ts)随写作实现放入 `packages/agents/src/writing/writer/tests/`。只验证章节存储的用例放入 `packages/novel-writing/src/chapter/tests/` |
+| 单个 Agent 或其他模块 | [写作 Agent 测试](../../packages/agents/src/writing/writer/tests/writer-agent.test.ts)随写作实现放入 `packages/agents/src/writing/writer/tests/`。只验证章节存储的用例放入 `packages/novel-writing/src/chapter/tests/` |
 | 同一领域的多个模块 | [世界模块联调](../../src/app/tests/world-modules-integration.test.ts)中验证主 Agent 和多个专业 Agent 协作的用例放入 `packages/agents/src/world/tests/`。场景导演与角色的协作用例放入 `packages/agents/src/story/tests/`，涉及故事执行权和结算的断言按业务范围归属 |
 | 包级集成 | [跨领域 Agent 装配](../../src/app/tests/agents.test.ts)归 `packages/agents/tests/`。世界、演绎、小说服务共同参与的工作区切换归 `packages/workbench/tests/` |
 | 独立插件和宿主装配 | [Session 测试](../../src/agents/tests/session.test.ts)中的事件与消息行为归 `packages/harness/plugins/session/tests/`，由 Harness 创建实例并验证服务隔离的用例归宿主集成层。Loop、文件、子进程、子 Agent 和资料插件同样区分插件自身行为与宿主组合 |
@@ -397,7 +397,7 @@ packages/agents/src/story/scene-director/
 
 ### 6.2 M6 按领域迁移 Agents
 
-原 [Agents 主包](../../src/agents/package.json)同时引用各领域预设。先一次性切换包身份和静态注册，再按领域迁入运行代码，避免双份同名包或新包引用旧应用。M6 期间原工作台、Web、CLI 和样例都应能通过包名运行。
+原 [Agents 主包](../../packages/agents/package.json)同时引用各领域预设。先一次性切换包身份和静态注册，再按领域迁入运行代码，避免双份同名包或新包引用旧应用。M6 期间原工作台、Web、CLI 和样例都应能通过包名运行。
 
 | 提交 | 迁移及调用方切换 | 聚焦验收 |
 | --- | --- | --- |
