@@ -8,7 +8,7 @@
 
 ```powershell
 pnpm run build:tests
-node --test .test-dist/app/tests/initialization-delivery-e2e.test.js .test-dist/app/tests/recovery-orchestrator.test.js packages/world-init/.test-dist/tests/recovery-task-store.test.js packages/world-init/.test-dist/src/recovery/tests/recovery-discovery.test.js packages/world-init/.test-dist/tests/batch-process-recovery.test.js
+node --test packages/workbench/.test-dist/src/world/tests/initialization-delivery-e2e.test.js packages/workbench/.test-dist/src/world/tests/recovery-orchestrator.test.js packages/world-init/.test-dist/tests/recovery-task-store.test.js packages/world-init/.test-dist/src/recovery/tests/recovery-discovery.test.js packages/world-init/.test-dist/tests/batch-process-recovery.test.js
 ```
 
 双世界样例在独立临时目录使用同名资料和固定模型替身，验证第一版、候选、确认、发布、交付及关闭后读取；一个子进程在交付记录写入后退出，恢复时按同一操作 ID 核对已保存结果。批次进程测试在正文发布后退出，按实际版本及显式决定恢复。其他测试覆盖未知版本、记录损坏、正文变化、重要冲突、活动候选暂留、未覆盖范围、响应丢失和启动清理。固定模型只验证脚本指定的调用路径，不证明模型的自主判断或其他世界的质量。
@@ -19,7 +19,7 @@ node --test .test-dist/app/tests/initialization-delivery-e2e.test.js .test-dist/
 
 ```powershell
 $env:FLY_NOVEL_REAL_LLM_TEST = '1'
-node --test .test-dist/app/tests/initialization-delivery-real.test.js
+node --test packages/workbench/.test-dist/src/world/tests/initialization-delivery-real.test.js
 Remove-Item Env:FLY_NOVEL_REAL_LLM_TEST
 ```
 

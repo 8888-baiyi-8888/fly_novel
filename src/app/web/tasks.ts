@@ -1,8 +1,14 @@
 import type { WebNovels } from './novels/index.js'
 import type { WebStoryRuns } from './story-runs/index.js'
-import type { WebTask, WorldBinding } from './types.js'
-import type { WebWorldInitialization } from './world-initialization.js'
-import { listWorlds } from './world-list.js'
+import { type WorldBinding, type WebWorldInitialization, listWorlds } from '@fly-novel/workbench'
+
+export interface WebTask {
+  kind: 'world' | 'story' | 'novel'
+  status: 'running' | 'waiting' | 'failed'
+  worldName: string
+  title: string
+  href: string
+}
 
 /** 投影业务状态，任务链接指向各自工作区。一个来源失败时保留其他来源的结果。 */
 export async function listWebTasks(bindings: readonly WorldBinding[], initialization: WebWorldInitialization,

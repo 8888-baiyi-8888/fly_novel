@@ -12,8 +12,7 @@ import { readDeliveredWorld } from '@fly-novel/world-init'
 import { WebNovels } from '../web/novels/index.js'
 import { WebStoryRuns } from '../web/story-runs/index.js'
 import { listWebTasks } from '../web/tasks.js'
-import { ManagedWorldStorage } from '../web/world-storage.js'
-import { WebWorldInitialization } from '../web/world-initialization.js'
+import { ManagedWorldStorage, WebWorldInitialization } from '@fly-novel/workbench'
 import { WebChapterModel } from './web-chapter-model.js'
 
 test('Web 只写获准的章稿，保留旧稿和旧评估，并以新版本重新送评', { timeout: 30000 }, async t => {

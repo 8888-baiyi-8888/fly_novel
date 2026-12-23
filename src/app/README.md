@@ -104,7 +104,7 @@
 
 讨论绑定可选提供同世界、同讨论服务的影响检查服务；主 Agent 与按需委派的专用 Agent 获得 `impact_check` 和 `impact_read`，仅能检查 / 读取授权目标的报告。报告目录不得与任一世界读取根、讨论根或 Agent Session 根重叠，服务与底层存储由可信调用方持有。检查结果是关联线索和覆盖范围，不代表自动完成语义冲突判断、用户确认或提交。
 
-可信应用可通过 [`world-review.ts`](world-review.ts) 读取审阅全文和逐项正文差异，用于呈现用户选择；审阅和确认服务的身份、持久化与拒绝条件见[世界初始化业务说明](../../packages/world-init/README.md)。确认必须由可信应用接收明确用户动作，不能将确认服务作为 Agent 工具装配。
+可信应用可通过 [`world-review.ts`](../../packages/workbench/src/world/world-review.ts) 读取审阅全文和逐项正文差异，用于呈现用户选择；审阅和确认服务的身份、持久化与拒绝条件见[世界初始化业务说明](../../packages/world-init/README.md)。确认必须由可信应用接收明确用户动作，不能将确认服务作为 Agent 工具装配。
 
 可信应用持有的受控发布服务按确认清单逐项执行，并向调用方返回发布及目录状态；部分失败须展示实际结果，后续目标重新检查并取得新的用户确认。发布服务和恢复选择不注册为模型工具，目录简介由负责人另行更新。装配和恢复约束见[世界初始化业务说明](../../packages/world-init/README.md)。
 
@@ -146,7 +146,7 @@ pnpm run writer-agent-example [provider]
 | tests/ | 应用入口与命令行交互测试。 |
 
 
-[world-initialization-entry.ts](world-initialization-entry.ts) 的 `openWorldInitializationWorkflow` 是可信 Node.js 应用装配入口：调用方提供完整世界、现有隔离目录、本机文件后端、成果适配器、模块存储及全部 Session 根；入口组装协调器、讨论、检查、审阅、发布、任务和恢复服务，并返回交互 API 与异步关闭函数。调用方负责模型配置、借用资源及将确认动作绑定到真实用户；接口不实现独立图形界面。讨论启动前复核任务的第一版判断及 Session 关联，讨论 Agent 使用原有只读装配；检查、确认、发布和恢复通过可信应用显式调用。启动失败回收已打开资源，Agent 清理失败时保留业务资源和协调占用。
+[world-initialization-entry.ts](../../packages/workbench/src/world/world-initialization-entry.ts) 的 `openWorldInitializationWorkflow` 是可信 Node.js 应用装配入口：调用方提供完整世界、现有隔离目录、本机文件后端、成果适配器、模块存储及全部 Session 根；入口组装协调器、讨论、检查、审阅、发布、任务和恢复服务，并返回交互 API 与异步关闭函数。调用方负责模型配置、借用资源及将确认动作绑定到真实用户；接口不实现独立图形界面。讨论启动前复核任务的第一版判断及 Session 关联，讨论 Agent 使用原有只读装配；检查、确认、发布和恢复通过可信应用显式调用。启动失败回收已打开资源，Agent 清理失败时保留业务资源和协调占用。
 
 最终审阅和交付通过可信交互 API 调用；应用须向用户展示正文、候选和未覆盖项，接收逐项暂留、知悉及明确完成动作。交付记录保留历史正文；完成后修改不会改写该记录。存储目录、拒绝条件和保守限制见[世界初始化业务说明](../../packages/world-init/README.md)。
 

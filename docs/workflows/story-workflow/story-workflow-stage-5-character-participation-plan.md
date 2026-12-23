@@ -49,14 +49,14 @@
 | 角色创建与委派 | `createCharacterAgent` 使用本机适配器，调用者销毁实例。`delegate_character` 以 `characterId` 参数启动新实例并等待释放。角色提示词使用明确提供的材料，当前不读档案。角色预设含示例记忆，故事装配需移除。用 `AgentManager` 可持有子故事内的实例，Agent Loop 能串行继续自身的内存 Session。见[角色创建](../../../packages/agents/src/story/character/runtime.ts)、[角色委派](../../../packages/agents/src/story/character/tools/delegate-character.ts)和[角色预设](../../../packages/agents/src/story/character/preset.ts)。 |
 | 人物档案 | 调用方从经过校验的世界配置选择人物负责人，档案读取由该负责人的 `CharacterStore` 按正式 ID 执行。`readVersioned` 返回当前资料和原文 SHA-256，候选不进入当前视图。档案格式 1 自身无世界 ID，应用需要用负责人真实根与世界配置绑定。借用的存储由原所有者关闭。见[人物存储](../../../packages/agents/plugins/character/store.ts#L39)。 |
 | 场景 | 可信模拟器在直接演绎时取得运行和故事身份，场景设置保存后可按运行、故事和场景 ID 重读。只有处境和准备文本及可选地图证据，未包含参与名单和逐角色授权。接入点位于场景保存之后、结果结算之前。见场景入口（`54b352d:src/story-workflow/legacy/scene/scenes.ts`）及模拟职责（`54b352d:src/story-workflow/legacy/story/simulation.ts`）。 |
-| 固定资料 | 第四阶段集成用例可重建闭门交付、曲水城位置、商队已抵达的固定事件、城门地图缺口和临时等候点的采纳证据。第五阶段需另建有固定身份的守卫与领队档案、逐角色位置与知悉依据、货物风险及传闻条目。提示词白名单见[曲水城的验收资料](#曲水城的验收资料)。见[第四阶段集成用例](../../../src/app/tests/initialization-delivery-e2e.test.ts)。 |
+| 固定资料 | 第四阶段集成用例可重建闭门交付、曲水城位置、商队已抵达的固定事件、城门地图缺口和临时等候点的采纳证据。第五阶段需另建有固定身份的守卫与领队档案、逐角色位置与知悉依据、货物风险及传闻条目。提示词白名单见[曲水城的验收资料](#曲水城的验收资料)。见[第四阶段集成用例](../../../packages/workbench/src/world/tests/initialization-delivery-e2e.test.ts)。 |
 
 ### 2. 绑定参与请求与角色身份
 
 - **输入与动作。** 以同一世界下已保存、待演绎的城门场景为入口。子导演提出候选角色及当前参与契机，应用在该场景获准候选中解析正式 `characterId`，核对 `worldId`、`runId`、`storyId`、`sceneId` 与人物档案版本。请求只描述处境和回应机会，角色可自主选择如何参与。优先使用现有场景创建后的应用边界承接请求。
 - **交付及验收。** 得到可单独核查的参与请求，先用固定身份验证两人分别绑定到正确档案。测试同名异世界、未知角色、无权、缺失或过期档案、错场景与重复请求，均在启动模型前处理。请求记录和 Agent 实例使用独立身份。
 
-实际入口为 `bindStoryCharacters` 和 `selectStoryCharacters`。固定替身在第四阶段场景创建后选择角色，验证候选边界及重复邀请。见[应用说明](../../../src/app/README.md)和[固定替身用例](../../../src/app/tests/initialization-delivery-e2e.test.ts)。
+实际入口为 `bindStoryCharacters` 和 `selectStoryCharacters`。固定替身在第四阶段场景创建后选择角色，验证候选边界及重复邀请。见[应用说明](../../../src/app/README.md)和[固定替身用例](../../../packages/workbench/src/world/tests/initialization-delivery-e2e.test.ts)。
 
 ### 3. 组装逐角色认知输入
 
@@ -86,12 +86,12 @@
 
 #### 固定替身验证
 
-[双世界集成用例](../../../src/app/tests/initialization-delivery-e2e.test.ts)在已采用地图补充的城门场景中装配守卫和领队。守卫连续两次调用只装配一次，领队使用不同插件和会话。撤回守卫的闭门规则授权后重建会话。领队可私语或不参与，私语文本仅出现在场景响应记录中，守卫输入没有因此新增内容。实测并发重复、资料越权、无效响应、失败、取消、超时和结果未知的占用。关停初始化应用和角色运行器后，重开角色资料服务并按场景重读参与视图及获准的私有记录。核对角色档案、地图和交付版本，旧故事流程继续可用。
+[双世界集成用例](../../../packages/workbench/src/world/tests/initialization-delivery-e2e.test.ts)在已采用地图补充的城门场景中装配守卫和领队。守卫连续两次调用只装配一次，领队使用不同插件和会话。撤回守卫的闭门规则授权后重建会话。领队可私语或不参与，私语文本仅出现在场景响应记录中，守卫输入没有因此新增内容。实测并发重复、资料越权、无效响应、失败、取消、超时和结果未知的占用。关停初始化应用和角色运行器后，重开角色资料服务并按场景重读参与视图及获准的私有记录。核对角色档案、地图和交付版本，旧故事流程继续可用。
 
 `pnpm run build`、`pnpm run typecheck`、`pnpm exec tsc -p tsconfig.test.json` 通过。正式构建入口可加载 `bindStoryCharacters`、`selectStoryCharacters` 和 `openStoryCharacterRuntime`。以下命令通过 47 项相关测试。验收未调用真实模型。
 
 以下命令记录历史版本的验收过程。
 
 ```powershell
-node --test ".test-dist/story-workflow/legacy/tests/*.test.js" .test-dist/app/tests/initialization-delivery-e2e.test.js packages/agents/plugins/character/.test-dist/tests/character-store.test.js packages/agents/.test-dist/src/story/character/tests/character-system-prompt.test.js
+node --test ".test-dist/story-workflow/legacy/tests/*.test.js" packages/workbench/.test-dist/src/world/tests/initialization-delivery-e2e.test.js packages/agents/plugins/character/.test-dist/tests/character-store.test.js packages/agents/.test-dist/src/story/character/tests/character-system-prompt.test.js
 ```

@@ -110,6 +110,9 @@ importers:
       '@fly-novel/util':
         specifier: workspace:*
         version: link:packages/util
+      '@fly-novel/workbench':
+        specifier: workspace:*
+        version: link:packages/workbench
       '@fly-novel/world-basics-system-prompt':
         specifier: workspace:*
         version: link:packages/agents/prompts/world-basics-system-prompt
@@ -1037,6 +1040,58 @@ importers:
         version: 4.6.5
 
   packages/util: {}
+
+  packages/workbench:
+    dependencies:
+      '@deepseek-ai/cordis':
+        specifier: ^4.0.2
+        version: 4.0.2
+      '@fly-novel/agents':
+        specifier: workspace:*
+        version: link:../agents
+      '@fly-novel/character':
+        specifier: workspace:*
+        version: link:../agents/plugins/character
+      '@fly-novel/fs-local':
+        specifier: workspace:*
+        version: link:../harness/plugins/fs/fs-local
+      '@fly-novel/harness':
+        specifier: workspace:*
+        version: link:../harness
+      '@fly-novel/llm':
+        specifier: workspace:*
+        version: link:../llm
+      '@fly-novel/session-persistence':
+        specifier: workspace:*
+        version: link:../harness/plugins/session-persistence
+      '@fly-novel/util':
+        specifier: workspace:*
+        version: link:../util
+      '@fly-novel/world-init':
+        specifier: workspace:*
+        version: link:../world-init
+      yaml:
+        specifier: ^2.9.1
+        version: 2.9.1
+      zod:
+        specifier: ^4.6.5
+        version: 4.6.5
+    devDependencies:
+      '@fly-novel/history':
+        specifier: workspace:*
+        version: link:../agents/plugins/history
+      '@fly-novel/map':
+        specifier: workspace:*
+        version: link:../agents/plugins/map
+      '@fly-novel/organization':
+        specifier: workspace:*
+        version: link:../agents/plugins/organization
+      '@fly-novel/session':
+        specifier: workspace:*
+        version: link:../harness/plugins/session
+      '@fly-novel/system-prompt':
+        specifier: workspace:*
+        version: link:../harness/plugins/system-prompt
 
   packages/world-init:
     dependencies:

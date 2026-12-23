@@ -25,7 +25,7 @@
 | 角色参与 | `bindStoryCharacters`、`selectStoryCharacters` 和 `openStoryCharacterRuntime` 支持逐角色授权及串行复用。场景视图 `list` 已有可感知字段和参与 ID，私有内容分开读取。需建立按感知和调度直接签发下一次邀请的可信入口。 |
 | 场景结果 | `simulateStory` 持有取消信号与场景结果回调，场景结果与子故事回报各自保存。新互动可在可信模拟器端逐步接入，场景结算继续使用原有业务出口。第五阶段结果格式保留。 |
 
-曲水城固定交付与地图提案来自[双世界集成用例](../../../src/app/tests/initialization-delivery-e2e.test.ts)。补充的时点依据由固定替身指定：第一次发言时领队与守卫在门外同侧，副手隔门且不可听；公开发言时守卫与领队面对面，副手在门缝附近只能听到片段；第三种条件将副手可听性标为待确认。副手用隔离档案创建并在该次运行中固定 ID。生产调用方提供等价的场景依据及其版本。
+曲水城固定交付与地图提案来自[双世界集成用例](../../../packages/workbench/src/world/tests/initialization-delivery-e2e.test.ts)。补充的时点依据由固定替身指定：第一次发言时领队与守卫在门外同侧，副手隔门且不可听；公开发言时守卫与领队面对面，副手在门缝附近只能听到片段；第三种条件将副手可听性标为待确认。副手用隔离档案创建并在该次运行中固定 ID。生产调用方提供等价的场景依据及其版本。
 
 ### 2. 建立场景事件和记录映射
 
@@ -62,12 +62,12 @@
 
 #### 固定替身验证
 
-[双世界集成用例](../../../src/app/tests/initialization-delivery-e2e.test.ts)在曲水城城门场景贯通四个互动事件。领队私语时副手未收到，守卫公开发言时副手只听到「门外」。第二轮只唤起领队，副手在第三轮取得独立触发后才收到此前获准的片段。含两种发言渠道的响应须逐条提供听闻条件，副手的实际模型输入缺少两段私语和未听清的部分。行动记录区分规则拒绝、阻碍后果、成功与未决。缺少已经调度的角色结果时，重开入口返回待核查，补回原结果后按照原身份继续。场景版本 2 重读核对完整互动链。
+[双世界集成用例](../../../packages/workbench/src/world/tests/initialization-delivery-e2e.test.ts)在曲水城城门场景贯通四个互动事件。领队私语时副手未收到，守卫公开发言时副手只听到「门外」。第二轮只唤起领队，副手在第三轮取得独立触发后才收到此前获准的片段。含两种发言渠道的响应须逐条提供听闻条件，副手的实际模型输入缺少两段私语和未听清的部分。行动记录区分规则拒绝、阻碍后果、成功与未决。缺少已经调度的角色结果时，重开入口返回待核查，补回原结果后按照原身份继续。场景版本 2 重读核对完整互动链。
 
 `pnpm run build`、正式构建入口加载、`pnpm run typecheck` 和 `pnpm exec tsc -p tsconfig.test.json` 通过。以下命令通过 47 项相关测试。验收使用固定替身。
 
 以下命令记录历史版本的验收过程。
 
 ```powershell
-node --test ".test-dist/story-workflow/legacy/tests/*.test.js" .test-dist/app/tests/initialization-delivery-e2e.test.js packages/agents/plugins/character/.test-dist/tests/character-store.test.js packages/agents/.test-dist/src/story/character/tests/character-system-prompt.test.js
+node --test ".test-dist/story-workflow/legacy/tests/*.test.js" packages/workbench/.test-dist/src/world/tests/initialization-delivery-e2e.test.js packages/agents/plugins/character/.test-dist/tests/character-store.test.js packages/agents/.test-dist/src/story/character/tests/character-system-prompt.test.js
 ```

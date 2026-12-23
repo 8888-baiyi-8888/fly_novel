@@ -24,7 +24,7 @@ import {
 } from '@fly-novel/story-workflow'
 import { loadConfiguredAdapter } from '@fly-novel/agents/model'
 import { createStoryPlan, openStoryExecution } from '../../story-workflow.js'
-import { isMissing, requireDirectory } from '../world-storage.js'
+import { isMissing, requireDirectory } from '@fly-novel/workbench'
 import { storyRunSchema, type CreateStoryRun, type StoryRun, type StoryAction, type StoryDelivery } from './types.js'
 
 const uuid = z.uuid()

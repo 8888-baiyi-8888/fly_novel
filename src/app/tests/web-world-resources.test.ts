@@ -4,7 +4,7 @@ import { readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { test } from 'node:test'
 import { fixture } from './writing/workspace-fixture.js'
-import { openWorldResources } from '../web/world-resources.js'
+import { openWorldResources } from '@fly-novel/workbench'
 
 test('目录和详情只读取指定世界交付，且相同资料目标的链接不能跨世界复用', async t => {
   const sample = await fixture(t, [{ id: randomUUID(), name: '测试人物' }])

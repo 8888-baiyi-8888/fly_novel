@@ -3,7 +3,7 @@ import { lstat, mkdir, readFile, readdir, realpath, writeFile } from 'node:fs/pr
 import { join } from 'node:path'
 import { z } from 'zod'
 import { readDeliveredWorldSnapshot, initializeCatalog } from '@fly-novel/world-init'
-import { initializationDirectories, initializationWorld } from '../world-initialization-layout.js'
+import { initializationDirectories, initializationWorld } from './world-initialization-layout.js'
 import { validateWorldInitializationWorkspace } from '@fly-novel/agents'
 import type { ManagedWorld, WorldSummary } from './types.js'
 

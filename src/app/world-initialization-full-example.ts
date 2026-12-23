@@ -5,8 +5,15 @@ import { Context } from '@deepseek-ai/cordis'
 import type { Agent } from '@fly-novel/harness'
 import { LocalFileSystem } from '@fly-novel/fs-local'
 import { loadConfiguredAdapter } from '@fly-novel/agents/model'
-import { openWorldInitializationWorkflow } from './world-initialization-entry.js'
-import { observeWorldInitializationProgress } from './world-initialization-progress.js'
+import {
+  openWorldInitializationWorkflow,
+  observeWorldInitializationProgress,
+  initializationDirectories,
+  initializationOwners as ownerIds,
+  initializationRoots,
+  initializationWorld,
+  inspectInitialWorkspaceResume,
+} from '@fly-novel/workbench'
 import {
   initializeCatalog,
   readCatalog,
@@ -22,8 +29,6 @@ import {
   reviewSchema,
   batchSchema,
 } from '@fly-novel/world-init'
-import { initializationDirectories, initializationOwners as ownerIds, initializationRoots, initializationWorld } from './world-initialization-layout.js'
-import { inspectInitialWorkspaceResume } from './world-initialization-resume.js'
 
 /** 修改这些字符串即可替换样例中的用户输入；确认均为程序模拟。 */
 export const sampleInput = {

@@ -1,0 +1,35 @@
+{
+  "name": "@fly-novel/workbench",
+  "version": "0.0.0",
+  "private": true,
+  "type": "commonjs",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json"
+  },
+  "dependencies": {
+    "@fly-novel/fs-local": "workspace:*",
+    "@fly-novel/session-persistence": "workspace:*",
+    "@fly-novel/util": "workspace:*",
+    "@fly-novel/world-init": "workspace:*",
+    "@fly-novel/harness": "workspace:*",
+    "@fly-novel/llm": "workspace:*",
+    "@deepseek-ai/cordis": "^4.0.2",
+    "@fly-novel/character": "workspace:*",
+    "yaml": "^2.9.1",
+    "@fly-novel/agents": "workspace:*",
+    "zod": "^4.6.5"
+  },
+  "devDependencies": {
+    "@fly-novel/map": "workspace:*",
+    "@fly-novel/history": "workspace:*",
+    "@fly-novel/organization": "workspace:*",
+    "@fly-novel/system-prompt": "workspace:*",
+    "@fly-novel/session": "workspace:*"
+  }
+}

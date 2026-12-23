@@ -186,6 +186,9 @@
       ],
       "@fly-novel/agents/model": [
         "./packages/agents/src/shared/model/call-llm.ts"
+      ],
+      "@fly-novel/workbench": [
+        "./packages/workbench/src/index.ts"
       ]
     }
   },

@@ -30,7 +30,7 @@
 
 ### 1. 核查配置、交付和可用读取入口
 
-**输入与动作。** 从故事入口反查规划、导演调用和场景设置的真实输入，再沿[世界初始化入口](../../../src/app/world-initialization-entry.ts)、[交付读取](../../../packages/world-init/src/recovery/delivery.ts)、资料目录、地图存储和地图 Agent 追踪调用关系。盘点世界 ID、交付 ID、目录、权限、资源生命周期和可重用测试。用现有固定数据核查一份城门资料的正文、版本及交付范围。
+**输入与动作。** 从故事入口反查规划、导演调用和场景设置的真实输入，再沿[世界初始化入口](../../../packages/workbench/src/world/world-initialization-entry.ts)、[交付读取](../../../packages/world-init/src/recovery/delivery.ts)、资料目录、地图存储和地图 Agent 追踪调用关系。盘点世界 ID、交付 ID、目录、权限、资源生命周期和可重用测试。用现有固定数据核查一份城门资料的正文、版本及交付范围。
 
 **本步交付。** 可核对的配置和资料清单，写明每类来源的读取者、选择者、版本、可见范围和失败方式。确定曲水城最小输入及验收数据来源。
 
@@ -41,8 +41,8 @@
 | 来源 | 选择者、读取入口与版本 | 授权、失败方式及复用边界 |
 | --- | --- | --- |
 | 世界配置 | 可信调用方提供完整世界配置列表并指定 `worldId`。`validateWorldWorkspaceConfigs` 校验并固定读取根、已确认资料根、目录保护根、主 Agent 和专用 Agent 的专属根。世界绑定使用 ID 与完整配置。 | 重复身份、缺失目录、非真实路径、越界和重叠配置会被拒绝。可复用配置校验，故事运行仍需绑定世界并由应用选定允许读取的资料。见[世界配置](../../../packages/world-init/src/workspace/config.ts#L55)。 |
-| 初始化交付 | 可信调用方指定世界、各业务记录根、Session 根和交付 UUID。`openWorldInitializationWorkflow` 返回 `workflow`，由 `workflow.readDelivery(id)` 读取 `<delivery>/deliveries/<id>.json`。返回值含交付文件 `FsVersion`、格式版本 1、`reviewVersion` 及各所选正文的来源版本和摘要。 | 读取校验外层世界与交付 ID、文件边界及记录格式。文件缺失、路径失配、重复键、未知版本、编码或大小异常及读取期间变化都会拒绝。现有入口需要整套初始化业务服务与协调器。调用方等待 `opened.close()`，文件后端、模块存储和 Session 服务由借出者关闭。见[应用装配](../../../src/app/world-initialization-entry.ts#L23)、[交付读取](../../../packages/world-init/src/recovery/delivery.ts#L239)及[固定替身重开测试](../../../src/app/tests/initialization-delivery-e2e.test.ts#L107)。 |
-| 交付范围与历史正文 | `review.artifacts` 保存选定 `target`、来源 `version`、完整 `content` 与 SHA-256 `digest`。正文或 `notes` 可保留留白。`uncovered` 与 `acknowledgedUncovered` 分别记录未覆盖项与知悉决定。`deferred` 保存暂留候选的 ID、版本、目标和摘要。 | 重读返回历史快照，当前读入口没有逐项重算正文摘要或复核当前正文。候选正文需按候选身份另读。实现明确把目录及登记成果状态列入交付未复核范围，已交付的模块正文仍可保留 `suggested`。见[交付结构](../../../packages/world-init/src/recovery/delivery.ts#L19)、[未覆盖项](../../../packages/world-init/src/recovery/delivery.ts#L133)及[暂留测试](../../../src/app/tests/recovery-orchestrator.test.ts#L77)。 |
+| 初始化交付 | 可信调用方指定世界、各业务记录根、Session 根和交付 UUID。`openWorldInitializationWorkflow` 返回 `workflow`，由 `workflow.readDelivery(id)` 读取 `<delivery>/deliveries/<id>.json`。返回值含交付文件 `FsVersion`、格式版本 1、`reviewVersion` 及各所选正文的来源版本和摘要。 | 读取校验外层世界与交付 ID、文件边界及记录格式。文件缺失、路径失配、重复键、未知版本、编码或大小异常及读取期间变化都会拒绝。现有入口需要整套初始化业务服务与协调器。调用方等待 `opened.close()`，文件后端、模块存储和 Session 服务由借出者关闭。见[应用装配](../../../packages/workbench/src/world/world-initialization-entry.ts#L23)、[交付读取](../../../packages/world-init/src/recovery/delivery.ts#L239)及[固定替身重开测试](../../../packages/workbench/src/world/tests/initialization-delivery-e2e.test.ts#L107)。 |
+| 交付范围与历史正文 | `review.artifacts` 保存选定 `target`、来源 `version`、完整 `content` 与 SHA-256 `digest`。正文或 `notes` 可保留留白。`uncovered` 与 `acknowledgedUncovered` 分别记录未覆盖项与知悉决定。`deferred` 保存暂留候选的 ID、版本、目标和摘要。 | 重读返回历史快照，当前读入口没有逐项重算正文摘要或复核当前正文。候选正文需按候选身份另读。实现明确把目录及登记成果状态列入交付未复核范围，已交付的模块正文仍可保留 `suggested`。见[交付结构](../../../packages/world-init/src/recovery/delivery.ts#L19)、[未覆盖项](../../../packages/world-init/src/recovery/delivery.ts#L133)及[暂留测试](../../../packages/workbench/src/world/tests/recovery-orchestrator.test.ts#L77)。 |
 | 资料目录和当前正文 | 可信装配以同世界 `agentId` 绑定 `CatalogService`。`read`、`search` 定位登记项。`readSharedSource(path, revision)` 按登记负责人解析实际文件，返回正文、实际摘要和 `current` 或 `stale`。后续页使用同一目录版本和 `nextOffset`。 | 文件须位于登记负责人的专属目录。共享读取允许同世界跨负责人读取登记正文，`readSource` 仅给本人签发更新凭据。应用须另行限制本轮可读路径。旧 revision、越权路径、文件缺失、超限及编码错误有不同失败方式。绑定由使用者关闭，服务及后端由装配方关闭。见[目录服务](../../../packages/world-init/src/workspace/catalog/service.ts#L87)及[路径校验](../../../packages/world-init/src/workspace/catalog/path.ts#L19)。 |
 | 模块业务读取 | 可信应用按世界、负责人及业务 ID 使用 `MapStore.readOverview/readPlace/readConnection` 和 `MapQueries`。发展规划使用 `DevelopmentStore.readDocument(kind, id)`，初始局势使用 `SituationStore.readStart/readOverview/readSituation`。模块读返回正文、路径及文件版本。 | 地图核对身份、格式、父级图和查询版本。只读模式限制写入，地点范围仍由应用筛选。`SharedMapStorage` 由可信装配持有并关闭，借用者不关闭。初始局势可提供初始化起点，故事入口尚缺当前可信事件来源。见[地图存储](../../../packages/agents/plugins/map/store.ts#L229)、[共享句柄](../../../packages/world-init/src/storage/map.ts#L7)、[发展读取](../../../packages/agents/plugins/world-development/store.ts#L128)及[局势读取](../../../packages/agents/plugins/initial-situation/store.ts#L109)。 |
 | 地图 Agent | 初始化普通委派由可信装配选择地图预设、世界和负责人，并可借用共享地图存储。工具包含地图读取、局部查询、坐标和连通查询，也包含创建概览、地点、连通和更新连通。另配文件读搜，可选配目录登记、更新和移除。初始化讨论模式使用专用的只读子 Agent 装配。 | 普通入口要求可写地图存储，文件沙箱的写根为负责人目录。可复用 Agent 身份、取消与释放、只读地图工具和地图查询。场景补充仍需限定地点、文件与目录访问，且缺少结构化提案返回。调用方等待 `dispose()`，外层装配关闭借出的存储。见[地图 Agent](../../../packages/agents/src/world/map/runtime.ts#L52)、[初始化委派](../../../packages/agents/src/world/world-initialization/runtime.ts#L386)及[地图工具](../../../packages/agents/plugins/map/tools.ts#L30)。 |
@@ -83,7 +83,7 @@
 
 **完成标准。** 重开后能重读同一交付及所选内容。拒绝同名异世界、错误交付 ID、无权、未知版本和损坏。缺少交付的旧工作区保留现状并明确报告缺失，第三阶段的固定输入路径仍可使用。
 
-`bindStoryWorld` 借用初始化应用的交付读取函数，完整比对世界配置并固定交付 ID 和目标白名单。读取时沿用交付格式校验，再核对嵌套审阅身份与所选正文摘要。应用保留清理责任，故事绑定不额外占用目录或持有后端。见故事资料入口（`54b352d:src/story-workflow/legacy/world/story-world-materials.ts`）及[固定替身重开测试](../../../src/app/tests/initialization-delivery-e2e.test.ts)。
+`bindStoryWorld` 借用初始化应用的交付读取函数，完整比对世界配置并固定交付 ID 和目标白名单。读取时沿用交付格式校验，再核对嵌套审阅身份与所选正文摘要。应用保留清理责任，故事绑定不额外占用目录或持有后端。见故事资料入口（`54b352d:src/story-workflow/legacy/world/story-world-materials.ts`）及[固定替身重开测试](../../../packages/workbench/src/world/tests/initialization-delivery-e2e.test.ts)。
 
 ### 3. 接入当前资料并形成导演输入
 
@@ -135,7 +135,7 @@
 
 #### 固定替身验证
 
-[初始化与故事集成用例](../../../src/app/tests/initialization-delivery-e2e.test.ts)用两个隔离世界生成夜间闭门交付，以固定商贸方向和商队已到达事件启动故事。当前地图有曲水城概况，缺少城门和车队等候点。子导演提出场景地图需求，地图 Agent 提交北门外高地提案，可信审阅确认本场景的临时等候方案并保存结果。`readStorySceneWorldEvidence` 在关闭初始化应用后独立重读交付版本、当前地图目录摘要、核查和提案采纳。集成用例比较前后地图与交付并检查旧 revision、交付越权、未知交付版本、正文损坏、异地点提案、拒绝采纳和场景证据失配。
+[初始化与故事集成用例](../../../packages/workbench/src/world/tests/initialization-delivery-e2e.test.ts)用两个隔离世界生成夜间闭门交付，以固定商贸方向和商队已到达事件启动故事。当前地图有曲水城概况，缺少城门和车队等候点。子导演提出场景地图需求，地图 Agent 提交北门外高地提案，可信审阅确认本场景的临时等候方案并保存结果。`readStorySceneWorldEvidence` 在关闭初始化应用后独立重读交付版本、当前地图目录摘要、核查和提案采纳。集成用例比较前后地图与交付并检查旧 revision、交付越权、未知交付版本、正文损坏、异地点提案、拒绝采纳和场景证据失配。
 
 参照[项目的 DeepSeek Harness 对照记录](../../modules/agents/tool-subagent-development-plan.md)，两条路径都由可信装配选择预设，前台等待结果并释放实例，取消由调用方传入。阶段四由应用根据已保存的地图缺口触发，地图 Agent 只接收选定正文且工具集为空。应用将输出校验为结构化提案，通过核查 ID 和采纳记录保存业务证据。项目对照记录中的通用委派则通过父 Agent 工具触发，工具执行结果交回父 Loop。
 
@@ -144,5 +144,5 @@
 以下命令记录历史版本的验收过程。
 
 ```powershell
-node --test ".test-dist/story-workflow/legacy/tests/*.test.js" .test-dist/app/tests/initialization-delivery-e2e.test.js packages/world-init/.test-dist/src/workspace/catalog/tests/catalog-service.test.js packages/agents/plugins/map/.test-dist/tests/map-store.test.js packages/agents/plugins/map/.test-dist/tests/map-query.test.js
+node --test ".test-dist/story-workflow/legacy/tests/*.test.js" packages/workbench/.test-dist/src/world/tests/initialization-delivery-e2e.test.js packages/world-init/.test-dist/src/workspace/catalog/tests/catalog-service.test.js packages/agents/plugins/map/.test-dist/tests/map-store.test.js packages/agents/plugins/map/.test-dist/tests/map-query.test.js
 ```

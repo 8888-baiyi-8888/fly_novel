@@ -355,7 +355,7 @@ packages/agents/src/story/scene-director/
 #### 5.2.3 迁移期间和收尾
 
 - [根测试配置](../../tsconfig.test.json)在过渡期间编译剩余旧测试。各 Node 项目将测试编译到各自的 `.test-dist/`。若项目根已有端到端测试，保留其独立编译归属。仅在没有消费者后移除旧配置。跨包生产能力通过公开入口加载，避免同一进程加载两份服务。
-- 更新 [批次恢复](../../packages/world-init/tests/batch-process-recovery.test.ts)、[交付集成](../../src/app/tests/initialization-delivery-e2e.test.ts)、[完整样例](../../src/app/tests/world-initialization-full-example.test.ts)中的 `.test-dist` 引用和[故事正式产物测试](../../src/app/tests/story-workflow-release.cjs)中的 `dist/app` 引用。同步所有专项脚本和聚焦命令，检查 `require.resolve`、`createRequire`、相对夹具路径与 CommonJS 模型替身确实命中目标模块。
+- 更新 [批次恢复](../../packages/world-init/tests/batch-process-recovery.test.ts)、[交付集成](../../packages/workbench/src/world/tests/initialization-delivery-e2e.test.ts)、[完整样例](../../src/app/tests/world-initialization-full-example.test.ts)中的 `.test-dist` 引用和[故事正式产物测试](../../src/app/tests/story-workflow-release.cjs)中的 `dist/app` 引用。同步所有专项脚本和聚焦命令，检查 `require.resolve`、`createRequire`、相对夹具路径与 CommonJS 模型替身确实命中目标模块。
 - `test:story-workflow-release` 保持先构建再加载 Workbench 正式产物。`test:deepseek`、`test:scene-runtime-real`、`test:story-workflow-real` 属于手工验收。`test:scene-runtime` 包含真实模型步骤，离线聚焦验证只运行其中的自动测试部分。保留 `FLY_NOVEL_REAL_LLM_TEST` 等现有开关。
 
 ### 5.3 长期架构约束的维护位置

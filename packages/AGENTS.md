@@ -12,3 +12,4 @@
 - [world-init](world-init/AGENTS.md) 负责世界工作区、受控发布、恢复与交付。
 - [story-workflow](story-workflow/AGENTS.md) 负责故事与场景执行、查询、恢复和结算。
 - [novel-writing](novel-writing/AGENTS.md) 负责小说、章节、评估与批次进度。
+- [workbench](workbench/AGENTS.md) 统一装配业务操作与任务。

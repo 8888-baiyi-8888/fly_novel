@@ -93,7 +93,8 @@
     "@fly-novel/harness": "workspace:*",
     "@fly-novel/world-init": "workspace:*",
     "@fly-novel/story-workflow": "workspace:*",
-    "@fly-novel/novel-writing": "workspace:*"
+    "@fly-novel/novel-writing": "workspace:*",
+    "@fly-novel/workbench": "workspace:*"
   },
   "private": true
 }

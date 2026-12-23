@@ -8,9 +8,8 @@ import { Context } from '@deepseek-ai/cordis'
 import { jsonlSessionPersistencePlugin } from '@fly-novel/harness'
 import { LlmAdapter, type GenerateOptions, type StreamChunk, type ToolCallId } from '@fly-novel/llm'
 import configured = require('@fly-novel/agents/model')
-import type { WorldInitializationWorkflow as Workflow } from '../world-initialization-workflow.js'
+import { type WorldInitializationWorkflow as Workflow, inspectInitialWorkspaceResume } from '@fly-novel/workbench'
 import { runWorldInitializationFullExample, sampleInput } from '../world-initialization-full-example.js'
-import { inspectInitialWorkspaceResume } from '../world-initialization-resume.js'
 
 class ScriptedModel extends LlmAdapter {
   private step = 0
@@ -133,7 +132,7 @@ test('续跑发现第一版总览时保留记录并拒绝推断第一版完整',
 test('确认已保存后中断，续跑复用候选与审阅并继续发布', { timeout: 30000 }, async t => {
   let calls = 0
   t.mock.method(configured, 'loadConfiguredAdapter', async (provider: string) => ({ provider, model: 'fixed', adapter: new ScriptedModel(calls++ >= 2) }))
-  const { WorldInitializationWorkflow } = await import('../world-initialization-workflow.js')
+  const { WorldInitializationWorkflow } = await import('@fly-novel/workbench')
   const original = WorldInitializationWorkflow.prototype.submit
   const intercept = t.mock.method(WorldInitializationWorkflow.prototype, 'submit', function(this: Workflow, ..._args: Parameters<typeof original>) {
     throw new Error('模拟确认后中断')
@@ -159,7 +158,7 @@ test('确认已保存后中断，续跑复用候选与审阅并继续发布', { 
 test('发布成功后响应丢失，续跑核对已发布正文且不重复发布', { timeout: 30000 }, async t => {
   let calls = 0
   t.mock.method(configured, 'loadConfiguredAdapter', async (provider: string) => ({ provider, model: 'fixed', adapter: new ScriptedModel(calls++ >= 2) }))
-  const { WorldInitializationWorkflow } = await import('../world-initialization-workflow.js')
+  const { WorldInitializationWorkflow } = await import('@fly-novel/workbench')
   const original = WorldInitializationWorkflow.prototype.submit
   const intercept = t.mock.method(WorldInitializationWorkflow.prototype, 'submit', async function(this: Workflow, ...args: Parameters<typeof original>) {
     await original.apply(this, args)
@@ -183,7 +182,7 @@ test('发布成功后响应丢失，续跑核对已发布正文且不重复发�
 test('发布状态不确定时续跑停止并保留记录', { timeout: 30000 }, async t => {
   let calls = 0
   t.mock.method(configured, 'loadConfiguredAdapter', async (provider: string) => ({ provider, model: 'fixed', adapter: new ScriptedModel(calls++ >= 2) }))
-  const { WorldInitializationWorkflow } = await import('../world-initialization-workflow.js')
+  const { WorldInitializationWorkflow } = await import('@fly-novel/workbench')
   const original = WorldInitializationWorkflow.prototype.submit
   const intercept = t.mock.method(WorldInitializationWorkflow.prototype, 'submit', async function(this: Workflow, ...args: Parameters<typeof original>) {
     await original.apply(this, args)
@@ -208,7 +207,7 @@ test('发布状态不确定时续跑停止并保留记录', { timeout: 30000 }, 
 test('存在最终审阅但交付结果不明时不自动重复完成', { timeout: 30000 }, async t => {
   let calls = 0
   t.mock.method(configured, 'loadConfiguredAdapter', async (provider: string) => ({ provider, model: 'fixed', adapter: new ScriptedModel(calls++ >= 2) }))
-  const { WorldInitializationWorkflow } = await import('../world-initialization-workflow.js')
+  const { WorldInitializationWorkflow } = await import('@fly-novel/workbench')
   const intercept = t.mock.method(WorldInitializationWorkflow.prototype, 'completeDelivery', function() { throw new Error('模拟完成响应不确定') })
   const output: string[] = []
   await assert.rejects(runWorldInitializationFullExample(sampleInput, text => output.push(text)), /模拟完成响应不确定/)

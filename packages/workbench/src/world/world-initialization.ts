@@ -6,10 +6,10 @@ import type { Agent } from '@fly-novel/harness'
 import { LocalFileSystem } from '@fly-novel/fs-local'
 import { z } from 'zod'
 import { loadConfiguredAdapter } from '@fly-novel/agents/model'
-import { openWorldInitializationWorkflow } from '../world-initialization-entry.js'
-import { observeWorldInitializationProgress } from '../world-initialization-progress.js'
-import { initializationOwners, initializationRoots, initializationWorld } from '../world-initialization-layout.js'
-import { inspectInitialWorkspaceResume } from '../world-initialization-resume.js'
+import { openWorldInitializationWorkflow } from './world-initialization-entry.js'
+import { observeWorldInitializationProgress } from './world-initialization-progress.js'
+import { initializationOwners, initializationRoots, initializationWorld } from './world-initialization-layout.js'
+import { inspectInitialWorkspaceResume } from './world-initialization-resume.js'
 import {
   withFileDiscussionAdapter,
   candidateSchema,
@@ -29,19 +29,14 @@ const discussionSession = 'overview-discussion'
 const now = () => new Date().toISOString()
 const empty = async () => { throw new Error('此工作区只装配总览候选和已登记资料的文件读取') }
 const uuid = z.uuid()
-const version = z.string().min(1).max(200)
-export const actionSchema = z.discriminatedUnion('action', [
-  z.object({ action: z.literal('generate') }),
-  z.object({ action: z.literal('confirm-draft'), version, confirm: z.literal(true) }),
-  z.object({ action: z.literal('discuss'), prompt: z.string().trim().min(1).max(12000) }),
-  z.object({ action: z.literal('check') }),
-  z.object({ action: z.literal('publish'), id: uuid, version, confirm: z.literal(true),
-    acknowledged: z.array(z.object({ reportId: uuid, scope: z.string().min(1) }).strict()) }),
-  z.object({ action: z.literal('prepare-delivery') }),
-  z.object({ action: z.literal('complete-delivery'), id: uuid, version, confirm: z.literal(true),
-    deferred: z.array(uuid), acknowledged: z.array(z.string().min(1)) }),
-])
-type Action = z.infer<typeof actionSchema>
+type Action =
+  | { action: 'generate' }
+  | { action: 'confirm-draft'; version: string; confirm: true }
+  | { action: 'discuss'; prompt: string }
+  | { action: 'check' }
+  | { action: 'publish'; id: string; version: string; confirm: true; acknowledged: { reportId: string; scope: string }[] }
+  | { action: 'prepare-delivery' }
+  | { action: 'complete-delivery'; id: string; version: string; confirm: true; deferred: string[]; acknowledged: string[] }
 type Entry = { value: ManagedWorld; directory: string }
 
 async function open(entry: Entry) {

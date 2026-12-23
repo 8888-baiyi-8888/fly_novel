@@ -85,7 +85,7 @@ test('双世界隔离发布并交付初始化资料，进程中断后恢复', { 
     if (world.worldId === names[0]) {
       const script = `
         const { Context } = require('@deepseek-ai/cordis'); const { LocalFileSystem } = require('@fly-novel/fs-local');
-        const { openWorldInitializationWorkflow } = require('./.test-dist/app/world-initialization-entry.js');
+        const { openWorldInitializationWorkflow } = require('@fly-novel/workbench');
         const { withFileDiscussionAdapter } = require('@fly-novel/world-init');
         const x = JSON.parse(process.argv[1]);
         (async () => {
