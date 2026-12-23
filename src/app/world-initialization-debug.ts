@@ -1,5 +1,5 @@
 import { createInterface } from 'node:readline'
-import { createWorldInitializationAgent } from './agents/index.js'
+import { createWorldInitializationAgent } from '@fly-novel/agents'
 
 /** 使用同一个主 Agent，在终端中直接输入构想并显示回复。 */
 export async function debugWorldInitialization(): Promise<void> {

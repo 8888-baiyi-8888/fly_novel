@@ -1,5 +1,3 @@
-export { createWorldInitializationAgent, createWorldInitializationAgentWithWorkspace, createWorldInitializationAgentWithWorldWorkspaces, type WorkspaceCharacterCreatorConfig, type WorkspaceWorldBasicsConfig, type WorkspaceMapAgentConfig, type WorkspaceOrganizationAgentConfig, type WorkspaceHistoryAgentConfig, type WorkspaceInitialSituationAgentConfig, type WorkspaceWorldDevelopmentAgentConfig, type WorkspaceWorldSpecificAgentConfig, type WorldInitializationSessionConfig } from './world-initialization.js'
-export type { WorldInitializationWorkspace } from './world-initialization-workspace.js'
 export { createCharacterAgent } from './character.js'
 export { createDirectorAgent } from './director.js'
 export { createWriterAgent } from './writer.js'

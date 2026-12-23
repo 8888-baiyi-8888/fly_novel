@@ -46,7 +46,7 @@
 
 世界入口配置世界专有内容 Agent 时，其存储也由世界入口持有，并在规划存储之前关闭；独立入口自行持有自己的存储。
 
-共享地图与组织的[真实模型样例](tests/shared-world-storage-real.test.ts)需显式启用真实模型测试及有效的本机模型配置。该样例在隔离目录保存测试成果，结果仍须人工审阅。
+共享地图与组织的[真实模型样例](../../packages/agents/src/world/tests/shared-world-storage-real.test.ts)需显式启用真实模型测试及有效的本机模型配置。该样例在隔离目录保存测试成果，结果仍须人工审阅。
 
 跨模块第一版总览的双世界固定替身及真实模型样例见[整合验证指南](../../docs/cookbook/world-initialization-integration-validation.md)；真实模型样例只覆盖地图、组织、总览与会话恢复。
 
@@ -92,7 +92,7 @@
 
 地图模块的固定替身双世界走查与可选真实模型检查见[地图 Agent 验证指南](../../docs/cookbook/map-agent-validation.md)。真实模型检查使用隔离的临时世界，仅检验指定样例，不等于完整业务验收。
 
-[基础信息端到端测试](tests/world-basics-e2e.test.ts)使用固定模型替身分别走查修仙世界和城邦群的主 Agent 委派、专用 Agent 保存及主 Agent 读取实际待审成果；目录登记、Session 恢复和失败处理分别由[委派测试](tests/world-basics-delegation.test.ts)与[独立入口测试](../../packages/agents/src/world/world-basics/tests/world-basics.test.ts)覆盖。固定替身验证预设执行路径和状态，不证明真实模型正确规划、辨别来源或遵循留白。
+[基础信息端到端测试](../../packages/agents/src/world/tests/world-basics-e2e.test.ts)使用固定模型替身分别走查修仙世界和城邦群的主 Agent 委派、专用 Agent 保存及主 Agent 读取实际待审成果；目录登记、Session 恢复和失败处理分别由[委派测试](../../packages/agents/src/world/tests/world-basics-delegation.test.ts)与[独立入口测试](../../packages/agents/src/world/world-basics/tests/world-basics.test.ts)覆盖。固定替身验证预设执行路径和状态，不证明真实模型正确规划、辨别来源或遵循留白。
 
 `createWorldInitializationAgentWithWorkspace(workspace, characterCreator)` 可选接收可信角色创建配置，为主 Agent 装配 `delegate_character_creator`，通过 `persistent` Provider 委派；原有只读子 Agent 的 `delegate` 继续使用 `spawn`。角色读取根必须与主 Agent 读取视图一致，角色根必须位于视图内且与草稿根和已确认根不重叠，Session 根不能与读取视图重叠。首次成功启动按配置选择创建或恢复，后续委派恢复同一 Session。父 Agent 销毁会取消运行并等待子 Agent 清理。角色目录或 Session 初始化失败时保留已创建数据，调用方按实际状态重新配置；该入口不等于完整共享工作区隔离。
 
@@ -116,15 +116,15 @@
 
 世界入口在启用资料目录时为主 Agent 提供其稳定负责人身份和已装配的负责人委派工具映射；角色创建配置存在时映射到 `delegate_character_creator`，未装配工具的身份不进入映射。检查、委派及复核由主 Agent 根据提示执行，模型不能通过委派参数指定身份、工作区或 Session；职责权限仍由可信绑定控制。
 
-[资料目录对齐端到端测试](tests/catalog-alignment-e2e.test.ts)通过真实主子 Agent、目录工具和 Session，以及固定模型替身验证检查、委派、复核和未配置负责人的部分结果；该测试不验证真实模型是否遵循指引。
+[资料目录对齐端到端测试](../../packages/agents/src/world/tests/catalog-alignment-e2e.test.ts)通过真实主子 Agent、目录工具和 Session，以及固定模型替身验证检查、委派、复核和未配置负责人的部分结果；该测试不验证真实模型是否遵循指引。
 
-[世界工作区装配测试](tests/world-workspace-assembly.test.ts)验证同世界交叉读取、各自写入、跨世界及受保护目录拒绝、角色实例重建和 Session 复用；明确留白目前作为资料文件内容读取，不提供独立的结构化留白状态或业务解释接口。[双世界目录测试](tests/catalog-two-worlds.test.ts)还验证主 Agent 通过目录定位并读取本世界角色成果，成果变化后目录报告过期；这不保证跨文件版本一致或自动恢复生成进度。
+[世界工作区装配测试](../../packages/agents/src/world/tests/world-workspace-assembly.test.ts)验证同世界交叉读取、各自写入、跨世界及受保护目录拒绝、角色实例重建和 Session 复用；明确留白目前作为资料文件内容读取，不提供独立的结构化留白状态或业务解释接口。[双世界目录测试](../../packages/agents/src/world/tests/catalog-two-worlds.test.ts)还验证主 Agent 通过目录定位并读取本世界角色成果，成果变化后目录报告过期；这不保证跨文件版本一致或自动恢复生成进度。
 
-[角色创建集成测试](tests/character-creator-integration.test.ts)使用固定模型替身验证主 Agent 委派、子 Agent 读取世界资料、创建多个角色、恢复 Session、按名称查找和保存待审修改；另验证读取缺失资料时错误和反馈在主子 Agent 之间传递。替身不验证真实模型的角色规划或工具选择能力。
+[角色创建集成测试](../../packages/agents/src/world/tests/character-creator-integration.test.ts)使用固定模型替身验证主 Agent 委派、子 Agent 读取世界资料、创建多个角色、恢复 Session、按名称查找和保存待审修改；另验证读取缺失资料时错误和反馈在主子 Agent 之间传递。替身不验证真实模型的角色规划或工具选择能力。
 
-[持续角色委派测试](tests/world-initialization-persistent-delegation.test.ts)覆盖未装配角色 Agent 时的资料读取、角色委派、子任务失败向主 Agent 传播以及取消和释放。固定模型替身按预设路径调用工具，不能证明真实模型会选择正确工具或完成第一版，也不能证明失败后自动恢复。
+[持续角色委派测试](../../packages/agents/src/world/tests/world-initialization-persistent-delegation.test.ts)覆盖未装配角色 Agent 时的资料读取、角色委派、子任务失败向主 Agent 传播以及取消和释放。固定模型替身按预设路径调用工具，不能证明真实模型会选择正确工具或完成第一版，也不能证明失败后自动恢复。
 
-[世界工作区生命周期测试](tests/world-workspace-lifecycle.test.ts)覆盖主 Agent 生成失败后恢复同一 Session、重新读取已保存成果及继续输入，并验证不同世界的会话隔离；还覆盖角色创建后子任务失败、主子会话恢复、核查已有角色并保存总览。测试使用固定模型替身，不评估模型自主排查质量。
+[世界工作区生命周期测试](../../packages/agents/src/world/tests/world-workspace-lifecycle.test.ts)覆盖主 Agent 生成失败后恢复同一 Session、重新读取已保存成果及继续输入，并验证不同世界的会话隔离；还覆盖角色创建后子任务失败、主子会话恢复、核查已有角色并保存总览。测试使用固定模型替身，不评估模型自主排查质量。
 
 `agent_harness.ts` 提供 Cordis Harness 的独立调试函数 `debugAgentHarness(prompt)`，按角色 Preset 创建 Agent、读取本机 DeepSeek 配置并调用真实 Agent Loop，最后销毁实例。在仓库根目录运行 `pnpm run agent-harness-debug -- "你明天会回来吗？"`，或在 VS Code“运行和调试”中选择“调试 Cordis Agent Harness（DeepSeek）”并按 F5。该调试配置先构建 Agent 包和应用，可在函数、`AgentInstance.run()` 和 `AgentLoopRuntime` 中设置断点。
 

@@ -6,7 +6,7 @@
 
 [讨论服务](../../../packages/world-init/src/discussion/service.ts)以世界和讨论 ID 定位版本 1 记录。候选只有 `active` / `abandoned`，包含目标、基线和候选全文；`readCandidate` 另返回当前正文、当前版本、候选文件版本、`update` 和基线过期状态。候选更新、放弃均比较候选版本，服务没有已提交状态、检查报告、用户选择、确认、发布或提交恢复。人物及其他模块既有候选分属各自存储，不等于讨论候选。
 
-[应用讨论工具](../../../src/app/agents/discussion-tools.ts)由可信应用绑定世界、讨论及授权目标，只提供当前资料 / 候选读取和候选准备；专用子 Agent 的讨论装配不持有初始化写工具。应用仍可通过其他可信入口创建初始化 Agent；[身份占用](../../../packages/world-init/src/workspace/agent-lease.ts)按世界与 Agent 身份而非全世界统一协调。[共享存储](../../../packages/world-init/src/storage/world.ts)按需借用各模块句柄，各存储和讨论服务各有队列。现有队列、身份占用及 `singleWriterProcess` 声明不构成检查、确认到跨模块发布的一体化协调，也不防护其他进程。
+[应用讨论工具](../../../packages/agents/src/world/world-initialization/tools/discussion-tools.ts)由可信应用绑定世界、讨论及授权目标，只提供当前资料 / 候选读取和候选准备；专用子 Agent 的讨论装配不持有初始化写工具。应用仍可通过其他可信入口创建初始化 Agent；[身份占用](../../../packages/world-init/src/workspace/agent-lease.ts)按世界与 Agent 身份而非全世界统一协调。[共享存储](../../../packages/world-init/src/storage/world.ts)按需借用各模块句柄，各存储和讨论服务各有队列。现有队列、身份占用及 `singleWriterProcess` 声明不构成检查、确认到跨模块发布的一体化协调，也不防护其他进程。
 
 第 7 阶段的 `validateCandidate` 等接口校验所属模块的格式、身份、已记录图及部分引用，并不判断语义冲突、用户选择或整个世界的影响。检查范围版本、用户确认凭据和提交记录均需新建；不能把查询版本直接当目标写入版本，也不能只靠提示词控制写权限。
 

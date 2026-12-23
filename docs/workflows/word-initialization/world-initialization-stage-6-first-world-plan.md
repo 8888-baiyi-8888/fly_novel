@@ -7,7 +7,7 @@
 - 世界具有独立于单一主角和小说情节的发展；角色有自己的目标、认知和关系，规划为世界演化提供方向，不预先固定所有行动和结局。项目背景见[项目愿景](../../PROJECT_VISON.md)。
 - 第一版应体现用户构想与重点，允许各部分详略不同；区分用户提供的要求、Agent 建议、未来方向和待定内容，呈现已发现的矛盾与无法判断的事项。地区、势力、规则和角色均按实际需要规划，不组成所有世界必须填写的固定清单。
 - 第一版用于审阅；生成、登记、委派成功或文件写入都不等于用户确认世界事实。局部讨论、整体冲突修复、用户选择后的受控提交和最终完成初始化分别属于后续阶段，不能由本阶段伪装完成。
-- [世界入口](../../../src/app/agents/world-initialization.ts)可由可信应用选择世界并装配共享读取、主 Agent 草稿目录、只读通用子 Agent、可选角色创建 Agent 和资料目录服务。现有生产入口只提供角色创建这一专用子 Agent；其他职责不能因配置里存在某个身份就视为已实现。
+- [世界入口](../../../packages/agents/src/world/world-initialization/runtime.ts)可由可信应用选择世界并装配共享读取、主 Agent 草稿目录、只读通用子 Agent、可选角色创建 Agent 和资料目录服务。现有生产入口只提供角色创建这一专用子 Agent；其他职责不能因配置里存在某个身份就视为已实现。
 - [主 Agent 提示词](../../../packages/agents/prompts/world-initialization-system-prompt/plugin.ts)已有构想理解、规划与留白的职责；[角色委派工具](../../../packages/agents/src/shared/tools/delegate-character-creator.ts)只接收任务文本，结果是建议，子 Agent 不继承父会话。角色 Agent 有独立 Session，角色资料与待审修改按[应用说明](../../../src/app/README.md)维护。
 - [资料目录](../../../packages/world-init/README.md)按世界和负责人登记成果及版本，`catalog_check_page` 检查已登记文件，不自动发现所有文件。普通文件读取及角色资料工具可供获授权 Agent 使用，但目前不存在统一的、与文件路径无关的世界资料查询与读取业务接口；明确留白目前可作为原文保存和读取，不等于已有结构化留白状态。
 - 特殊 Agent 的身份、目录和 Session 由可信应用装配，模型不通过任务参数获得权限。当前依赖单个可信写入进程；路径检查不是系统级隔离。Session 恢复对话历史，不代表长期记忆恢复。
@@ -39,13 +39,13 @@
 
 | 能力 | 实际入口和边界 | 对第六阶段的影响 |
 | --- | --- | --- |
-| 主 Agent | [世界入口](../../../src/app/agents/world-initialization.ts)由可信应用选择世界，装配读取视图、主 Agent 草稿目录、通用只读子 Agent，以及可选的角色创建 Agent 和目录服务。 | 提示词指导理解构想、识别重点和留白；来源标注、方案整合及内容质量不能仅凭提示词视为程序保证。 |
+| 主 Agent | [世界入口](../../../packages/agents/src/world/world-initialization/runtime.ts)由可信应用选择世界，装配读取视图、主 Agent 草稿目录、通用只读子 Agent，以及可选的角色创建 Agent 和目录服务。 | 提示词指导理解构想、识别重点和留白；来源标注、方案整合及内容质量不能仅凭提示词视为程序保证。 |
 | 角色创建 | [角色入口](../../../packages/agents/src/world/character-creator/runtime.ts)绑定世界、稳定身份、角色目录、模型和独立 JSONL Session；可信配置提供默认数量。角色工具支持创建建议、查询和读取，以及为现有角色准备待审修改。 | 角色工具由角色 Agent 使用；用户指定数量优先，未指定时使用可信默认配置。角色关系和任务理解需要行为验证，角色资料保存不代表用户确认。 |
 | 角色委派 | [专用委派工具](../../../packages/agents/src/shared/tools/delegate-character-creator.ts)只接收任务文本，传递取消信号，不继承父会话，并释放子运行句柄。 | 任务须提供必要背景；返回是建议，不能以自由文本中的成功声明代替成果状态。未装配时不存在该工具。 |
 | 文件与目录 | 主 Agent 使用获授权的文件读取、搜索及可选目录工具；角色 Agent 另有角色专用工具。目录查询和分页带版本，检查范围限于已登记成果，简介仅用于定位。具体接口见[世界工作区说明](../../../packages/world-init/README.md)。 | 需要读取实际成果并报告缺失、未登记、读取失败和未覆盖范围。没有统一的路径无关世界资料读取接口，也没有独立结构化留白状态。 |
 | Session 与资源 | 角色入口支持创建或恢复 Session；调用方负责 Agent 取消与释放。世界和身份占用、目录绑定以及清理由可信装配管理。 | Session 恢复对话历史，不是长期记忆；依赖单个可信写入进程，不提供跨进程锁。取消不应被解释为已保存成果自动回滚。 |
 
-现有测试入口包括[持久角色委派测试](../../../src/app/tests/world-initialization-persistent-delegation.test.ts)、[目录协作测试](../../../src/app/tests/catalog-alignment-e2e.test.ts)和[角色委派测试](../../../src/tools/tests/character-delegation.test.ts)。这些测试不能替代第六阶段的完整交付验证；固定模型替身也不能证明真实模型的内容质量。
+现有测试入口包括[持久角色委派测试](../../../packages/agents/src/world/tests/world-initialization-persistent-delegation.test.ts)、[目录协作测试](../../../packages/agents/src/world/tests/catalog-alignment-e2e.test.ts)和[角色委派测试](../../../src/tools/tests/character-delegation.test.ts)。这些测试不能替代第六阶段的完整交付验证；固定模型替身也不能证明真实模型的内容质量。
 
 ### 场景走查与审阅示例
 
@@ -86,9 +86,9 @@
 
 现有工作区可以复用文件读取和目录定位：`read` 返回带行号的窗口、总行数及字节截断标志，单行截断也有提示，读取期间文件版本变化会报错；目录可查询已登记记录及文件状态，并以目录版本保护翻页。目录版本是目录记录的版本，不是所有成果文件的原子快照；目录简介不能替代实际内容。同世界已登记成果的完整读取及其版本、摘要和大小限制见[目录服务说明](../../../packages/world-init/README.md)。
 
-已有[工作区装配测试](../../../src/app/tests/world-workspace-assembly.test.ts)覆盖同世界交叉读取、原文留白、缺失文件、跨世界与写入越权拒绝；[目录服务测试](../../../packages/world-init/src/workspace/catalog/tests/catalog-service.test.ts)覆盖未完成检查、过期、缺失、读取失败、分页变化及取消；[角色工具测试](../../../packages/agents/plugins/character/tests/character-tools.test.ts)和[角色集成测试](../../../src/app/tests/character-creator-integration.test.ts)覆盖查询、待审修改及主子 Agent 交互。这些检查说明现有工具可为场景提供受限的路径读取和错误线索，不证明模型必然读取了所有必要资料，也不证明不同文件组成一致快照。
+已有[工作区装配测试](../../../packages/agents/src/world/tests/world-workspace-assembly.test.ts)覆盖同世界交叉读取、原文留白、缺失文件、跨世界与写入越权拒绝；[目录服务测试](../../../packages/world-init/src/workspace/catalog/tests/catalog-service.test.ts)覆盖未完成检查、过期、缺失、读取失败、分页变化及取消；[角色工具测试](../../../packages/agents/plugins/character/tests/character-tools.test.ts)和[角色集成测试](../../../packages/agents/src/world/tests/character-creator-integration.test.ts)覆盖查询、待审修改及主子 Agent 交互。这些检查说明现有工具可为场景提供受限的路径读取和错误线索，不证明模型必然读取了所有必要资料，也不证明不同文件组成一致快照。
 
-对两个场景，优先使用已知路径或目录线索读取原文；同名角色由角色工具返回候选，不能仅按名称假定唯一。[双世界目录测试](../../../src/app/tests/catalog-two-worlds.test.ts)验证主 Agent 能按目录记录读取同世界角色成果，成果变化后目录显示过期。留白按文件内容解释，未登记、无匹配、文件缺失、读取失败和未覆盖范围不能互相替代。目录未装配时不得假设能够查询目录，目录未登记也不代表文件不存在。跨页读取或整合期间文件可能变化，现有接口没有将跨次文件读取绑定到同一业务版本；需要可靠引用时须在实现前补足可验证的版本或明确报告无法核实。`read` 的单行超长部分不能通过行偏移续读；`read_file` 可以完整读取不超过 1 MiB 的文件，但不提供跨次读取的版本绑定，超过上限时拒绝读取。
+对两个场景，优先使用已知路径或目录线索读取原文；同名角色由角色工具返回候选，不能仅按名称假定唯一。[双世界目录测试](../../../packages/agents/src/world/tests/catalog-two-worlds.test.ts)验证主 Agent 能按目录记录读取同世界角色成果，成果变化后目录显示过期。留白按文件内容解释，未登记、无匹配、文件缺失、读取失败和未覆盖范围不能互相替代。目录未装配时不得假设能够查询目录，目录未登记也不代表文件不存在。跨页读取或整合期间文件可能变化，现有接口没有将跨次文件读取绑定到同一业务版本；需要可靠引用时须在实现前补足可验证的版本或明确报告无法核实。`read` 的单行超长部分不能通过行偏移续读；`read_file` 可以完整读取不超过 1 MiB 的文件，但不提供跨次读取的版本绑定，超过上限时拒绝读取。
 
 用户已确认失败后暂存已完成部分并补生成剩余内容，完整第一版生成后才开展相关修改。世界入口可为主 Agent 配置持久化 Session；恢复后用户输入“继续”，由主 Agent 根据会话历史及文件和角色工具自行核查、决定后续操作，不引入独立的任务进度系统。Session 保存对话历史，不证明任务完成或模型一定正确处理；保存状态不确定时须核实文件及目录状态，不能盲目重试角色创建。独立总览由[应用入口](../../../src/app/README.md)中的工具保存，成果引用不提供跨文件快照保证。
 

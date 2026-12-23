@@ -241,7 +241,7 @@ packages/agents/src/story/scene-director/
 | 原角色目录或动态角色 | 原装配文件 | 目标模块 | 随迁内容和边界 |
 | --- | --- | --- | --- |
 | `world-initialization-main-agent/` | `world-initialization.ts` | `world/world-initialization/` | 三个创建入口、子 Agent 绑定、`world-initialization-workspace.ts`、`world-initialization-workspace-prompt.ts`、`world-initialization-skill.ts`。保留工作区校验供受管世界使用 |
-| 主 Agent 的讨论模式 | `discussion-subagent.ts`、`discussion-tools.ts`、`impact-tools.ts` | `world/world-initialization/` 内的讨论装配及 `tools/` | [只读子 Agent](../../src/app/agents/discussion-subagent.ts)按传入预设派生，只在该模式注册受限工具。主、子共用影响工具，确认与发布不开放给模型 |
+| 主 Agent 的讨论模式 | `discussion-subagent.ts`、`discussion-tools.ts`、`impact-tools.ts` | `world/world-initialization/` 内的讨论装配及 `tools/` | [只读子 Agent](../../packages/agents/src/world/world-initialization/discussion-subagent.ts)按传入预设派生，只在该模式注册受限工具。主、子共用影响工具，确认与发布不开放给模型 |
 | `world-basics/` | `world-basics.ts` | `world/world-basics/` | 基础信息保存工具、目录绑定与独立创建 |
 | `character-creator/` | `character-creator.ts` | `world/character-creator/` | 人物设定、关系与受控资料工具装配。人物扮演单独归故事领域 |
 | `map-agent/` | `map-agent.ts` | `world/map/` | 地图预设、内联提示词与创建入口。地图委派沿用独立地图包 |
@@ -268,7 +268,7 @@ packages/agents/src/story/scene-director/
 | `writing/shared/` | `src/app/agents/run-agent-turn.ts` 由写作任务、章节评估和小说操作复用。只转发取消信号并移除监听，实例仍由创建方释放 |
 | `shared/runtime/` | `src/app/agents/loop-options.ts` 同时服务世界与场景导演。保留 `src/agents/core/{base-agent,base-memory}.ts` 和 `src/agents/runtime/{agent-runtime,run-deep-agent}.ts`。Deep Agents 写作使用 `WriterAgent → BaseAgent`，Cordis 写作使用 `createWriterAgent`，共用同一写作提示词。未被当前入口引用的辅助代码随迁，不新增调用或导出 |
 | `shared/model/` | `src/app/{call-llm,llm-adapters,chat-openai-model}.ts`。本机模型加载复用于角色、写作、工作台及样例。`@fly-novel/agents/model` 直接指向定义 `loadConfiguredAdapter` 的模块，供应商列表经明确命名导出提供。保留原模型辅助文件，不自动启用 |
-| `shared/tools/` | [世界主 Agent](../../src/app/agents/world-initialization.ts)和场景导演都注册七个专用委派工具。迁入 `src/tools/subagent-character/delegate-character-creator.ts` 和 `subagent-{world-basics,organization,history,initial-situation,world-development,world-specific}/delegate-*.ts`。保留各自 schema 和父身份校验，地图委派仍从 `@fly-novel/map` 取用 |
+| `shared/tools/` | [世界主 Agent](../../packages/agents/src/world/world-initialization/runtime.ts)和场景导演都注册七个专用委派工具。迁入 `src/tools/subagent-character/delegate-character-creator.ts` 和 `subagent-{world-basics,organization,history,initial-situation,world-development,world-specific}/delegate-*.ts`。保留各自 schema 和父身份校验，地图委派仍从 `@fly-novel/map` 取用 |
 | 包根 `skills/` | `src/agents/world-initialization-main-agent/skills/` 原样迁移。两个装配点、工作区越界测试、Skill 测试和调试说明同时切换。保持显式读取根，普通文件工具不因此扩大授权 |
 
 原 `src/app/agents/index.ts`、`src/tools/index.ts`、`src/tools/novel-writing/index.ts` 和 `src/tools/subagent-chapter-evaluator/index.ts` 按消费者分流。领域内部从对应角色入口取用，包外只从显式导出取用，世界存储引用解析器改由 World Init 提供。删除无调用方的聚合入口，避免同包代码经包根绕回自身。
@@ -337,7 +337,7 @@ packages/agents/src/story/scene-director/
 | 验证范围与现有用例 | 目标位置与处理 |
 | --- | --- |
 | 单个 Agent 或其他模块 | [写作 Agent 测试](../../packages/agents/src/writing/writer/tests/writer-agent.test.ts)随写作实现放入 `packages/agents/src/writing/writer/tests/`。只验证章节存储的用例放入 `packages/novel-writing/src/chapter/tests/` |
-| 同一领域的多个模块 | [世界模块联调](../../src/app/tests/world-modules-integration.test.ts)中验证主 Agent 和多个专业 Agent 协作的用例放入 `packages/agents/src/world/tests/`。场景导演与角色的协作用例放入 `packages/agents/src/story/tests/`，涉及故事执行权和结算的断言按业务范围归属 |
+| 同一领域的多个模块 | [世界模块联调](../../packages/agents/src/world/tests/world-modules-integration.test.ts)中验证主 Agent 和多个专业 Agent 协作的用例放入 `packages/agents/src/world/tests/`。场景导演与角色的协作用例放入 `packages/agents/src/story/tests/`，涉及故事执行权和结算的断言按业务范围归属 |
 | 包级集成 | [跨领域 Agent 装配](../../src/app/tests/agents.test.ts)归 `packages/agents/tests/`。世界、演绎、小说服务共同参与的工作区切换归 `packages/workbench/tests/` |
 | 独立插件和宿主装配 | [Session 测试](../../src/agents/tests/session.test.ts)中的事件与消息行为归 `packages/harness/plugins/session/tests/`，由 Harness 创建实例并验证服务隔离的用例归宿主集成层。Loop、文件、子进程、子 Agent 和资料插件同样区分插件自身行为与宿主组合 |
 | 应用与跨应用端到端 | CLI 参数、HTTP 请求、浏览器交互分别跟随所测模块。只有实际贯穿多个应用的端到端用例才按需建立项目根 `tests/`。单独的工作台服务测试及人工走查不触发建目录 |

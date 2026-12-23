@@ -21,7 +21,7 @@
 
 | 位置 | 计划职责 |
 | --- | --- |
-| [`src/app/agents/world-initialization.ts`](../../../src/app/agents/world-initialization.ts) | 世界入口创建可信共享所有者，按世界配置连接专用 Agent；主 Agent 关闭时先结束子运行，再释放共享资源与目录服务。 |
+| [`packages/agents/src/world/world-initialization/runtime.ts`](../../../packages/agents/src/world/world-initialization/runtime.ts) | 世界入口创建可信共享所有者，按世界配置连接专用 Agent；主 Agent 关闭时先结束子运行，再释放共享资源与目录服务。 |
 | `packages/world-init/src/storage/`（计划新增） | 世界资料共享存储装配：管理同一世界按需获取、去重打开、失败回滚及统一关闭；从已校验的世界和负责人目录构造存储，明确底层文件后端归属。该目录不放 Agent 定义。 |
 | [`src/app/agents/`](../../../src/app/agents/) 各专用 Agent 入口 | 在可信装配中区分自有与借用存储，将已有只读工具或引用解析器绑定到正确实例。独立入口的创建和释放契约同步验证。引用解析位于世界存储目录，继续核验世界、负责人和目录。 |
 | [`src/agents/plugins/`](../../../packages/agents/src/plugins) 各业务插件 | 保留数据格式、业务规则、存储和工具定义。仅在现有公开接口不足时做最小修改；不将 Agent 专用工具拆到插件外，也不删除防止不安全重复写入的占用检查。 |

@@ -12,3 +12,4 @@
 - `world-development/` 世界发展规划。
 - `world-specific/` 世界专有内容。
 - `shared/` 限制草稿写入范围并绑定世界资料目录工具。
+- `tests/` 联合验证主 Agent、专业 Agent、共享资料与讨论隔离。

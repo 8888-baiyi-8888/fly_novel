@@ -7,7 +7,7 @@
 - [资料目录服务](../../../packages/world-init/src/workspace/catalog/service.ts)按文件实际字节计算 SHA-256；查询或读取记录时返回 `current`、`stale`、`missing`、`unreadable`、`changing` 或 `forbidden`。`catalog_read` 的 `not_registered` 是请求路径没有登记，不等于成果文件缺失；当前没有自动发现所有未登记成果的能力。
 - 目录记录含负责人、世界相对路径、简介、`contentSha256` 和记录 `revision`；目录分页使用整个目录文件的版本。三种版本用途不同：内容摘要描述成果字节，记录 revision 控制记录更新冲突，分页版本固定目录记录快照。状态检查和登记不会确认世界事实。
 - [目录工具](../../../packages/agents/src/world/shared/catalog-tools.ts)只允许负责人更新或删除自己的记录，主 Agent 可查询其他 Agent 的记录但不能代改。`catalog_update` 要求负责人先完整读取成果并提交实例绑定的一次性凭据；服务重新核对文件摘要，但不能证明简介的语义正确。
-- [世界入口](../../../src/app/agents/world-initialization.ts)可装配主 Agent、角色创建 Agent 和一个共享目录服务；现有 [角色委派工具](../../../packages/agents/src/shared/tools/delegate-character-creator.ts)固定指向角色创建职责。`persistent` 支持可信创建绑定和路由，但当前生产装配并不提供按任意负责人选择的通用特殊 Agent 工具；第二个特殊 Agent 仅有测试装配。不能把配置中的任意 ID 假定为可调用 Agent。
+- [世界入口](../../../packages/agents/src/world/world-initialization/runtime.ts)可装配主 Agent、角色创建 Agent 和一个共享目录服务；现有 [角色委派工具](../../../packages/agents/src/shared/tools/delegate-character-creator.ts)固定指向角色创建职责。`persistent` 支持可信创建绑定和路由，但当前生产装配并不提供按任意负责人选择的通用特殊 Agent 工具；第二个特殊 Agent 仅有测试装配。不能把配置中的任意 ID 假定为可调用 Agent。
 - 角色 Agent 的资料由专用工具和直接文件访问维护；不能依靠普通文件观察事件捕捉所有成果变化。已有 Session 按可信配置恢复对话历史，长期记忆、自动压缩和跨进程写锁不在本步实现。
 
 ## 首版处理设计
@@ -109,7 +109,7 @@
 
 可信应用从世界配置和用户选择的专用 Agent 配置建立**只包含已装配能力**的映射：`ownerAgentId → 专用工具名 → 固定 persistent 创建绑定`。映射仅在应用层生成并以提示词或工具说明展示，模型只选择已注册的专用工具并提供任务；它不能提供或改变路由中的世界、身份、目录、Provider、Preset 或 Session。现有 `delegate_character_creator` 保持角色职责，`createPersistentAgentRouter` 可在确有多个可信绑定时复用；第二种负责人以测试注册验证，不能宣称其他业务 Agent 已实现。配置身份存在但没有专用工具时明确报告未配置；同一身份忙或清理失败遵循现有占用策略。
 
-当前直接使用目录更新接口的代码包括[目录工具](../../../packages/agents/src/world/shared/catalog-tools.ts)、[目录服务测试](../../../packages/world-init/src/workspace/catalog/tests/catalog-service.test.ts)及[双世界集成测试](../../../src/app/tests/catalog-two-worlds.test.ts)；步骤 2 须同步这些调用、输入 schema 和行为测试。现有 `catalog_register` 和目录 JSON 版本保持不变；凭据仅在内存持有，不新增持久化字段。`ToolsService` 在取消后对抛出的异常统一标记 `ABORTED`，因此读取、检查及可能已提交的更新需要结合 `reportOnAbort` 和结构化结果设计，不能靠异常代码表达已提交或不确定结果。
+当前直接使用目录更新接口的代码包括[目录工具](../../../packages/agents/src/world/shared/catalog-tools.ts)、[目录服务测试](../../../packages/world-init/src/workspace/catalog/tests/catalog-service.test.ts)及[双世界集成测试](../../../packages/agents/src/world/tests/catalog-two-worlds.test.ts)；步骤 2 须同步这些调用、输入 schema 和行为测试。现有 `catalog_register` 和目录 JSON 版本保持不变；凭据仅在内存持有，不新增持久化字段。`ToolsService` 在取消后对抛出的异常统一标记 `ABORTED`，因此读取、检查及可能已提交的更新需要结合 `reportOnAbort` 和结构化结果设计，不能靠异常代码表达已提交或不确定结果。
 
 ### 2. 实现读取凭据与受控简介更新
 
@@ -145,7 +145,7 @@
 
 ### 5. 最终复查与端到端验证
 
-**进度：已完成。** [端到端测试](../../../src/app/tests/catalog-alignment-e2e.test.ts)使用真实主子 Agent、工具和 Session，以及固定模型替身，检查自身记录、委派角色负责人并复核，也覆盖未配置负责人时的部分结果。竞争、取消、清理、双世界隔离和凭据撤销由目录服务及装配测试共同验证；未进行真实模型调用。Windows 聚焦组合测试串行运行 36 项通过；此前多次遇到 `ReplaceFileW` Win32 1175。独立 .NET 文件替换实验在工作区临时目录也出现 1175，在系统临时目录未复现；具体过滤驱动或进程尚未确定，存在偶发替换失败风险。
+**进度：已完成。** [端到端测试](../../../packages/agents/src/world/tests/catalog-alignment-e2e.test.ts)使用真实主子 Agent、工具和 Session，以及固定模型替身，检查自身记录、委派角色负责人并复核，也覆盖未配置负责人时的部分结果。竞争、取消、清理、双世界隔离和凭据撤销由目录服务及装配测试共同验证；未进行真实模型调用。Windows 聚焦组合测试串行运行 36 项通过；此前多次遇到 `ReplaceFileW` Win32 1175。独立 .NET 文件替换实验在工作区临时目录也出现 1175，在系统临时目录未复现；具体过滤驱动或进程尚未确定，存在偶发替换失败风险。
 
 1. 通过真实主子 Agent、目录工具和 Session 验证两种场景：原记录过期、主 Agent 发起检查、对应负责人读取并更新、最终重新核对为 `current`。另验证主 Agent 处理自己记录及两个世界隔离。
 2. 使用门闩制造负责人读取后成果变化、更新后再次变化、记录被删除或重建、并发更新、身份忙、不可读、未配置负责人、任务取消及清理失败；逐项报告保留已完成和未完成结果，不虚构完整成功。

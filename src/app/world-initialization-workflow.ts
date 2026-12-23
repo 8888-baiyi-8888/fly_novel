@@ -15,7 +15,11 @@ import {
   type InitializationDelivery,
   type InitializationRecovery,
 } from '@fly-novel/world-init'
-import { createWorldInitializationAgentWithWorldWorkspaces, type WorkspaceCharacterCreatorConfig, type WorldInitializationSessionConfig } from './agents/world-initialization.js'
+import {
+  createWorldInitializationAgentWithWorldWorkspaces,
+  type WorkspaceCharacterCreatorConfig,
+  type WorldInitializationSessionConfig,
+} from '@fly-novel/agents'
 import { readWorldReview } from './world-review.js'
 
 type Deployment = Parameters<typeof createWorldInitializationAgentWithWorldWorkspaces>[3]

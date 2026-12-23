@@ -61,13 +61,16 @@
     "@fly-novel/initial-situation": "workspace:*",
     "@fly-novel/world-development": "workspace:*",
     "@fly-novel/fs": "workspace:*",
-    "@fly-novel/world-specific": "workspace:*"
+    "@fly-novel/world-specific": "workspace:*",
+    "@fly-novel/skill": "workspace:*",
+    "@fly-novel/skill-filesystem": "workspace:*",
+    "@fly-novel/sandbox": "workspace:*",
+    "@fly-novel/subagent-persistent-in-process": "workspace:*"
   },
   "devDependencies": {
     "@types/node": "^22.20.2",
     "typescript": "^7.0.2",
     "vitest": "^5.0.5",
-    "@fly-novel/subagent-persistent-in-process": "workspace:*",
     "@fly-novel/subagent-in-process-driver": "workspace:*"
   }
 }

@@ -44,3 +44,11 @@ export {
 } from './world/world-development/runtime.js'
 export { WorldInitializationDraftFileSystem, worldInitializationDraftFsPluginDefinition } from './world/shared/world-initialization-draft-fs.js'
 export { createWorldSpecificAgent, createWorldSpecificAgentWithCatalogBinding, type WorldSpecificAgentConfig } from './world/world-specific/runtime.js'
+export {
+  createWorldInitializationAgent,
+  createWorldInitializationAgentWithWorkspace,
+  createWorldInitializationAgentWithWorldWorkspaces,
+  type WorkspaceCharacterCreatorConfig,
+  type WorldInitializationSessionConfig,
+} from './world/world-initialization/runtime.js'
+export { validateWorldInitializationWorkspace } from './world/world-initialization/world-initialization-workspace.js'

@@ -2,6 +2,7 @@
 
 ## 仓库结构
 
+- `tests/` 验证跨领域的角色装配和服务隔离。
 - [plugins](plugins/AGENTS.md) 管理独立资料插件，领域 Agent 与业务服务分别通过插件包名访问。
 - [prompts](prompts/AGENTS.md) 管理独立的职责提示词插件。
 - [src](src/AGENTS.md) 组织领域角色、运行能力和注册清单。

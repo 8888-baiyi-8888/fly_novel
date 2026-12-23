@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import test from 'node:test'
 import { LlmAdapter, type GenerateOptions, type StreamChunk, type ToolCallId } from '@fly-novel/llm'
 import configured = require('@fly-novel/agents/model')
-import { createWorldInitializationAgentWithWorkspace } from '../agents/index.js'
+import { createWorldInitializationAgentWithWorkspace } from '@fly-novel/agents'
 import { prepareFileDebugWorkspace, runFileDebugSession } from '../world-initialization-files-debug.js'
 
 class Adapter extends LlmAdapter {

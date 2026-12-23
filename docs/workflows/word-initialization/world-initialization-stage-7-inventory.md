@@ -22,7 +22,7 @@
 
 ## 装配与隔离
 
-[世界入口](../../../src/app/agents/world-initialization.ts)按可信世界配置绑定身份和专用 Agent，使用持久子 Agent 路由与可选 JSONL Session。主 Agent 的普通文件修改受限于草稿根，但草稿本身包含当前成果；通用子 Agent 文件工具只读。基础信息 Agent 通过专用保存工具写入自己的目录。其他专用 Agent 的普通文件工具只读，但业务插件以初始化读写权限注册，能够直接创建或更新所属资料。
+[世界入口](../../../packages/agents/src/world/world-initialization/runtime.ts)按可信世界配置绑定身份和专用 Agent，使用持久子 Agent 路由与可选 JSONL Session。主 Agent 的普通文件修改受限于草稿根，但草稿本身包含当前成果；通用子 Agent 文件工具只读。基础信息 Agent 通过专用保存工具写入自己的目录。其他专用 Agent 的普通文件工具只读，但业务插件以初始化读写权限注册，能够直接创建或更新所属资料。
 
 [共享存储](../../../packages/world-init/src/storage/world.ts)由世界装配持有并按需打开，专用 Agent 借用句柄；跨模块引用通常以只读工具或解析器公开，但借用的底层存储本身可写，工具只读配置不能替代受限句柄。所有者负责关闭，现有单可信写入进程声明不提供跨进程锁或跨文件原子快照。Session 的世界、身份和 Session ID 由应用绑定，恢复对话不证明第一版完成或候选已保存。
 

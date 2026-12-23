@@ -225,12 +225,24 @@ importers:
       '@fly-novel/organization':
         specifier: workspace:*
         version: link:plugins/organization
+      '@fly-novel/sandbox':
+        specifier: workspace:*
+        version: link:../harness/plugins/sandbox/sandbox
       '@fly-novel/sandbox-policy':
         specifier: workspace:*
         version: link:../harness/plugins/sandbox/sandbox-policy
+      '@fly-novel/skill':
+        specifier: workspace:*
+        version: link:../harness/plugins/skill
+      '@fly-novel/skill-filesystem':
+        specifier: workspace:*
+        version: link:../harness/plugins/skill-filesystem
       '@fly-novel/subagent':
         specifier: workspace:*
         version: link:../harness/plugins/subagent/subagent
+      '@fly-novel/subagent-persistent-in-process':
+        specifier: workspace:*
+        version: link:../harness/plugins/subagent/subagent-persistent-in-process
       '@fly-novel/subprocess-local':
         specifier: workspace:*
         version: link:../harness/plugins/subprocess/subprocess-local
@@ -289,9 +301,6 @@ importers:
       '@fly-novel/subagent-in-process-driver':
         specifier: workspace:*
         version: link:../harness/plugins/subagent/subagent-in-process-driver
-      '@fly-novel/subagent-persistent-in-process':
-        specifier: workspace:*
-        version: link:../harness/plugins/subagent/subagent-persistent-in-process
       '@types/node':
         specifier: ^22.20.2
         version: 22.20.2

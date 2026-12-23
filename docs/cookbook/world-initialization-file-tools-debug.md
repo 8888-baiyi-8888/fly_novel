@@ -60,7 +60,7 @@
 
 ```powershell
 pnpm run build:tests
-node --test .test-dist/app/tests/world-initialization-files-e2e.test.js .test-dist/app/tests/world-initialization-workspace.test.js
+node --test packages/agents/.test-dist/src/world/tests/world-initialization-files-e2e.test.js packages/agents/.test-dist/src/world/world-initialization/tests/world-initialization-workspace.test.js
 ```
 
 工作区路径检查和文件沙箱属于应用层保护，不抵御恶意本地并发替换或硬链接。示例不实现世界资料确认、业务持久化或系统级隔离，不要将正式资料放入测试目录。

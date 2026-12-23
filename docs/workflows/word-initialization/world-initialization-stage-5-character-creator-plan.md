@@ -28,7 +28,7 @@ Agent 可在获授权的共享范围内读取所需资料；作为子 Agent 时�
 - [通用委派工具](../../../packages/harness/plugins/subagent/tool-subagent/index.ts)接收非空任务，可信装配选择 Preset，模型不能选择 Preset；工具等待结果和释放，并保留任务与清理同时失败的原因。[测试](../../../src/agents/tests/tool-subagent.test.ts)覆盖可配置 Preset、父 Agent 作用域、失败和取消。
 - [Spawn Provider](../../../packages/harness/plugins/subagent/subagent-spawn-in-process/index.ts)接收可信创建函数；[通用创建器](../../../packages/harness/src/runtime/subagent-in-process-creator.ts)按允许的 Preset 提供插件配置，每次创建独立实例和运行 ID，不允许通过现有配置指定持久化 Session ID。[运行驱动](../../../packages/harness/plugins/subagent/subagent-in-process-driver/run.ts)负责执行、取消和等待释放。这些机制可复用，但本身不提供持续业务身份或记忆恢复。
 - 现有 [角色 Agent Preset](../../../packages/agents/src/story/character/preset.ts)及[角色提示词](../../../packages/agents/prompts/character-system-prompt/plugin.ts)面向根据角色资料和场景进行角色扮演；[角色委派工具](../../../src/tools/subagent-character/delegate-character.ts)接收已有角色的 `characterId` 并选择该 Preset，当前也不会按 ID 加载角色资料。它们与创建角色设定的职责不同，不能直接当作角色创建功能使用。
-- [世界初始化受控入口](../../../src/app/agents/world-initialization.ts)将通用 `delegate` 绑定到只读子 Agent；可选装配的 `delegate_character_creator` 使用 [`persistent` Provider](../../../packages/harness/plugins/subagent/subagent-persistent-in-process/README.md)及角色创建 Agent 的持续 Session。读取范围与角色目录由可信应用指定，完整共享工作区隔离仍须后续验证。
+- [世界初始化受控入口](../../../packages/agents/src/world/world-initialization/runtime.ts)将通用 `delegate` 绑定到只读子 Agent；可选装配的 `delegate_character_creator` 使用 [`persistent` Provider](../../../packages/harness/plugins/subagent/subagent-persistent-in-process/README.md)及角色创建 Agent 的持续 Session。读取范围与角色目录由可信应用指定，完整共享工作区隔离仍须后续验证。
 
 ## 待商议的业务契约
 
@@ -81,7 +81,7 @@ Agent 可在获授权的共享范围内读取所需资料；作为子 Agent 时�
 
 ### 3. 建立专用委派工具并装配主 Agent
 
-1. 可信应用向[世界初始化入口](../../../src/app/agents/world-initialization.ts)提供角色创建配置，入口按需注册 `delegate_character_creator`；模型只提供任务，不授予身份、Session 或目录权限。
+1. 可信应用向[世界初始化入口](../../../packages/agents/src/world/world-initialization/runtime.ts)提供角色创建配置，入口按需注册 `delegate_character_creator`；模型只提供任务，不授予身份、Session 或目录权限。
 2. 工具通过 `subagents.start('persistent', ...)` 和共享运行驱动等待结果、释放句柄；失败与取消行为见[工具说明](../../../src/tools/README.md)。通用 `delegate` 仍使用 `spawn`，角色扮演 `delegate_character` 保持独立。
 3. 角色根须位于读取视图内，并与主 Agent 草稿根及已确认根分离；完整的每 Agent 文件边界和跨世界隔离按工作区计划第 3 步实施。
 

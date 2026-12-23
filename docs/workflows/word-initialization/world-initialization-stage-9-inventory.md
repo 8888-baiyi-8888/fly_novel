@@ -7,7 +7,7 @@
 | 对象 | 当前可核对的能力 | 尚需开发或由调用方提供 |
 | --- | --- | --- |
 | 世界及负责人 | [配置校验](../../../packages/world-init/src/workspace/config.ts)接收已有真实目录、世界 ID、主 / 专用 Agent ID，校验权限边界并冻结快照；进程内按世界和 Agent 占用身份。 | 可信调用方提供完整世界配置和选定世界；没有持久化世界清单、用户任务发现或跨进程锁。 |
-| 主 / 子 Agent Session | [世界初始化入口](../../../src/app/agents/world-initialization.ts)从世界、主 Agent 和 Session ID 派生持久化身份；子 Agent 各自装配。Session 可恢复对话与未完成工具事件。 | 恢复时必须重新提供配置、模式、目录和身份；不能从 Session 判断业务完成，也不能盲目重放结果未知的工具。 |
+| 主 / 子 Agent Session | [世界初始化入口](../../../packages/agents/src/world/world-initialization/runtime.ts)从世界、主 Agent 和 Session ID 派生持久化身份；子 Agent 各自装配。Session 可恢复对话与未完成工具事件。 | 恢复时必须重新提供配置、模式、目录和身份；不能从 Session 判断业务完成，也不能盲目重放结果未知的工具。 |
 | 第一版总览 | `save_first_world_plan` 创建独立待审文件；`firstVersionComplete: true` 是可信调用方对讨论装配的显式输入。 | 没有绑定成果清单及版本的持久化第一版完整判断；总览、目录或模型回答不能补造该判断。 |
 | 讨论和候选 | [讨论服务](../../../packages/world-init/src/discussion/service.ts)按 ID 读取讨论 / 候选，按讨论列出候选；内部扫描候选校验身份、格式及独占。候选 v1 为活动 / 放弃，v2 为发布中 / 已提交。 | 没有统一的世界级任务发现及跨记录恢复视图；发布中的候选必须与具体操作核对，未知格式保留并拒绝。 |
 | 报告、审阅、确认 | [影响检查](../../../packages/world-init/src/impact/service.ts)按讨论和报告 ID 读取及复核；[审阅服务](../../../packages/world-init/src/impact/review.ts)按 ID 读取审阅及其确认。报告 / 审阅 / 确认为严格版本 1。 | 没有完整的世界级跨目录发现与孤立记录分类；旧报告或确认必须按实际版本及范围重新验证，不能视为永久授权。 |

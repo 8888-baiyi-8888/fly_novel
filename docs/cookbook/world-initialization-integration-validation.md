@@ -8,7 +8,7 @@
 
 ```powershell
 pnpm run build:tests
-node --test .test-dist/app/tests/world-modules-integration.test.js
+node --test packages/agents/.test-dist/src/world/tests/world-modules-integration.test.js
 ```
 
 测试在独立临时世界中使用真实 Agent、工作区、目录、Session 和文件，模型使用预设替身。修仙世界覆盖八类专用 Agent 与十个内容模块；城邦世界保留未委派的专有内容，并验证两个候选局势分别关联自己的发展方向。主 Agent 读取实际成果后保存待审总览。该测试验证执行路径和数据关系，不证明真实模型会正确规划、判断完整或遵循指引。
@@ -19,7 +19,7 @@ node --test .test-dist/app/tests/world-modules-integration.test.js
 
 ```powershell
 $env:FLY_NOVEL_REAL_LLM_TEST = '1'
-node --test .test-dist/app/tests/world-integration-real.test.js
+node --test packages/agents/.test-dist/src/world/tests/world-integration-real.test.js
 ```
 
 样例要求主 Agent 协调地图和组织 Agent，核查实际地点关联并保存待审总览，然后恢复同一主会话读取已有成果。每次真实模型运行可能生成不同内容或失败；样例只覆盖地图、组织和总览，不代表十个模块的真实模型质量。需要人工检查总览、来源、留白及未覆盖范围。
@@ -28,7 +28,7 @@ node --test .test-dist/app/tests/world-integration-real.test.js
 
 ```powershell
 $env:FLY_NOVEL_INTEGRATION_REAL_RESUME_ROOT = '<上次输出的隔离测试目录>'
-node --test .test-dist/app/tests/world-integration-real.test.js
+node --test packages/agents/.test-dist/src/world/tests/world-integration-real.test.js
 ```
 
 测试结束后在当前终端移除 `FLY_NOVEL_REAL_LLM_TEST` 和 `FLY_NOVEL_INTEGRATION_REAL_RESUME_ROOT`，防止后续测试意外调用真实模型或复用该目录。不要删除仍需核查或恢复的成果。

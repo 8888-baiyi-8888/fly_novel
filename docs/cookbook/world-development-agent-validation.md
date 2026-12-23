@@ -4,7 +4,7 @@
 
 ```powershell
 pnpm run build:tests
-node --test --test-concurrency=1 packages/agents/plugins/world-development/.test-dist/tests/world-development.test.js packages/agents/.test-dist/src/world/world-development/tests/world-development-references.test.js .test-dist/app/tests/world-development-agent.test.js .test-dist/app/tests/world-development-agent-e2e.test.js
+node --test --test-concurrency=1 packages/agents/plugins/world-development/.test-dist/tests/world-development.test.js packages/agents/.test-dist/src/world/world-development/tests/world-development-references.test.js packages/agents/.test-dist/src/world/tests/world-development-agent.test.js packages/agents/.test-dist/src/world/tests/world-development-agent-e2e.test.js
 ```
 
 真实模型检查使用[本机模型配置](../../packages/config/README.md)，会发送请求并产生费用；在 `tmp/development-real-*` 下保留隔离的世界资料和 Session。样例检查三类规划、未建档人物成长线与待审状态；内容和关联需人工审阅，不验证真实主 Agent 委派、完整规划质量或世界运行。

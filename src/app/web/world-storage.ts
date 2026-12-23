@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import { z } from 'zod'
 import { readDeliveredWorldSnapshot, initializeCatalog } from '@fly-novel/world-init'
 import { initializationDirectories, initializationWorld } from '../world-initialization-layout.js'
-import { validateWorldInitializationWorkspace } from '../agents/world-initialization-workspace.js'
+import { validateWorldInitializationWorkspace } from '@fly-novel/agents'
 import type { ManagedWorld, WorldSummary } from './types.js'
 
 const uuid = z.uuid()
