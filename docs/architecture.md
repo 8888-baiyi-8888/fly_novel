@@ -53,3 +53,5 @@ Story Workflow 的 Scene Runtime 提供已保存场景的独立启动和状态�
 文件与进程能力按需装配。[文件包](../packages/harness/plugins/fs/AGENTS.md)与[沙箱策略](../packages/harness/plugins/sandbox/AGENTS.md)分别管理访问和授权，搜索通过[受管子进程](../packages/harness/plugins/subprocess/AGENTS.md)运行，宿主负责取消及关闭。
 
 [SubAgent 插件](../packages/harness/plugins/subagent/AGENTS.md)提供进程内驱动和委派工具。Spawn 创建独立实例，Fork 传递已结束轮次快照，Persistent 按可信绑定恢复。宿主控制身份、授权和会话，插件负责各自运行的取消和释放。
+
+[独立领域提示词](../packages/agents/prompts/AGENTS.md)按原有插件 ID 由角色预设装配。通用 SystemPrompt 只管理片段注册和渲染。

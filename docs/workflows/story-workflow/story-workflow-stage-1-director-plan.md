@@ -10,7 +10,7 @@
 
 ## 已有基础与需要核查的缺口
 
-- [导演预设](../../../src/agents/director/preset.ts)已选择 Loop、系统提示词、LLM、Session 和 mock memory；[导演提示词插件](../../../src/agents/director/plugins/system-prompt/plugin.ts)已有安排处境和保留角色自主性的基础职责。mock memory 不代表持久记忆。
+- [导演预设](../../../src/agents/director/preset.ts)已选择 Loop、系统提示词、LLM、Session 和 mock memory；[导演提示词插件](../../../packages/agents/prompts/director-system-prompt/plugin.ts)已有安排处境和保留角色自主性的基础职责。mock memory 不代表持久记忆。
 - [Agent 包说明](../../../src/agents/README.md)记载通过 Harness 创建、运行和销毁导演；[应用创建函数](../../../src/app/agents/director.ts)使用本机模型配置创建实例。实施前核对其资源所有权、失败清理和适用范围，再判断能否复用；不预先承诺新增入口。
 - [现有提示词测试](../../../src/agents/tests/director-system-prompt.test.ts)检查提示词装配、实例隔离和销毁；[Loop 测试](../../../src/agents/tests/agent-loop.test.ts)覆盖导演预设调用。现有固定回复只证明调用链和提示词传递，不能证明导演实际理解或规划质量。
 - [导演设计文档](../../modules/agents/director-agent.md)包含接口草案，不能直接视为已经实现或本阶段必须采用的契约。实施前比较与本计划的范围，更新受影响说明。

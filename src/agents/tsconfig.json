@@ -5,21 +5,6 @@
     "paths": {
       "@fly-novel/agents": [
         "./index.ts"
-      ],
-      "@fly-novel/character-system-prompt": [
-        "./character/plugins/system-prompt/index.ts"
-      ],
-      "@fly-novel/character-creator-system-prompt": [
-        "./character-creator/plugins/system-prompt/index.ts"
-      ],
-      "@fly-novel/world-basics-system-prompt": [
-        "./world-basics/plugins/system-prompt/index.ts"
-      ],
-      "@fly-novel/director-system-prompt": [
-        "./director/plugins/system-prompt/index.ts"
-      ],
-      "@fly-novel/world-initialization-system-prompt": [
-        "./world-initialization-main-agent/plugins/system-prompt/index.ts"
       ]
     }
   },
@@ -29,11 +14,6 @@
   "exclude": [
     "**/node_modules",
     "**/dist",
-    "**/.test-dist",
-    "character/plugins/system-prompt",
-    "character-creator/plugins/system-prompt",
-    "world-basics/plugins/system-prompt",
-    "director/plugins/system-prompt",
-    "world-initialization-main-agent/plugins/system-prompt"
+    "**/.test-dist"
   ]
 }

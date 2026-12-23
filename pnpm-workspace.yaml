@@ -1,13 +1,9 @@
 packages:
   - 'packages/*'
+  - 'packages/agents/prompts/*'
   - 'packages/agents/plugins/*'
   - 'packages/harness/plugins/*/*'
   - 'packages/harness/plugins/*'
-  - 'src/agents/character/plugins/system-prompt'
-  - 'src/agents/character-creator/plugins/system-prompt'
-  - 'src/agents/world-basics/plugins/system-prompt'
-  - 'src/agents/director/plugins/system-prompt'
-  - 'src/agents/world-initialization-main-agent/plugins/system-prompt'
   - src/agents
 allowBuilds:
   better-sqlite3: true

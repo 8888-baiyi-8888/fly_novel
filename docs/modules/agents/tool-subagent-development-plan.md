@@ -25,7 +25,7 @@
 | 父 Agent 上下文 | [工具执行契约](../../../packages/harness/plugins/tools/contracts.ts)中的 `agent` 是可选身份快照，不是完整 Agent；[核心服务请求](../../../packages/harness/plugins/subagent/subagent/types.ts)需要父 Agent 的最小身份视图。 | 确定由可信装配如何提供父身份及同一作用域的 SubAgent 服务；身份值不等同于授权凭证。 |
 | Spawn | [Spawn Provider](../../../packages/harness/plugins/subagent/subagent-spawn-in-process/README.md)要求 `presetId`，使用可信创建函数及共享 Driver；返回的 Run 需要调用方释放。 | 工具内部指定 Preset，传递取消信号；确定执行期间和结果交付后的资源所有权。 |
 | 通用类型 | [bootstrap](../../../src/agents/core/bootstrap.ts)注册现有业务 Preset；不能假设已有可直接使用的通用子 Agent。 | 核对现有 `AgentRole`、Preset 和插件依赖，确定能实际运行的通用 Preset 及可信配置。 |
-| 角色参数 | 请求没有每次委派的业务参数；[创建函数](../../../src/agents/runtime/subagent-in-process-creator.ts)不会接收角色 ID，[角色提示词插件](../../../src/agents/character/plugins/system-prompt/plugin.ts)也不读取它。 | 设计角色 ID 的校验、跨层传递和消费；明确角色数据加载不属于当前已实现能力。 |
+| 角色参数 | 请求没有每次委派的业务参数；[创建函数](../../../src/agents/runtime/subagent-in-process-creator.ts)不会接收角色 ID，[角色提示词插件](../../../packages/agents/prompts/character-system-prompt/plugin.ts)也不读取它。 | 设计角色 ID 的校验、跨层传递和消费；明确角色数据加载不属于当前已实现能力。 |
 | 父子结果 | 核心 Run 区分启动交付与最终结果；工具执行结果会返回父 Agent Loop。 | 选择首版结果交付方式，避免只返回运行 ID 后无人等待或释放。 |
 
 ## 三、首版设计方向

@@ -22,16 +22,16 @@ importers:
         version: link:packages/agents/plugins/character
       '@fly-novel/character-creator-system-prompt':
         specifier: workspace:*
-        version: link:src/agents/character-creator/plugins/system-prompt
+        version: link:packages/agents/prompts/character-creator-system-prompt
       '@fly-novel/character-system-prompt':
         specifier: workspace:*
-        version: link:src/agents/character/plugins/system-prompt
+        version: link:packages/agents/prompts/character-system-prompt
       '@fly-novel/config':
         specifier: workspace:*
         version: link:packages/config
       '@fly-novel/director-system-prompt':
         specifier: workspace:*
-        version: link:src/agents/director/plugins/system-prompt
+        version: link:packages/agents/prompts/director-system-prompt
       '@fly-novel/fs':
         specifier: workspace:*
         version: link:packages/harness/plugins/fs/fs
@@ -103,13 +103,13 @@ importers:
         version: link:packages/util
       '@fly-novel/world-basics-system-prompt':
         specifier: workspace:*
-        version: link:src/agents/world-basics/plugins/system-prompt
+        version: link:packages/agents/prompts/world-basics-system-prompt
       '@fly-novel/world-development':
         specifier: workspace:*
         version: link:packages/agents/plugins/world-development
       '@fly-novel/world-initialization-system-prompt':
         specifier: workspace:*
-        version: link:src/agents/world-initialization-main-agent/plugins/system-prompt
+        version: link:packages/agents/prompts/world-initialization-system-prompt
       '@fly-novel/world-specific':
         specifier: workspace:*
         version: link:packages/agents/plugins/world-specific
@@ -352,6 +352,51 @@ importers:
       '@fly-novel/llm':
         specifier: workspace:*
         version: link:../../../llm
+
+  packages/agents/prompts/character-creator-system-prompt:
+    dependencies:
+      '@deepseek-ai/cordis':
+        specifier: ^4.0.2
+        version: 4.0.2
+      '@fly-novel/system-prompt':
+        specifier: workspace:*
+        version: link:../../../harness/plugins/system-prompt
+
+  packages/agents/prompts/character-system-prompt:
+    dependencies:
+      '@deepseek-ai/cordis':
+        specifier: ^4.0.2
+        version: 4.0.2
+      '@fly-novel/system-prompt':
+        specifier: workspace:*
+        version: link:../../../harness/plugins/system-prompt
+
+  packages/agents/prompts/director-system-prompt:
+    dependencies:
+      '@deepseek-ai/cordis':
+        specifier: ^4.0.2
+        version: 4.0.2
+      '@fly-novel/system-prompt':
+        specifier: workspace:*
+        version: link:../../../harness/plugins/system-prompt
+
+  packages/agents/prompts/world-basics-system-prompt:
+    dependencies:
+      '@deepseek-ai/cordis':
+        specifier: ^4.0.2
+        version: 4.0.2
+      '@fly-novel/system-prompt':
+        specifier: workspace:*
+        version: link:../../../harness/plugins/system-prompt
+
+  packages/agents/prompts/world-initialization-system-prompt:
+    dependencies:
+      '@deepseek-ai/cordis':
+        specifier: ^4.0.2
+        version: 4.0.2
+      '@fly-novel/system-prompt':
+        specifier: workspace:*
+        version: link:../../../harness/plugins/system-prompt
 
   packages/config: {}
 
@@ -732,13 +777,13 @@ importers:
         version: link:../../packages/harness/plugins/loop
       '@fly-novel/character-creator-system-prompt':
         specifier: workspace:*
-        version: link:character-creator/plugins/system-prompt
+        version: link:../../packages/agents/prompts/character-creator-system-prompt
       '@fly-novel/character-system-prompt':
         specifier: workspace:*
-        version: link:character/plugins/system-prompt
+        version: link:../../packages/agents/prompts/character-system-prompt
       '@fly-novel/director-system-prompt':
         specifier: workspace:*
-        version: link:director/plugins/system-prompt
+        version: link:../../packages/agents/prompts/director-system-prompt
       '@fly-novel/llm':
         specifier: workspace:*
         version: link:../../packages/llm
@@ -789,10 +834,10 @@ importers:
         version: link:../../packages/util
       '@fly-novel/world-basics-system-prompt':
         specifier: workspace:*
-        version: link:world-basics/plugins/system-prompt
+        version: link:../../packages/agents/prompts/world-basics-system-prompt
       '@fly-novel/world-initialization-system-prompt':
         specifier: workspace:*
-        version: link:world-initialization-main-agent/plugins/system-prompt
+        version: link:../../packages/agents/prompts/world-initialization-system-prompt
       '@langchain/core':
         specifier: ^1.2.12
         version: 1.2.14(openai@7.27.0(zod@4.6.5))
@@ -821,51 +866,6 @@ importers:
       vitest:
         specifier: ^5.0.5
         version: 5.0.5(@types/node@22.20.2)(vite@8.3.4(@types/node@22.20.2)(yaml@2.9.1))
-
-  src/agents/character-creator/plugins/system-prompt:
-    dependencies:
-      '@deepseek-ai/cordis':
-        specifier: ^4.0.2
-        version: 4.0.2
-      '@fly-novel/system-prompt':
-        specifier: workspace:*
-        version: link:../../../../../packages/harness/plugins/system-prompt
-
-  src/agents/character/plugins/system-prompt:
-    dependencies:
-      '@deepseek-ai/cordis':
-        specifier: ^4.0.2
-        version: 4.0.2
-      '@fly-novel/system-prompt':
-        specifier: workspace:*
-        version: link:../../../../../packages/harness/plugins/system-prompt
-
-  src/agents/director/plugins/system-prompt:
-    dependencies:
-      '@deepseek-ai/cordis':
-        specifier: ^4.0.2
-        version: 4.0.2
-      '@fly-novel/system-prompt':
-        specifier: workspace:*
-        version: link:../../../../../packages/harness/plugins/system-prompt
-
-  src/agents/world-basics/plugins/system-prompt:
-    dependencies:
-      '@deepseek-ai/cordis':
-        specifier: ^4.0.2
-        version: 4.0.2
-      '@fly-novel/system-prompt':
-        specifier: workspace:*
-        version: link:../../../../../packages/harness/plugins/system-prompt
-
-  src/agents/world-initialization-main-agent/plugins/system-prompt:
-    dependencies:
-      '@deepseek-ai/cordis':
-        specifier: ^4.0.2
-        version: 4.0.2
-      '@fly-novel/system-prompt':
-        specifier: workspace:*
-        version: link:../../../../../packages/harness/plugins/system-prompt
 
 packages:
 

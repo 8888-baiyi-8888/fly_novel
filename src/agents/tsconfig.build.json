@@ -9,11 +9,6 @@
     "**/node_modules",
     "**/dist",
     "**/.test-dist",
-    "**/tests/**",
-    "character/plugins/system-prompt",
-    "character-creator/plugins/system-prompt",
-    "world-basics/plugins/system-prompt",
-    "director/plugins/system-prompt",
-    "world-initialization-main-agent/plugins/system-prompt"
+    "**/tests/**"
   ]
 }

@@ -1,6 +1,6 @@
 # @fly-novel/agents
 
-通用插件通过[独立工作区包](../../packages/harness/plugins/AGENTS.md)装配，注册顺序以[内置清单](plugins/index.ts)为准。
+通用插件通过[独立工作区包](../../packages/harness/plugins/AGENTS.md)装配，独立角色提示词位于[提示词包](../../packages/agents/prompts/AGENTS.md)，注册顺序以[内置清单](plugins/index.ts)为准。
 
 Spawn 请求的可选 `parameters` 由可信创建函数校验并复制，作为 Agent Factory 创建参数合并到子实例的 `info.parameters`。角色委派工具使用其中的 `characterId`，但当前角色 Agent 不会根据该 ID 检索或加载资料。
 
@@ -39,9 +39,9 @@ Spawn 请求的可选 `parameters` 由可信创建函数校验并复制，作为
 - `character/`、`director/`、`writer/`：各 Agent 的业务实现与专属类型；`character/` 另含 Harness 角色插件样例和定义列表。
 - [`scene-director/`](scene-director/)：单场演绎导演的内置 Preset 和专用系统提示词，实例与会话由[应用层场景导演入口](../app/agents/scene-director.ts)装配。
 - `character/plugins/system-prompt/`、`director/plugins/system-prompt/`：角色和导演的专有提示词插件独立工作区包，包含各自的 Harness 注册定义。
-- `character-creator/plugins/system-prompt/`：角色设定创建的[专有提示词插件](character-creator/plugins/system-prompt/README.md)，与角色扮演职责独立；需可信应用配置默认生成数量。
+- `character-creator/plugins/system-prompt/`：角色设定创建的[专有提示词插件](../../packages/agents/prompts/character-creator-system-prompt/README.md)，与角色扮演职责独立；需可信应用配置默认生成数量。
 - `character-creator/preset.ts`：角色设定创建 Agent 的 Preset，组合提示词、Loop、LLM、Session 和工具服务；资料工具由可信应用注册。
-- `world-basics/`：世界基础信息 Agent 的 Preset 和[专有提示词插件](world-basics/plugins/system-prompt/README.md)；文件和目录能力由[独立应用入口](../app/README.md)显式装配。
+- `world-basics/`：世界基础信息 Agent 的 Preset 和[专有提示词插件](../../packages/agents/prompts/world-basics-system-prompt/README.md)；文件和目录能力由[独立应用入口](../app/README.md)显式装配。
 - `world-initialization-main-agent/preset.ts`：世界初始化主 Agent 的内置 Preset，组合提示词、Skill 及基础服务。
 - `world-initialization-main-agent/plugins/system-prompt/`：世界初始化主 Agent 的专有提示词插件独立工作区包，包含 Harness 注册定义。
 - `world-initialization-main-agent/skills/`：世界初始化主 Agent 的 Skill 样例；运行时来源由可信应用提供。

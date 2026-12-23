@@ -8,7 +8,7 @@
 - 第一版应体现用户构想与重点，允许各部分详略不同；区分用户提供的要求、Agent 建议、未来方向和待定内容，呈现已发现的矛盾与无法判断的事项。地区、势力、规则和角色均按实际需要规划，不组成所有世界必须填写的固定清单。
 - 第一版用于审阅；生成、登记、委派成功或文件写入都不等于用户确认世界事实。局部讨论、整体冲突修复、用户选择后的受控提交和最终完成初始化分别属于后续阶段，不能由本阶段伪装完成。
 - [世界入口](../../../src/app/agents/world-initialization.ts)可由可信应用选择世界并装配共享读取、主 Agent 草稿目录、只读通用子 Agent、可选角色创建 Agent 和资料目录服务。现有生产入口只提供角色创建这一专用子 Agent；其他职责不能因配置里存在某个身份就视为已实现。
-- [主 Agent 提示词](../../../src/agents/world-initialization-main-agent/plugins/system-prompt/plugin.ts)已有构想理解、规划与留白的职责；[角色委派工具](../../../src/tools/subagent-character/delegate-character-creator.ts)只接收任务文本，结果是建议，子 Agent 不继承父会话。角色 Agent 有独立 Session，角色资料与待审修改按[应用说明](../../../src/app/README.md)维护。
+- [主 Agent 提示词](../../../packages/agents/prompts/world-initialization-system-prompt/plugin.ts)已有构想理解、规划与留白的职责；[角色委派工具](../../../src/tools/subagent-character/delegate-character-creator.ts)只接收任务文本，结果是建议，子 Agent 不继承父会话。角色 Agent 有独立 Session，角色资料与待审修改按[应用说明](../../../src/app/README.md)维护。
 - [资料目录](../../../src/world-init/README.md)按世界和负责人登记成果及版本，`catalog_check_page` 检查已登记文件，不自动发现所有文件。普通文件读取及角色资料工具可供获授权 Agent 使用，但目前不存在统一的、与文件路径无关的世界资料查询与读取业务接口；明确留白目前可作为原文保存和读取，不等于已有结构化留白状态。
 - 特殊 Agent 的身份、目录和 Session 由可信应用装配，模型不通过任务参数获得权限。当前依赖单个可信写入进程；路径检查不是系统级隔离。Session 恢复对话历史，不代表长期记忆恢复。
 - Windows 替换已有文件可能出现的 1175 错误已列为[本机文件后端已知问题](../../../packages/harness/plugins/fs/fs-local/README.md)，按用户决定留待单独研究。本阶段遇到保存失败或结果不确定时必须报告实际状态，不借本阶段擅自改造文件后端。
