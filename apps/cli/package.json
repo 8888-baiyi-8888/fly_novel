@@ -1,0 +1,20 @@
+{
+  "name": "@fly-novel/cli",
+  "version": "0.0.0",
+  "private": true,
+  "type": "commonjs",
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json"
+  },
+  "dependencies": {
+    "@fly-novel/agents": "workspace:*",
+    "@fly-novel/agent-loop": "workspace:*",
+    "@fly-novel/config": "workspace:*",
+    "@fly-novel/novel-writing": "workspace:*",
+    "@fly-novel/workbench": "workspace:*",
+    "@fly-novel/harness": "workspace:*"
+  },
+  "devDependencies": {
+    "@fly-novel/llm": "workspace:*"
+  }
+}

@@ -21,7 +21,7 @@
   "name": "调试世界初始化文件工具（真实 DeepSeek）",
   "type": "node",
   "request": "launch",
-  "program": "${workspaceFolder}/dist/app/world-initialization-files-debug.js",
+  "program": "${workspaceFolder}/apps/cli/dist/debug/world-initialization-files-debug.js",
   "cwd": "${workspaceFolder}",
   "preLaunchTask": "构建项目",
   "outFiles": ["${workspaceFolder}/dist/**/*.js", "${workspaceFolder}/src/**/dist/**/*.js"],

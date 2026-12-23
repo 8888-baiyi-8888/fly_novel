@@ -4,7 +4,7 @@ import { test } from 'node:test'
 import type { TestContext } from 'node:test'
 import { LlmAdapter, type GenerateOptions, type StreamChunk, type ToolCallId } from '@fly-novel/llm'
 import configured = require('@fly-novel/agents/model')
-import { runNovelWorkbench } from '../novel-workbench-cli.js'
+import { runNovelWorkbench } from '../src/novel-workbench-cli.js'
 import { openNovelWorkbench } from '@fly-novel/workbench'
 import { fixture, settleStory } from '@fly-novel/novel-writing/testing/workspace'
 

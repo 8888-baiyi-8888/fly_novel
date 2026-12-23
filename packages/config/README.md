@@ -30,7 +30,7 @@ Web 的「设置 → 模型凭据」沿用下列文件格式。供应商的 `bas
 
 加密密钥参数是 32 字节密钥的 64 位十六进制字符串，由调用方提供。不再有 ref 或 directory 参数，不绑定 JSON 字段名称。文件读取属于 `settings.ts`，命令行入口调用 `readEncryptionKey()` 读取本机密钥后传入函数。
 
-如果需要独立运行，`src/app/credentials-cli.ts` 只是这两个函数的交互入口，命令会先构建再运行：
+如果需要独立运行，`apps/cli/src/credentials-cli.ts` 只是这两个函数的交互入口，命令会先构建再运行：
 
 ```bash
 pnpm run credentials encrypt
@@ -51,7 +51,7 @@ pnpm run credentials decrypt
 
 密文使用 `gcm2` 标记，不绑定凭据名称。明文凭据需逐项加密并替换真实值、移除空项。配置文件不再区分版本，密文格式仍通过自身标记识别。
 
-首次使用运行 `pnpm run init-encryption-key`，命令先构建再执行 `src/app/init-encryption-key.ts` 对应的入口。入口创建缺失的应用目录，将随机 32 字节密钥保存为 `APP_HOME/.encryption-key` 中的 64 位十六进制文本，末尾一个换行；文件已存在时拒绝覆盖。命令不输出密钥，也不读取或修改 `.credentials.json`。
+首次使用运行 `pnpm run init-encryption-key`，命令先构建再执行 `apps/cli/src/init-encryption-key.ts` 对应的入口。入口创建缺失的应用目录，将随机 32 字节密钥保存为 `APP_HOME/.encryption-key` 中的 64 位十六进制文本，末尾一个换行；文件已存在时拒绝覆盖。命令不输出密钥，也不读取或修改 `.credentials.json`。
 
 密钥文件不提交 Git，需要安全备份。新克隆不会带有此文件；已有密文但密钥丢失时，应恢复原密钥，不能重新生成代替。迁移电脑需安全转移已有密钥。配置读取代码去掉密钥文本首尾空白，文件缺失时明确报错。加解密使用 Node 自带的 AES-256-GCM 和随机 IV，验证失败不返回明文。
 

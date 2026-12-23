@@ -163,7 +163,7 @@ flowchart TD
 ```
 
 - **Harness** 提供 Agent 句柄、注册表、生命周期、通用预设和插件。它与通用插件均不得导入领域包、配置文件、工作台或应用。插件按原有依赖装配，不默认授予文件、子进程或模型权限。LLM 保持独立，配置不依赖 Agent。
-- **Agents** 组合预设、提示词、通用插件和限定任务的工具，接受可信目录、授权及业务接口。使用三类业务包公开能力，禁止导入 Workbench。[CLI](../../src/app/novel-workbench-cli.ts) 将工作台返回的 `NovelOperations` 传给 [runNovelOperator](../../packages/agents/src/writing/novel-operator/runtime.ts)，接口声明仍归 [novel-writing](../../packages/novel-writing/src/types.ts)。
+- **Agents** 组合预设、提示词、通用插件和限定任务的工具，接受可信目录、授权及业务接口。使用三类业务包公开能力，禁止导入 Workbench。[CLI](../../apps/cli/src/novel-workbench-cli.ts) 将工作台返回的 `NovelOperations` 传给 [runNovelOperator](../../packages/agents/src/writing/novel-operator/runtime.ts)，接口声明仍归 [novel-writing](../../packages/novel-writing/src/types.ts)。
 - **三个业务包** 分别拥有世界成果与交付、演绎与回报、小说与章节。继续使用调用方提供的导演、模型及写作回调。业务包不依赖具体 Agent 预设或应用。保留对所需资料包、工具定义、Session 和文件能力的直接依赖。
 - **Workbench** 对可信调用方提供世界、故事、小说和受管工作区的现有操作。管理已打开的服务、当前任务、取消与关闭，恢复依据归原业务模块。读取和变更均用已绑定的业务身份，禁止把路由或浏览器状态作为业务依据。应用控制启动参数和进程生命周期。跨包错误保持同一构造函数，调用方通过公开入口取得，保留冲突及失败映射。
 - **Contracts** 只含浏览器与服务器确实共同使用的通信类型。浏览器通过 HTTP 访问服务，只对 Contracts 使用类型导入。保留现有运行时请求和响应校验。服务端在输出边界按契约检查字段，工作台不依赖页面、DOM、Node HTTP 对象或路由。
@@ -298,7 +298,7 @@ packages/agents/src/story/scene-director/
 | Server 与资源生命周期 | Server 持有进程信号、活动请求和切换期间的请求拦截。Workbench 持有已打开的世界、演绎、小说服务和存储，按原有忙碌检查、切换和关闭顺序执行。谁创建谁关闭，借用者不关闭共享句柄 | 切换被拒绝或失败时核对实际生效根，切换成功后旧服务释放。停止时等待切换结果、后台取消和清理，不重复启动任务 |
 | 浏览器与 Server | 路由导航、表单、倒计时、轮询、最近访问与页面状态归 Web。任务链接由 Server 按现有协议提供。浏览器根据返回的业务状态渲染 | 刷新可重读，停止轮询不取消业务。对比原始 API 响应与页面跳转，浏览器验证不被静态类型替代 |
 
-沿用 [CLI 入口](../../src/app/novel-workbench-cli.ts) 与 Web 对同一组小说操作的调用，不新增通用命令总线、任务状态机或外部入口。
+沿用 [CLI 入口](../../apps/cli/src/novel-workbench-cli.ts) 与 Web 对同一组小说操作的调用，不新增通用命令总线、任务状态机或外部入口。
 
 对已有深层导入逐个确定用途。例如[演绎工作区](../../packages/workbench/src/story/story-runs/index.ts)读取 `PlanStore`、`openStory`、`readStory` 和 `readSceneViews`，优先导出所需查询，若调用方只需一项读取就把该读取放回故事包。工作台多个模块使用的 `readRunFile` 和 `publishRunFile` 仍复用故事包实现及严格 JSON 校验，不复制到 Util。对[场景恢复](../../packages/story-workflow/src/scene-runtime-manager/scene-tool-recovery.ts)与故事会话清理错误也仅开放实际需要的符号，不使用通配符导出所有内部文件。
 

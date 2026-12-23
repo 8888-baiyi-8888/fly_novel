@@ -202,7 +202,8 @@
     "src/**/*.ts",
     "packages/**/*.ts",
     "tests/**/*.ts",
-    "apps/server/**/*.ts"
+    "apps/server/**/*.ts",
+    "apps/cli/**/*.ts"
   ],
   "exclude": [
     "**/node_modules",

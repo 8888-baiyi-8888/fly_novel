@@ -221,7 +221,7 @@ pnpm run world-initialization-full-example -- --resume "D:\路径\world-initiali
 ```powershell
 pnpm run build
 $paths = @('D:\小说\北城', 'D:\世界交付\delivery.json', 'D:\演绎\run')
-node dist/app/novel-workbench-cli.js @paths status
+node apps/cli/dist/novel-workbench-cli.js @paths status
 ```
 
 后续命令沿用同一组路径。Agent 准备批次后会返回候选和批次 ID，用户可在终端确认，再由终端或 Agent 推进。需要取消正在进行的生成时按 Ctrl+C，已发布章节可用 `batch` 和 `read` 核对。

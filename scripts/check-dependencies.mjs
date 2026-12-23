@@ -61,6 +61,7 @@ const allowed = {
   agents: ['harness', 'material', 'plugin', 'prompt', 'world-init', 'story-workflow', 'novel-writing', 'config', 'llm', 'util'],
   workbench: ['contracts', 'agents', 'harness', 'material', 'plugin', 'world-init', 'story-workflow', 'novel-writing', 'config', 'llm', 'util'],
   web: ['contracts'],
+  cli: ['config', 'agents', 'harness', 'plugin', 'workbench', 'novel-writing', 'llm'],
   server: ['contracts', 'workbench', 'agents', 'config', 'novel-writing', 'llm', 'world-init'],
 }
 

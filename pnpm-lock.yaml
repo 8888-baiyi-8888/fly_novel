@@ -178,6 +178,31 @@ importers:
         specifier: ^7.0.2
         version: 7.0.2
 
+  apps/cli:
+    dependencies:
+      '@fly-novel/agent-loop':
+        specifier: workspace:*
+        version: link:../../packages/harness/plugins/loop
+      '@fly-novel/agents':
+        specifier: workspace:*
+        version: link:../../packages/agents
+      '@fly-novel/config':
+        specifier: workspace:*
+        version: link:../../packages/config
+      '@fly-novel/harness':
+        specifier: workspace:*
+        version: link:../../packages/harness
+      '@fly-novel/novel-writing':
+        specifier: workspace:*
+        version: link:../../packages/novel-writing
+      '@fly-novel/workbench':
+        specifier: workspace:*
+        version: link:../../packages/workbench
+    devDependencies:
+      '@fly-novel/llm':
+        specifier: workspace:*
+        version: link:../../packages/llm
+
   apps/server:
     dependencies:
       '@fly-novel/agents':

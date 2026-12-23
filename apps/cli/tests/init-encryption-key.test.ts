@@ -5,6 +5,9 @@ import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { test, type TestContext } from "node:test";
 
+// 子进程按路径加载入口。类型导入使测试编译包含该文件，父进程不会执行密钥初始化。
+import type {} from "../src/init-encryption-key.js";
+
 async function temporaryHome(t: TestContext): Promise<string> {
   const directory = await mkdtemp(join(tmpdir(), "fly-novel-init-key-"));
   t.after(async () => {
@@ -16,7 +19,7 @@ async function temporaryHome(t: TestContext): Promise<string> {
 
 function initialize(home: string) {
   // 在独立工作目录启动，覆盖真实 APP_HOME 解析并隔离本机配置。
-  return spawnSync(process.execPath, [require.resolve("../init-encryption-key")], {
+  return spawnSync(process.execPath, [require.resolve("../src/init-encryption-key.js")], {
     cwd: dirname(home), encoding: "utf8",
   });
 }
