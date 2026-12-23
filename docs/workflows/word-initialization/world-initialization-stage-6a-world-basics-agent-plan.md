@@ -45,7 +45,7 @@
 - **修仙世界。** 用户要求：力量本身无善恶，世界不围绕单一主角。Agent 建议：不同修行群体对力量使用形成不同社会规范。留白：远方地区尚未展开；修炼机制的深入规则另待设计。
 - **城邦群。** 用户要求：多个城邦的资源有限。已有资料：读取授权范围内的水源概况并引用其实际路径及可获得的版本线索。Agent 建议：城邦之间可能形成不同的供水协作方式。明确留白：外海暂不设定。
 
-**核对依据。** [受控草稿文件系统](../../../src/app/agents/world-initialization-draft-fs.ts)限制修改根，[通用写入工具](../../../src/agents/plugins/fs/tool-fs/mutation.ts)允许创建或完整替换；[总览保存工具](../../../src/app/agents/world-initialization.ts)使用 `createIfAbsent` 并在结果不确定时返回核查路径。[总览文件测试](../../../src/app/tests/world-initialization-files-e2e.test.ts)覆盖独立文件和结果不确定；[持久委派测试](../../../src/app/tests/world-initialization-persistent-delegation.test.ts)及[工作区生命周期测试](../../../src/app/tests/world-workspace-lifecycle.test.ts)覆盖已有角色委派、会话恢复、取消和身份占用的部分路径。它们是可复用能力的证据，不是基础信息 Agent 已实现或已通过测试的证据。
+**核对依据。** [受控草稿文件系统](../../../src/app/agents/world-initialization-draft-fs.ts)限制修改根，[通用写入工具](../../../packages/harness/plugins/fs/tool-fs/mutation.ts)允许创建或完整替换；[总览保存工具](../../../src/app/agents/world-initialization.ts)使用 `createIfAbsent` 并在结果不确定时返回核查路径。[总览文件测试](../../../src/app/tests/world-initialization-files-e2e.test.ts)覆盖独立文件和结果不确定；[持久委派测试](../../../src/app/tests/world-initialization-persistent-delegation.test.ts)及[工作区生命周期测试](../../../src/app/tests/world-workspace-lifecycle.test.ts)覆盖已有角色委派、会话恢复、取消和身份占用的部分路径。它们是可复用能力的证据，不是基础信息 Agent 已实现或已通过测试的证据。
 
 ## 场景走查
 

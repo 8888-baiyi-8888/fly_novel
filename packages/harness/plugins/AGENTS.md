@@ -13,3 +13,6 @@
 - `skill-filesystem/` 提供受目录约束的 Skill 文件来源。
 - `skill-tool-core/` 定义加载 Skill 的工具。
 - `tool-skill/` 将工具和技能目录装入实例。
+- [fs](fs/AGENTS.md) 提供文件契约、本地后端、补丁、沙箱、观察和工具。
+- [sandbox](sandbox/AGENTS.md) 定义沙箱模式与修改策略。
+- [subprocess](subprocess/AGENTS.md) 定义受管子进程、本地后端与超时。

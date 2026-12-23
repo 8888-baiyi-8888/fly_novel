@@ -47,7 +47,8 @@
     "@fly-novel/subagent-spawn-in-process": "workspace:*",
     "@fly-novel/tool-subagent": "workspace:*",
     "@types/node": "^22.20.2",
-    "typescript": "^7.0.2"
+    "typescript": "^7.0.2",
+    "@fly-novel/fs-patch": "workspace:*"
   },
   "dependencies": {
     "@fly-novel/fs": "workspace:*",

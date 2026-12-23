@@ -4,7 +4,7 @@
 
 ## 范围与已知接入点
 
-计划在 `src/agents/plugins/fs/fs-observation-policy/` 建立独立工作区包，测试放在 `src/agents/tests/`。前置契约为 [`@fly-novel/fs`](../../../src/agents/plugins/fs/fs/README.md)；[`@fly-novel/fs-local`](../../../src/agents/plugins/fs/fs-local/README.md) 仅用于集成验证，不是策略的运行时必需依赖。按下列编号逐步实施，每步验收后再进入下一步。
+计划在 `packages/harness/plugins/fs/fs-observation-policy/` 建立独立工作区包，测试放在 `src/agents/tests/`。前置契约为 [`@fly-novel/fs`](../../../packages/harness/plugins/fs/fs/README.md)；[`@fly-novel/fs-local`](../../../packages/harness/plugins/fs/fs-local/README.md) 仅用于集成验证，不是策略的运行时必需依赖。按下列编号逐步实施，每步验收后再进入下一步。
 
 本包通过文件观察和意图事件产生版本或创建保护，不读写磁盘、不注册模型工具、不提供路径授权或沙箱。策略只对调用方实际触发事件并将返回保护传给后端的修改生效；直接调用未受保护的后端方法可绕过它。本阶段不把本机后端或策略加入生产 Agent，不提前开发文件工具或通用沙箱。
 
@@ -90,6 +90,6 @@
 
 **验收**：作用域清理、隔离和当前平台集成有可复现结果；来源及本地适配可追溯，真实工具链缺口和未验证行为明确，生产 Agent 保持未装配。
 
-**第 5 步结果**：补充策略作用域销毁、重复释放、失败初始化、重新装配与受控待决意图测试；通过真实 JSONL 恢复与 Loop Fork 初始化验证新 Session 不继承观察。行为测试对照上游测试，许可证及本地身份过滤、服务注入差异见[策略包说明](../../../src/agents/plugins/fs/fs-observation-policy/README.md)。Windows 环境下离线冻结锁文件安装成功；清理策略包及其必要依赖的构建产物后重新构建，项目及包类型检查、公开入口类型与运行时导出和导入无监听器副作用检查通过。四个策略聚焦测试文件共 17 项通过；`git diff --check` 和新增文件空白检查通过。
+**第 5 步结果**：补充策略作用域销毁、重复释放、失败初始化、重新装配与受控待决意图测试；通过真实 JSONL 恢复与 Loop Fork 初始化验证新 Session 不继承观察。行为测试对照上游测试，许可证及本地身份过滤、服务注入差异见[策略包说明](../../../packages/harness/plugins/fs/fs-observation-policy/README.md)。Windows 环境下离线冻结锁文件安装成功；清理策略包及其必要依赖的构建产物后重新构建，项目及包类型检查、公开入口类型与运行时导出和导入无监听器副作用检查通过。四个策略聚焦测试文件共 17 项通过；`git diff --check` 和新增文件空白检查通过。
 
 观察策略要求调用方主动发送事件并传递保护，不提供路径授权；真实文件工具链、读取得到的内容与版本之间的并发一致性、后端检查与发布之间的外部竞争，以及第 4 步列出的平台和监听限制尚未验证。本包和本机后端未装配到生产 Agent。

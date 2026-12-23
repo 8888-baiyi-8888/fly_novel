@@ -17,40 +17,40 @@
     "moduleResolution": "NodeNext",
     "paths": {
       "@fly-novel/subprocess": [
-        "./src/agents/plugins/subprocess/subprocess/index.ts"
+        "./packages/harness/plugins/subprocess/subprocess/index.ts"
       ],
       "@fly-novel/subprocess-local": [
-        "./src/agents/plugins/subprocess/subprocess-local/index.ts"
+        "./packages/harness/plugins/subprocess/subprocess-local/index.ts"
       ],
       "@fly-novel/timeout": [
-        "./src/agents/plugins/subprocess/timeout/index.ts"
+        "./packages/harness/plugins/subprocess/timeout/index.ts"
       ],
       "@fly-novel/sandbox": [
-        "./src/agents/plugins/sandbox/sandbox/index.ts"
+        "./packages/harness/plugins/sandbox/sandbox/index.ts"
       ],
       "@fly-novel/sandbox-policy": [
-        "./src/agents/plugins/sandbox/sandbox-policy/index.ts"
+        "./packages/harness/plugins/sandbox/sandbox-policy/index.ts"
       ],
       "@fly-novel/fs-observation-policy": [
-        "./src/agents/plugins/fs/fs-observation-policy/index.ts"
+        "./packages/harness/plugins/fs/fs-observation-policy/index.ts"
       ],
       "@fly-novel/fs-sandbox": [
-        "./src/agents/plugins/fs/fs-sandbox/index.ts"
+        "./packages/harness/plugins/fs/fs-sandbox/index.ts"
       ],
       "@fly-novel/tool-fs": [
-        "./src/agents/plugins/fs/tool-fs/index.ts"
+        "./packages/harness/plugins/fs/tool-fs/index.ts"
       ],
       "@fly-novel/tool-fs-search": [
-        "./src/agents/plugins/fs/tool-fs-search/index.ts"
+        "./packages/harness/plugins/fs/tool-fs-search/index.ts"
       ],
       "@fly-novel/fs-local": [
-        "./src/agents/plugins/fs/fs-local/index.ts"
+        "./packages/harness/plugins/fs/fs-local/index.ts"
       ],
       "@fly-novel/fs-patch": [
-        "./src/agents/plugins/fs/fs-patch/index.ts"
+        "./packages/harness/plugins/fs/fs-patch/index.ts"
       ],
       "@fly-novel/fs": [
-        "./src/agents/plugins/fs/fs/index.ts"
+        "./packages/harness/plugins/fs/fs/index.ts"
       ],
       "@fly-novel/llm": [
         "./packages/llm/index.ts"

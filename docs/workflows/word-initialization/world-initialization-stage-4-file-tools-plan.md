@@ -14,10 +14,10 @@
 
 ## 包的目录安排
 
-文件系统能力统一放在 `src/agents/plugins/fs/`，按上游能力拆成并列的独立工作区包；该目录既包含基础库和服务，也包含向 Agent 注册工具的插件，不表示每个子包都是模型工具。现有补丁包见 [`fs-patch`](../../../src/agents/plugins/fs/fs-patch/README.md)。
+文件系统能力统一放在 `packages/harness/plugins/fs/`，按上游能力拆成并列的独立工作区包；该目录既包含基础库和服务，也包含向 Agent 注册工具的插件，不表示每个子包都是模型工具。现有补丁包见 [`fs-patch`](../../../packages/harness/plugins/fs/fs-patch/README.md)。
 
 ```text
-src/agents/plugins/fs/
+packages/harness/plugins/fs/
 ├── fs-patch/                补丁解析和文本修改
 ├── fs/                      文件系统服务契约
 ├── fs-local/                本地文件系统后端

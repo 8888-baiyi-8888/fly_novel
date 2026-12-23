@@ -34,13 +34,13 @@ importers:
         version: link:src/agents/director/plugins/system-prompt
       '@fly-novel/fs':
         specifier: workspace:*
-        version: link:src/agents/plugins/fs/fs
+        version: link:packages/harness/plugins/fs/fs
       '@fly-novel/fs-observation-policy':
         specifier: workspace:*
-        version: link:src/agents/plugins/fs/fs-observation-policy
+        version: link:packages/harness/plugins/fs/fs-observation-policy
       '@fly-novel/fs-sandbox':
         specifier: workspace:*
-        version: link:src/agents/plugins/fs/fs-sandbox
+        version: link:packages/harness/plugins/fs/fs-sandbox
       '@fly-novel/history':
         specifier: workspace:*
         version: link:src/agents/plugins/history
@@ -58,10 +58,10 @@ importers:
         version: link:src/agents/plugins/organization
       '@fly-novel/sandbox':
         specifier: workspace:*
-        version: link:src/agents/plugins/sandbox/sandbox
+        version: link:packages/harness/plugins/sandbox/sandbox
       '@fly-novel/sandbox-policy':
         specifier: workspace:*
-        version: link:src/agents/plugins/sandbox/sandbox-policy
+        version: link:packages/harness/plugins/sandbox/sandbox-policy
       '@fly-novel/session':
         specifier: workspace:*
         version: link:packages/harness/plugins/session
@@ -82,16 +82,16 @@ importers:
         version: link:src/agents/plugins/subagent/subagent-persistent-in-process
       '@fly-novel/subprocess-local':
         specifier: workspace:*
-        version: link:src/agents/plugins/subprocess/subprocess-local
+        version: link:packages/harness/plugins/subprocess/subprocess-local
       '@fly-novel/system-prompt':
         specifier: workspace:*
         version: link:packages/harness/plugins/system-prompt
       '@fly-novel/tool-fs':
         specifier: workspace:*
-        version: link:src/agents/plugins/fs/tool-fs
+        version: link:packages/harness/plugins/fs/tool-fs
       '@fly-novel/tool-fs-search':
         specifier: workspace:*
-        version: link:src/agents/plugins/fs/tool-fs-search
+        version: link:packages/harness/plugins/fs/tool-fs-search
       '@fly-novel/tool-skill':
         specifier: workspace:*
         version: link:packages/harness/plugins/tool-skill
@@ -128,7 +128,10 @@ importers:
     devDependencies:
       '@fly-novel/fs-local':
         specifier: workspace:*
-        version: link:src/agents/plugins/fs/fs-local
+        version: link:packages/harness/plugins/fs/fs-local
+      '@fly-novel/fs-patch':
+        specifier: workspace:*
+        version: link:packages/harness/plugins/fs/fs-patch
       '@fly-novel/subagent':
         specifier: workspace:*
         version: link:src/agents/plugins/subagent/subagent
@@ -143,10 +146,10 @@ importers:
         version: link:src/agents/plugins/subagent/subagent-spawn-in-process
       '@fly-novel/subprocess':
         specifier: workspace:*
-        version: link:src/agents/plugins/subprocess/subprocess
+        version: link:packages/harness/plugins/subprocess/subprocess
       '@fly-novel/timeout':
         specifier: workspace:*
-        version: link:src/agents/plugins/subprocess/timeout
+        version: link:packages/harness/plugins/subprocess/timeout
       '@fly-novel/tool-subagent':
         specifier: workspace:*
         version: link:src/agents/plugins/subagent/tool-subagent
@@ -158,6 +161,136 @@ importers:
         version: 7.0.2
 
   packages/config: {}
+
+  packages/harness/plugins/fs/fs:
+    dependencies:
+      '@deepseek-ai/cordis':
+        specifier: ^4.0.2
+        version: 4.0.2
+      '@fly-novel/fs-patch':
+        specifier: workspace:*
+        version: link:../fs-patch
+      '@fly-novel/llm':
+        specifier: workspace:*
+        version: link:../../../../llm
+      '@fly-novel/util':
+        specifier: workspace:*
+        version: link:../../../../util
+
+  packages/harness/plugins/fs/fs-local:
+    dependencies:
+      '@deepseek-ai/cordis':
+        specifier: ^4.0.2
+        version: 4.0.2
+      '@deepseek-ai/schemastery':
+        specifier: ~3.19.0
+        version: 3.19.0
+      '@fly-novel/fs':
+        specifier: workspace:*
+        version: link:../fs
+      '@fly-novel/fs-patch':
+        specifier: workspace:*
+        version: link:../fs-patch
+      '@fly-novel/util':
+        specifier: workspace:*
+        version: link:../../../../util
+      chokidar:
+        specifier: 5.0.0
+        version: 5.0.0
+      koffi:
+        specifier: 3.1.1
+        version: 3.1.1
+
+  packages/harness/plugins/fs/fs-observation-policy:
+    dependencies:
+      '@deepseek-ai/cordis':
+        specifier: ^4.0.2
+        version: 4.0.2
+      '@fly-novel/fs':
+        specifier: workspace:*
+        version: link:../fs
+      '@fly-novel/session':
+        specifier: workspace:*
+        version: link:../../session
+      '@fly-novel/tools':
+        specifier: workspace:*
+        version: link:../../tools
+
+  packages/harness/plugins/fs/fs-patch: {}
+
+  packages/harness/plugins/fs/fs-sandbox:
+    dependencies:
+      '@deepseek-ai/cordis':
+        specifier: ^4.0.2
+        version: 4.0.2
+      '@fly-novel/fs':
+        specifier: workspace:*
+        version: link:../fs
+      '@fly-novel/fs-local':
+        specifier: workspace:*
+        version: link:../fs-local
+      '@fly-novel/fs-patch':
+        specifier: workspace:*
+        version: link:../fs-patch
+      '@fly-novel/sandbox':
+        specifier: workspace:*
+        version: link:../../sandbox/sandbox
+      '@fly-novel/sandbox-policy':
+        specifier: workspace:*
+        version: link:../../sandbox/sandbox-policy
+
+  packages/harness/plugins/fs/tool-fs:
+    dependencies:
+      '@deepseek-ai/cordis':
+        specifier: ^4.0.2
+        version: 4.0.2
+      '@fly-novel/fs':
+        specifier: workspace:*
+        version: link:../fs
+      '@fly-novel/fs-patch':
+        specifier: workspace:*
+        version: link:../fs-patch
+      '@fly-novel/fs-sandbox':
+        specifier: workspace:*
+        version: link:../fs-sandbox
+      '@fly-novel/tools':
+        specifier: workspace:*
+        version: link:../../tools
+    devDependencies:
+      '@fly-novel/fs-local':
+        specifier: workspace:*
+        version: link:../fs-local
+
+  packages/harness/plugins/fs/tool-fs-search:
+    dependencies:
+      '@deepseek-ai/cordis':
+        specifier: ^4.0.2
+        version: 4.0.2
+      '@fly-novel/fs':
+        specifier: workspace:*
+        version: link:../fs
+      '@fly-novel/subprocess':
+        specifier: workspace:*
+        version: link:../../subprocess/subprocess
+      '@fly-novel/timeout':
+        specifier: workspace:*
+        version: link:../../subprocess/timeout
+      '@fly-novel/tool-fs':
+        specifier: workspace:*
+        version: link:../tool-fs
+      '@fly-novel/tools':
+        specifier: workspace:*
+        version: link:../../tools
+      '@vscode/ripgrep':
+        specifier: 1.18.0
+        version: 1.18.0
+    devDependencies:
+      '@fly-novel/fs-local':
+        specifier: workspace:*
+        version: link:../fs-local
+      '@fly-novel/subprocess-local':
+        specifier: workspace:*
+        version: link:../../subprocess/subprocess-local
 
   packages/harness/plugins/loop:
     dependencies:
@@ -186,6 +319,21 @@ importers:
       typescript:
         specifier: ^7.0.2
         version: 7.0.2
+
+  packages/harness/plugins/sandbox/sandbox:
+    dependencies:
+      '@fly-novel/llm':
+        specifier: workspace:*
+        version: link:../../../../llm
+
+  packages/harness/plugins/sandbox/sandbox-policy:
+    dependencies:
+      '@deepseek-ai/cordis':
+        specifier: ^4.0.2
+        version: 4.0.2
+      '@fly-novel/sandbox':
+        specifier: workspace:*
+        version: link:../sandbox
 
   packages/harness/plugins/session:
     dependencies:
@@ -234,6 +382,30 @@ importers:
       '@fly-novel/tools':
         specifier: workspace:*
         version: link:../tools
+
+  packages/harness/plugins/subprocess/subprocess:
+    dependencies:
+      '@deepseek-ai/cordis':
+        specifier: ^4.0.2
+        version: 4.0.2
+
+  packages/harness/plugins/subprocess/subprocess-local:
+    dependencies:
+      '@deepseek-ai/cordis':
+        specifier: ^4.0.2
+        version: 4.0.2
+      '@fly-novel/subprocess':
+        specifier: workspace:*
+        version: link:../subprocess
+
+  packages/harness/plugins/subprocess/timeout:
+    devDependencies:
+      '@deepseek-ai/cordis':
+        specifier: ^4.0.2
+        version: 4.0.2
+      '@fly-novel/subprocess-local':
+        specifier: workspace:*
+        version: link:../subprocess-local
 
   packages/harness/plugins/system-prompt:
     dependencies:
@@ -307,7 +479,7 @@ importers:
         version: link:../../packages/llm
       '@fly-novel/sandbox-policy':
         specifier: workspace:*
-        version: link:plugins/sandbox/sandbox-policy
+        version: link:../../packages/harness/plugins/sandbox/sandbox-policy
       '@fly-novel/session':
         specifier: workspace:*
         version: link:../../packages/harness/plugins/session
@@ -430,125 +602,6 @@ importers:
         specifier: ^4.6.5
         version: 4.6.5
 
-  src/agents/plugins/fs/fs:
-    dependencies:
-      '@deepseek-ai/cordis':
-        specifier: ^4.0.2
-        version: 4.0.2
-      '@fly-novel/fs-patch':
-        specifier: workspace:*
-        version: link:../fs-patch
-      '@fly-novel/llm':
-        specifier: workspace:*
-        version: link:../../../../../packages/llm
-      '@fly-novel/util':
-        specifier: workspace:*
-        version: link:../../../../../packages/util
-
-  src/agents/plugins/fs/fs-local:
-    dependencies:
-      '@deepseek-ai/cordis':
-        specifier: ^4.0.2
-        version: 4.0.2
-      '@deepseek-ai/schemastery':
-        specifier: ~3.19.0
-        version: 3.19.0
-      '@fly-novel/fs':
-        specifier: workspace:*
-        version: link:../fs
-      '@fly-novel/fs-patch':
-        specifier: workspace:*
-        version: link:../fs-patch
-      '@fly-novel/util':
-        specifier: workspace:*
-        version: link:../../../../../packages/util
-      chokidar:
-        specifier: 5.0.0
-        version: 5.0.0
-      koffi:
-        specifier: 3.1.1
-        version: 3.1.1
-
-  src/agents/plugins/fs/fs-observation-policy:
-    dependencies:
-      '@deepseek-ai/cordis':
-        specifier: ^4.0.2
-        version: 4.0.2
-      '@fly-novel/fs':
-        specifier: workspace:*
-        version: link:../fs
-      '@fly-novel/session':
-        specifier: workspace:*
-        version: link:../../../../../packages/harness/plugins/session
-      '@fly-novel/tools':
-        specifier: workspace:*
-        version: link:../../../../../packages/harness/plugins/tools
-
-  src/agents/plugins/fs/fs-patch: {}
-
-  src/agents/plugins/fs/fs-sandbox:
-    dependencies:
-      '@deepseek-ai/cordis':
-        specifier: ^4.0.2
-        version: 4.0.2
-      '@fly-novel/fs':
-        specifier: workspace:*
-        version: link:../fs
-      '@fly-novel/fs-local':
-        specifier: workspace:*
-        version: link:../fs-local
-      '@fly-novel/fs-patch':
-        specifier: workspace:*
-        version: link:../fs-patch
-      '@fly-novel/sandbox':
-        specifier: workspace:*
-        version: link:../../sandbox/sandbox
-      '@fly-novel/sandbox-policy':
-        specifier: workspace:*
-        version: link:../../sandbox/sandbox-policy
-
-  src/agents/plugins/fs/tool-fs:
-    dependencies:
-      '@deepseek-ai/cordis':
-        specifier: ^4.0.2
-        version: 4.0.2
-      '@fly-novel/fs':
-        specifier: workspace:*
-        version: link:../fs
-      '@fly-novel/fs-patch':
-        specifier: workspace:*
-        version: link:../fs-patch
-      '@fly-novel/fs-sandbox':
-        specifier: workspace:*
-        version: link:../fs-sandbox
-      '@fly-novel/tools':
-        specifier: workspace:*
-        version: link:../../../../../packages/harness/plugins/tools
-
-  src/agents/plugins/fs/tool-fs-search:
-    dependencies:
-      '@deepseek-ai/cordis':
-        specifier: ^4.0.2
-        version: 4.0.2
-      '@fly-novel/fs':
-        specifier: workspace:*
-        version: link:../fs
-      '@fly-novel/subprocess':
-        specifier: workspace:*
-        version: link:../../subprocess/subprocess
-      '@fly-novel/timeout':
-        specifier: workspace:*
-        version: link:../../subprocess/timeout
-      '@fly-novel/tool-fs':
-        specifier: workspace:*
-        version: link:../tool-fs
-      '@fly-novel/tools':
-        specifier: workspace:*
-        version: link:../../../../../packages/harness/plugins/tools
-      '@vscode/ripgrep':
-        specifier: 1.18.0
-        version: 1.18.0
-
   src/agents/plugins/history:
     dependencies:
       '@deepseek-ai/cordis':
@@ -556,7 +609,7 @@ importers:
         version: 4.0.2
       '@fly-novel/fs':
         specifier: workspace:*
-        version: link:../fs/fs
+        version: link:../../../../packages/harness/plugins/fs/fs
       '@fly-novel/tools':
         specifier: workspace:*
         version: link:../../../../packages/harness/plugins/tools
@@ -577,7 +630,7 @@ importers:
         version: 4.0.2
       '@fly-novel/fs':
         specifier: workspace:*
-        version: link:../fs/fs
+        version: link:../../../../packages/harness/plugins/fs/fs
       '@fly-novel/tools':
         specifier: workspace:*
         version: link:../../../../packages/harness/plugins/tools
@@ -598,7 +651,7 @@ importers:
         version: 4.0.2
       '@fly-novel/fs':
         specifier: workspace:*
-        version: link:../fs/fs
+        version: link:../../../../packages/harness/plugins/fs/fs
       '@fly-novel/subagent':
         specifier: workspace:*
         version: link:../subagent/subagent
@@ -622,7 +675,7 @@ importers:
         version: 4.0.2
       '@fly-novel/fs':
         specifier: workspace:*
-        version: link:../fs/fs
+        version: link:../../../../packages/harness/plugins/fs/fs
       '@fly-novel/tools':
         specifier: workspace:*
         version: link:../../../../packages/harness/plugins/tools
@@ -635,21 +688,6 @@ importers:
       zod:
         specifier: ^4.6.5
         version: 4.6.5
-
-  src/agents/plugins/sandbox/sandbox:
-    dependencies:
-      '@fly-novel/llm':
-        specifier: workspace:*
-        version: link:../../../../../packages/llm
-
-  src/agents/plugins/sandbox/sandbox-policy:
-    dependencies:
-      '@deepseek-ai/cordis':
-        specifier: ^4.0.2
-        version: 4.0.2
-      '@fly-novel/sandbox':
-        specifier: workspace:*
-        version: link:../sandbox
 
   src/agents/plugins/subagent/subagent:
     dependencies:
@@ -723,23 +761,6 @@ importers:
         specifier: workspace:*
         version: link:../../../../../packages/harness/plugins/tools
 
-  src/agents/plugins/subprocess/subprocess:
-    dependencies:
-      '@deepseek-ai/cordis':
-        specifier: ^4.0.2
-        version: 4.0.2
-
-  src/agents/plugins/subprocess/subprocess-local:
-    dependencies:
-      '@deepseek-ai/cordis':
-        specifier: ^4.0.2
-        version: 4.0.2
-      '@fly-novel/subprocess':
-        specifier: workspace:*
-        version: link:../subprocess
-
-  src/agents/plugins/subprocess/timeout: {}
-
   src/agents/plugins/world-development:
     dependencies:
       '@deepseek-ai/cordis':
@@ -747,7 +768,7 @@ importers:
         version: 4.0.2
       '@fly-novel/fs':
         specifier: workspace:*
-        version: link:../fs/fs
+        version: link:../../../../packages/harness/plugins/fs/fs
       '@fly-novel/tools':
         specifier: workspace:*
         version: link:../../../../packages/harness/plugins/tools
@@ -768,7 +789,7 @@ importers:
         version: 4.0.2
       '@fly-novel/fs':
         specifier: workspace:*
-        version: link:../fs/fs
+        version: link:../../../../packages/harness/plugins/fs/fs
       '@fly-novel/tools':
         specifier: workspace:*
         version: link:../../../../packages/harness/plugins/tools

@@ -1,14 +1,14 @@
 import assert from 'node:assert/strict'
 import { createRequire } from 'node:module'
 import test from 'node:test'
-import { FsTargetKey, FsVersion } from '../plugins/fs/fs/index.js'
-import type { FsTarget, FsWriteIntent } from '../plugins/fs/fs/index.js'
+import { FsTargetKey, FsVersion } from '@fly-novel/fs'
+import type { FsTarget, FsWriteIntent } from '@fly-novel/fs'
 import { fsObservationPolicyPluginDefinition } from '@fly-novel/fs-observation-policy'
 import { bootstrapAgents } from '../core/bootstrap.js'
 import { createTestAgent, withAgentLoop } from './agent-loop-fixtures.js'
 
 const policyRequire = createRequire(require.resolve('@fly-novel/fs-observation-policy'))
-const { FsError } = policyRequire('@fly-novel/fs') as typeof import('../plugins/fs/fs/index.js')
+const { FsError } = policyRequire('@fly-novel/fs') as typeof import('@fly-novel/fs')
 const target = { targetKey: FsTargetKey('one'), displayPath: 'one' }
 const alias = { targetKey: target.targetKey, displayPath: 'alias' }
 const other = { targetKey: FsTargetKey('other'), displayPath: 'other' }

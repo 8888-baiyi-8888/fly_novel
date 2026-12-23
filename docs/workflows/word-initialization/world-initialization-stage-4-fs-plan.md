@@ -4,7 +4,7 @@
 
 ## 范围和边界
 
-本包放在 `src/agents/plugins/fs/fs/`，作为独立工作区包；测试放在 `src/agents/tests/`。前置补丁库见 [`fs-patch`](../../../src/agents/plugins/fs/fs-patch/README.md)，整体目录和逐包顺序见[第四阶段计划](world-initialization-stage-4-file-tools-plan.md#包的目录安排)。
+本包放在 `packages/harness/plugins/fs/fs/`，作为独立工作区包；测试放在 `src/agents/tests/`。前置补丁库见 [`fs-patch`](../../../packages/harness/plugins/fs/fs-patch/README.md)，整体目录和逐包顺序见[第四阶段计划](world-initialization-stage-4-file-tools-plan.md#包的目录安排)。
 
 本阶段只提供契约、类型、错误和事件，不实现本地磁盘访问、路径授权、文件观察策略、沙箱或 Agent 文件工具。不因注册契约就声称已有可用文件系统；实际后端负责资源、取消、原子性和真实文件行为。
 
@@ -47,7 +47,7 @@
 
 ## 2. 建立工作区包和来源记录
 
-1. 在 `src/agents/plugins/fs/fs/` 建立包，按第 1 步选择的方式引入官方源码和所需许可证；尽量保留公开契约与实现，逐项记录本地修改。
+1. 在 `packages/harness/plugins/fs/fs/` 建立包，按第 1 步选择的方式引入官方源码和所需许可证；尽量保留公开契约与实现，逐项记录本地修改。
 2. 配置包入口、声明文件、TypeScript 构建和所需依赖，更新工作区清单、锁文件、根 TypeScript 配置中必要的路径及构建边界；确保源码检查和构建产物检查的前置条件明确。
 3. 在包 README 记录固定提交、许可证、接口入口、本地修改和更新步骤；同步 `AGENTS.md`、`src/agents/README.md` 及受影响的架构说明，并按项目规则记录重要工程决定。
 4. 保证包导入不创建后端、不访问文件系统；不得通过关闭类型检查或宽泛断言掩盖依赖不匹配。

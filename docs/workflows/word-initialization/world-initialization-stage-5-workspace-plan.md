@@ -43,11 +43,11 @@
 
 - [受控应用入口](../../../src/app/agents/world-initialization.ts)为主 Agent 配置草稿写权限，为通用子 Agent 配置只读工具；委派工具固定使用一个子 Agent Preset，尚不能选择用户指定的持续身份。主、子 Agent 的读取和搜索以可信应用提供的读取视图为工作目录。
 - [工作区校验](../../../src/app/agents/world-initialization-workspace.ts)要求读取视图、草稿根和已确认资料根是已有的真实目录，草稿和已确认资料位于视图内，且已确认资料不与上游可写根重叠。[草稿文件后端](../../../src/app/agents/world-initialization-draft-fs.ts)额外限制修改目标，避免上游允许的系统临时目录扩大修改范围。当前配置尚不表达各 Agent 的独立可写目录或世界之间的配置关系。
-- [读取授权](../../../src/agents/plugins/fs/tool-fs/read-access.ts)以可信工作目录为根解析模型提供的路径并检查包含关系；搜索复用读取授权。[文件观察策略](../../../src/agents/plugins/fs/fs-observation-policy/index.ts)按工具所属 Agent 和 Session 路由观察及修改意图，Session 关闭时清理观察。观察记录不等于持续身份或记忆恢复。
+- [读取授权](../../../packages/harness/plugins/fs/tool-fs/read-access.ts)以可信工作目录为根解析模型提供的路径并检查包含关系；搜索复用读取授权。[文件观察策略](../../../packages/harness/plugins/fs/fs-observation-policy/index.ts)按工具所属 Agent 和 Session 路由观察及修改意图，Session 关闭时清理观察。观察记录不等于持续身份或记忆恢复。
 - [子 Agent 服务](../../../src/agents/plugins/subagent/subagent/runtime.ts)取消并等待尚未交付的启动，已交付运行由句柄持有方释放；[进程内创建](../../../src/agents/plugins/subagent/subagent-in-process-driver/create.ts)在启动期间取消时释放迟到的句柄。持续身份与目录复用、同一身份并发运行及其失败清理仍需确定并实现。
 - [通用创建器](../../../src/agents/runtime/subagent-in-process-creator.ts)为每次启动生成新的 Agent 实例 ID 和运行 ID；[Agent Manager](../../../src/agents/runtime/agent-manager.ts)拒绝同一 Manager 内重复的实例 ID，包括创建和清理期间，但这不会自动限制使用不同实例 ID 的同一业务身份。通用子 Agent 服务也不登记已交付的运行；基于通用机制实现的特殊子 Agent 应结合这些现有能力设计持续身份与并发策略，不能直接假定已有按业务身份的互斥。
 - 通用创建器通过可信的 Preset 插件配置装配子 Agent，Spawn Provider 接受可信创建函数；角色创建专用工具通过 `persistent` Provider 接收可信装配的身份、Session 与目录配置。现有通用委派工具仍配置只读子 Agent Preset；通用工作区的各 Agent 配置和权限由第 3 步实现。
-- [本机文件后端版本](../../../src/agents/plugins/fs/fs-local/fsio.ts)由文件身份、大小和时间元数据组成，用于文件修改时的新鲜度检查，不是内容摘要。资料目录长期保存时能否使用该后端版本，或使用文件内容摘要，仍需结合存储与恢复要求决定。
+- [本机文件后端版本](../../../packages/harness/plugins/fs/fs-local/fsio.ts)由文件身份、大小和时间元数据组成，用于文件修改时的新鲜度检查，不是内容摘要。资料目录长期保存时能否使用该后端版本，或使用文件内容摘要，仍需结合存储与恢复要求决定。
 - 世界资料目录及专用登记工具的当前范围见[资料目录详细计划](world-initialization-stage-5-catalog-plan.md)；自动版本对齐仍属于第 5 步。目录是导航信息，登记不会触发业务确认流程。
 
 ### 首版工作区契约与示例
@@ -154,7 +154,7 @@
 
 ## 6. 集成、文档与交付
 
-**进度：已完成。** Windows、Node.js 24.20.0 与 pnpm 12.4.1 下通过类型检查、正式构建、构建产物导出冒烟和 48 项串行聚焦测试。首次组合运行在目录登记期间遇到已记录的 Windows `ReplaceFileW` 1175，整组重跑通过；该问题仍按[文件后端已知问题](../../../src/agents/plugins/fs/fs-local/README.md)留待单独排查。明确留白作为文件原文读取并与缺失文件区分，不代表已有结构化留白业务接口。真实模型和其他平台未验证；测试使用固定模型替身，不证明模型始终遵循提示。跨进程互斥、恶意本地路径替换和硬链接防护、记忆恢复及完整世界用户确认仍不属于此交付范围。
+**进度：已完成。** Windows、Node.js 24.20.0 与 pnpm 12.4.1 下通过类型检查、正式构建、构建产物导出冒烟和 48 项串行聚焦测试。首次组合运行在目录登记期间遇到已记录的 Windows `ReplaceFileW` 1175，整组重跑通过；该问题仍按[文件后端已知问题](../../../packages/harness/plugins/fs/fs-local/README.md)留待单独排查。明确留白作为文件原文读取并与缺失文件区分，不代表已有结构化留白业务接口。真实模型和其他平台未验证；测试使用固定模型替身，不证明模型始终遵循提示。跨进程互斥、恶意本地路径替换和硬链接防护、记忆恢复及完整世界用户确认仍不属于此交付范围。
 
 1. 通过真实主子 Agent 注册、工具执行和 Session 链路验证两个 Agent 共享读取、各自修改和目录登记；至少覆盖两个世界隔离、用户指定子 Agent 重启以及资料不存在、明确留白和读取失败。
 2. 保持第四阶段文件能力的授权和观察保护；更新相关模块 README、架构、应用入口和 Agent Note。说明文件路径与资料业务接口的关系、持久化格式及迁移或拒绝读取规则、记忆模块尚未实现的边界。

@@ -112,9 +112,9 @@
 
 #### 第 1 步核对结论：文件接口与限制
 
-[文件服务](../../../src/agents/plugins/fs/fs/index.ts)提供 `resolve`、`stat`、`lstat`、`readBytes`、`readByteRange` 和带意图的 `writeText`；`FsVersion` 是不透明的新鲜度令牌，不是 SHA-256。成果摘要按原始字节计算，可使用有界字节窗口逐块哈希，读取前后检查目标和版本；窗口读取不构成系统级原子快照。目录 JSON 可通过单个可信 `LocalFileSystem` 实例使用 `writeText` 的版本意图，不能使用面向 Agent 的草稿后端写入受保护目录。
+[文件服务](../../../packages/harness/plugins/fs/fs/index.ts)提供 `resolve`、`stat`、`lstat`、`readBytes`、`readByteRange` 和带意图的 `writeText`；`FsVersion` 是不透明的新鲜度令牌，不是 SHA-256。成果摘要按原始字节计算，可使用有界字节窗口逐块哈希，读取前后检查目标和版本；窗口读取不构成系统级原子快照。目录 JSON 可通过单个可信 `LocalFileSystem` 实例使用 `writeText` 的版本意图，不能使用面向 Agent 的草稿后端写入受保护目录。
 
-[本机后端](../../../src/agents/plugins/fs/fs-local/README.md)提供单文件暂存发布、实例内目标锁和版本检查，Windows 替换涉及保留 DACL；`writeText` 未公开“暂存完成、发布之前调用业务检查”的扩展点，也未提供与成果文件联合提交的事务。首版采用发布前检查成果、调用带目录版本意图的 `writeText`、发布后复核成果的顺序；如果复核发现变化，返回已提交及 `stale`，而不是声称拒绝了发布。提交期间的外部路径替换、硬链接和多个进程写入仍不能由此消除。若需求以后必须保证发布瞬间成果未变，需要单独设计可验证的事务或宿主隔离，不能把现有接口描述为已有此能力。
+[本机后端](../../../packages/harness/plugins/fs/fs-local/README.md)提供单文件暂存发布、实例内目标锁和版本检查，Windows 替换涉及保留 DACL；`writeText` 未公开“暂存完成、发布之前调用业务检查”的扩展点，也未提供与成果文件联合提交的事务。首版采用发布前检查成果、调用带目录版本意图的 `writeText`、发布后复核成果的顺序；如果复核发现变化，返回已提交及 `stale`，而不是声称拒绝了发布。提交期间的外部路径替换、硬链接和多个进程写入仍不能由此消除。若需求以后必须保证发布瞬间成果未变，需要单独设计可验证的事务或宿主隔离，不能把现有接口描述为已有此能力。
 
 `writeText` 发布后清理暂存目录失败不保证回滚；目录服务应以实际后端结果和后续读取确认状态，不能把异常当作原文件必然未变。`readBytes` 有大小上限，分块 `readByteRange` 每次检查取消；`readText` 的 UTF-8 解码和换行处理不能代替原始字节摘要。文件观察策略按工具和 Session 路由，只服务观察与版本意图，不提供目录授权；目录服务需自行校验身份、路径与文件状态。
 

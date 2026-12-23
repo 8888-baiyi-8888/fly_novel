@@ -8,7 +8,7 @@
 
 快照的 `SandboxedFileSystem` 扩展 `LocalFileSystem`，作为唯一的 `ctx.fs` 后端装配；它依赖 `ctx.sandboxPolicy`，针对写入、编辑、补丁、删除及移动检查修改目标，读取操作沿用本地后端。上游 `workspace-write` 使用 `writableRoots`，可能允许会话工作区、额外可写根及平台临时根；`read-only` 拒绝修改，`danger-full-access` 不限制修改。上述模式和临时根只是上游行为，不预先决定本项目的授权配置，也不假设单个工作区已经限制全部写入。
 
-现有 [`@fly-novel/fs`](../../../src/agents/plugins/fs/fs/README.md) 暂未引入上游 `sandboxMode` 和修改方法的 `sandboxPolicy` 参数；[`@fly-novel/fs-local`](../../../src/agents/plugins/fs/fs-local/README.md) 的 `cwd` 是路径解析基准，不是授权边界；[观察策略](../../../src/agents/plugins/fs/fs-observation-policy/README.md)只提供观察与版本保护。可信应用须决定策略及工作区归属，模型提供的路径、参数和上下文不得自行扩大授权。读取、目录列举与搜索授权另行落实，本包不提供通用进程沙箱，不提前开发文件工具或生产 Agent 装配。
+现有 [`@fly-novel/fs`](../../../packages/harness/plugins/fs/fs/README.md) 暂未引入上游 `sandboxMode` 和修改方法的 `sandboxPolicy` 参数；[`@fly-novel/fs-local`](../../../packages/harness/plugins/fs/fs-local/README.md) 的 `cwd` 是路径解析基准，不是授权边界；[观察策略](../../../packages/harness/plugins/fs/fs-observation-policy/README.md)只提供观察与版本保护。可信应用须决定策略及工作区归属，模型提供的路径、参数和上下文不得自行扩大授权。读取、目录列举与搜索授权另行落实，本包不提供通用进程沙箱，不提前开发文件工具或生产 Agent 装配。
 
 上游在检查前重新解析目标并将新目标交给后端，但路径检查与实际系统调用之间仍有符号链接或目录替换竞争；不能将它描述为内核隔离、跨进程事务或对恶意本地进程的完整安全边界。只有明确威胁模型和剩余风险后，才可决定是否满足本项目需求；如必须抵抗并发路径替换而选定实现无法保证，先列出阻塞及所需系统级能力，不以常规路径测试代替证明。
 
@@ -63,7 +63,7 @@
 
 ## 3. 建立沙箱后端与受控装配
 
-1. 在 `src/agents/plugins/fs/fs-sandbox/` 建立独立工作区包，选择官方包或可追溯的源码适配；提供项目公共入口、类型声明、CommonJS 构建与 Harness 显式注册定义，测试放在 `src/agents/tests/`。同步工作区、锁文件、构建配置和目录说明，保留适用许可证和本地改动记录。
+1. 在 `packages/harness/plugins/fs/fs-sandbox/` 建立独立工作区包，选择官方包或可追溯的源码适配；提供项目公共入口、类型声明、CommonJS 构建与 Harness 显式注册定义，测试放在 `src/agents/tests/`。同步工作区、锁文件、构建配置和目录说明，保留适用许可证和本地改动记录。
 2. 根据已确定的可信策略来源实现五类修改的检查与委派；移动的源和目标分别校验，检查使用的目标身份必须与后端实际修改目标一致。保留现有版本保护、取消及部分成功语义，不依赖观察策略作为授权。
 3. 明确作为唯一 `ctx.fs` 后端的装配、重复安装、依赖缺失、初始化失败、作用域销毁与重新装配；禁止与普通本地后端在同一作用域重复注册。生产 Preset 暂不加入后端，读取和搜索不因本包接入而获得授权。
 4. 编写包说明及重要工程决定，记录授权来源、可写根、拒绝错误、默认行为、资源归属、平台差异、路径竞争限制、源码和更新方法；同步受影响接口文档与架构说明。

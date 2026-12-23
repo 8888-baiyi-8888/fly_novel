@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import type { Context } from '@deepseek-ai/cordis'
-import { FileSystem, FsError, FsTargetKey, FsVersion } from '../plugins/fs/fs/index.js'
+import { FileSystem, FsError, FsTargetKey, FsVersion } from '@fly-novel/fs'
 import { bootstrapAgents } from '../core/bootstrap.js'
 import { createTestAgent, withAgentLoop } from './agent-loop-fixtures.js'
 

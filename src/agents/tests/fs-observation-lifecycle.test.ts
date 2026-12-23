@@ -6,7 +6,7 @@ import test from 'node:test'
 import type { ForkHistorySource } from '@fly-novel/agent-loop'
 import { jsonlSessionPersistencePlugin } from '@fly-novel/agents'
 import { fsObservationPolicyPlugin, fsObservationPolicyPluginDefinition } from '@fly-novel/fs-observation-policy'
-import { FsTargetKey, FsVersion } from '../plugins/fs/fs/index.js'
+import { FsTargetKey, FsVersion } from '@fly-novel/fs'
 import { bootstrapAgents } from '../core/bootstrap.js'
 import { createTestAgent, withAgentLoop } from './agent-loop-fixtures.js'
 

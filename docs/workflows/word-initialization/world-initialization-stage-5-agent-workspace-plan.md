@@ -12,7 +12,7 @@
 
 - [受控入口](../../../src/app/agents/world-initialization.ts)为主 Agent 装配草稿写权限、为通用子 Agent 装配只读工具；角色创建工具通过 `persistent` Provider 启动独立 Agent。入口检查角色目录与草稿、已确认根不重叠，但尚未表达通用的每 Agent 可写根及多个世界之间的配置关系。
 - [工作区校验](../../../src/app/agents/world-initialization-workspace.ts)和[草稿文件后端](../../../src/app/agents/world-initialization-draft-fs.ts)保护当前主 Agent 草稿与已确认目录；上游沙箱的 `workspace-write` 还包含系统临时目录，不能把它直接作为 Agent 专属写权限。
-- [文件读取授权](../../../src/agents/plugins/fs/tool-fs/read-access.ts)和搜索复用可信读取根；[文件观察策略](../../../src/agents/plugins/fs/fs-observation-policy/README.md)记录当前 Agent 和 Session 的观察，并不提供目录授权或持久身份。
+- [文件读取授权](../../../packages/harness/plugins/fs/tool-fs/read-access.ts)和搜索复用可信读取根；[文件观察策略](../../../packages/harness/plugins/fs/fs-observation-policy/README.md)记录当前 Agent 和 Session 的观察，并不提供目录授权或持久身份。
 - [角色创建入口](../../../src/app/agents/character-creator.ts)使用可信目录、角色资料服务及持久 Session；角色资料服务直接执行文件操作，必须纳入本步的目录和受保护资料检查，不能只给普通文件工具加限制。
 - [`persistent` Provider](../../../src/agents/plugins/subagent/subagent-persistent-in-process/README.md)复用已有运行驱动，同一个创建绑定在运行期间独占；跨绑定及跨进程的身份和写入互斥不能假设已由它保证。可信应用负责为持续身份提供一致的目录和 Session 配置。
 
@@ -39,7 +39,7 @@
 
 文件观察按工具调用的 Agent 身份和 Session 路由，不提供路径授权；角色服务和 `read_file` 的直接文件调用不产生这条观察链。`persistent` 创建绑定在启动到释放期间独占；角色创建入口另按世界与 Agent 身份、Session 和角色根进行进程内占用检查，但这些机制不构成统一的跨 Agent 或跨进程工作区锁。角色入口先释放框架和 Session 后端，再关闭角色服务并解除占用；委派工具等待任务结果和释放，任务与释放同时失败时保留两个错误。启动取消由现有运行驱动清理迟到实例。
 
-现有验证入口包括[工作区与草稿边界测试](../../../src/app/tests/world-initialization-workspace.test.ts)、[角色持续委派测试](../../../src/app/tests/world-initialization-persistent-delegation.test.ts)、[角色 Agent 集成测试](../../../src/app/tests/character-creator-integration.test.ts)、[角色资料服务测试](../../../src/agents/tests/character-store.test.ts)、[文件沙箱边界测试](../../../src/agents/tests/fs-sandbox-boundary.test.ts)、[真实文件观察集成测试](../../../src/agents/tests/fs-observation-local-integration.test.ts)及 [persistent 生命周期测试](../../../src/agents/tests/subagent-persistent-in-process.test.ts)。这些测试覆盖各自局部行为，尚不能替代本计划要求的两个世界、多个可写 Agent 和全部文件访问路径的组合验证。
+现有验证入口包括[工作区与草稿边界测试](../../../src/app/tests/world-initialization-workspace.test.ts)、[角色持续委派测试](../../../src/app/tests/world-initialization-persistent-delegation.test.ts)、[角色 Agent 集成测试](../../../src/app/tests/character-creator-integration.test.ts)、[角色资料服务测试](../../../src/agents/tests/character-store.test.ts)、[文件沙箱边界测试](../../../packages/harness/plugins/fs/fs-sandbox/tests/fs-sandbox-boundary.test.ts)、[真实文件观察集成测试](../../../src/agents/tests/fs-observation-local-integration.test.ts)及 [persistent 生命周期测试](../../../src/agents/tests/subagent-persistent-in-process.test.ts)。这些测试覆盖各自局部行为，尚不能替代本计划要求的两个世界、多个可写 Agent 和全部文件访问路径的组合验证。
 
 ## 2. 实现可信工作区配置与校验
 

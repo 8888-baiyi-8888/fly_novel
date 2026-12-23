@@ -49,3 +49,5 @@ Story Workflow 的 Scene Runtime 提供已保存场景的独立启动和状态�
 应用可依赖能力包，包不得依赖应用。工作区直接依赖在消费方声明，类型与运行时导入使用目标包显式公开的入口。禁止跨包相对路径、内部路径和循环。根类型检查从源码解析，子包产物按依赖顺序构建。依赖检查按最近清单区分宿主和嵌套插件，覆盖迁入工作区新布局的代码。
 
 [通用插件](../packages/harness/plugins/AGENTS.md)通过各自的包入口提供会话、提示词、工具、执行循环及 Skill 服务。宿主注册表负责选择和装配，插件不加载领域预设。Session 事件与业务恢复记录各自维护。
+
+文件与进程能力按需装配。[文件包](../packages/harness/plugins/fs/AGENTS.md)与[沙箱策略](../packages/harness/plugins/sandbox/AGENTS.md)分别管理访问和授权，搜索通过[受管子进程](../packages/harness/plugins/subprocess/AGENTS.md)运行，宿主负责取消及关闭。

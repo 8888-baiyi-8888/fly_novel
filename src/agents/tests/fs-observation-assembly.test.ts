@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { FsTargetKey, FsVersion } from '../plugins/fs/fs/index.js'
+import { FsTargetKey, FsVersion } from '@fly-novel/fs'
 import { fsObservationPolicyPlugin, fsObservationPolicyPluginDefinition } from '@fly-novel/fs-observation-policy'
 import { bootstrapAgents } from '../core/bootstrap.js'
 import { createTestAgent, withAgentLoop } from './agent-loop-fixtures.js'
@@ -38,4 +38,3 @@ test('显式策略按工具身份和会话路由，销毁后释放监听器', as
     assert.equal(await b.context.waterfall('fs/edit-intent', target, actorA, fallback), undefined)
   } finally { await framework.manager.disposeAll() }
 })
-

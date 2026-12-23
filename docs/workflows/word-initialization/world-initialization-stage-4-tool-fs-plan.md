@@ -8,7 +8,7 @@
 
 快照直接依赖 `diff`、schemastery、补丁库和两个工具辅助库；peer 包括文件契约、Tools、LLM、Session、工作目录、系统提示、沙箱策略、用户审批和附件。入口默认注册读、写、编辑，补丁默认关闭，图片依赖附件；本阶段仅接入 `read`、`write`、`edit` 和显式启用的 `apply_patch`，不提前实现图片、审批升级或搜索。上游工具用事件 actor 发出观察及意图，并将意图交给后端；当前项目已有相应事件和 Session 上下文，但策略按 Agent 身份路由，须通过真实工具链验证。
 
-现有 [`read_file`](../../../src/tools/README.md) 以可信 `workingDirectory` 限定读取；[`fs-sandbox`](../../../src/agents/plugins/fs/fs-sandbox/README.md) 只约束修改，且其上游语义允许平台临时根，不能当成读取授权或资料保护。`stat` 与读取分离可能在外部并发修改时产生内容和版本不一致，不能把先 `stat` 后读取直接称为原子快照。文件沙箱路径检查后仍有替换窗口，生产启用前须重新评估；本阶段不自动装配生产 Agent。
+现有 [`read_file`](../../../src/tools/README.md) 以可信 `workingDirectory` 限定读取；[`fs-sandbox`](../../../packages/harness/plugins/fs/fs-sandbox/README.md) 只约束修改，且其上游语义允许平台临时根，不能当成读取授权或资料保护。`stat` 与读取分离可能在外部并发修改时产生内容和版本不一致，不能把先 `stat` 后读取直接称为原子快照。文件沙箱路径检查后仍有替换窗口，生产启用前须重新评估；本阶段不自动装配生产 Agent。
 
 ## 1. 核对上游、依赖及授权方案
 
@@ -44,7 +44,7 @@
 
 1. 对第 1 步确认的每个必需辅助包分别核对来源、许可证和依赖，独立接入、测试并提交；复用项目已有包，避免复制已存在的补丁或工具服务。
 2. 落实可信读取授权与所需后端契约变更，验证绝对／相对路径、缺失祖先、链接和不同 Agent 的隔离；不将 `cwd` 当作修改授权。对内容与版本的一致性按第 1 步方案实现和验证，并保留无法排除的竞争说明。
-3. 建立 `src/agents/plugins/fs/tool-fs/` 独立包、公开入口和 CommonJS 构建，通过项目 Harness 显式注册工具与所需服务；注册失败和作用域销毁应注销工具，不改变生产 Preset。同步工作区清单、锁文件、构建映射、README 和 Agent Note。
+3. 建立 `packages/harness/plugins/fs/tool-fs/` 独立包、公开入口和 CommonJS 构建，通过项目 Harness 显式注册工具与所需服务；注册失败和作用域销毁应注销工具，不改变生产 Preset。同步工作区清单、锁文件、构建映射、README 和 Agent Note。
 
 **验收**：包和必需依赖可独立构建、类型检查及清理；缺失授权配置或依赖时明确失败，导入不注册工具或访问文件。
 
