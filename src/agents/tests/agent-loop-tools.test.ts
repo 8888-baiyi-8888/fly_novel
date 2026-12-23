@@ -7,7 +7,7 @@ import { LlmAdapter, type GenerateOptions, type StreamChunk, type ToolCallId } f
 import { bootstrapAgents } from '@fly-novel/agents'
 import type { ToolDefinition, ToolRunContext } from '@fly-novel/tools'
 import { readFileTool } from '@fly-novel/harness'
-import { loadConfiguredAdapter } from '../../app/call-llm.js'
+import { loadConfiguredAdapter } from '@fly-novel/agents/model'
 
 class ToolCallAdapter extends LlmAdapter {
   readonly requests: GenerateOptions[] = []

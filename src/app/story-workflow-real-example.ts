@@ -4,7 +4,7 @@ import { CharacterStore } from '@fly-novel/character'
 import { isPathUnder } from '@fly-novel/fs-sandbox'
 import type { SceneCharacterCandidate } from '@fly-novel/story-workflow'
 import { readDeliveredWorld } from '@fly-novel/world-init'
-import { loadConfiguredAdapter } from './call-llm.js'
+import { loadConfiguredAdapter } from '@fly-novel/agents/model'
 import { createStoryPlan, openStoryExecution } from './story-workflow.js'
 
 async function readExampleDelivery(path: string) {

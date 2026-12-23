@@ -5,7 +5,7 @@ import { test } from 'node:test'
 import type { ToolCallId } from '@fly-novel/llm'
 import { parseOrganization } from '@fly-novel/organization'
 import { createWorldInitializationAgentWithWorldWorkspaces } from '../agents/index.js'
-import { loadConfiguredAdapter } from '../call-llm.js'
+import { loadConfiguredAdapter } from '@fly-novel/agents/model'
 
 test('真实地图与组织 Agent 共享存储并引用地点', { skip: process.env.FLY_NOVEL_REAL_LLM_TEST !== '1', timeout: 240000 }, async t => {
   const tmp = join(process.cwd(), 'tmp'); await mkdir(tmp, { recursive: true })

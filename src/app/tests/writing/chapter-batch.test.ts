@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto'
 import { test } from 'node:test'
 import type { TestContext } from 'node:test'
 import { LlmAdapter, type GenerateOptions, type StreamChunk, type ToolCallId } from '@fly-novel/llm'
-import configured = require('../../call-llm.js')
+import configured = require('@fly-novel/agents/model')
 import { advanceChapterBatch, confirmChapterBatch, inspectChapterBatch, openNovelWorkspace, prepareChapterBatch } from '../../novel-writing.js'
 import { fixture, settleStory } from './workspace-fixture.js'
 

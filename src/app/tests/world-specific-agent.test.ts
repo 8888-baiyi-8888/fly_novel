@@ -7,7 +7,7 @@ import { Context } from '@deepseek-ai/cordis'
 import { LocalFileSystem } from '@fly-novel/fs-local'
 import { SpecificStore, specificContentSchema } from '@fly-novel/world-specific'
 import { initializeCatalog } from '@fly-novel/world-init'
-import configured = require('../call-llm.js')
+import configured = require('@fly-novel/agents/model')
 import { createWorldSpecificAgent } from '../agents/world-specific-agent.js'
 import { createWorldInitializationAgentWithWorldWorkspaces } from '../agents/index.js'
 

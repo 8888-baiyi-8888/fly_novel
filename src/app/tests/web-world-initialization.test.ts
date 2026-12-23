@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
 import { test } from 'node:test'
 import { LlmAdapter, type GenerateOptions, type StreamChunk, type ToolCallId } from '@fly-novel/llm'
-import configured = require('../call-llm.js')
+import configured = require('@fly-novel/agents/model')
 import { actionSchema, WebWorldInitialization } from '../web/world-initialization.js'
 import { ManagedWorldStorage } from '../web/world-storage.js'
 

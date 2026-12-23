@@ -5,7 +5,7 @@ import { join } from 'node:path'
 import { test } from 'node:test'
 import { setTimeout as delay } from 'node:timers/promises'
 import { LlmAdapter, type StreamChunk } from '@fly-novel/llm'
-import configured = require('../call-llm.js')
+import configured = require('@fly-novel/agents/model')
 import { openNovelWorkspace } from '@fly-novel/novel-writing'
 import { fixture, settleStory } from './writing/workspace-fixture.js'
 import { readDeliveredWorld } from '@fly-novel/world-init'

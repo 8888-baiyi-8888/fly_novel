@@ -8,7 +8,7 @@ import { LlmAdapter, type GenerateOptions, type StreamChunk, type ToolCallId } f
 import { MapStore, formatMapDocument } from '@fly-novel/map'
 import { CharacterStore, formatCharacterDocument } from '@fly-novel/character'
 import { OrganizationStore, formatOrganizationDocument } from '@fly-novel/organization'
-import configured = require('../call-llm.js')
+import configured = require('@fly-novel/agents/model')
 import { createWorldInitializationAgentWithWorldWorkspaces } from '../agents/index.js'
 import { DiscussionService, createInitialDiscussionAdapter } from '@fly-novel/world-init'
 

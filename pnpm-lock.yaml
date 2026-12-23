@@ -183,15 +183,27 @@ importers:
       '@fly-novel/character-system-prompt':
         specifier: workspace:*
         version: link:prompts/character-system-prompt
+      '@fly-novel/config':
+        specifier: workspace:*
+        version: link:../config
       '@fly-novel/director-system-prompt':
         specifier: workspace:*
         version: link:prompts/director-system-prompt
       '@fly-novel/harness':
         specifier: workspace:*
         version: link:../harness
+      '@fly-novel/llm':
+        specifier: workspace:*
+        version: link:../llm
+      '@fly-novel/subagent':
+        specifier: workspace:*
+        version: link:../harness/plugins/subagent/subagent
       '@fly-novel/system-prompt':
         specifier: workspace:*
         version: link:../harness/plugins/system-prompt
+      '@fly-novel/tools':
+        specifier: workspace:*
+        version: link:../harness/plugins/tools
       '@fly-novel/world-basics-system-prompt':
         specifier: workspace:*
         version: link:prompts/world-basics-system-prompt
@@ -207,6 +219,9 @@ importers:
       '@langchain/langgraph-checkpoint':
         specifier: ^1.1.5
         version: 1.1.5(@langchain/core@1.2.14(openai@7.27.0(zod@4.6.5)))
+      '@langchain/openai':
+        specifier: ^1.5.13
+        version: 1.6.2(@langchain/core@1.2.14(openai@7.27.0(zod@4.6.5)))
       deepagents:
         specifier: ^1.14.0
         version: 1.14.1(@langchain/core@1.2.14(openai@7.27.0(zod@4.6.5)))(@langchain/langgraph-checkpoint@1.1.5(@langchain/core@1.2.14(openai@7.27.0(zod@4.6.5))))(@langchain/langgraph-sdk@1.12.0(@langchain/core@1.2.14(openai@7.27.0(zod@4.6.5))))(@langchain/langgraph@1.4.18(@langchain/core@1.2.14(openai@7.27.0(zod@4.6.5)))(zod@4.6.5))(langchain@1.5.15(@langchain/core@1.2.14(openai@7.27.0(zod@4.6.5)))(openai@7.27.0(zod@4.6.5)))(langsmith@0.9.0(openai@7.27.0(zod@4.6.5)))
@@ -217,9 +232,12 @@ importers:
         specifier: ^4.6.5
         version: 4.6.5
     devDependencies:
-      '@fly-novel/llm':
+      '@fly-novel/subagent-in-process-driver':
         specifier: workspace:*
-        version: link:../llm
+        version: link:../harness/plugins/subagent/subagent-in-process-driver
+      '@fly-novel/subagent-persistent-in-process':
+        specifier: workspace:*
+        version: link:../harness/plugins/subagent/subagent-persistent-in-process
       '@types/node':
         specifier: ^22.20.2
         version: 22.20.2

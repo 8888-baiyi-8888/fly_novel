@@ -1,4 +1,4 @@
-import { callConfiguredLlm } from '../call-llm';
+import { callConfiguredLlm } from '@fly-novel/agents/model'
 import type { MessageId } from '@fly-novel/llm';
 
 /** 手动连通性测试，复用应用的配置读取与凭据解密流程。 */

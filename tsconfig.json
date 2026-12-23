@@ -183,6 +183,9 @@
       ],
       "@fly-novel/novel-writing": [
         "./packages/novel-writing/src/index.ts"
+      ],
+      "@fly-novel/agents/model": [
+        "./packages/agents/src/shared/model/call-llm.ts"
       ]
     }
   },

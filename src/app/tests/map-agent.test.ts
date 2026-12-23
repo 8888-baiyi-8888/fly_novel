@@ -6,7 +6,7 @@ import { LlmAdapter, type GenerateOptions, type StreamChunk, type ToolCallId } f
 import { Context } from '@deepseek-ai/cordis'
 import { LocalFileSystem } from '@fly-novel/fs-local'
 import { MapStore } from '@fly-novel/map'
-import configured = require('../call-llm.js')
+import configured = require('@fly-novel/agents/model')
 import { createMapAgent, createWorldInitializationAgentWithWorldWorkspaces } from '../agents/index.js'
 import { initializeCatalog, SharedMapStorage, SharedCharacterStorage } from '@fly-novel/world-init'
 import { createMapAgentWithCatalogBinding } from '../agents/map-agent.js'

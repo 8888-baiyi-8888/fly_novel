@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import { test } from 'node:test'
 import { parseOrganization, parseOrganizationMembership, parseOrganizationRelation } from '@fly-novel/organization'
 import { createOrganizationAgent } from '../agents/organization-agent.js'
-import { loadConfiguredAdapter } from '../call-llm.js'
+import { loadConfiguredAdapter } from '@fly-novel/agents/model'
 
 test('真实模型依据世界背景创建组织、关系和未关联成员', { skip: process.env.FLY_NOVEL_REAL_LLM_TEST !== '1', timeout: 180000 }, async t => {
   const tmp = join(process.cwd(), 'tmp'); await mkdir(tmp, { recursive: true })

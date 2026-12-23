@@ -12,7 +12,7 @@ import { createCharacterCreator } from '../agents/character-creator.js'
 import { createWorldInitializationAgentWithWorldWorkspaces } from '../agents/world-initialization.js'
 import { createMapAgent } from '../agents/map-agent.js'
 import { createOrganizationAgent } from '../agents/organization-agent.js'
-import configured = require('../call-llm.js')
+import configured = require('@fly-novel/agents/model')
 
 class Script extends LlmAdapter {
   requests: GenerateOptions[] = []

@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import { test } from 'node:test'
 import { documentSchema, parseDocumentJson } from '@fly-novel/world-development'
 import { createWorldDevelopmentAgent } from '../agents/world-development-agent.js'
-import { loadConfiguredAdapter } from '../call-llm.js'
+import { loadConfiguredAdapter } from '@fly-novel/agents/model'
 
 const dirs = ['macro-development/blueprints', 'macro-development/directions', 'macro-development/proposals', 'storylines/stories', 'storylines/growth-lines', 'character-growth/blueprints', 'character-growth/items', 'candidates']
 test('真实模型保存三类世界发展规划', { skip: process.env.FLY_NOVEL_REAL_LLM_TEST !== '1', timeout: 240000 }, async t => {

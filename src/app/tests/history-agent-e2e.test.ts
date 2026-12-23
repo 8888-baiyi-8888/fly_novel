@@ -5,7 +5,7 @@ import { test } from 'node:test'
 import { parseHistoryEvent } from '@fly-novel/history'
 import { LlmAdapter, type GenerateOptions, type StreamChunk, type ToolCallId } from '@fly-novel/llm'
 import { initializeCatalog, type WorldWorkspaceConfig } from '@fly-novel/world-init'
-import configured = require('../call-llm.js')
+import configured = require('@fly-novel/agents/model')
 import { createWorldInitializationAgentWithWorldWorkspaces } from '../agents/index.js'
 
 function call(id: string, name: string, args: object): StreamChunk {

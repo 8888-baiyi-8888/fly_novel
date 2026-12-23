@@ -58,7 +58,7 @@ node --test .test-dist/agents/tests/harness.test.js
 
 ## 7. 准备真实模型配置
 
-按[配置模块说明](../../packages/config/README.md)准备本机 `.fly-novel/settings.json`、`.credentials.json` 和 `.encryption-key`，其中需要有效的 `deepseek` 配置。真实用例通过 [适配器工厂](../../src/app/llm-adapters.ts)加载该 provider 的 model、baseURL 和加密凭据，产生实际 API 调用。
+按[配置模块说明](../../packages/config/README.md)准备本机 `.fly-novel/settings.json`、`.credentials.json` 和 `.encryption-key`，其中需要有效的 `deepseek` 配置。真实用例通过 [适配器工厂](../../packages/agents/src/shared/model/llm-adapters.ts)加载该 provider 的 model、baseURL 和加密凭据，产生实际 API 调用。
 
 ## 8. 从命令行发起真实请求
 
@@ -77,7 +77,7 @@ Remove-Item Env:\FLY_NOVEL_REAL_LLM_TEST
 在“运行和调试”中选择“调试 LLM 插件真实请求测试（DeepSeek）”，按 F5。本机启动配置会执行“编译调试测试”，设置用例启用变量，并只运行真实请求用例。两条 Harness 调试配置都使用 `--test-isolation=none`，使 Node 24 测试运行器在当前进程执行用例，便于命中源码断点。建议依次设置断点：
 
 1. [Harness 测试入口](../../src/agents/tests/harness.test.ts)中“LLM 插件调用真实模型”用例的 `loadConfiguredAdapter(...)`：观察 provider 和 model；不要在调试日志中输出解密后的凭据。
-2. [配置读取](../../src/app/call-llm.ts)的 `readSettings()`、`decryptSecret(...)` 和 `createAdapter(...)`：确认从本机配置选择适配器。
+2. [配置读取](../../packages/agents/src/shared/model/call-llm.ts)的 `readSettings()`、`decryptSecret(...)` 和 `createAdapter(...)`：确认从本机配置选择适配器。
 3. [Agent 工厂](../../packages/harness/src/runtime/agent-factory.ts)处理 `preset.plugins` 的位置及 [LLM 插件](../../packages/harness/src/plugins/llm/index.ts)的 `ctx.effect(...)`：确认 `llm-real` Preset 选择插件，路由注册在本次 Agent 的作用域。
 4. 用例的 `llm.stream(...)`，以及 [DeepSeek 适配器](../../packages/llm/adapters/deepseek.ts)的请求位置：继续执行后观察模型返回的 `block-end` 文本和 `finish` 原因。
 5. 用例结束后的 `afterEach` 与 [LLM 运行时](../../packages/llm/runtime.ts)的路由注销位置：确认 Agent 和适配器路由完成清理。

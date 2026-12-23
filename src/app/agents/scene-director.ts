@@ -1,5 +1,16 @@
 import { randomUUID } from 'node:crypto'
-import { bootstrapAgents, sceneDirectorAgentPreset } from '@fly-novel/agents'
+import {
+  bootstrapAgents,
+  sceneDirectorAgentPreset,
+  createCharacterCreatorDelegationTool,
+  createHistoryDelegationTool,
+  createInitialSituationDelegationTool,
+  createOrganizationDelegationTool,
+  createWorldDevelopmentDelegationTool,
+  createWorldSpecificDelegationTool,
+  createWorldBasicsDelegationTool,
+  validateAgentMaxSteps,
+} from '@fly-novel/agents'
 import { jsonlSessionPersistencePlugin } from '@fly-novel/harness'
 import type { LlmAdapter } from '@fly-novel/llm'
 import { createMapDelegationTool } from '@fly-novel/map'
@@ -19,15 +30,10 @@ import {
   recoverSceneToolCalls,
   type SceneToolCall,
 } from '@fly-novel/story-workflow'
-import {
-  createCharacterCreatorDelegationTool, createHistoryDelegationTool, createInitialSituationDelegationTool,
-  createOrganizationDelegationTool, createSceneCharacterTool, createWorldDevelopmentDelegationTool, createWorldSpecificDelegationTool,
-} from '../../tools/index.js'
-import { createWorldBasicsDelegationTool } from '../../tools/subagent-world-basics/delegate-world-basics.js'
+import { createSceneCharacterTool } from '../../tools/index.js'
 import { createSceneContinuationTool } from '../../tools/scene/plan-scene-continuation.js'
 import { createSceneAssistanceTool } from '../../tools/scene/request-scene-assistance.js'
 import { bindSceneCharacter, type SceneCharacterModel } from './character.js'
-import { validateAgentMaxSteps } from './loop-options.js'
 import { observeAgentOutput, publishAgentOutput, type AgentOutputListener } from './agent-output.js'
 
 const worldDelegationTools = [

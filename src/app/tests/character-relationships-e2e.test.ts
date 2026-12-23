@@ -6,7 +6,7 @@ import { CharacterStore, parseCharacterRelationship } from '@fly-novel/character
 import { LlmAdapter, type GenerateOptions, type StreamChunk, type ToolCallId } from '@fly-novel/llm'
 import { initializeCatalog, type WorldWorkspaceConfig } from '@fly-novel/world-init'
 import { createWorldInitializationAgentWithWorldWorkspaces } from '../agents/index.js'
-import configured = require('../call-llm.js')
+import configured = require('@fly-novel/agents/model')
 
 function call(index: number, id: string, name: string, args: object): StreamChunk {
   return { type: 'block-end', index, block: { type: 'tool-call', id: id as ToolCallId, name, arguments: JSON.stringify(args) } }

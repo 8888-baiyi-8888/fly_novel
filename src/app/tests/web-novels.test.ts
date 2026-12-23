@@ -4,7 +4,7 @@ import { readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
 import { test } from 'node:test'
-import configured = require('../call-llm.js')
+import configured = require('@fly-novel/agents/model')
 import { openNovelWorkspace, parseChapterEvaluation } from '@fly-novel/novel-writing'
 import { fixture, settleStory } from './writing/workspace-fixture.js'
 import { readDeliveredWorld } from '@fly-novel/world-init'

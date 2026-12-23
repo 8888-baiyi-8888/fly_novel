@@ -7,7 +7,7 @@ import { LocalFileSystem } from '@fly-novel/fs-local'
 import { MapStore, formatMapDocument } from '@fly-novel/map'
 import { LlmAdapter, type GenerateOptions, type StreamChunk, type ToolCallId } from '@fly-novel/llm'
 import { WorldAccess } from '@fly-novel/util'
-import configured = require('../call-llm.js')
+import configured = require('@fly-novel/agents/model')
 import { createWorldInitializationAgentWithWorldWorkspaces } from '../agents/index.js'
 import {
   DiscussionService,

@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import { test } from 'node:test'
 import { parseJson, situationSchema, overviewSchema, startSchema } from '@fly-novel/initial-situation'
 import { createInitialSituationAgent } from '../agents/initial-situation-agent.js'
-import { loadConfiguredAdapter } from '../call-llm.js'
+import { loadConfiguredAdapter } from '@fly-novel/agents/model'
 
 test('真实模型保存城邦初始局势', { skip: process.env.FLY_NOVEL_REAL_LLM_TEST !== '1', timeout: 240000 }, async t => {
   const tmp = join(process.cwd(), 'tmp'); await mkdir(tmp, { recursive: true })

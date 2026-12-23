@@ -1,5 +1,5 @@
 import { Context } from "@deepseek-ai/cordis";
-import { getAdapterFactory } from "./llm-adapters";
+import { getAdapterFactory } from './llm-adapters.js'
 import { LlmRuntime } from '@fly-novel/llm';
 import { LlmError } from '@fly-novel/llm';
 import type { GenerateOptions, LlmAdapter } from '@fly-novel/llm';

@@ -9,7 +9,7 @@ import { parseOrganization, parseOrganizationMembership, parseOrganizationRelati
 import { LlmAdapter, type GenerateOptions, type StreamChunk, type ToolCallId } from '@fly-novel/llm'
 import { CharacterStore } from '@fly-novel/character'
 import { initializeCatalog, type WorldWorkspaceConfig } from '@fly-novel/world-init'
-import configured = require('../call-llm.js')
+import configured = require('@fly-novel/agents/model')
 import { createWorldInitializationAgentWithWorldWorkspaces } from '../agents/index.js'
 
 function call(id: string, name: string, args: object): StreamChunk {

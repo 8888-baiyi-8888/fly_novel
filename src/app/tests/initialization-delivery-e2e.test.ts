@@ -8,7 +8,7 @@ import { Context } from '@deepseek-ai/cordis'
 import type {} from '@fly-novel/system-prompt'
 import { LocalFileSystem } from '@fly-novel/fs-local'
 import { LlmAdapter, type GenerateOptions, type StreamChunk, type ToolCallId } from '@fly-novel/llm'
-import configured = require('../call-llm.js')
+import configured = require('@fly-novel/agents/model')
 import { openWorldInitializationWorkflow } from '../world-initialization-entry.js'
 import { withFileDiscussionAdapter, candidateSchema, type DiscussionTargetAdapter } from '@fly-novel/world-init'
 

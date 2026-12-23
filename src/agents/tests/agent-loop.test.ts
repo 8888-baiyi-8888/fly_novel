@@ -6,7 +6,7 @@ import { AgentLoopRuntime } from '@fly-novel/agent-loop'
 import type { AgentLoop } from '@fly-novel/agent-loop'
 import { bootstrapAgents, characterAgentPreset, directorAgentPreset } from '@fly-novel/agents'
 import type { AgentFramework } from '@fly-novel/harness'
-import { loadConfiguredAdapter } from '../../app/call-llm.js'
+import { loadConfiguredAdapter } from '@fly-novel/agents/model'
 
 class FixedResponseAdapter extends LlmAdapter {
   readonly requests: GenerateOptions[] = []

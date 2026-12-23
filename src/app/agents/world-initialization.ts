@@ -21,7 +21,17 @@ import {
 } from '@fly-novel/world-init'
 import { lstat, realpath, stat } from 'node:fs/promises'
 import { isAbsolute, relative, resolve, sep } from 'node:path'
-import { bootstrapAgents } from '@fly-novel/agents'
+import {
+  bootstrapAgents,
+  createCharacterCreatorDelegationTool,
+  createHistoryDelegationTool,
+  createInitialSituationDelegationTool,
+  createWorldDevelopmentDelegationTool,
+  createWorldSpecificDelegationTool,
+  createOrganizationDelegationTool,
+  createWorldBasicsDelegationTool,
+  validateAgentMaxSteps,
+} from '@fly-novel/agents'
 import { createSpawnAgentCreator, jsonlSessionPersistencePlugin, type Agent } from '@fly-novel/harness'
 import { sandboxPolicyPluginDefinition } from '@fly-novel/sandbox-policy'
 import { fsSandboxPluginDefinition, isPathUnder } from '@fly-novel/fs-sandbox'
@@ -32,12 +42,11 @@ import { toolFsSearchPluginDefinition } from '@fly-novel/tool-fs-search'
 import { localSubprocessPluginDefinition } from '@fly-novel/subprocess-local'
 import { registerAll } from '@fly-novel/util'
 import { defineTool } from '@fly-novel/tools'
-import { loadConfiguredAdapter } from '../call-llm.js'
-import { createCatalogTools, createCharacterCreatorDelegationTool, createHistoryDelegationTool, createInitialSituationDelegationTool, createWorldDevelopmentDelegationTool, createWorldSpecificDelegationTool, createOrganizationDelegationTool } from '../../tools/index.js'
+import { loadConfiguredAdapter } from '@fly-novel/agents/model'
+import { createCatalogTools } from '../../tools/index.js'
 import { readFileTool } from '@fly-novel/harness'
 import { createCharacterCreator, type CharacterCreatorConfig } from './character-creator.js'
 import { createWorldBasicsAgentWithCatalogBinding, type WorldBasicsConfig } from './world-basics.js'
-import { createWorldBasicsDelegationTool } from '../../tools/subagent-world-basics/delegate-world-basics.js'
 import { createMapAgentWithCatalogBinding, type MapAgentConfig } from './map-agent.js'
 import { createMapDelegationTool } from '@fly-novel/map'
 import { createOrganizationAgentWithCatalogBinding, type OrganizationAgentConfig } from './organization-agent.js'
@@ -49,7 +58,6 @@ import { validateWorldInitializationWorkspace, type WorldInitializationWorkspace
 import { worldInitializationDraftFsPluginDefinition } from './world-initialization-draft-fs.js'
 import { worldInitializationSkillPluginDefinition } from './world-initialization-skill.js'
 import { worldInitializationWorkspacePromptPluginDefinition } from './world-initialization-workspace-prompt.js'
-import { validateAgentMaxSteps } from './loop-options.js'
 import type { HistoryStore } from '@fly-novel/history'
 import type { SituationStore } from '@fly-novel/initial-situation'
 import type { DevelopmentStore } from '@fly-novel/world-development'

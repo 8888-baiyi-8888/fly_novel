@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import { test } from 'node:test'
 import { parseSpecificJson, specificDocumentSchema } from '@fly-novel/world-specific'
 import { createWorldSpecificAgent } from '../agents/world-specific-agent.js'
-import { loadConfiguredAdapter } from '../call-llm.js'
+import { loadConfiguredAdapter } from '@fly-novel/agents/model'
 
 test('真实模型读取背景并自主补充世界专有内容', { skip: process.env.FLY_NOVEL_REAL_LLM_TEST !== '1', timeout: 240000 }, async t => {
   const tmp = join(process.cwd(), 'tmp'); await mkdir(tmp, { recursive: true }); const resume = process.env.FLY_NOVEL_SPECIFIC_REAL_RESUME_ROOT

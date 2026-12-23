@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { LlmAdapter, LlmError, type GenerateOptions, type StreamChunk, type ToolCallId } from '@fly-novel/llm'
 import { ToolsService, type ToolDefinition } from '@fly-novel/tools'
-import configured = require('../call-llm.js')
+import configured = require('@fly-novel/agents/model')
 import { createCharacterAgent, createDirectorAgent, createWorldInitializationAgent, createWriterAgent } from '../agents/index.js'
 
 class Adapter extends LlmAdapter {

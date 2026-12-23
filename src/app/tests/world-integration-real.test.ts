@@ -5,7 +5,7 @@ import { join } from 'node:path'
 import { test } from 'node:test'
 import { initializeCatalog } from '@fly-novel/world-init'
 import { createWorldInitializationAgentWithWorldWorkspaces } from '../agents/index.js'
-import { loadConfiguredAdapter } from '../call-llm.js'
+import { loadConfiguredAdapter } from '@fly-novel/agents/model'
 import { parseOrganization } from '@fly-novel/organization'
 import { parseMapPlace } from '@fly-novel/map'
 

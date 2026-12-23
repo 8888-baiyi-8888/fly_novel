@@ -3,7 +3,7 @@ import { bootstrapAgents, chapterEvaluatorPreset, chapterEvaluatorPromptPlugin }
 import { createSpawnAgentCreator } from '@fly-novel/harness'
 import type { AgentFramework, SpawnPresetConfigs } from '@fly-novel/harness'
 import { parseChapterEvaluation, type ChapterDraft, type ChapterMaterial } from '@fly-novel/novel-writing'
-import { loadConfiguredAdapter } from '../call-llm.js'
+import { loadConfiguredAdapter } from '@fly-novel/agents/model'
 import { runAgentTurn } from './run-agent-turn.js'
 
 function registerEvaluator(framework: AgentFramework) {

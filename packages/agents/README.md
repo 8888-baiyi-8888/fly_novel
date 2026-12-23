@@ -240,3 +240,13 @@ const agent = await createDeepAgent({
   skills: ["./skills/"],
 });
 ```
+
+## 模型与跨领域委派
+
+从 `@fly-novel/agents/model` 加载本机适配器，模型替身和实际调用指向同一实现。通过包入口的 `registeredModelProviders` 读取供应商清单。世界初始化与场景导演复用七项委派工具，地图委派继续使用地图包。
+
+`src/shared/tools/delegate-character-creator.ts` 创建角色设定专用委派工具 `delegate_character_creator`。可信调用方提供父 Agent 的 SubAgent 服务和身份并负责注册；模型只提供任务与背景，工具通过 `persistent` Provider 等待结果并释放运行。该工具与面向角色扮演的 `delegate_character` 不同。
+
+`src/shared/tools/delegate-organization.ts` 创建组织专用委派工具 `delegate_organization`。可信调用方绑定父 Agent 身份和 SubAgent 服务；模型只提供任务及必要背景，工具通过 `persistent` Provider 等待结果并释放运行。组织资料读写工具由[组织插件](../../packages/agents/plugins/organization/README.md)提供。
+
+`src/shared/tools/delegate-history.ts` 创建历史专用委派工具 `delegate_history`；可信调用方绑定父 Agent 身份和 SubAgent 服务，模型提供任务和必要背景。历史资料工具由[历史插件](../../packages/agents/plugins/history/README.md)提供。

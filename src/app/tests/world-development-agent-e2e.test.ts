@@ -9,7 +9,7 @@ import { CharacterStore } from '@fly-novel/character'
 import { parseDocumentJson, documentSchema } from '@fly-novel/world-development'
 import { LlmAdapter, type GenerateOptions, type StreamChunk, type ToolCallId } from '@fly-novel/llm'
 import { initializeCatalog, type WorldWorkspaceConfig } from '@fly-novel/world-init'
-import configured = require('../call-llm.js')
+import configured = require('@fly-novel/agents/model')
 import { createWorldInitializationAgentWithWorldWorkspaces } from '../agents/index.js'
 
 const dirs = ['macro-development/blueprints', 'macro-development/directions', 'macro-development/proposals', 'storylines/stories', 'storylines/growth-lines', 'character-growth/blueprints', 'character-growth/items', 'candidates']

@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
 import { setTimeout as delay } from 'node:timers/promises'
 import { test } from 'node:test'
-import configured = require('../call-llm.js')
+import configured = require('@fly-novel/agents/model')
 import { openNovelWorkbench } from '../novel-workbench.js'
 import { openNovelWorkspace } from '@fly-novel/novel-writing'
 import { fixture, settleStory } from './writing/workspace-fixture.js'

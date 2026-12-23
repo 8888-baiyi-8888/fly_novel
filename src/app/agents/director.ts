@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto'
 import { bootstrapAgents } from '@fly-novel/agents'
 import { type Agent } from '@fly-novel/harness'
 import { registerAll } from '@fly-novel/util'
-import { loadConfiguredAdapter } from '../call-llm.js'
+import { loadConfiguredAdapter } from '@fly-novel/agents/model'
 import type { ToolDefinition } from '@fly-novel/tools'
 
 /** 导演 Agent 自身需要注册的工具。 */

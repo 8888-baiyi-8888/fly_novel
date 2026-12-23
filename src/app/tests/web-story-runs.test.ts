@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import { copyFile, mkdir, readdir, readFile, writeFile } from 'node:fs/promises'
 import { setTimeout as delay } from 'node:timers/promises'
 import { test } from 'node:test'
-import configured = require('../call-llm.js')
+import configured = require('@fly-novel/agents/model')
 import { WebStoryRuns } from '../web/story-runs/index.js'
 import { WebNovels } from '../web/novels/index.js'
 import { listWebTasks } from '../web/tasks.js'

@@ -22,7 +22,7 @@ import {
   readStory,
   readStorySceneViews,
 } from '@fly-novel/story-workflow'
-import { loadConfiguredAdapter } from '../../call-llm.js'
+import { loadConfiguredAdapter } from '@fly-novel/agents/model'
 import { createStoryPlan, openStoryExecution } from '../../story-workflow.js'
 import { isMissing, requireDirectory } from '../world-storage.js'
 import { storyRunSchema, type CreateStoryRun, type StoryRun, type StoryAction, type StoryDelivery } from './types.js'

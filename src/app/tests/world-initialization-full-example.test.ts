@@ -7,7 +7,7 @@ import test from 'node:test'
 import { Context } from '@deepseek-ai/cordis'
 import { jsonlSessionPersistencePlugin } from '@fly-novel/harness'
 import { LlmAdapter, type GenerateOptions, type StreamChunk, type ToolCallId } from '@fly-novel/llm'
-import configured = require('../call-llm.js')
+import configured = require('@fly-novel/agents/model')
 import type { WorldInitializationWorkflow as Workflow } from '../world-initialization-workflow.js'
 import { runWorldInitializationFullExample, sampleInput } from '../world-initialization-full-example.js'
 import { inspectInitialWorkspaceResume } from '../world-initialization-resume.js'
@@ -246,7 +246,7 @@ test('第一版中断后在新进程续跑同一任务', { timeout: 40000 }, asy
   const taskFile = (await readdir(join(root, 'task', 'tasks')))[0]!
   const script = `
     const { LlmAdapter } = require('@fly-novel/llm');
-    const configured = require('./.test-dist/app/call-llm.js'); let calls = 0;
+    const configured = require('@fly-novel/agents/model'); let calls = 0;
     class Fake extends LlmAdapter {
       constructor(discussion) { super(); this.discussion = discussion; this.step = 0 }
       async *stream() {

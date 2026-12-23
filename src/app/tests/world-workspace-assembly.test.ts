@@ -13,7 +13,7 @@ import { toolFsSearchPluginDefinition } from '@fly-novel/tool-fs-search'
 import { localSubprocessPluginDefinition } from '@fly-novel/subprocess-local'
 import { createPersistentAgentCreator } from '@fly-novel/subagent-persistent-in-process'
 import { startInProcessRun } from '@fly-novel/subagent-in-process-driver'
-import configured = require('../call-llm.js')
+import configured = require('@fly-novel/agents/model')
 import { createWorldInitializationAgentWithWorldWorkspaces } from '../agents/index.js'
 import { worldInitializationDraftFsPluginDefinition } from '../agents/world-initialization-draft-fs.js'
 import type { WorldWorkspaceConfig } from '@fly-novel/world-init'

@@ -4,7 +4,7 @@ import fs = require('node:fs/promises')
 import { join } from 'node:path'
 import { test } from 'node:test'
 import { LlmAdapter, type GenerateOptions, type StreamChunk, type ToolCallId } from '@fly-novel/llm'
-import configured = require('../../call-llm.js')
+import configured = require('@fly-novel/agents/model')
 import { generateNovelChapterDraft, openNovelWorkspace, readChapterMaterial } from '../../novel-writing.js'
 import { fixture, settleStory } from './workspace-fixture.js'
 import type { TestContext } from 'node:test'

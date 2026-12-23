@@ -13,7 +13,6 @@
 - `impact-tools.ts`：绑定讨论目标的只读影响检查工具。
 - `index.ts`：模块入口和导出。
 - `initial-situation-agent.ts`：初始局势 Agent 的独立应用装配与生命周期入口。
-- `loop-options.ts`：应用层 Agent Loop 步数限制校验。
 - `map-agent.ts`：地图 Agent 的独立应用装配与生命周期入口。
 - `novel-operator.ts`：绑定小说工作台操作并运行一次用户请求。
 - `organization-agent.ts`：组织 Agent 的独立应用装配与生命周期入口。

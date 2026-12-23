@@ -3,7 +3,7 @@ import { bootstrapAgents } from '@fly-novel/agents'
 import { genericSubagentPreset } from '@fly-novel/harness'
 import type { NovelOperations } from '@fly-novel/novel-writing'
 import { createChaptersOperationTool, createNovelOperationTool, createReadNovelTool } from '../../tools/novel-writing/index.js'
-import { loadConfiguredAdapter } from '../call-llm.js'
+import { loadConfiguredAdapter } from '@fly-novel/agents/model'
 import { runAgentTurn } from './run-agent-turn.js'
 
 /** 用当前工作区的操作能力运行一次面向用户的 Agent 任务。 */

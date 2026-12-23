@@ -4,7 +4,7 @@ import { join, resolve } from 'node:path'
 import { Context } from '@deepseek-ai/cordis'
 import type { Agent } from '@fly-novel/harness'
 import { LocalFileSystem } from '@fly-novel/fs-local'
-import { loadConfiguredAdapter } from './call-llm.js'
+import { loadConfiguredAdapter } from '@fly-novel/agents/model'
 import { openWorldInitializationWorkflow } from './world-initialization-entry.js'
 import { observeWorldInitializationProgress } from './world-initialization-progress.js'
 import {

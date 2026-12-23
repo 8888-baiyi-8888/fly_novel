@@ -3,7 +3,7 @@ import { mkdir, mkdtemp, readFile, readdir, realpath } from 'node:fs/promises'
 import { join } from 'node:path'
 import { test } from 'node:test'
 import { createMapAgent } from '../agents/map-agent.js'
-import { loadConfiguredAdapter } from '../call-llm.js'
+import { loadConfiguredAdapter } from '@fly-novel/agents/model'
 import { parseMapPlace, parseWorldMap } from '@fly-novel/map'
 
 test('真实模型使用地图 Agent 规划并保存城邦地图', { skip: process.env.FLY_NOVEL_REAL_LLM_TEST !== '1', timeout: 180000 }, async t => {

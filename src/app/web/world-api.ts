@@ -14,7 +14,7 @@ import { ChapterRevisionConflict } from '@fly-novel/novel-writing'
 import { listWebTasks } from './tasks.js'
 import { StorageError, storageAction, type WebStorage } from './storage-settings.js'
 import { ModelCredentialError, readModelCredentials, changeModelCredential } from '@fly-novel/config'
-import { registeredModelProviders } from '../llm-adapters.js'
+import { registeredModelProviders } from '@fly-novel/agents'
 
 const worldApi = /^\/api\/worlds\/([^/]+)(?:\/(resources|initialization|deliveries|story-runs|novels)(?:\/([^/]+))?)?(?:\/(chapters|batches)(?:\/([^/]+))?)?\/?$/
 const preparationSchema = z.discriminatedUnion('action', [
