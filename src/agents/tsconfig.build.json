@@ -15,7 +15,6 @@
     "plugins/character",
     "plugins/world-specific",
     "plugins/world-development",
-    "plugins/subagent",
     "plugins/map",
     "plugins/organization",
     "character/plugins/system-prompt",

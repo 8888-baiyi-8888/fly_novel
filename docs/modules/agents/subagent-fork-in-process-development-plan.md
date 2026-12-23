@@ -21,11 +21,11 @@ Spawn 适合任务说明本身包含所需上下文的子任务；Fork 面向需
 
 官方参考固定为 DeepSeek Harness commit [`0d1f50007f9bca3f52b06e1c3074fa14d5fb0720`](https://github.com/deepseek-ai/deepseek-harness/tree/0d1f50007f9bca3f52b06e1c3074fa14d5fb0720/packages/subagent/subagent-fork-in-process)。该版本的 [Fork 源码](https://github.com/deepseek-ai/deepseek-harness/blob/0d1f50007f9bca3f52b06e1c3074fa14d5fb0720/packages/subagent/subagent-fork-in-process/src/index.ts)读取父 Session，截取最后一个 `turn/end` 之前及其自身的事件前缀；没有已完成轮次时不传 seed，并交给共享 Driver。当前轮次不进入该前缀。[官方包说明](https://github.com/deepseek-ai/deepseek-harness/blob/0d1f50007f9bca3f52b06e1c3074fa14d5fb0720/packages/subagent/subagent-fork-in-process/README.zh.md)说明历史只在创建时捕获，子 Agent 具有独立工具作用域。官方还支持可继续运行及其他能力，不能由此推断本项目已经支持它们，也不假定该版本官方支持任意切换项目 Preset。
 
-本项目已有 [SubAgent 服务](../../../src/agents/plugins/subagent/subagent/README.md)、[共享 Driver](../../../src/agents/plugins/subagent/subagent-in-process-driver/README.md)、[Spawn Provider](../../../src/agents/plugins/subagent/subagent-spawn-in-process/README.md)和[可信 Spawn 创建方](../../../src/agents/runtime/subagent-in-process-creator.ts)。服务请求中的父对象目前只要求身份视图；仅凭这个身份无法直接取得可信父 Session。Driver 接收创建函数并负责运行和释放，不提供历史读取或导入。Spawn 创建方拒绝通过 Loop 配置指定持久化 Session ID，并不负责 Fork。
+本项目已有 [SubAgent 服务](../../../packages/harness/plugins/subagent/subagent/README.md)、[共享 Driver](../../../packages/harness/plugins/subagent/subagent-in-process-driver/README.md)、[Spawn Provider](../../../packages/harness/plugins/subagent/subagent-spawn-in-process/README.md)和[可信 Spawn 创建方](../../../src/agents/runtime/subagent-in-process-creator.ts)。服务请求中的父对象目前只要求身份视图；仅凭这个身份无法直接取得可信父 Session。Driver 接收创建函数并负责运行和释放，不提供历史读取或导入。Spawn 创建方拒绝通过 Loop 配置指定持久化 Session ID，并不负责 Fork。
 
 [Session](../../../packages/harness/plugins/session/session.ts) 和 [Session Manager](../../../packages/harness/plugins/session/session-manager.ts)提供 seed 相关能力；[Agent Loop](../../../packages/harness/plugins/loop/agent-loop-runtime.ts)内部的持久化恢复路径使用 seed，但公开的 Agent 创建和普通 Loop 配置尚没有可直接用于 Fork 的历史注入契约。需要核实事件验证、序号、轮次、消息投影、系统提示词与持久化，不把内部 seed 等同于可用的 Fork 功能。
 
-当前[通用委派工具](../../../src/agents/plugins/subagent/tool-subagent/index.ts)和[角色委派工具](../../../src/tools/subagent-character/delegate-character.ts)都固定选择 `spawn`；角色工具传递 `characterId`，角色 Agent 尚未按 ID 检索资料。新增 Fork Provider 本身不会让这两个工具自动改用 Fork，也不能把 Provider 注册当成模型已经可以选择 Fork。
+当前[通用委派工具](../../../packages/harness/plugins/subagent/tool-subagent/index.ts)和[角色委派工具](../../../src/tools/subagent-character/delegate-character.ts)都固定选择 `spawn`；角色工具传递 `characterId`，角色 Agent 尚未按 ID 检索资料。新增 Fork Provider 本身不会让这两个工具自动改用 Fork，也不能把 Provider 注册当成模型已经可以选择 Fork。
 
 ## 三、设计边界
 
@@ -71,7 +71,7 @@ Spawn 适合任务说明本身包含所需上下文的子任务；Fork 面向需
 
 #### 本项目：委派调用链与缺口
 
-当前通用工具与角色工具分别构造 `generic-subagent` 和 `character-agent` 的 Spawn 请求，传入的 `parent` 都是只包含 ID 的身份视图；角色工具额外携带 `parameters.characterId`。`SubagentRuntime.start()` 路由至已注册 Provider；Spawn Provider 调用共享 Driver 和可信创建函数；创建函数用 Preset 注册表及显式配置创建独立 Agent，发布后的 Run 由工具等待并释放。参见[核心请求契约](../../../src/agents/plugins/subagent/subagent/types.ts)、[Spawn 创建方](../../../src/agents/runtime/subagent-in-process-creator.ts)和[进程内 Driver](../../../src/agents/plugins/subagent/subagent-in-process-driver/run.ts)。
+当前通用工具与角色工具分别构造 `generic-subagent` 和 `character-agent` 的 Spawn 请求，传入的 `parent` 都是只包含 ID 的身份视图；角色工具额外携带 `parameters.characterId`。`SubagentRuntime.start()` 路由至已注册 Provider；Spawn Provider 调用共享 Driver 和可信创建函数；创建函数用 Preset 注册表及显式配置创建独立 Agent，发布后的 Run 由工具等待并释放。参见[核心请求契约](../../../packages/harness/plugins/subagent/subagent/types.ts)、[Spawn 创建方](../../../src/agents/runtime/subagent-in-process-creator.ts)和[进程内 Driver](../../../packages/harness/plugins/subagent/subagent-in-process-driver/run.ts)。
 
 实际 Agent 对象有自身 `context`，且 SubAgent 与 Session 服务按作用域装配，但上述工具传入的最小 `parent` 不提供 Context 或 Session。现有核心请求也没有历史字段，标准 Loop 插件的公开配置没有普通 Fork seed 注入项；[Session Manager](../../../packages/harness/plugins/session/session-manager.ts)支持 seed，并不意味着新建 Agent 时已接通此能力。需要第 2 步确定可信父会话取得方式、活动 Session 选择、历史注入入口和其所有权；不能仅按请求中的 ID 信任任意会话。
 
@@ -153,7 +153,7 @@ Spawn 适合任务说明本身包含所需上下文的子任务；Fork 面向需
 
 **问题与使用方式：** 为现有 SubAgent 服务提供进程内 Fork 启动方式。可信调用方提供第 2 步确定的请求，Provider 获取快照并交由创建方建立子实例，Driver 提交任务原文。
 
-1. 在 `src/agents/plugins/subagent/` 按现有工作区规范建立 Fork 包、公开入口、依赖和构建配置；实现 Provider 与 Cordis 插件，通过作用域注册和注销，名称及配置按第 2 步决定。
+1. 在 `packages/harness/plugins/subagent/` 按现有工作区规范建立 Fork 包、公开入口、依赖和构建配置；实现 Provider 与 Cordis 插件，通过作用域注册和注销，名称及配置按第 2 步决定。
 2. 接通可信父 Session 获取与子 Agent 创建，复用现有 `startInProcessRun`；不将历史导入职责硬编码到共享 Driver。若现有请求或创建接口确有缺口，仅修改必要契约并同步所有调用方。
 3. 按确定的规则支持 Preset、业务参数和模型配置；通用与角色委派可选范围由可信装配控制，不能由模型注入插件配置。历史不兼容时拒绝启动并保留父数据。
 4. 使用受控替身测试服务路由、Provider 注册注销、输入原样传递、快照捕获一次、句柄与结果分离；覆盖无 Provider、重复注册、配置错误、类型或历史不兼容。
@@ -163,7 +163,7 @@ Spawn 适合任务说明本身包含所需上下文的子任务；Fork 面向需
 
 #### 第 4 步实现与验证
 
-[Fork Provider 包](../../../src/agents/plugins/subagent/subagent-fork-in-process/README.md)在父 Agent 作用域注册 `fork`，核对父身份、SubAgent 服务和标准 Loop 归属，捕获已结束轮次的受限历史，再通过 Driver 与 `createForkAgentCreator` 创建指定 Preset 的独立子 Agent。Agent 完成初始化时为自身 SubAgent 服务绑定身份，避免 Fork 使用继承的根服务。创建方复用 Spawn 的 Preset、模型配置与参数校验；模型工具仍固定选择 Spawn。
+[Fork Provider 包](../../../packages/harness/plugins/subagent/subagent-fork-in-process/README.md)在父 Agent 作用域注册 `fork`，核对父身份、SubAgent 服务和标准 Loop 归属，捕获已结束轮次的受限历史，再通过 Driver 与 `createForkAgentCreator` 创建指定 Preset 的独立子 Agent。Agent 完成初始化时为自身 SubAgent 服务绑定身份，避免 Fork 使用继承的根服务。创建方复用 Spawn 的 Preset、模型配置与参数校验；模型工具仍固定选择 Spawn。
 
 [Fork 集成测试](../../../src/agents/tests/subagent-fork-plugin.test.ts)使用正式 Provider、真实 Agent 和固定模型替身，检查角色参数、历史快照、启动与结果分离、运行释放，以及父身份、类型配置和继承根服务的拒绝。更完整的 Spawn / Fork 行为比较与生命周期交错验证属于后续步骤；本步未执行真实模型调用。
 
@@ -204,7 +204,7 @@ Spawn 适合任务说明本身包含所需上下文的子任务；Fork 面向需
 
 运行句柄交付后，父 Agent 关闭不会自动释放它；测试由持有者取消并并发重复调用 `dispose()`，最终移除子实例。Session 已关闭时快照失败且创建方不执行；初始历史注入失败会回滚创建。Fork 子 Session 配置持久化 ID 时明确拒绝，测试环境没有创建持久化后端或存储文件。
 
-模型任务失败以 `result` 的 `error` 终态和稳定错误码交付；基础设施异常使 `result` 拒绝。释放失败通过 `dispose()` 单独报告，测试同时制造任务或基础设施错误与释放错误，确认两个通道各自可观察；这里没有模型委派工具将它们合并为 `AggregateError`。同时参考[快照兼容性测试](../../../src/agents/tests/subagent-fork-comparison.test.ts)与[Driver 生命周期测试](../../../src/agents/tests/subagent-driver-lifecycle.test.ts)。
+模型任务失败以 `result` 的 `error` 终态和稳定错误码交付；基础设施异常使 `result` 拒绝。释放失败通过 `dispose()` 单独报告，测试同时制造任务或基础设施错误与释放错误，确认两个通道各自可观察；这里没有模型委派工具将它们合并为 `AggregateError`。同时参考[快照兼容性测试](../../../src/agents/tests/subagent-fork-comparison.test.ts)与[Driver 生命周期测试](../../../packages/harness/plugins/subagent/subagent-in-process-driver/tests/subagent-driver-lifecycle.test.ts)。
 
 ### 7. 交付验证与使用说明
 
@@ -219,7 +219,7 @@ Spawn 适合任务说明本身包含所需上下文的子任务；Fork 面向需
 
 #### 第 7 步交付与验证结果
 
-[公开入口集成测试](../../../src/agents/tests/subagent-fork-public-integration.test.ts)使用构建后的 `@fly-novel/agents` 入口、正式 Fork Provider、真实 Agent 和固定模型替身：父 Agent 完成一轮，可信代码启动角色 Fork，确认 Run 先于任务结果交付、历史与任务进入子模型请求、角色 ID 进入创建参数，并在结果完成后释放子实例。[Fork 包说明](../../../src/agents/plugins/subagent/subagent-fork-in-process/README.md)提供同一装配方式的示例、持有者责任和兼容边界。
+[公开入口集成测试](../../../src/agents/tests/subagent-fork-public-integration.test.ts)使用构建后的 `@fly-novel/agents` 入口、正式 Fork Provider、真实 Agent 和固定模型替身：父 Agent 完成一轮，可信代码启动角色 Fork，确认 Run 先于任务结果交付、历史与任务进入子模型请求、角色 ID 进入创建参数，并在结果完成后释放子实例。[Fork 包说明](../../../packages/harness/plugins/subagent/subagent-fork-in-process/README.md)提供同一装配方式的示例、持有者责任和兼容边界。
 
 结合第 5、6 步的对照与生命周期测试，已验证允许的通用和角色 Preset、纯文本历史、拒绝不支持历史、取消和清理；本次未执行真实模型调用。当前 Fork 仅供可信代码调用，`delegate` 和 `delegate_character` 仍使用 Spawn，不能声称模型可以选择 Fork。角色 ID 不会触发资料检索；子 Agent 的输出是建议，不自动成为用户确认的世界事实。
 

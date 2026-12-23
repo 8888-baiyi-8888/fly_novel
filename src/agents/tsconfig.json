@@ -6,12 +6,6 @@
       "@fly-novel/agents": [
         "./index.ts"
       ],
-      "@fly-novel/subagent": [
-        "./plugins/subagent/subagent/index.ts"
-      ],
-      "@fly-novel/subagent-persistent-in-process": [
-        "./plugins/subagent/subagent-persistent-in-process/index.ts"
-      ],
       "@fly-novel/map": [
         "./plugins/map/index.ts"
       ],
@@ -47,7 +41,6 @@
     "plugins/character",
     "plugins/world-specific",
     "plugins/world-development",
-    "plugins/subagent",
     "plugins/map",
     "plugins/organization",
     "character/plugins/system-prompt",

@@ -37,4 +37,4 @@ async function forkExample(adapter: LlmAdapter, provider: string, model: string)
 }
 ```
 
-`run.result` 的 `stopReason` 区分完成、错误和取消；无法表达为任务终态的故障会使结果拒绝。示例中的父 Agent 和子 Agent 共用模型配置仅为演示；可信应用应确认目标模型可以接收所选父历史。调用链和清理由[公开入口集成测试](../../../tests/subagent-fork-public-integration.test.ts)使用固定模型替身验证，不代表真实模型调用已验证。
+`run.result` 的 `stopReason` 区分完成、错误和取消；无法表达为任务终态的故障会使结果拒绝。示例中的父 Agent 和子 Agent 共用模型配置仅为演示；可信应用应确认目标模型可以接收所选父历史。调用链和清理由[公开入口集成测试](../../../../../src/agents/tests/subagent-fork-public-integration.test.ts)使用固定模型替身验证，不代表真实模型调用已验证。

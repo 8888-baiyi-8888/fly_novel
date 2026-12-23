@@ -26,10 +26,10 @@
 
 | 对照项 | Fly Novel 当前事实 | Spawn 实施时要处理的差异 |
 | --- | --- | --- |
-| 服务和 Provider | [核心服务](../../../src/agents/plugins/subagent/subagent/README.md)按 Agent 作用域注册 Provider，现无生产 Spawn Provider。 | Spawn 插件要向使用它的父 Agent 注册，并随插件作用域注销；不能把单独加载 Driver 当作注册。 |
-| Driver | [共享 Driver](../../../src/agents/plugins/subagent/subagent-in-process-driver/README.md)接收调用方提供的创建函数并返回一次性运行句柄。 | Provider 装配创建函数并调用 Driver，不重复实现任务执行、结果映射与运行清理。 |
+| 服务和 Provider | [核心服务](../../../packages/harness/plugins/subagent/subagent/README.md)按 Agent 作用域注册 Provider，现无生产 Spawn Provider。 | Spawn 插件要向使用它的父 Agent 注册，并随插件作用域注销；不能把单独加载 Driver 当作注册。 |
+| Driver | [共享 Driver](../../../packages/harness/plugins/subagent/subagent-in-process-driver/README.md)接收调用方提供的创建函数并返回一次性运行句柄。 | Provider 装配创建函数并调用 Driver，不重复实现任务执行、结果映射与运行清理。 |
 | 创建能力 | [AgentFactory](../../../src/agents/runtime/agent-factory.ts)负责创建，[AgentManager](../../../src/agents/runtime/agent-manager.ts)负责登记及按 ID 清理；[bootstrap](../../../src/agents/core/bootstrap.ts)返回 Manager，但未将其作为 Agent Context 服务提供。 | 先确定可信装配如何向 Spawn 提供创建与移除能力，并验证生命周期；不能假设 `ctx.agents.create()` 已存在。 |
-| 父 Agent | [SubagentStartRequest](../../../src/agents/plugins/subagent/subagent/types.ts)只公开父 Agent 的最小身份视图。 | 它不足以读取父 Agent 模型路由、完整配置或会话；如确需额外能力，先确定无循环依赖的公开接口和调用方。 |
+| 父 Agent | [SubagentStartRequest](../../../packages/harness/plugins/subagent/subagent/types.ts)只公开父 Agent 的最小身份视图。 | 它不足以读取父 Agent 模型路由、完整配置或会话；如确需额外能力，先确定无循环依赖的公开接口和调用方。 |
 | 模型与 Preset | [Agent 创建参数](../../../src/agents/core/contracts/preset.ts)以 `presetId`、`pluginConfigs` 等指定装配；[LLM 插件](../../../src/agents/plugins/llm/index.ts)需要可信调用方提供适配器和路由。 | 明确子 Agent 的 Preset、模型及适配器从哪里来；不得静默假设父 Agent 的适配器或配置会被复制。 |
 | 可创建的类型 | [bootstrapAgents](../../../src/agents/core/bootstrap.ts)注册内置 Preset，[PresetRegistry](../../../src/agents/core/preset.ts)提供查询与列表，[AgentFactory](../../../src/agents/runtime/agent-factory.ts)按 `presetId` 创建并拒绝未注册的 Preset。 | 优先复用现有注册和创建机制；已注册表示框架知道该 Preset，并不表示它的模型配置齐全，也不自动表达某个父 Agent 的委派范围。 |
 | Session | [Agent Loop](../../../packages/harness/plugins/loop/README.md)在不指定持久化 Session ID 时创建内存 Session；显式 `sessionId` / `resumeSessionId` 走持久化路径。 | 验证子 Session 与父 Session 独立且没有父历史；不得复制父级恢复标识、覆盖或删除已有持久化数据。 |
@@ -40,7 +40,7 @@
 ### 1. 对照官方入口，明确职责和调用方式
 
 1. 从官方 `apply()`、Provider 的 `start()` 开始追踪到 Driver 与 Agent 创建服务，确认 Provider、Driver、调用方和创建方的资源所有权。
-2. 对照本项目的 [SubAgent 核心服务](../../../src/agents/plugins/subagent/subagent/runtime.ts)、[Driver 入口](../../../src/agents/plugins/subagent/subagent-in-process-driver/run.ts)、Factory、Manager 和现有[驱动集成测试](../../../src/agents/tests/subagent-driver-integration.test.ts)，找出测试用 Provider 与正式 Spawn Provider 的差别。
+2. 对照本项目的 [SubAgent 核心服务](../../../packages/harness/plugins/subagent/subagent/runtime.ts)、[Driver 入口](../../../packages/harness/plugins/subagent/subagent-in-process-driver/run.ts)、Factory、Manager 和现有[驱动集成测试](../../../src/agents/tests/subagent-driver-integration.test.ts)，找出测试用 Provider 与正式 Spawn Provider 的差别。
 3. 画出本项目一次调用的顺序：服务查找 Provider、Provider 提供创建能力、Driver 启动、Manager 登记、结果结算、调用方释放。标明 Agent 发布、Run 交付和任务完成的不同时间点。
 4. 确定本阶段由可信代码直接调用服务；列出模型工具、父 Agent 结果通知和父子历史继承均不在本步可观察范围。
 
@@ -80,7 +80,7 @@ Spawn 插件 apply(ctx, config)
   → 创建句柄通过同一 Manager.dispose(childId) 移除子 Agent
 ```
 
-测试 Provider 是在测试中定义并通过 Cordis Effect 注册的对象，不是生产 Spawn 插件。它通过闭包取得测试框架的 Manager、固定的子 Agent ID、Preset 和模型替身；[Driver](../../../src/agents/plugins/subagent/subagent-in-process-driver/run.ts)接收该创建函数，不自行从父 Agent 查找 Manager 或配置。[bootstrapAgents()](../../../src/agents/core/bootstrap.ts)将 Manager 作为返回值交给应用，当前没有注册官方式的 `ctx.agents` 创建服务。正式 Spawn 因而仍需解决可信装配如何提供创建、移除、子 Preset 和模型适配器，以及如何避免包循环依赖。
+测试 Provider 是在测试中定义并通过 Cordis Effect 注册的对象，不是生产 Spawn 插件。它通过闭包取得测试框架的 Manager、固定的子 Agent ID、Preset 和模型替身；[Driver](../../../packages/harness/plugins/subagent/subagent-in-process-driver/run.ts)接收该创建函数，不自行从父 Agent 查找 Manager 或配置。[bootstrapAgents()](../../../src/agents/core/bootstrap.ts)将 Manager 作为返回值交给应用，当前没有注册官方式的 `ctx.agents` 创建服务。正式 Spawn 因而仍需解决可信装配如何提供创建、移除、子 Preset 和模型适配器，以及如何避免包循环依赖。
 
 测试已显式构建 LLM、SubAgent 核心包、Driver、Agent 包并编译测试，随后运行 `node --test .test-dist/agents/tests/subagent-driver-integration.test.js`，5 项通过：固定模型成功响应、固定模型错误、运行中取消、创建失败，以及父 Agent 关闭期间延迟创建后的回滚。成功测试还检查 Provider 注销后已交付 Run 仍可取得结果，并在释放后从 Manager 移除子 Agent。这些结果来自固定测试适配器；未验证正式 Spawn 插件、模型自主委派、真实模型、父子 Session 历史隔离或工具授权继承。
 
@@ -159,7 +159,7 @@ subagents.start('spawn', {
 
 ### 3. 建立 Spawn 包并注册 Provider
 
-1. 在 `src/agents/plugins/subagent/` 下建立独立 Spawn 工作区包，参考官方包职责，配置公共入口、构建、类型检查和依赖；更新工作区和实际使用该包的依赖关系。
+1. 在 `packages/harness/plugins/subagent/` 下建立独立 Spawn 工作区包，参考官方包职责，配置公共入口、构建、类型检查和依赖；更新工作区和实际使用该包的依赖关系。
 2. 实现满足 `SubagentProvider` 契约的 Spawn Provider，按项目配置规范确定名称，默认行为对照官方 `spawn`；只加入当前确需的配置和参数。
 3. 实现 Cordis 插件，依赖 `subagents` 服务；通过作用域 Effect 注册并在插件卸载时注销。按项目现有插件注册机制接入，使 Preset 可以显式选择；不把测试 Provider 或 Driver 本身注册成插件。
 4. 验证缺少依赖、重复名称、非法配置和插件初始化失败时有明确错误；注销后不能发起新的该名称启动，已交付运行保持调用方所有。
@@ -171,7 +171,7 @@ subagents.start('spawn', {
 
 #### 第 3 步的实现与验证
 
-正式 [Spawn 包](../../../src/agents/plugins/subagent/subagent-spawn-in-process/README.md)通过 Cordis 插件注册 `spawn`，接收可信创建函数，并在调用 Driver 前拒绝缺失、空白或带首尾空白的 Preset ID。核心请求增加可选 `presetId`，其他 Provider 仍可不使用该字段。测试以受控创建函数验证请求传递、Agent 作用域隔离、非法请求、缺少创建配置及已交付句柄的释放；实际 Preset 校验、Manager 创建与独立 Session 仍属于第 4 步。
+正式 [Spawn 包](../../../packages/harness/plugins/subagent/subagent-spawn-in-process/README.md)通过 Cordis 插件注册 `spawn`，接收可信创建函数，并在调用 Driver 前拒绝缺失、空白或带首尾空白的 Preset ID。核心请求增加可选 `presetId`，其他 Provider 仍可不使用该字段。测试以受控创建函数验证请求传递、Agent 作用域隔离、非法请求、缺少创建配置及已交付句柄的释放；实际 Preset 校验、Manager 创建与独立 Session 仍属于第 4 步。
 
 ### 4. 创建全新子 Agent 并接入 Driver
 

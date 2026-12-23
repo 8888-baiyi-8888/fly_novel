@@ -125,22 +125,22 @@
         "./packages/harness/plugins/tools/index.ts"
       ],
       "@fly-novel/subagent": [
-        "./src/agents/plugins/subagent/subagent/index.ts"
+        "./packages/harness/plugins/subagent/subagent/index.ts"
       ],
       "@fly-novel/subagent-in-process-driver": [
-        "./src/agents/plugins/subagent/subagent-in-process-driver/index.ts"
+        "./packages/harness/plugins/subagent/subagent-in-process-driver/index.ts"
       ],
       "@fly-novel/subagent-persistent-in-process": [
-        "./src/agents/plugins/subagent/subagent-persistent-in-process/index.ts"
+        "./packages/harness/plugins/subagent/subagent-persistent-in-process/index.ts"
       ],
       "@fly-novel/subagent-spawn-in-process": [
-        "./src/agents/plugins/subagent/subagent-spawn-in-process/index.ts"
+        "./packages/harness/plugins/subagent/subagent-spawn-in-process/index.ts"
       ],
       "@fly-novel/tool-subagent": [
-        "./src/agents/plugins/subagent/tool-subagent/index.ts"
+        "./packages/harness/plugins/subagent/tool-subagent/index.ts"
       ],
       "@fly-novel/subagent-fork-in-process": [
-        "./src/agents/plugins/subagent/subagent-fork-in-process/index.ts"
+        "./packages/harness/plugins/subagent/subagent-fork-in-process/index.ts"
       ],
       "@fly-novel/config": [
         "./packages/config/src/index.ts"

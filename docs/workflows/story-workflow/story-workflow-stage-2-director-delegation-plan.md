@@ -14,7 +14,7 @@
 
 ## 当前基础
 
-仓库已有[导演预设](../../../src/agents/director/preset.ts)、[导演应用入口](../../../src/app/agents/director.ts)及相关提示词测试；预设不代表故事工作流已接通。[SubAgent 服务](../../../src/agents/plugins/subagent/subagent/README.md)和[通用委派工具](../../../src/agents/plugins/subagent/tool-subagent/README.md)提供一次性委派能力，其中通用工具前台等待最终结果，不自动提供故事层级调度或中途汇报。每步开始时结合对应代码和测试判断是否复用，不预设必须使用某一种 Provider。
+仓库已有[导演预设](../../../src/agents/director/preset.ts)、[导演应用入口](../../../src/app/agents/director.ts)及相关提示词测试；预设不代表故事工作流已接通。[SubAgent 服务](../../../packages/harness/plugins/subagent/subagent/README.md)和[通用委派工具](../../../packages/harness/plugins/subagent/tool-subagent/README.md)提供一次性委派能力，其中通用工具前台等待最终结果，不自动提供故事层级调度或中途汇报。每步开始时结合对应代码和测试判断是否复用，不预设必须使用某一种 Provider。
 
 第一步可以由可信调用方直接提供固定世界背景；实际接入初始化交付和世界当前状态属于[总体计划](story-workflow-development-plan.md)的后续阶段，不能因为固定示例走通就声称世界资料已经接通。
 

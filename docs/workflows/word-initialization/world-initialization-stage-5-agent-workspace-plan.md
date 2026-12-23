@@ -14,7 +14,7 @@
 - [工作区校验](../../../src/app/agents/world-initialization-workspace.ts)和[草稿文件后端](../../../src/app/agents/world-initialization-draft-fs.ts)保护当前主 Agent 草稿与已确认目录；上游沙箱的 `workspace-write` 还包含系统临时目录，不能把它直接作为 Agent 专属写权限。
 - [文件读取授权](../../../packages/harness/plugins/fs/tool-fs/read-access.ts)和搜索复用可信读取根；[文件观察策略](../../../packages/harness/plugins/fs/fs-observation-policy/README.md)记录当前 Agent 和 Session 的观察，并不提供目录授权或持久身份。
 - [角色创建入口](../../../src/app/agents/character-creator.ts)使用可信目录、角色资料服务及持久 Session；角色资料服务直接执行文件操作，必须纳入本步的目录和受保护资料检查，不能只给普通文件工具加限制。
-- [`persistent` Provider](../../../src/agents/plugins/subagent/subagent-persistent-in-process/README.md)复用已有运行驱动，同一个创建绑定在运行期间独占；跨绑定及跨进程的身份和写入互斥不能假设已由它保证。可信应用负责为持续身份提供一致的目录和 Session 配置。
+- [`persistent` Provider](../../../packages/harness/plugins/subagent/subagent-persistent-in-process/README.md)复用已有运行驱动，同一个创建绑定在运行期间独占；跨绑定及跨进程的身份和写入互斥不能假设已由它保证。可信应用负责为持续身份提供一致的目录和 Session 配置。
 
 ## 1. 核对实际文件路径及装配链
 

@@ -12,7 +12,7 @@
 
 | 组件 | 职责 |
 | --- | --- |
-| SubAgent 核心服务 | 注册和查找 Provider、分发启动请求，管理尚未交付的启动；契约见[核心包说明](../../../src/agents/plugins/subagent/subagent/README.md)。 |
+| SubAgent 核心服务 | 注册和查找 Provider、分发启动请求，管理尚未交付的启动；契约见[核心包说明](../../../packages/harness/plugins/subagent/subagent/README.md)。 |
 | Spawn / Fork Provider | 定义各自的创建方式与初始上下文，注册到核心服务，并调用共享 Driver。 |
 | 共享 Driver | 按约定取得子 Agent，启动一次任务，将结果、取消与释放适配到 `SubagentRun`。 |
 | Agent Factory / Manager | 按各自契约创建、登记和销毁项目 Agent；Driver 不把二者当作同一个对象。 |
@@ -28,21 +28,21 @@
 
 | 对照项 | 项目当前事实 | 开发时需要解决的问题 |
 | --- | --- | --- |
-| 父 Agent | [SubagentStartRequest](../../../src/agents/plugins/subagent/subagent/types.ts) 只暴露父 Agent 的最小身份视图。 | Driver 如何取得创建子 Agent 所需能力，同时避免核心包与 `@fly-novel/agents` 的循环依赖；不跨包引用内部源码。 |
+| 父 Agent | [SubagentStartRequest](../../../packages/harness/plugins/subagent/subagent/types.ts) 只暴露父 Agent 的最小身份视图。 | Driver 如何取得创建子 Agent 所需能力，同时避免核心包与 `@fly-novel/agents` 的循环依赖；不跨包引用内部源码。 |
 | 创建和登记 | [AgentFactory](../../../src/agents/runtime/agent-factory.ts) 创建实例；[AgentManager](../../../src/agents/runtime/agent-manager.ts) 管理创建、ID 冲突和销毁。 | 明确谁拥有创建和释放职责；经 Manager 创建的实例应由对应 Manager 移除，不能只销毁 Agent 而留下登记。 |
 | 创建期间取消 | 现有 `CreateAgentOptions` 和 Factory 创建入口没有取消信号。 | 定义取消发生在创建前、创建期间、创建完成交接时的处理和等待边界；不能声称能够中断尚未支持取消的初始化。 |
 | 运行与结果 | [Agent](../../../src/agents/core/contracts/agent.ts) 的 `run({ prompt })` 成功返回文本，失败以 Promise 拒绝；`cancel()` 不接收信号。 | 明确任务失败、取消和基础设施故障的映射，不能仅因信号已取消就吞掉不相关的清理或持久化错误。 |
 | Session 与 Fork | [Agent Loop](../../../packages/harness/plugins/loop/README.md) 持有 Session；持久化恢复和普通 Session seed 存在，但公开 Agent 创建入口没有官方式的 Fork 历史参数。 | 不将内部 Session seed 等同于可用的 Fork 接口；历史边界及持久化兼容留到 Fork 设计时确认。 |
 | 关闭边界 | 核心服务关闭会取消并等待尚未交付的启动；已交付句柄由调用方释放。 | Driver 的发布、监听器交接与清理必须和核心服务一致，避免重复释放或产生无人持有的运行。 |
 
-Manager 的单实例清理和整体关闭必须允许父 Agent 等待子 Agent 释放，具体行为见 [Agent 包说明](../../../src/agents/README.md)。启动回滚失败由核心服务按[核心包说明](../../../src/agents/plugins/subagent/subagent/README.md)报告。
+Manager 的单实例清理和整体关闭必须允许父 Agent 等待子 Agent 释放，具体行为见 [Agent 包说明](../../../src/agents/README.md)。启动回滚失败由核心服务按[核心包说明](../../../packages/harness/plugins/subagent/subagent/README.md)报告。
 
 ## 三、详细开发步骤
 
 ### 1. 追踪官方与核实项目调用关系
 
 1. 按 `Provider.start()` → `startInProcessRun()` → Agent 创建 → 单次执行 → `result` / `dispose()` 的顺序阅读固定版本源码，标记发布前后资源所有者。
-2. 阅读项目的 [Agent Factory](../../../src/agents/runtime/agent-factory.ts)、[Agent Manager](../../../src/agents/runtime/agent-manager.ts)、[Agent 实例](../../../src/agents/core/agent.ts)、[Agent Loop](../../../packages/harness/plugins/loop/README.md) 和[核心服务](../../../src/agents/plugins/subagent/subagent/runtime.ts)，对照实际创建、取消与销毁路径。
+2. 阅读项目的 [Agent Factory](../../../src/agents/runtime/agent-factory.ts)、[Agent Manager](../../../src/agents/runtime/agent-manager.ts)、[Agent 实例](../../../src/agents/core/agent.ts)、[Agent Loop](../../../packages/harness/plugins/loop/README.md) 和[核心服务](../../../packages/harness/plugins/subagent/subagent/runtime.ts)，对照实际创建、取消与销毁路径。
 3. 确认 `AgentManager.create()` 初始化完成后才登记，`dispose(id)` 如何等待初始化、移除并销毁；核查失败时的清理和错误传播。确认项目 `Agent.run()` 返回值与官方 Session 结果提取方式的不同。
 4. 整理可复用的能力、尚缺的创建取消能力和当前不支持的官方功能。必要时用受控替身验证交接时序，区分实测结果与源码推断。
 
@@ -82,7 +82,7 @@ SubagentRuntime.start(name, request)
 
 ### 2. 确定创建依赖、类型与包组织
 
-1. 在 `src/agents/plugins/subagent/` 下按官方包组建立独立 Driver 工作区包，登记公开入口、构建与测试配置；包名、依赖和最终目录以仓库规范及官方职责为依据。
+1. 在 `packages/harness/plugins/subagent/` 下按官方包组建立独立 Driver 工作区包，登记公开入口、构建与测试配置；包名、依赖和最终目录以仓库规范及官方职责为依据。
 2. 设计 Driver 接收的最小创建能力：必须能取得可运行、可取消、可等待释放的子 Agent，以及对应创建方负责的移除操作。先对照真实 Manager 契约和调用关系，再决定依赖注入方式；不直接依赖 Provider 的具体实现。
 3. 明确 Provider、Driver 和 Agent 包的依赖方向，避免 `@fly-novel/agents` 汇总插件时形成工作区循环。若确需调整现有公开契约，先说明变更及所有调用方，保持改动限于实现本步骤所必需范围。
 4. 复用 `SubagentStartRequest`、`SubagentResult` 和 `SubagentRun`，只补充当前驱动必需的类型。运行标识由谁分配、与 Agent ID / Session ID 的关系及唯一性范围应明确，不能假设它们相同；遵守核心包中 Provider 对父 Agent 范围唯一性的约定。
@@ -91,7 +91,7 @@ SubagentRuntime.start(name, request)
 
 **完成条件：** 可以通过包公开入口定义一个模拟创建方和模拟 Agent，类型检查通过，依赖图无循环；契约没有假装支持 Fork、真实 Session 创建或模型路由继承。
 
-本步的类型和所有权说明见 [Driver 包说明](../../../src/agents/plugins/subagent/subagent-in-process-driver/README.md)。调用方提供创建函数，成功后返回包含运行标识、Agent 能力及创建方释放入口的句柄；可通过闭包携带创建配置，Driver 包只依赖 SubAgent 核心包。类型检查验证项目 Agent 可以满足运行接口，并可由调用方将 Manager 的创建和按 ID 移除适配为创建函数；该适配仅用于类型验证，尚未实现或验证实际 Driver。创建方分配的运行标识需遵守核心契约的唯一性要求，不能假定它必然等于 Agent ID 或 Session ID。具体任务错误映射和取消交接留待第 3 至第 5 步按真实运行行为实现和验证。
+本步的类型和所有权说明见 [Driver 包说明](../../../packages/harness/plugins/subagent/subagent-in-process-driver/README.md)。调用方提供创建函数，成功后返回包含运行标识、Agent 能力及创建方释放入口的句柄；可通过闭包携带创建配置，Driver 包只依赖 SubAgent 核心包。类型检查验证项目 Agent 可以满足运行接口，并可由调用方将 Manager 的创建和按 ID 移除适配为创建函数；该适配仅用于类型验证，尚未实现或验证实际 Driver。创建方分配的运行标识需遵守核心契约的唯一性要求，不能假定它必然等于 Agent ID 或 Session ID。具体任务错误映射和取消交接留待第 3 至第 5 步按真实运行行为实现和验证。
 
 ### 3. 实现创建与发布边界
 
@@ -104,7 +104,7 @@ SubagentRuntime.start(name, request)
 
 **完成条件：** 启动失败不交付句柄；成功交付后的运行有明确持有者；取消或关闭交错时没有未释放的模拟实例。
 
-本步提供 `createInProcessAgent()` 作为创建交接入口，行为与资源归属见 [Driver 包说明](../../../src/agents/plugins/subagent/subagent-in-process-driver/README.md)。它不执行任务，也不负责句柄交付后的取消监听；后者留待后续步骤。创建方回滚失败使用核心包的 `SubagentStartupCleanupError`，服务关闭期间该错误同时报告给启动调用方和关闭调用方；普通启动失败不被误报为关闭失败。模拟测试覆盖创建前取消、创建失败、创建中取消、异步回滚及回滚失败；真实 Factory / Manager 与 Driver 的组合仍须在第 6 步验证。
+本步提供 `createInProcessAgent()` 作为创建交接入口，行为与资源归属见 [Driver 包说明](../../../packages/harness/plugins/subagent/subagent-in-process-driver/README.md)。它不执行任务，也不负责句柄交付后的取消监听；后者留待后续步骤。创建方回滚失败使用核心包的 `SubagentStartupCleanupError`，服务关闭期间该错误同时报告给启动调用方和关闭调用方；普通启动失败不被误报为关闭失败。模拟测试覆盖创建前取消、创建失败、创建中取消、异步回滚及回滚失败；真实 Factory / Manager 与 Driver 的组合仍须在第 6 步验证。
 
 ### 4. 执行任务与收集结果
 
@@ -116,7 +116,7 @@ SubagentRuntime.start(name, request)
 
 **完成条件：** 一个模拟 Agent 接收原始任务并返回可区分的终态；不同错误与取消路径可由测试验证。
 
-`startInProcessRun()` 的输入、结果和错误映射见 [Driver 包说明](../../../src/agents/plugins/subagent/subagent-in-process-driver/README.md)。模拟测试验证任务原文、空输出、LLM 错误码、取消、未知异常和聚合错误，以及结果失败与清理失败分别可观察。该步骤已实现基本取消转发和释放入口；并发释放、Manager 关闭交错及真实 Factory / Manager 的集成验证仍按后续步骤完成。
+`startInProcessRun()` 的输入、结果和错误映射见 [Driver 包说明](../../../packages/harness/plugins/subagent/subagent-in-process-driver/README.md)。模拟测试验证任务原文、空输出、LLM 错误码、取消、未知异常和聚合错误，以及结果失败与清理失败分别可观察。该步骤已实现基本取消转发和释放入口；并发释放、Manager 关闭交错及真实 Factory / Manager 的集成验证仍按后续步骤完成。
 
 ### 5. 实现取消与资源清理
 
@@ -129,7 +129,7 @@ SubagentRuntime.start(name, request)
 
 **完成条件：** 所有测试路径都能说明 Agent、运行句柄和监听器的最终归属；清理可重复且不会提前返回。
 
-Driver 的并发释放、取消监听器清理及错误传播见 [Driver 包说明](../../../src/agents/plugins/subagent/subagent-in-process-driver/README.md)。Manager 允许整体关闭期间按 ID 释放其他 Agent，并为同一 Agent 的并发释放共享结果；真实 Manager 测试覆盖父 Agent 清理等待 Driver，再由 Driver 通过同一 Manager 释放子 Agent。测试也验证清理期间不能复用 Agent ID。该验证使用固定模型替身，完整的 Provider 创建链路仍留待第 6 步。
+Driver 的并发释放、取消监听器清理及错误传播见 [Driver 包说明](../../../packages/harness/plugins/subagent/subagent-in-process-driver/README.md)。Manager 允许整体关闭期间按 ID 释放其他 Agent，并为同一 Agent 的并发释放共享结果；真实 Manager 测试覆盖父 Agent 清理等待 Driver，再由 Driver 通过同一 Manager 释放子 Agent。测试也验证清理期间不能复用 Agent ID。该验证使用固定模型替身，完整的 Provider 创建链路仍留待第 6 步。
 
 ### 6. 组合验证、文档与检查
 

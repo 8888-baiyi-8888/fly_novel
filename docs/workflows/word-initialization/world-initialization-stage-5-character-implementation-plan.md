@@ -12,7 +12,7 @@
 
 ## 实施前核对
 
-1. 阅读[通用子 Agent Preset](../../../src/agents/generic-subagent/preset.ts)、[通用创建器](../../../src/agents/runtime/subagent-in-process-creator.ts)、[通用委派工具](../../../src/agents/plugins/subagent/tool-subagent/index.ts)、[Agent Loop](../../../packages/harness/plugins/loop/README.md)和[Session 持久化契约](../../../packages/harness/plugins/session-persistence/README.md)，核对提示词、工具注册、取消、清理及 Session 恢复方式。
+1. 阅读[通用子 Agent Preset](../../../src/agents/generic-subagent/preset.ts)、[通用创建器](../../../src/agents/runtime/subagent-in-process-creator.ts)、[通用委派工具](../../../packages/harness/plugins/subagent/tool-subagent/index.ts)、[Agent Loop](../../../packages/harness/plugins/loop/README.md)和[Session 持久化契约](../../../packages/harness/plugins/session-persistence/README.md)，核对提示词、工具注册、取消、清理及 Session 恢复方式。
 2. 核对[受控世界初始化入口](../../../src/app/agents/world-initialization.ts)、文件读取与沙箱、相关测试及[工作区契约](world-initialization-stage-5-workspace-plan.md#1-核对现状并确定工作区契约)。确认当前 Spawn 通用创建器拒绝子 Agent 的持久化 Session ID；Fork 复制受限父会话历史，也不提供角色创建 Agent 的持续会话。
 3. 根据实际入口与测试更新实施细节，保留用户修改。持久化格式、确认与恢复语义在创建真实数据前确定；未知版本必须拒绝或按明确迁移规则处理，不删除或静默误读用户数据。
 

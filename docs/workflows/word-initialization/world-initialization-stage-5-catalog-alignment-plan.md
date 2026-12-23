@@ -67,7 +67,7 @@
 | 更新与复查 | `catalog_update` 输入只有 `path`、`summary`、`revision`；服务在内部两次计算文件摘要，发布后返回 `fileStatus`。 | 增加实例绑定的读取凭据，核验所读摘要与提交时内容；主 Agent 在委派返回后再调用 `catalog_read`，而不是把子 Agent 文本回复视为对齐证明。 |
 | 生命周期 | 世界入口持有目录服务；主 Agent 释放后关闭服务。角色 Agent 独立创建与销毁，但当前入口在创建子实例前就调用一次 `catalog.bind(creator.agentId)` 并把同一绑定复用于后续实例。 | 每次子实例创建时新建受限绑定；关闭该实例时撤销其凭据，世界服务及其他身份的绑定继续可用。不能以当前复用绑定直接满足“实例关闭即撤销”。 |
 
-主 Agent 的[系统提示词](../../../src/agents/world-initialization-main-agent/plugins/system-prompt/plugin.ts)和[角色创建提示词](../../../src/agents/character-creator/plugins/system-prompt/plugin.ts)目前没有目录对齐流程；应在后续装配可用时增补相应指导。提示词中的任务安排不等于权限，实际写入仍由目录服务的可信绑定和版本检查控制。[进程内驱动](../../../src/agents/plugins/subagent/subagent-in-process-driver/run.ts)与委派工具负责等待结果、取消和释放；启动中取消的迟到句柄由[创建驱动](../../../src/agents/plugins/subagent/subagent-in-process-driver/create.ts)回收。
+主 Agent 的[系统提示词](../../../src/agents/world-initialization-main-agent/plugins/system-prompt/plugin.ts)和[角色创建提示词](../../../src/agents/character-creator/plugins/system-prompt/plugin.ts)目前没有目录对齐流程；应在后续装配可用时增补相应指导。提示词中的任务安排不等于权限，实际写入仍由目录服务的可信绑定和版本检查控制。[进程内驱动](../../../packages/harness/plugins/subagent/subagent-in-process-driver/run.ts)与委派工具负责等待结果、取消和释放；启动中取消的迟到句柄由[创建驱动](../../../packages/harness/plugins/subagent/subagent-in-process-driver/create.ts)回收。
 
 #### 第 1 步核对结论：工具与凭据契约
 

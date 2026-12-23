@@ -16,3 +16,4 @@
 - [fs](fs/AGENTS.md) 提供文件契约、本地后端、补丁、沙箱、观察和工具。
 - [sandbox](sandbox/AGENTS.md) 定义沙箱模式与修改策略。
 - [subprocess](subprocess/AGENTS.md) 定义受管子进程、本地后端与超时。
+- [subagent](subagent/AGENTS.md) 提供委派服务、运行驱动、三种进程内 Provider 和通用工具。

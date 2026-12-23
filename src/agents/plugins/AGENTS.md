@@ -11,6 +11,5 @@
 - `memory/`：记忆相关插件源码。
 - `organization/`：`@fly-novel/organization` 独立工作区包，提供组织与关系 JSON 格式和受控文档存储。
 - `session-persistence-jsonl/`：Session JSONL 文件持久化后端。
-- `subagent/`：SubAgent 核心服务、进程内运行驱动和 Spawn Provider 工作区包。
 - `world-development/`：`@fly-novel/world-development` 独立工作区包，提供世界发展规划 JSON 格式、受控存储、查询与工具。
 - `world-specific/`：`@fly-novel/world-specific` 独立工作区包，提供世界专有内容 JSON 格式、受控存储、查询和工具。

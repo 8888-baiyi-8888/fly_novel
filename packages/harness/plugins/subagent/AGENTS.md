@@ -1,4 +1,4 @@
-# src/agents/plugins/subagent 目录说明
+# packages/harness/plugins/subagent 目录说明
 
 ## 仓库结构
 

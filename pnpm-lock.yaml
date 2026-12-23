@@ -79,7 +79,7 @@ importers:
         version: link:packages/harness/plugins/skill-tool-core
       '@fly-novel/subagent-persistent-in-process':
         specifier: workspace:*
-        version: link:src/agents/plugins/subagent/subagent-persistent-in-process
+        version: link:packages/harness/plugins/subagent/subagent-persistent-in-process
       '@fly-novel/subprocess-local':
         specifier: workspace:*
         version: link:packages/harness/plugins/subprocess/subprocess-local
@@ -134,16 +134,16 @@ importers:
         version: link:packages/harness/plugins/fs/fs-patch
       '@fly-novel/subagent':
         specifier: workspace:*
-        version: link:src/agents/plugins/subagent/subagent
+        version: link:packages/harness/plugins/subagent/subagent
       '@fly-novel/subagent-fork-in-process':
         specifier: workspace:*
-        version: link:src/agents/plugins/subagent/subagent-fork-in-process
+        version: link:packages/harness/plugins/subagent/subagent-fork-in-process
       '@fly-novel/subagent-in-process-driver':
         specifier: workspace:*
-        version: link:src/agents/plugins/subagent/subagent-in-process-driver
+        version: link:packages/harness/plugins/subagent/subagent-in-process-driver
       '@fly-novel/subagent-spawn-in-process':
         specifier: workspace:*
-        version: link:src/agents/plugins/subagent/subagent-spawn-in-process
+        version: link:packages/harness/plugins/subagent/subagent-spawn-in-process
       '@fly-novel/subprocess':
         specifier: workspace:*
         version: link:packages/harness/plugins/subprocess/subprocess
@@ -152,7 +152,7 @@ importers:
         version: link:packages/harness/plugins/subprocess/timeout
       '@fly-novel/tool-subagent':
         specifier: workspace:*
-        version: link:src/agents/plugins/subagent/tool-subagent
+        version: link:packages/harness/plugins/subagent/tool-subagent
       '@types/node':
         specifier: ^22.20.2
         version: 22.20.2
@@ -383,6 +383,78 @@ importers:
         specifier: workspace:*
         version: link:../tools
 
+  packages/harness/plugins/subagent/subagent:
+    dependencies:
+      '@deepseek-ai/cordis':
+        specifier: ^4.0.2
+        version: 4.0.2
+
+  packages/harness/plugins/subagent/subagent-fork-in-process:
+    dependencies:
+      '@deepseek-ai/cordis':
+        specifier: ^4.0.2
+        version: 4.0.2
+      '@fly-novel/agent-loop':
+        specifier: workspace:*
+        version: link:../../loop
+      '@fly-novel/session':
+        specifier: workspace:*
+        version: link:../../session
+      '@fly-novel/subagent':
+        specifier: workspace:*
+        version: link:../subagent
+      '@fly-novel/subagent-in-process-driver':
+        specifier: workspace:*
+        version: link:../subagent-in-process-driver
+      '@fly-novel/tools':
+        specifier: workspace:*
+        version: link:../../tools
+
+  packages/harness/plugins/subagent/subagent-in-process-driver:
+    dependencies:
+      '@fly-novel/llm':
+        specifier: workspace:*
+        version: link:../../../../llm
+      '@fly-novel/subagent':
+        specifier: workspace:*
+        version: link:../subagent
+
+  packages/harness/plugins/subagent/subagent-persistent-in-process:
+    dependencies:
+      '@deepseek-ai/cordis':
+        specifier: ^4.0.2
+        version: 4.0.2
+      '@fly-novel/subagent':
+        specifier: workspace:*
+        version: link:../subagent
+      '@fly-novel/subagent-in-process-driver':
+        specifier: workspace:*
+        version: link:../subagent-in-process-driver
+
+  packages/harness/plugins/subagent/subagent-spawn-in-process:
+    dependencies:
+      '@deepseek-ai/cordis':
+        specifier: ^4.0.2
+        version: 4.0.2
+      '@fly-novel/subagent':
+        specifier: workspace:*
+        version: link:../subagent
+      '@fly-novel/subagent-in-process-driver':
+        specifier: workspace:*
+        version: link:../subagent-in-process-driver
+
+  packages/harness/plugins/subagent/tool-subagent:
+    dependencies:
+      '@deepseek-ai/cordis':
+        specifier: ^4.0.2
+        version: 4.0.2
+      '@fly-novel/subagent':
+        specifier: workspace:*
+        version: link:../subagent
+      '@fly-novel/tools':
+        specifier: workspace:*
+        version: link:../../tools
+
   packages/harness/plugins/subprocess/subprocess:
     dependencies:
       '@deepseek-ai/cordis':
@@ -494,19 +566,19 @@ importers:
         version: link:../../packages/harness/plugins/skill-filesystem
       '@fly-novel/subagent':
         specifier: workspace:*
-        version: link:plugins/subagent/subagent
+        version: link:../../packages/harness/plugins/subagent/subagent
       '@fly-novel/subagent-fork-in-process':
         specifier: workspace:*
-        version: link:plugins/subagent/subagent-fork-in-process
+        version: link:../../packages/harness/plugins/subagent/subagent-fork-in-process
       '@fly-novel/subagent-in-process-driver':
         specifier: workspace:*
-        version: link:plugins/subagent/subagent-in-process-driver
+        version: link:../../packages/harness/plugins/subagent/subagent-in-process-driver
       '@fly-novel/subagent-persistent-in-process':
         specifier: workspace:*
-        version: link:plugins/subagent/subagent-persistent-in-process
+        version: link:../../packages/harness/plugins/subagent/subagent-persistent-in-process
       '@fly-novel/subagent-spawn-in-process':
         specifier: workspace:*
-        version: link:plugins/subagent/subagent-spawn-in-process
+        version: link:../../packages/harness/plugins/subagent/subagent-spawn-in-process
       '@fly-novel/system-prompt':
         specifier: workspace:*
         version: link:../../packages/harness/plugins/system-prompt
@@ -515,7 +587,7 @@ importers:
         version: link:../../packages/harness/plugins/tool-skill
       '@fly-novel/tool-subagent':
         specifier: workspace:*
-        version: link:plugins/subagent/tool-subagent
+        version: link:../../packages/harness/plugins/subagent/tool-subagent
       '@fly-novel/tools':
         specifier: workspace:*
         version: link:../../packages/harness/plugins/tools
@@ -654,7 +726,7 @@ importers:
         version: link:../../../../packages/harness/plugins/fs/fs
       '@fly-novel/subagent':
         specifier: workspace:*
-        version: link:../subagent/subagent
+        version: link:../../../../packages/harness/plugins/subagent/subagent
       '@fly-novel/tools':
         specifier: workspace:*
         version: link:../../../../packages/harness/plugins/tools
@@ -688,78 +760,6 @@ importers:
       zod:
         specifier: ^4.6.5
         version: 4.6.5
-
-  src/agents/plugins/subagent/subagent:
-    dependencies:
-      '@deepseek-ai/cordis':
-        specifier: ^4.0.2
-        version: 4.0.2
-
-  src/agents/plugins/subagent/subagent-fork-in-process:
-    dependencies:
-      '@deepseek-ai/cordis':
-        specifier: ^4.0.2
-        version: 4.0.2
-      '@fly-novel/agent-loop':
-        specifier: workspace:*
-        version: link:../../../../../packages/harness/plugins/loop
-      '@fly-novel/session':
-        specifier: workspace:*
-        version: link:../../../../../packages/harness/plugins/session
-      '@fly-novel/subagent':
-        specifier: workspace:*
-        version: link:../subagent
-      '@fly-novel/subagent-in-process-driver':
-        specifier: workspace:*
-        version: link:../subagent-in-process-driver
-      '@fly-novel/tools':
-        specifier: workspace:*
-        version: link:../../../../../packages/harness/plugins/tools
-
-  src/agents/plugins/subagent/subagent-in-process-driver:
-    dependencies:
-      '@fly-novel/llm':
-        specifier: workspace:*
-        version: link:../../../../../packages/llm
-      '@fly-novel/subagent':
-        specifier: workspace:*
-        version: link:../subagent
-
-  src/agents/plugins/subagent/subagent-persistent-in-process:
-    dependencies:
-      '@deepseek-ai/cordis':
-        specifier: ^4.0.2
-        version: 4.0.2
-      '@fly-novel/subagent':
-        specifier: workspace:*
-        version: link:../subagent
-      '@fly-novel/subagent-in-process-driver':
-        specifier: workspace:*
-        version: link:../subagent-in-process-driver
-
-  src/agents/plugins/subagent/subagent-spawn-in-process:
-    dependencies:
-      '@deepseek-ai/cordis':
-        specifier: ^4.0.2
-        version: 4.0.2
-      '@fly-novel/subagent':
-        specifier: workspace:*
-        version: link:../subagent
-      '@fly-novel/subagent-in-process-driver':
-        specifier: workspace:*
-        version: link:../subagent-in-process-driver
-
-  src/agents/plugins/subagent/tool-subagent:
-    dependencies:
-      '@deepseek-ai/cordis':
-        specifier: ^4.0.2
-        version: 4.0.2
-      '@fly-novel/subagent':
-        specifier: workspace:*
-        version: link:../subagent
-      '@fly-novel/tools':
-        specifier: workspace:*
-        version: link:../../../../../packages/harness/plugins/tools
 
   src/agents/plugins/world-development:
     dependencies:
