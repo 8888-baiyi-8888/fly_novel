@@ -8,7 +8,7 @@ import { LlmAdapter, type StreamChunk } from '@fly-novel/llm'
 import configured = require('../call-llm.js')
 import { openNovelWorkspace } from '../../novel-writing/index.js'
 import { fixture, settleStory } from '../../novel-writing/tests/workspace-fixture.js'
-import { readDeliveredWorld } from '../../world-init/recovery/delivery.js'
+import { readDeliveredWorld } from '@fly-novel/world-init'
 import { WebNovels } from '../web/novels/index.js'
 import { WebStoryRuns } from '../web/story-runs/index.js'
 import { listWebTasks } from '../web/tasks.js'

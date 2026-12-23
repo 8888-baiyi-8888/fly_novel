@@ -10,8 +10,7 @@ import { CharacterStore, formatCharacterDocument } from '@fly-novel/character'
 import { OrganizationStore, formatOrganizationDocument } from '@fly-novel/organization'
 import configured = require('../call-llm.js')
 import { createWorldInitializationAgentWithWorldWorkspaces } from '../agents/index.js'
-import { DiscussionService } from '../../world-init/discussion/service.js'
-import { createInitialDiscussionAdapter } from '../../world-init/discussion/initial-adapters.js'
+import { DiscussionService, createInitialDiscussionAdapter } from '@fly-novel/world-init'
 
 class IntegrationAdapter extends LlmAdapter {
   requests: GenerateOptions[] = []

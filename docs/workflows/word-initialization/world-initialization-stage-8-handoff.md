@@ -1,13 +1,13 @@
 # 第 8 阶段验证与第 9 阶段交接
 
-本文记录影响检查、审阅选择和受控发布的验证范围及恢复边界。业务格式与应用装配见[世界初始化模块说明](../../../src/world-init/README.md)，阶段目标与验收见[第 8 阶段计划](world-initialization-stage-8-impact-review-plan.md)。
+本文记录影响检查、审阅选择和受控发布的验证范围及恢复边界。业务格式与应用装配见[世界初始化模块说明](../../../packages/world-init/README.md)，阶段目标与验收见[第 8 阶段计划](world-initialization-stage-8-impact-review-plan.md)。
 
 ## 已验证的行为
 
 - [固定模型替身集成测试](../../../src/app/tests/world-review-e2e.test.ts)使用两个真实临时世界，覆盖同名地点隔离、模型声称确认但没有可信用户动作、重要冲突、显式选择、确认后采用已展示建议、检查范围变化和取消。它只证明脚本执行的路径，不证明真实模型的分析质量。
-- [逐项发布测试](../../../src/world-init/tests/commit-service.test.ts)覆盖地点已发布、人物失败、文件未开始，用户核查后重新检查和确认；还覆盖取消、结果不确定、人物索引故障、目录过期或损坏以及后续正文变化。目录检查结果与正文发布结果分别保留。
-- [进程中断测试](../../../src/world-init/tests/batch-process-recovery.test.ts)让子进程在正文发布后退出，重新打开服务，按实际文件版本和模拟用户的明确选择恢复候选。此测试不证明断电后的持久性，也不证明跨进程锁。
-- [模块候选测试](../../../src/world-init/tests/discussion-service.test.ts)和[扩展模块测试](../../../src/world-init/tests/discussion-extended.test.ts)通过真实文件覆盖组织及成员、人物关系、历史、局势、规划、专有内容和文件的版本保护、状态保留及发布；新增目标、删除目标和新增人物关系条目仍不支持。
+- [逐项发布测试](../../../packages/world-init/tests/commit-service.test.ts)覆盖地点已发布、人物失败、文件未开始，用户核查后重新检查和确认；还覆盖取消、结果不确定、人物索引故障、目录过期或损坏以及后续正文变化。目录检查结果与正文发布结果分别保留。
+- [进程中断测试](../../../packages/world-init/tests/batch-process-recovery.test.ts)让子进程在正文发布后退出，重新打开服务，按实际文件版本和模拟用户的明确选择恢复候选。此测试不证明断电后的持久性，也不证明跨进程锁。
+- [模块候选测试](../../../packages/world-init/tests/discussion-service.test.ts)和[扩展模块测试](../../../packages/world-init/tests/discussion-extended.test.ts)通过真实文件覆盖组织及成员、人物关系、历史、局势、规划、专有内容和文件的版本保护、状态保留及发布；新增目标、删除目标和新增人物关系条目仍不支持。
 - 相关集成测试运行 19 项，其中 18 项通过、真实模型测试按默认开关跳过；正式构建和类型检查通过。局限于受测平台及测试路径，不等于全量或跨平台验证。
 
 ## 真实模型样例

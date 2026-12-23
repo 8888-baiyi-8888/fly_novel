@@ -3,9 +3,9 @@ import { mkdir, mkdtemp, readFile, realpath, rm, writeFile } from 'node:fs/promi
 import { join } from 'node:path'
 import test, { type TestContext } from 'node:test'
 import { LocalFileSystem } from '@fly-novel/fs-local'
-import { initializeCatalog } from '../workspace/catalog/format.js'
-import { CatalogService } from '../workspace/catalog/service.js'
-import type { WorldWorkspaceConfig } from '../workspace/config.js'
+import { initializeCatalog } from '../format.js'
+import { CatalogService } from '../service.js'
+import type { WorldWorkspaceConfig } from '../../config.js'
 
 const deployment = { singleWriterProcess: true } as const
 

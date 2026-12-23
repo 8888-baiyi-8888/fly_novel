@@ -1,15 +1,20 @@
 import type { Agent } from '@fly-novel/harness'
 import type { WorldAccess } from '@fly-novel/util'
-import type { WorldWorkspaceConfig } from '../world-init/workspace/config.js'
-import { sameWorldWorkspace, validateWorldWorkspaceConfigs } from '../world-init/workspace/config.js'
-import type { DiscussionService, DiscussionTarget } from '../world-init/discussion/service.js'
-import type { ImpactService } from '../world-init/impact/service.js'
-import type { ReviewService } from '../world-init/impact/review.js'
-import type { BatchCommitService } from '../world-init/impact/batch-commit.js'
-import { discoverInitialization, type DiscoveryRoot } from '../world-init/recovery/discovery.js'
-import type { InitializationTaskStore } from '../world-init/recovery/task-store.js'
-import type { InitializationDelivery } from '../world-init/recovery/delivery.js'
-import type { InitializationRecovery } from '../world-init/recovery/orchestrator.js'
+import {
+  type WorldWorkspaceConfig,
+  sameWorldWorkspace,
+  validateWorldWorkspaceConfigs,
+  type DiscussionService,
+  type DiscussionTarget,
+  type ImpactService,
+  type ReviewService,
+  type BatchCommitService,
+  discoverInitialization,
+  type DiscoveryRoot,
+  type InitializationTaskStore,
+  type InitializationDelivery,
+  type InitializationRecovery,
+} from '@fly-novel/world-init'
 import { createWorldInitializationAgentWithWorldWorkspaces, type WorkspaceCharacterCreatorConfig, type WorldInitializationSessionConfig } from './agents/world-initialization.js'
 import { readWorldReview } from './world-review.js'
 

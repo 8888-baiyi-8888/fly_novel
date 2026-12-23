@@ -3,7 +3,7 @@ import { mkdir, mkdtemp, readdir, realpath, rm } from 'node:fs/promises'
 import { join } from 'node:path'
 import { test, type TestContext } from 'node:test'
 import { LlmAdapter, type GenerateOptions, type StreamChunk, type ToolCallId } from '@fly-novel/llm'
-import { initializeCatalog } from '../../world-init/workspace/catalog/format.js'
+import { initializeCatalog } from '@fly-novel/world-init'
 import configured = require('../call-llm.js')
 import { createInitialSituationAgent } from '../agents/initial-situation-agent.js'
 import { createWorldInitializationAgentWithWorldWorkspaces } from '../agents/index.js'

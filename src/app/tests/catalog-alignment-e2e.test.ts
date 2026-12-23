@@ -6,9 +6,7 @@ import { LlmAdapter, type GenerateOptions, type StreamChunk, type ToolCallId } f
 import configured = require('../call-llm.js')
 import { createWorldInitializationAgentWithWorldWorkspaces } from '../agents/index.js'
 import { CharacterStore } from '@fly-novel/character'
-import { initializeCatalog } from '../../world-init/workspace/catalog/format.js'
-import { CatalogService } from '../../world-init/workspace/catalog/service.js'
-import type { WorldWorkspaceConfig } from '../../world-init/workspace/config.js'
+import { initializeCatalog, CatalogService, type WorldWorkspaceConfig } from '@fly-novel/world-init'
 
 function toolResult(options: GenerateOptions, id: string): Record<string, unknown> {
   const block = options.messages.flatMap(message => message.content).find(item => item.type === 'tool-result' && item.toolCallId === id)

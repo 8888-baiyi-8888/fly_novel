@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
 import { LlmAdapter, type GenerateOptions, type StreamChunk, type ToolCallId } from '@fly-novel/llm'
-import { initializeCatalog } from '../../world-init/workspace/catalog/format.js'
+import { initializeCatalog } from '@fly-novel/world-init'
 import { createWorldBasicsAgent, type WorldBasicsConfig } from '../agents/world-basics.js'
 import { WorldInitializationDraftFileSystem } from '../agents/world-initialization-draft-fs.js'
 

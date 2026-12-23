@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { randomUUID } from 'node:crypto'
 import { test } from 'node:test'
-import { discoverInitialization, pageDiscovery } from '../recovery/discovery.js'
+import { discoverInitialization, pageDiscovery } from '../discovery.js'
 
 test('只读发现区分有效记录、未知版本、身份冲突和损坏，并保持分页版本', async () => {
   const base = await mkdtemp(join(tmpdir(), 'world-discovery-'))

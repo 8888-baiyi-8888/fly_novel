@@ -8,8 +8,7 @@ import { LlmAdapter, type GenerateOptions, type StreamChunk, type ToolCallId } f
 import type { Agent } from '@fly-novel/harness'
 import configured = require('../call-llm.js')
 import { createWorldInitializationAgentWithWorldWorkspaces } from '../agents/index.js'
-import { DiscussionService, type DiscussionTargetAdapter } from '../../world-init/discussion/service.js'
-import { withFileDiscussionAdapter } from '../../world-init/discussion/file-adapter.js'
+import { DiscussionService, type DiscussionTargetAdapter, withFileDiscussionAdapter } from '@fly-novel/world-init'
 
 type Action = (options: GenerateOptions) => { name: string; args: object } | { text: string } | { fail: true } | { wait: true }
 class ScriptedAdapter extends LlmAdapter {

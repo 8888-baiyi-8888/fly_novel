@@ -1,18 +1,21 @@
 import type { LocalFileSystem } from '@fly-novel/fs-local'
 import type { SessionPersistence } from '@fly-novel/session-persistence'
 import { WorldAccess } from '@fly-novel/util'
-import type { WorldWorkspaceConfig } from '../world-init/workspace/config.js'
-import { validateWorldWorkspaceConfigs } from '../world-init/workspace/config.js'
-import { DiscussionService, type DiscussionTargetAdapter } from '../world-init/discussion/service.js'
-import { ImpactService } from '../world-init/impact/service.js'
-import { ReviewService } from '../world-init/impact/review.js'
-import { WorldCommitService } from '../world-init/impact/commit.js'
-import { BatchCommitService } from '../world-init/impact/batch-commit.js'
-import { TargetPublisher } from '../world-init/impact/target-publisher.js'
-import { discoverInitialization } from '../world-init/recovery/discovery.js'
-import { InitializationTaskStore } from '../world-init/recovery/task-store.js'
-import { InitializationDelivery } from '../world-init/recovery/delivery.js'
-import { InitializationRecovery } from '../world-init/recovery/orchestrator.js'
+import {
+  type WorldWorkspaceConfig,
+  validateWorldWorkspaceConfigs,
+  DiscussionService,
+  type DiscussionTargetAdapter,
+  ImpactService,
+  ReviewService,
+  WorldCommitService,
+  BatchCommitService,
+  TargetPublisher,
+  discoverInitialization,
+  InitializationTaskStore,
+  InitializationDelivery,
+  InitializationRecovery,
+} from '@fly-novel/world-init'
 import { WorldInitializationWorkflow } from './world-initialization-workflow.js'
 
 type Roots = { readonly task: string; readonly discussion: string; readonly impact: string; readonly review: string; readonly commit: string; readonly batch: string; readonly delivery: string }

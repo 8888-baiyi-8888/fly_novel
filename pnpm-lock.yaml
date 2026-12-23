@@ -110,6 +110,9 @@ importers:
       '@fly-novel/world-development':
         specifier: workspace:*
         version: link:packages/agents/plugins/world-development
+      '@fly-novel/world-init':
+        specifier: workspace:*
+        version: link:packages/world-init
       '@fly-novel/world-initialization-system-prompt':
         specifier: workspace:*
         version: link:packages/agents/prompts/world-initialization-system-prompt
@@ -829,6 +832,54 @@ importers:
         version: link:../util
 
   packages/util: {}
+
+  packages/world-init:
+    dependencies:
+      '@deepseek-ai/cordis':
+        specifier: ^4.0.2
+        version: 4.0.2
+      '@fly-novel/character':
+        specifier: workspace:*
+        version: link:../agents/plugins/character
+      '@fly-novel/fs':
+        specifier: workspace:*
+        version: link:../harness/plugins/fs/fs
+      '@fly-novel/fs-local':
+        specifier: workspace:*
+        version: link:../harness/plugins/fs/fs-local
+      '@fly-novel/fs-sandbox':
+        specifier: workspace:*
+        version: link:../harness/plugins/fs/fs-sandbox
+      '@fly-novel/history':
+        specifier: workspace:*
+        version: link:../agents/plugins/history
+      '@fly-novel/initial-situation':
+        specifier: workspace:*
+        version: link:../agents/plugins/initial-situation
+      '@fly-novel/map':
+        specifier: workspace:*
+        version: link:../agents/plugins/map
+      '@fly-novel/organization':
+        specifier: workspace:*
+        version: link:../agents/plugins/organization
+      '@fly-novel/session-persistence':
+        specifier: workspace:*
+        version: link:../harness/plugins/session-persistence
+      '@fly-novel/util':
+        specifier: workspace:*
+        version: link:../util
+      '@fly-novel/world-development':
+        specifier: workspace:*
+        version: link:../agents/plugins/world-development
+      '@fly-novel/world-specific':
+        specifier: workspace:*
+        version: link:../agents/plugins/world-specific
+      yaml:
+        specifier: ^2.9.1
+        version: 2.9.1
+      zod:
+        specifier: ^4.6.5
+        version: 4.6.5
 
   src/agents:
     dependencies:

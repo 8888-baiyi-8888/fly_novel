@@ -7,8 +7,7 @@ import configured = require('../call-llm.js')
 import { createWorldInitializationAgentWithWorldWorkspaces } from '../agents/index.js'
 import { Context } from '@deepseek-ai/cordis'
 import { LocalFileSystem } from '@fly-novel/fs-local'
-import { DiscussionService, type DiscussionTargetAdapter } from '../../world-init/discussion/service.js'
-import { ImpactService } from '../../world-init/impact/service.js'
+import { DiscussionService, type DiscussionTargetAdapter, ImpactService } from '@fly-novel/world-init'
 
 class FixedAdapter extends LlmAdapter {
   override async *stream(_options: GenerateOptions): AsyncIterable<StreamChunk> {

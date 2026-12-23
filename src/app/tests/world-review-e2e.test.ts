@@ -9,12 +9,14 @@ import { LlmAdapter, type GenerateOptions, type StreamChunk, type ToolCallId } f
 import { WorldAccess } from '@fly-novel/util'
 import configured = require('../call-llm.js')
 import { createWorldInitializationAgentWithWorldWorkspaces } from '../agents/index.js'
-import { DiscussionService } from '../../world-init/discussion/service.js'
-import { createInitialDiscussionAdapter } from '../../world-init/discussion/initial-adapters.js'
-import { ImpactService } from '../../world-init/impact/service.js'
-import { ReviewService } from '../../world-init/impact/review.js'
-import { TargetPublisher } from '../../world-init/impact/target-publisher.js'
-import { BatchCommitService } from '../../world-init/impact/batch-commit.js'
+import {
+  DiscussionService,
+  createInitialDiscussionAdapter,
+  ImpactService,
+  ReviewService,
+  TargetPublisher,
+  BatchCommitService,
+} from '@fly-novel/world-init'
 
 class ReviewAdapter extends LlmAdapter {
   private step = 0

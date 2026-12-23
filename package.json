@@ -90,7 +90,8 @@
     "yaml": "^2.9.1",
     "zod": "^4.6.5",
     "@fly-novel/config": "workspace:*",
-    "@fly-novel/harness": "workspace:*"
+    "@fly-novel/harness": "workspace:*",
+    "@fly-novel/world-init": "workspace:*"
   },
   "private": true
 }

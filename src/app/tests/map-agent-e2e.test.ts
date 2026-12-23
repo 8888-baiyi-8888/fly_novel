@@ -5,7 +5,7 @@ import { test } from 'node:test'
 import { LlmAdapter, type GenerateOptions, type StreamChunk, type ToolCallId } from '@fly-novel/llm'
 import configured = require('../call-llm.js')
 import { createWorldInitializationAgentWithWorldWorkspaces } from '../agents/index.js'
-import { initializeCatalog } from '../../world-init/workspace/catalog/format.js'
+import { initializeCatalog } from '@fly-novel/world-init'
 
 function call(id: string, name: string, args: object): StreamChunk {
   return { type: 'block-end', index: 0, block: { type: 'tool-call', id: id as ToolCallId, name, arguments: JSON.stringify(args) } }

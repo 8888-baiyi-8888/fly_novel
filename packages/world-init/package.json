@@ -1,0 +1,32 @@
+{
+  "name": "@fly-novel/world-init",
+  "version": "0.0.0",
+  "private": true,
+  "type": "commonjs",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json"
+  },
+  "dependencies": {
+    "@deepseek-ai/cordis": "^4.0.2",
+    "@fly-novel/character": "workspace:*",
+    "@fly-novel/fs": "workspace:*",
+    "@fly-novel/fs-local": "workspace:*",
+    "@fly-novel/fs-sandbox": "workspace:*",
+    "@fly-novel/history": "workspace:*",
+    "@fly-novel/initial-situation": "workspace:*",
+    "@fly-novel/map": "workspace:*",
+    "@fly-novel/organization": "workspace:*",
+    "@fly-novel/session-persistence": "workspace:*",
+    "@fly-novel/util": "workspace:*",
+    "@fly-novel/world-development": "workspace:*",
+    "@fly-novel/world-specific": "workspace:*",
+    "yaml": "^2.9.1",
+    "zod": "^4.6.5"
+  }
+}

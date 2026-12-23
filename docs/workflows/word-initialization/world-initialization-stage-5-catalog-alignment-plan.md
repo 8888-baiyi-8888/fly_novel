@@ -4,7 +4,7 @@
 
 ## 范围与现状
 
-- [资料目录服务](../../../src/world-init/workspace/catalog/service.ts)按文件实际字节计算 SHA-256；查询或读取记录时返回 `current`、`stale`、`missing`、`unreadable`、`changing` 或 `forbidden`。`catalog_read` 的 `not_registered` 是请求路径没有登记，不等于成果文件缺失；当前没有自动发现所有未登记成果的能力。
+- [资料目录服务](../../../packages/world-init/src/workspace/catalog/service.ts)按文件实际字节计算 SHA-256；查询或读取记录时返回 `current`、`stale`、`missing`、`unreadable`、`changing` 或 `forbidden`。`catalog_read` 的 `not_registered` 是请求路径没有登记，不等于成果文件缺失；当前没有自动发现所有未登记成果的能力。
 - 目录记录含负责人、世界相对路径、简介、`contentSha256` 和记录 `revision`；目录分页使用整个目录文件的版本。三种版本用途不同：内容摘要描述成果字节，记录 revision 控制记录更新冲突，分页版本固定目录记录快照。状态检查和登记不会确认世界事实。
 - [目录工具](../../../src/tools/catalog/catalog-tools.ts)只允许负责人更新或删除自己的记录，主 Agent 可查询其他 Agent 的记录但不能代改。`catalog_update` 要求负责人先完整读取成果并提交实例绑定的一次性凭据；服务重新核对文件摘要，但不能证明简介的语义正确。
 - [世界入口](../../../src/app/agents/world-initialization.ts)可装配主 Agent、角色创建 Agent 和一个共享目录服务；现有 [角色委派工具](../../../src/tools/subagent-character/delegate-character-creator.ts)固定指向角色创建职责。`persistent` 支持可信创建绑定和路由，但当前生产装配并不提供按任意负责人选择的通用特殊 Agent 工具；第二个特殊 Agent 仅有测试装配。不能把配置中的任意 ID 假定为可调用 Agent。
@@ -61,7 +61,7 @@
 
 | 环节 | 当前代码 | 下一步需要建立的连接 |
 | --- | --- | --- |
-| 发现 | [目录服务](../../../src/world-init/workspace/catalog/service.ts)的 `search` 每页读取目录快照并逐条计算状态；`catalog_search` 暴露分页。记录顺序按路径排序，第二页需携带目录文件摘要版本。 | 增加显式检查入口，保留各条状态、扫描版本和覆盖范围；当前 `search` 中途取消会抛错，不能直接声称保留了本页已检查结果。 |
+| 发现 | [目录服务](../../../packages/world-init/src/workspace/catalog/service.ts)的 `search` 每页读取目录快照并逐条计算状态；`catalog_search` 暴露分页。记录顺序按路径排序，第二页需携带目录文件摘要版本。 | 增加显式检查入口，保留各条状态、扫描版本和覆盖范围；当前 `search` 中途取消会抛错，不能直接声称保留了本页已检查结果。 |
 | 读取 | [普通 `read`](../../../packages/harness/plugins/fs/tool-fs/read.ts)每次最多 2000 行、50 KiB 输出，单行也可能截断；[旧 `read_file`](../../../packages/harness/src/tools/read-file.ts)最多 1 MiB，完整读取但不返回文件摘要或版本。 | 使用目录服务的原始字节读取、目标及前后版本检查提供完整文本和凭据；不能把截断的普通读取或旧 `read_file` 当作完整读取证明。 |
 | 委派 | [角色委派工具](../../../src/tools/subagent-character/delegate-character-creator.ts)只接收 `task`，固定 `character-creator`；通用 `delegate` 使用 `spawn` 和固定只读 Preset。`persistent` 路由接受可信绑定，模型参数不能指定创建配置。 | 世界入口从可信配置注册负责人和其专用工具的对应关系；保持角色专用工具职责，另一个负责人使用测试工具与绑定，不能把通用只读 `delegate` 当作负责人更新工具。 |
 | 更新与复查 | `catalog_update` 输入只有 `path`、`summary`、`revision`；服务在内部两次计算文件摘要，发布后返回 `fileStatus`。 | 增加实例绑定的读取凭据，核验所读摘要与提交时内容；主 Agent 在委派返回后再调用 `catalog_read`，而不是把子 Agent 文本回复视为对齐证明。 |
@@ -109,7 +109,7 @@
 
 可信应用从世界配置和用户选择的专用 Agent 配置建立**只包含已装配能力**的映射：`ownerAgentId → 专用工具名 → 固定 persistent 创建绑定`。映射仅在应用层生成并以提示词或工具说明展示，模型只选择已注册的专用工具并提供任务；它不能提供或改变路由中的世界、身份、目录、Provider、Preset 或 Session。现有 `delegate_character_creator` 保持角色职责，`createPersistentAgentRouter` 可在确有多个可信绑定时复用；第二种负责人以测试注册验证，不能宣称其他业务 Agent 已实现。配置身份存在但没有专用工具时明确报告未配置；同一身份忙或清理失败遵循现有占用策略。
 
-当前直接使用目录更新接口的代码包括[目录工具](../../../src/tools/catalog/catalog-tools.ts)、[目录服务测试](../../../src/world-init/tests/catalog-service.test.ts)及[双世界集成测试](../../../src/app/tests/catalog-two-worlds.test.ts)；步骤 2 须同步这些调用、输入 schema 和行为测试。现有 `catalog_register` 和目录 JSON 版本保持不变；凭据仅在内存持有，不新增持久化字段。`ToolsService` 在取消后对抛出的异常统一标记 `ABORTED`，因此读取、检查及可能已提交的更新需要结合 `reportOnAbort` 和结构化结果设计，不能靠异常代码表达已提交或不确定结果。
+当前直接使用目录更新接口的代码包括[目录工具](../../../src/tools/catalog/catalog-tools.ts)、[目录服务测试](../../../packages/world-init/src/workspace/catalog/tests/catalog-service.test.ts)及[双世界集成测试](../../../src/app/tests/catalog-two-worlds.test.ts)；步骤 2 须同步这些调用、输入 schema 和行为测试。现有 `catalog_register` 和目录 JSON 版本保持不变；凭据仅在内存持有，不新增持久化字段。`ToolsService` 在取消后对抛出的异常统一标记 `ABORTED`，因此读取、检查及可能已提交的更新需要结合 `reportOnAbort` 和结构化结果设计，不能靠异常代码表达已提交或不确定结果。
 
 ### 2. 实现读取凭据与受控简介更新
 

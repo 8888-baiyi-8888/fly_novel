@@ -8,8 +8,7 @@ import { SituationStore } from '@fly-novel/initial-situation'
 import { CharacterStore } from '@fly-novel/character'
 import { parseDocumentJson, documentSchema } from '@fly-novel/world-development'
 import { LlmAdapter, type GenerateOptions, type StreamChunk, type ToolCallId } from '@fly-novel/llm'
-import { initializeCatalog } from '../../world-init/workspace/catalog/format.js'
-import type { WorldWorkspaceConfig } from '../../world-init/workspace/config.js'
+import { initializeCatalog, type WorldWorkspaceConfig } from '@fly-novel/world-init'
 import configured = require('../call-llm.js')
 import { createWorldInitializationAgentWithWorldWorkspaces } from '../agents/index.js'
 

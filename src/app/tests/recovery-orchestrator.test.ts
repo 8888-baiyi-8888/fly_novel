@@ -4,23 +4,26 @@ import { mkdir, mkdtemp, realpath, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import test from 'node:test'
 import { LlmAdapter, type GenerateOptions, type StreamChunk, type ToolCallId } from '@fly-novel/llm'
-import configured = require('../../app/call-llm.js')
+import configured = require('../call-llm.js')
 import { jsonlSessionPersistencePlugin } from '@fly-novel/harness'
 import { Context } from '@deepseek-ai/cordis'
 import { LocalFileSystem } from '@fly-novel/fs-local'
 import { WorldAccess } from '@fly-novel/util'
-import { DiscussionService, type DiscussionTargetAdapter } from '../discussion/service.js'
-import { withFileDiscussionAdapter } from '../discussion/file-adapter.js'
-import { ImpactService } from '../impact/service.js'
-import { ReviewService } from '../impact/review.js'
-import { TargetPublisher } from '../impact/target-publisher.js'
-import { BatchCommitService } from '../impact/batch-commit.js'
-import { InitializationTaskStore } from '../recovery/task-store.js'
-import { openWorldInitializationWorkflow } from '../../app/world-initialization-entry.js'
-import { WorldInitializationWorkflow } from '../../app/world-initialization-workflow.js'
-import { mainSessionPersistenceId } from '../recovery/main-session-id.js'
-import { InitializationDelivery } from '../recovery/delivery.js'
-import { InitializationRecovery } from '../recovery/orchestrator.js'
+import {
+  DiscussionService,
+  type DiscussionTargetAdapter,
+  withFileDiscussionAdapter,
+  ImpactService,
+  ReviewService,
+  TargetPublisher,
+  BatchCommitService,
+  InitializationTaskStore,
+  mainSessionPersistenceId,
+  InitializationDelivery,
+  InitializationRecovery,
+} from '@fly-novel/world-init'
+import { openWorldInitializationWorkflow } from '../world-initialization-entry.js'
+import { WorldInitializationWorkflow } from '../world-initialization-workflow.js'
 
 class FixedAdapter extends LlmAdapter {
   override async *stream(_options: GenerateOptions): AsyncIterable<StreamChunk> {

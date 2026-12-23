@@ -6,9 +6,9 @@ import test from 'node:test'
 import { Context } from '@deepseek-ai/cordis'
 import { LocalFileSystem } from '@fly-novel/fs-local'
 import { WorldAccess } from '@fly-novel/util'
-import type { DiscussionTargetAdapter } from '../discussion/service.js'
-import { discoverInitialization } from '../recovery/discovery.js'
-import { InitializationTaskStore } from '../recovery/task-store.js'
+import type { DiscussionTargetAdapter } from '../src/discussion/service.js'
+import { discoverInitialization } from '../src/recovery/discovery.js'
+import { InitializationTaskStore } from '../src/recovery/task-store.js'
 
 test('任务与第一版判断可重启复核，旧世界不自动产生判断', async t => {
   const temp = join(process.cwd(), 'tmp'); await mkdir(temp, { recursive: true })

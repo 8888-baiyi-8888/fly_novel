@@ -7,12 +7,14 @@ import { LocalFileSystem } from '@fly-novel/fs-local'
 import { MapStore, parseMapPlace } from '@fly-novel/map'
 import { WorldAccess } from '@fly-novel/util'
 import { createWorldInitializationAgentWithWorldWorkspaces } from '../agents/index.js'
-import { DiscussionService } from '../../world-init/discussion/service.js'
-import { createInitialDiscussionAdapter } from '../../world-init/discussion/initial-adapters.js'
-import { ImpactService } from '../../world-init/impact/service.js'
-import { ReviewService } from '../../world-init/impact/review.js'
-import { TargetPublisher } from '../../world-init/impact/target-publisher.js'
-import { BatchCommitService } from '../../world-init/impact/batch-commit.js'
+import {
+  DiscussionService,
+  createInitialDiscussionAdapter,
+  ImpactService,
+  ReviewService,
+  TargetPublisher,
+  BatchCommitService,
+} from '@fly-novel/world-init'
 
 test('真实模型生成地点候选并检查，可信测试应用审阅后发布', { skip: process.env.FLY_NOVEL_REAL_LLM_TEST !== '1', timeout: 540000 }, async t => {
   const temp = join(process.cwd(), 'tmp'); await mkdir(temp, { recursive: true })

@@ -12,7 +12,7 @@
 
 | 现有能力 | 可借鉴或复用 | 约束和待评估 |
 |---|---|---|
-| [角色资料与存储](../../../src/world-init/README.md) | UUID、Markdown 与版本化 YAML 元数据、名称及分类索引、需求清单、待审修改、摘要校验和失败恢复。 | 版本 1 的正文是自由文本；现有分类不自动等于人物关系或组织成员记录。格式变化须先设计版本和迁移或拒绝策略。 |
+| [角色资料与存储](../../../packages/world-init/README.md) | UUID、Markdown 与版本化 YAML 元数据、名称及分类索引、需求清单、待审修改、摘要校验和失败恢复。 | 版本 1 的正文是自由文本；现有分类不自动等于人物关系或组织成员记录。格式变化须先设计版本和迁移或拒绝策略。 |
 | [角色创建 Agent](../../../src/app/agents/character-creator.ts)及[专有提示词](../../../packages/agents/prompts/character-creator-system-prompt/plugin.ts) | 独立运行、主 Agent 专用委派、持久 Session、人物数量配置和现有角色工具。 | 人物关系查询工具尚未装配到该 Agent；提示词要求考虑关系不等于 Agent 已使用关系服务。 |
 | [角色 Agent 样例](../../../src/agents/character/preset.ts) | 角色视角、提示词与独立实例可作为将来消费人物资料的参考。 | 当前不按角色 ID 自动加载档案；示例记忆仅为实例内样例，Session 不是长期记忆。不能据此声称角色已有认知隔离或自主行动。 |
 | [组织插件](../../../packages/agents/plugins/organization/README.md) | 组织成员的单份记录、未关联线索、双向查询和角色视图可作为接口与安全边界参考。 | 查询过滤只保护对应工具，必须隔离普通文件及目录旁路；组织等级不能自动等同于人物关系可见性。 |
@@ -67,7 +67,7 @@
 
 第一步的代码现状、初始化场景和首版验收基线见[人物与关系场景走查](world-initialization-stage-6a-character-relationship-scenarios.md)。
 
-第二步的格式、兼容和恢复实现见[人物与关系存储契约设计](world-initialization-stage-6a-character-relationship-contract.md)及[世界初始化模块说明](../../../src/world-init/README.md)。
+第二步的格式、兼容和恢复实现见[人物与关系存储契约设计](world-initialization-stage-6a-character-relationship-contract.md)及[世界初始化模块说明](../../../packages/world-init/README.md)。
 
 1. **核对现状与业务决策。** 复核角色文件、索引、角色创建与角色 Agent、现有测试及组织关系接口；走查初始化已有的师徒、单向信任、多重关系、同名与未建档线索，以及用户明确提供的已有认知差异。确定首版职责和验收后再实现。
 2. **存储契约与兼容策略。** 明确人物及关系的权威内容、数据格式和版本、身份引用、审核与初始化修改语义；制定旧角色文件、索引和待审候选的兼容、迁移或拒绝读取方案。用真实目录验证旧数据保留、损坏及未知版本拒绝、失败恢复和同名。

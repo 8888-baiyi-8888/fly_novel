@@ -4,8 +4,7 @@ import { join } from 'node:path'
 import { test } from 'node:test'
 import { CharacterStore, parseCharacterRelationship } from '@fly-novel/character'
 import { LlmAdapter, type GenerateOptions, type StreamChunk, type ToolCallId } from '@fly-novel/llm'
-import { initializeCatalog } from '../../world-init/workspace/catalog/format.js'
-import type { WorldWorkspaceConfig } from '../../world-init/workspace/config.js'
+import { initializeCatalog, type WorldWorkspaceConfig } from '@fly-novel/world-init'
 import { createWorldInitializationAgentWithWorldWorkspaces } from '../agents/index.js'
 import configured = require('../call-llm.js')
 

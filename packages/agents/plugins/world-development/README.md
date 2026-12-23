@@ -4,7 +4,7 @@
 
 规划候选校验检查已有文档身份、关联图、原线索和外部引用，不写入正文；候选保存和版本归讨论服务管理。
 
-可信应用可调用 `publishReviewed` 按版本发布已审阅规划，保留原确认状态并检查关联、引用和旧候选；用户授权和跨模块协调由[世界初始化发布服务](../../../../src/world-init/README.md)负责。该入口不供模型工具直接调用。
+可信应用可调用 `publishReviewed` 按版本发布已审阅规划，保留原确认状态并检查关联、引用和旧候选；用户授权和跨模块协调由[世界初始化发布服务](../../../world-init/README.md)负责。该入口不供模型工具直接调用。
 
 `DevelopmentStore.open` 要求可信世界、现有真实根、文件后端、访问模式、初始化阶段与单可信写入进程声明；根下必须事先创建 `macro-development/blueprints`、`macro-development/directions`、`macro-development/proposals`、`storylines/stories`、`storylines/growth-lines`、`character-growth/blueprints`、`character-growth/items` 和 `candidates`。调用者拥有后端、外部解析器及其生命周期；同世界或同根在本进程内不能重复打开，关闭等待已受理操作。这不是跨进程锁或系统级隔离。
 

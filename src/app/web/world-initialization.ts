@@ -10,12 +10,17 @@ import { openWorldInitializationWorkflow } from '../world-initialization-entry.j
 import { observeWorldInitializationProgress } from '../world-initialization-progress.js'
 import { initializationOwners, initializationRoots, initializationWorld } from '../world-initialization-layout.js'
 import { inspectInitialWorkspaceResume } from '../world-initialization-resume.js'
-import { withFileDiscussionAdapter } from '../../world-init/discussion/file-adapter.js'
-import { candidateSchema, discussionSchema, type DiscussionTarget } from '../../world-init/discussion/service.js'
-import { confirmationSchema, reviewSchema } from '../../world-init/impact/review.js'
-import { mainSessionPersistenceId } from '../../world-init/recovery/main-session-id.js'
-import { judgmentSchema } from '../../world-init/recovery/task-store.js'
-import { readCatalog } from '../../world-init/workspace/catalog/format.js'
+import {
+  withFileDiscussionAdapter,
+  candidateSchema,
+  discussionSchema,
+  type DiscussionTarget,
+  confirmationSchema,
+  reviewSchema,
+  mainSessionPersistenceId,
+  judgmentSchema,
+  readCatalog,
+} from '@fly-novel/world-init'
 import type { ManagedWorld, OperationState } from './types.js'
 import { isMissing, requireDirectory, type ManagedWorldStorage } from './world-storage.js'
 

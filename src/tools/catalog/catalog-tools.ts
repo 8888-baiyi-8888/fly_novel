@@ -1,7 +1,7 @@
 import { defineTool, type ToolAgentIdentity, type ToolRunContext } from '@fly-novel/tools'
 import { z } from 'zod'
 import type { JsonValue } from '@fly-novel/util'
-import { CatalogError, type CatalogBinding } from '../../world-init/workspace/catalog/service.js'
+import { CatalogError, type CatalogBinding } from '@fly-novel/world-init'
 
 const path = z.string().min(1)
 const registerInput = z.object({ path, summary: z.string().min(1) }).strict()

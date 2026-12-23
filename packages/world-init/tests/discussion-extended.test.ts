@@ -8,12 +8,12 @@ import { WorldAccess } from '@fly-novel/util'
 import { SituationStore } from '@fly-novel/initial-situation'
 import { DevelopmentStore } from '@fly-novel/world-development'
 import { SpecificStore } from '@fly-novel/world-specific'
-import { DiscussionService, type DiscussionTargetAdapter } from '../discussion/service.js'
-import { withExtendedDiscussionAdapter } from '../discussion/extended-adapter.js'
-import { TargetPublisher } from '../impact/target-publisher.js'
-import { ImpactService } from '../impact/service.js'
-import { ReviewService } from '../impact/review.js'
-import { BatchCommitService } from '../impact/batch-commit.js'
+import { DiscussionService, type DiscussionTargetAdapter } from '../src/discussion/service.js'
+import { withExtendedDiscussionAdapter } from '../src/discussion/extended-adapter.js'
+import { TargetPublisher } from '../src/impact/target-publisher.js'
+import { ImpactService } from '../src/impact/service.js'
+import { ReviewService } from '../src/impact/review.js'
+import { BatchCommitService } from '../src/impact/batch-commit.js'
 
 test('局势、规划和专有内容候选保留原文并拒绝旧候选', async t => {
   const parent = join(process.cwd(), 'tmp'); await mkdir(parent, { recursive: true })

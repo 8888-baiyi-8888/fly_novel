@@ -8,9 +8,7 @@ import { fsObservationPolicyPluginDefinition } from '@fly-novel/fs-observation-p
 import { toolFsReadPluginDefinition } from '@fly-novel/tool-fs'
 import { toolFsSearchPluginDefinition } from '@fly-novel/tool-fs-search'
 import { localSubprocessPluginDefinition } from '@fly-novel/subprocess-local'
-import { acquireWorldAgentLease } from '../../world-init/workspace/agent-lease.js'
-import type { DiscussionService, DiscussionTarget } from '../../world-init/discussion/service.js'
-import type { ImpactService } from '../../world-init/impact/service.js'
+import { acquireWorldAgentLease, type DiscussionService, type DiscussionTarget, type ImpactService } from '@fly-novel/world-init'
 import { createImpactTools } from './impact-tools.js'
 
 /**

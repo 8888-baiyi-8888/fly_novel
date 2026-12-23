@@ -21,7 +21,7 @@
 
 各模块已有各自存储与工具，详见[地图](../../../packages/agents/plugins/map/README.md)、[组织](../../../packages/agents/plugins/organization/README.md)、[人物](../../../packages/agents/plugins/character/README.md)、[历史](../../../packages/agents/plugins/history/README.md)、[初始局势](../../../packages/agents/plugins/initial-situation/README.md)、[世界发展规划](../../../packages/agents/plugins/world-development/README.md)和[世界专有内容](../../../packages/agents/plugins/world-specific/README.md)插件。世界基础信息成果按现有入口保存为待审 Markdown。第一版总览通过主 Agent 的 `save_first_world_plan` 创建独立 Markdown 文件；该工具不负责判断正文完整性。
 
-[资料目录服务](../../../src/world-init/workspace/catalog/service.ts)能按世界与负责人登记成果及检查正文变化，目录简介是导航，不是正文或用户确认。`mainSession` 可恢复主 Agent 对话；各专用 Agent 有自己的 Session。现有[目录对齐测试](../../../src/app/tests/catalog-alignment-e2e.test.ts)与[工作区生命周期测试](../../../src/app/tests/world-workspace-lifecycle.test.ts)覆盖部分目录协作、身份及恢复路径；各模块也有独立端到端与真实模型样例。这些测试不能代替所有已开发模块共同参与的第一版整合验证。
+[资料目录服务](../../../packages/world-init/src/workspace/catalog/service.ts)能按世界与负责人登记成果及检查正文变化，目录简介是导航，不是正文或用户确认。`mainSession` 可恢复主 Agent 对话；各专用 Agent 有自己的 Session。现有[目录对齐测试](../../../src/app/tests/catalog-alignment-e2e.test.ts)与[工作区生命周期测试](../../../src/app/tests/world-workspace-lifecycle.test.ts)覆盖部分目录协作、身份及恢复路径；各模块也有独立端到端与真实模型样例。这些测试不能代替所有已开发模块共同参与的第一版整合验证。
 
 ### 需要重点验证和解决的缺口
 

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { SharedResource } from '../storage/resource.js'
+import { SharedResource } from '../resource.js'
 
 test('并发借用只打开一次，关闭等待打开且拒绝新借用', async () => {
   let complete!: () => void

@@ -7,10 +7,8 @@ import { LocalFileSystem } from '@fly-novel/fs-local'
 import { MapStore } from '@fly-novel/map'
 import { parseSpecificJson, specificDocumentSchema, SpecificStore } from '@fly-novel/world-specific'
 import { LlmAdapter, type GenerateOptions, type StreamChunk, type ToolCallId } from '@fly-novel/llm'
-import { initializeCatalog } from '../../world-init/workspace/catalog/format.js'
-import type { WorldWorkspaceConfig } from '../../world-init/workspace/config.js'
+import { initializeCatalog, type WorldWorkspaceConfig, createWorldSpecificResolver } from '@fly-novel/world-init'
 import configured = require('../call-llm.js')
-import { createWorldSpecificResolver } from '../../world-init/storage/world-specific-references.js'
 import { createWorldInitializationAgentWithWorldWorkspaces } from '../agents/index.js'
 
 function call(id: string, name: string, args: object): StreamChunk { return { type: 'block-end', index: 0, block: { type: 'tool-call', id: id as ToolCallId, name, arguments: JSON.stringify(args) } } }

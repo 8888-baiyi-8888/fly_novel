@@ -8,4 +8,3 @@
 - `novel-writing/`：小说写作模块，开发前阅读[小说写作架构](novel-writing/ARCHITECTURE.md)。
 - `story-workflow/`：故事级业务数据和运行能力。
 - `tools/`：具体工具实现。
-- `world-init/`：世界初始化业务能力目录。

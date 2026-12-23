@@ -1,5 +1,5 @@
 import { basename } from 'node:path'
-import { readDeliveredWorldSnapshot } from '../../world-init/recovery/delivery.js'
+import { readDeliveredWorldSnapshot } from '@fly-novel/world-init'
 import type { WorldBinding, WorldList, WorldSummary } from './types.js'
 
 export async function readBoundWorld(binding: WorldBinding) {

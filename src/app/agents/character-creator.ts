@@ -16,13 +16,16 @@ import { localSubprocessPluginDefinition } from '@fly-novel/subprocess-local'
 import type { LlmAdapter } from '@fly-novel/llm'
 import { createCatalogTools } from '../../tools/index.js'
 import { readFileTool } from '@fly-novel/harness'
-import type { CatalogBinding } from '../../world-init/workspace/catalog/service.js'
+import {
+  type CatalogBinding,
+  acquireWorldAgentLease,
+  validateWorldWorkspaceConfigs,
+  type WorldWorkspaceConfig,
+  type SharedCharacterHandles,
+} from '@fly-novel/world-init'
 import { CharacterStore, CharacterRelationshipStore, characterToolsPluginDefinition } from '@fly-novel/character'
 import { createMapTools, type MapStore } from '@fly-novel/map'
 import { createOrganizationTools, type OrganizationStore } from '@fly-novel/organization'
-import { acquireWorldAgentLease } from '../../world-init/workspace/agent-lease.js'
-import { validateWorldWorkspaceConfigs, type WorldWorkspaceConfig } from '../../world-init/workspace/config.js'
-import type { SharedCharacterHandles } from '../../world-init/storage/character.js'
 
 /** 由可信应用提供身份、存储及模型路由。所有目录必须已经存在。 */
 export interface CharacterCreatorConfig {

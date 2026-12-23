@@ -4,9 +4,7 @@ import { join } from 'node:path'
 import test from 'node:test'
 import type { ToolCallId } from '@fly-novel/llm'
 import { ToolsService } from '@fly-novel/tools'
-import { initializeCatalog } from '../../world-init/workspace/catalog/format.js'
-import { CatalogError, CatalogService, type CatalogBinding } from '../../world-init/workspace/catalog/service.js'
-import type { WorldWorkspaceConfig } from '../../world-init/workspace/config.js'
+import { initializeCatalog, CatalogError, CatalogService, type CatalogBinding, type WorldWorkspaceConfig } from '@fly-novel/world-init'
 import { createCatalogTools } from '../catalog/catalog-tools.js'
 
 test('目录工具绑定实例身份和业务身份，按负责人隔离修改并允许查询', async t => {

@@ -6,7 +6,7 @@ import { LlmAdapter, type GenerateOptions, type StreamChunk, type ToolCallId } f
 import { Context } from '@deepseek-ai/cordis'
 import { LocalFileSystem } from '@fly-novel/fs-local'
 import { SpecificStore, specificContentSchema } from '@fly-novel/world-specific'
-import { initializeCatalog } from '../../world-init/workspace/catalog/format.js'
+import { initializeCatalog } from '@fly-novel/world-init'
 import configured = require('../call-llm.js')
 import { createWorldSpecificAgent } from '../agents/world-specific-agent.js'
 import { createWorldInitializationAgentWithWorldWorkspaces } from '../agents/index.js'

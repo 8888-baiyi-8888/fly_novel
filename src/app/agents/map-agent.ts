@@ -17,9 +17,13 @@ import { LocalFileSystem } from '@fly-novel/fs-local'
 import type { LlmAdapter } from '@fly-novel/llm'
 import { createCatalogTools } from '../../tools/index.js'
 import { readFileTool } from '@fly-novel/harness'
-import { validateWorldWorkspaceConfigs, type WorldWorkspaceConfig } from '../../world-init/workspace/config.js'
-import { acquireWorldAgentLease } from '../../world-init/workspace/agent-lease.js'
-import { CatalogService, type CatalogBinding } from '../../world-init/workspace/catalog/service.js'
+import {
+  validateWorldWorkspaceConfigs,
+  type WorldWorkspaceConfig,
+  acquireWorldAgentLease,
+  CatalogService,
+  type CatalogBinding,
+} from '@fly-novel/world-init'
 import { worldInitializationDraftFsPluginDefinition } from './world-initialization-draft-fs.js'
 
 /** 地图根取自可信世界中该 Agent 的专属目录；根及两个子目录须已存在。 */

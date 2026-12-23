@@ -21,11 +21,15 @@ import { LocalFileSystem } from '@fly-novel/fs-local'
 import type { LlmAdapter } from '@fly-novel/llm'
 import { createCatalogTools } from '../../tools/index.js'
 import { readFileTool } from '@fly-novel/harness'
-import { validateWorldWorkspaceConfigs, type WorldWorkspaceConfig } from '../../world-init/workspace/config.js'
-import { acquireWorldAgentLease } from '../../world-init/workspace/agent-lease.js'
-import { CatalogService, type CatalogBinding } from '../../world-init/workspace/catalog/service.js'
+import {
+  validateWorldWorkspaceConfigs,
+  type WorldWorkspaceConfig,
+  acquireWorldAgentLease,
+  CatalogService,
+  type CatalogBinding,
+  createSituationReferenceResolver,
+} from '@fly-novel/world-init'
 import { worldInitializationDraftFsPluginDefinition } from './world-initialization-draft-fs.js'
-import { createSituationReferenceResolver } from '../../world-init/storage/initial-situation-references.js'
 
 /** 初始局势目录、世界、引用和权限均由可信应用绑定。 */
 export interface InitialSituationAgentConfig {

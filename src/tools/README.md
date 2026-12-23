@@ -12,9 +12,9 @@
 
 `subagent-history/delegate-history.ts` 创建历史专用委派工具 `delegate_history`；可信调用方绑定父 Agent 身份和 SubAgent 服务，模型提供任务和必要背景。历史资料工具由[历史插件](../../packages/agents/plugins/history/README.md)提供。
 
-`catalog/catalog-tools.ts` 基于可信目录身份句柄和当前工具服务的实例身份创建登记、更新、删除、查询及读取工具；模型不能指定世界、目录根或记录负责人。每次调用核对工具服务身份；登记不确认事实。`catalog_read_shared_source` 按目录记录 revision 读取同世界已登记成果，返回正文、内容摘要和目录过期状态，不提供更新凭据。更新简介前须通过 `catalog_read_source` 完整读取本人成果并获得一次性凭据，再向 `catalog_update` 提供对应的路径、revision 和凭据。目录变更操作在发布结果不确定时返回 `unknown`，调用方不能只根据工具是否报错判断是否提交。目录服务及访问范围见[世界初始化模块说明](../world-init/README.md)。
+`catalog/catalog-tools.ts` 基于可信目录身份句柄和当前工具服务的实例身份创建登记、更新、删除、查询及读取工具；模型不能指定世界、目录根或记录负责人。每次调用核对工具服务身份；登记不确认事实。`catalog_read_shared_source` 按目录记录 revision 读取同世界已登记成果，返回正文、内容摘要和目录过期状态，不提供更新凭据。更新简介前须通过 `catalog_read_source` 完整读取本人成果并获得一次性凭据，再向 `catalog_update` 提供对应的路径、revision 和凭据。目录变更操作在发布结果不确定时返回 `unknown`，调用方不能只根据工具是否报错判断是否提交。目录服务及访问范围见[世界初始化模块说明](../../packages/world-init/README.md)。
 
-`catalog_check_page` 检查已登记成果的单页，返回负责人、文件状态及分页进度；取消时保留已完成结果。全量完成的判断与版本限制见[目录服务说明](../world-init/README.md)。
+`catalog_check_page` 检查已登记成果的单页，返回负责人、文件状态及分页进度；取消时保留已完成结果。全量完成的判断与版本限制见[目录服务说明](../../packages/world-init/README.md)。
 
 [Harness 通用文件工具](../../packages/harness/src/tools/read-file.ts) 定义 `read_file`，通过 `execute({ path }, { callId, name, workingDirectory, signal })` 直接读取授权目录内不超过 1 MiB 的 UTF-8 普通文件。绝对路径、越界路径和解析后指向目录外的符号链接被拒绝；无效 UTF-8 和文件系统错误会使调用失败。授权目录必须由可信调用方提供，路径检查不保证抵御其他进程在检查与打开之间恶意替换目录或符号链接，调用方应确保授权目录不被不可信进程并发修改。
 

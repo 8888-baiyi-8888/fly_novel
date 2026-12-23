@@ -12,15 +12,19 @@ import { toolFsReadPluginDefinition } from '@fly-novel/tool-fs'
 import { toolFsSearchPluginDefinition } from '@fly-novel/tool-fs-search'
 import { localSubprocessPluginDefinition } from '@fly-novel/subprocess-local'
 import { organizationToolsPluginDefinition, OrganizationStore } from '@fly-novel/organization'
-import { createOrganizationReferenceResolvers } from '../../world-init/storage/organization-references.js'
+import {
+  createOrganizationReferenceResolvers,
+  validateWorldWorkspaceConfigs,
+  type WorldWorkspaceConfig,
+  acquireWorldAgentLease,
+  CatalogService,
+  type CatalogBinding,
+} from '@fly-novel/world-init'
 import { Context } from '@deepseek-ai/cordis'
 import { LocalFileSystem } from '@fly-novel/fs-local'
 import type { LlmAdapter } from '@fly-novel/llm'
 import { createCatalogTools } from '../../tools/index.js'
 import { readFileTool } from '@fly-novel/harness'
-import { validateWorldWorkspaceConfigs, type WorldWorkspaceConfig } from '../../world-init/workspace/config.js'
-import { acquireWorldAgentLease } from '../../world-init/workspace/agent-lease.js'
-import { CatalogService, type CatalogBinding } from '../../world-init/workspace/catalog/service.js'
 import { worldInitializationDraftFsPluginDefinition } from './world-initialization-draft-fs.js'
 
 /** 组织根取自可信世界中该 Agent 的专属目录；根及三个子目录须已存在。 */

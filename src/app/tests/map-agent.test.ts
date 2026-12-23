@@ -8,9 +8,7 @@ import { LocalFileSystem } from '@fly-novel/fs-local'
 import { MapStore } from '@fly-novel/map'
 import configured = require('../call-llm.js')
 import { createMapAgent, createWorldInitializationAgentWithWorldWorkspaces } from '../agents/index.js'
-import { initializeCatalog } from '../../world-init/workspace/catalog/format.js'
-import { SharedMapStorage } from '../../world-init/storage/map.js'
-import { SharedCharacterStorage } from '../../world-init/storage/character.js'
+import { initializeCatalog, SharedMapStorage, SharedCharacterStorage } from '@fly-novel/world-init'
 import { createMapAgentWithCatalogBinding } from '../agents/map-agent.js'
 
 class ScriptAdapter extends LlmAdapter {

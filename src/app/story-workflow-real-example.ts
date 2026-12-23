@@ -3,7 +3,7 @@ import { basename, dirname, join, resolve } from 'node:path'
 import { CharacterStore } from '@fly-novel/character'
 import { isPathUnder } from '@fly-novel/fs-sandbox'
 import type { SceneCharacterCandidate } from '../story-workflow/index.js'
-import { readDeliveredWorld } from '../world-init/recovery/delivery.js'
+import { readDeliveredWorld } from '@fly-novel/world-init'
 import { loadConfiguredAdapter } from './call-llm.js'
 import { createStoryPlan, openStoryExecution } from './story-workflow.js'
 

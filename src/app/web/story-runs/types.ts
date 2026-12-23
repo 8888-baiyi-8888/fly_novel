@@ -24,4 +24,4 @@ export const storyActionSchema = z.discriminatedUnion('action', [
 export type CreateStoryRun = z.infer<typeof createStoryRunSchema>
 export type StoryRun = z.infer<typeof storyRunSchema>
 export type StoryAction = z.infer<typeof storyActionSchema>
-export type StoryDelivery = Awaited<ReturnType<typeof import('../../../world-init/recovery/delivery.js').readDeliveredWorldSnapshot>> & { sourcePath: string }
+export type StoryDelivery = Awaited<ReturnType<typeof import('@fly-novel/world-init').readDeliveredWorldSnapshot>> & { sourcePath: string }

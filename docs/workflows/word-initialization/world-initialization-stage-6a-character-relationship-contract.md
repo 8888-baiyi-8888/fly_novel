@@ -1,6 +1,6 @@
 # 人物与关系：存储契约设计
 
-本文细化[人物与关系开发计划](world-initialization-stage-6a-character-relationship-plan.md)第二步的存储契约。角色初始化更新和关系存储的实际接口及限制见[世界初始化模块说明](../../../src/world-init/README.md)；人物关系工具、Agent 装配及世界演化能力不由存储自动提供。
+本文细化[人物与关系开发计划](world-initialization-stage-6a-character-relationship-plan.md)第二步的存储契约。角色初始化更新和关系存储的实际接口及限制见[世界初始化模块说明](../../../packages/world-init/README.md)；人物关系工具、Agent 装配及世界演化能力不由存储自动提供。
 
 ## 现有数据和兼容
 

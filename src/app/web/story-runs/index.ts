@@ -7,7 +7,7 @@ import { parseCharacterDocument } from '@fly-novel/character'
 import { isPathUnder } from '@fly-novel/fs-sandbox'
 import { LlmAdapter } from '@fly-novel/llm'
 import { z } from 'zod'
-import { readDeliveredWorldSnapshot } from '../../../world-init/recovery/delivery.js'
+import { readDeliveredWorldSnapshot } from '@fly-novel/world-init'
 import { openSceneExecution, openStoryTreeExecution, readSettledStoryMaterials, sceneCharacterOperation,
   type PlanInput, type SceneCharacterCandidate } from '../../../story-workflow/index.js'
 import { PlanStore } from '../../../story-workflow/records/story-store.js'

@@ -1,6 +1,5 @@
 import { defineTool } from '@fly-novel/tools'
-import { parseDiscussionTarget, type DiscussionService, type DiscussionTarget } from '../../world-init/discussion/service.js'
-import type { ImpactService } from '../../world-init/impact/service.js'
+import { parseDiscussionTarget, type DiscussionService, type DiscussionTarget, type ImpactService } from '@fly-novel/world-init'
 
 /**
  * 绑定可信讨论、目标范围和 Agent，提供只读影响线索检查。

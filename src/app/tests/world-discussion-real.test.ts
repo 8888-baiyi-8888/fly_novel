@@ -6,8 +6,7 @@ import { Context } from '@deepseek-ai/cordis'
 import { LocalFileSystem } from '@fly-novel/fs-local'
 import { MapStore, parseMapPlace } from '@fly-novel/map'
 import { createWorldInitializationAgentWithWorldWorkspaces } from '../agents/index.js'
-import { DiscussionService } from '../../world-init/discussion/service.js'
-import { createInitialDiscussionAdapter } from '../../world-init/discussion/initial-adapters.js'
+import { DiscussionService, createInitialDiscussionAdapter } from '@fly-novel/world-init'
 
 test('真实模型围绕已有地点进行两轮待审修改', { skip: process.env.FLY_NOVEL_REAL_LLM_TEST !== '1', timeout: 360000 }, async t => {
   const temp = join(process.cwd(), 'tmp'); await mkdir(temp, { recursive: true })

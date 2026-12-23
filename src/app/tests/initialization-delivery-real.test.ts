@@ -1,13 +1,12 @@
-﻿import assert from 'node:assert/strict'
+import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { mkdir, mkdtemp, realpath, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import test from 'node:test'
 import { Context } from '@deepseek-ai/cordis'
 import { LocalFileSystem } from '@fly-novel/fs-local'
-import { openWorldInitializationWorkflow } from '../../app/world-initialization-entry.js'
-import { withFileDiscussionAdapter } from '../discussion/file-adapter.js'
-import { candidateSchema, type DiscussionTargetAdapter } from '../discussion/service.js'
+import { openWorldInitializationWorkflow } from '../world-initialization-entry.js'
+import { withFileDiscussionAdapter, candidateSchema, type DiscussionTargetAdapter } from '@fly-novel/world-init'
 
 test('真实模型在隔离世界讨论、发布并保存最终交付', { skip: process.env.FLY_NOVEL_REAL_LLM_TEST !== '1', timeout: 300000 }, async t => {
   const temp = join(process.cwd(), 'tmp'); await mkdir(temp, { recursive: true })

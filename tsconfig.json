@@ -147,6 +147,9 @@
       ],
       "@fly-novel/harness": [
         "./packages/harness/src/index.ts"
+      ],
+      "@fly-novel/world-init": [
+        "./packages/world-init/src/index.ts"
       ]
     }
   },

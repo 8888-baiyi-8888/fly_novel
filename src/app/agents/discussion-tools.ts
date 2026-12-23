@@ -1,5 +1,5 @@
 import { defineTool } from '@fly-novel/tools'
-import { parseDiscussionTarget, type DiscussionService, type DiscussionTarget } from '../../world-init/discussion/service.js'
+import { parseDiscussionTarget, type DiscussionService, type DiscussionTarget } from '@fly-novel/world-init'
 
 /** 绑定可信讨论和 Agent 身份；工具不能选择世界或文件路径。 */
 export async function createDiscussionTools(service: DiscussionService, discussionId: string, agentId: string, additionalTargets: readonly DiscussionTarget[] = []) {

@@ -1,4 +1,4 @@
-import type { ReviewService, ReviewDocument } from '../world-init/impact/review.js'
+import type { ReviewService, ReviewDocument } from '@fly-novel/world-init'
 
 /** 可由界面展示的完整变更；相同前后缀不重复列入变化。 */
 export function reviewDifference(current: string, candidate: string) {

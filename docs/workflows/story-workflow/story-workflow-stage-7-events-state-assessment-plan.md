@@ -30,7 +30,7 @@
 
 ### 1. 核查证据、状态所有权和接入点
 
-- **输入与动作。** 沿第六阶段场景结果、互动链摘要、行动判断及[双世界固定替身](../../../src/world-init/tests/initialization-delivery-e2e.test.ts)追踪证据，再对照[子故事回报、父故事评估、批次继续](../../../src/story-workflow/README.md)。盘点可用于验证真实发生、可见性与结算的记录，以及当前世界状态是否已有可验证的写入入口。
+- **输入与动作。** 沿第六阶段场景结果、互动链摘要、行动判断及[双世界固定替身](../../../src/app/tests/initialization-delivery-e2e.test.ts)追踪证据，再对照[子故事回报、父故事评估、批次继续](../../../src/story-workflow/README.md)。盘点可用于验证真实发生、可见性与结算的记录，以及当前世界状态是否已有可验证的写入入口。
 - **交付及验收。** 只读形成入口和差异清单，明确事件与状态的读取者、写入者、版本、范围和失败方式。固定商队业务身份、状态初始版本、成功或受阻证据、状态授权与父故事评估目标。说明如何处理历史的模拟记录及旧版本场景。
 
 #### 入口核查与固定条件
@@ -86,12 +86,12 @@
 
 #### 固定替身验证
 
-[双世界集成用例](../../../src/world-init/tests/initialization-delivery-e2e.test.ts)贯通曲水城场景采用、商队状态授权、独占发布、回执重开、分批继续和父故事评估。写入前注入失败时保留版本 0；发布后注入回执丢失时，从版本 1 重建原操作回执；同一操作并发应用返回同一结果。竞争操作的版本冲突与证据损坏导致的结果未知分别核对。安全等候有状态证据，入城仍未达成，验证一次补充、调整和提前终止后原事件未变化。另有故事推进测试（`54b352d:src/story-workflow/legacy/tests/tree.test.ts`）验证没有状态证据时拒绝导演的达成结论。
+[双世界集成用例](../../../src/app/tests/initialization-delivery-e2e.test.ts)贯通曲水城场景采用、商队状态授权、独占发布、回执重开、分批继续和父故事评估。写入前注入失败时保留版本 0；发布后注入回执丢失时，从版本 1 重建原操作回执；同一操作并发应用返回同一结果。竞争操作的版本冲突与证据损坏导致的结果未知分别核对。安全等候有状态证据，入城仍未达成，验证一次补充、调整和提前终止后原事件未变化。另有故事推进测试（`54b352d:src/story-workflow/legacy/tests/tree.test.ts`）验证没有状态证据时拒绝导演的达成结论。
 
 `pnpm run build`、`pnpm run typecheck`、`pnpm exec tsc -p tsconfig.test.json` 和正式入口加载均通过。以下命令通过 48 项测试。验收使用固定替身。
 
 以下命令记录历史版本的验收过程。
 
 ```powershell
-node --test ".test-dist/story-workflow/legacy/tests/*.test.js" .test-dist/world-init/tests/initialization-delivery-e2e.test.js packages/agents/plugins/character/.test-dist/tests/character-store.test.js .test-dist/agents/tests/character-system-prompt.test.js
+node --test ".test-dist/story-workflow/legacy/tests/*.test.js" .test-dist/app/tests/initialization-delivery-e2e.test.js packages/agents/plugins/character/.test-dist/tests/character-store.test.js .test-dist/agents/tests/character-system-prompt.test.js
 ```

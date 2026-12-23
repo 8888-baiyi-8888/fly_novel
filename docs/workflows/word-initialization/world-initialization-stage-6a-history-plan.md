@@ -19,7 +19,7 @@
 
 ## 当前实现及可复用能力
 
-历史专用 Agent、历史插件、事件格式和结构化时间线已实现，具体范围见[历史包说明](../../../packages/agents/plugins/history/README.md)和[应用入口说明](../../../src/app/README.md)；尚无历史与角色运行时认知联动接口。成果可通过[工作区与资料目录](../../../src/world-init/README.md)按世界、负责人和目录读取；目录简介只是导航，不能替代正文或用户确认。
+历史专用 Agent、历史插件、事件格式和结构化时间线已实现，具体范围见[历史包说明](../../../packages/agents/plugins/history/README.md)和[应用入口说明](../../../src/app/README.md)；尚无历史与角色运行时认知联动接口。成果可通过[工作区与资料目录](../../../packages/world-init/README.md)按世界、负责人和目录读取；目录简介只是导航，不能替代正文或用户确认。
 
 [地图插件](../../../packages/agents/plugins/map/README.md)提供地点 ID 和地图查询；[组织插件](../../../packages/agents/plugins/organization/README.md)维护组织、组织关系和成员关系，并提供规划者及按组织授权的角色查询；[人物插件](../../../packages/agents/plugins/character/README.md)维护人物及公共人物关系。引用这些资料须复用可信应用提供的已打开句柄或后续明确的共享读取能力，核验实际世界和身份；不能假设存在统一对象存储、自动跨模块关联服务或路径无关读取接口。
 

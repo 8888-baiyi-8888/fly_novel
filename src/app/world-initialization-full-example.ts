@@ -7,13 +7,21 @@ import { LocalFileSystem } from '@fly-novel/fs-local'
 import { loadConfiguredAdapter } from './call-llm.js'
 import { openWorldInitializationWorkflow } from './world-initialization-entry.js'
 import { observeWorldInitializationProgress } from './world-initialization-progress.js'
-import { initializeCatalog, readCatalog } from '../world-init/workspace/catalog/format.js'
-import { candidateSchema, discussionSchema, parseDiscussionTarget, type DiscussionTarget, type DiscussionTargetAdapter } from '../world-init/discussion/service.js'
-import { withFileDiscussionAdapter } from '../world-init/discussion/file-adapter.js'
-import { judgmentSchema } from '../world-init/recovery/task-store.js'
-import { impactReportSchema } from '../world-init/impact/service.js'
-import { confirmationSchema, reviewSchema } from '../world-init/impact/review.js'
-import { batchSchema } from '../world-init/impact/batch-commit.js'
+import {
+  initializeCatalog,
+  readCatalog,
+  candidateSchema,
+  discussionSchema,
+  parseDiscussionTarget,
+  type DiscussionTarget,
+  type DiscussionTargetAdapter,
+  withFileDiscussionAdapter,
+  judgmentSchema,
+  impactReportSchema,
+  confirmationSchema,
+  reviewSchema,
+  batchSchema,
+} from '@fly-novel/world-init'
 import { initializationDirectories, initializationOwners as ownerIds, initializationRoots, initializationWorld } from './world-initialization-layout.js'
 import { inspectInitialWorkspaceResume } from './world-initialization-resume.js'
 

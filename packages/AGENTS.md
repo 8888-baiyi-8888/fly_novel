@@ -9,3 +9,4 @@
 - [config](config/README.md) 处理本机配置和凭据，独立于模型及业务执行。
 - [harness](harness/AGENTS.md) 管理独立通用插件与工具。
 - [agents](agents/AGENTS.md) 管理独立小说资料插件。
+- [world-init](world-init/AGENTS.md) 负责世界工作区、受控发布、恢复与交付。

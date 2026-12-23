@@ -5,7 +5,7 @@ import { test, type TestContext } from 'node:test'
 import { LlmAdapter, type GenerateOptions, type StreamChunk, type ToolCallId } from '@fly-novel/llm'
 import configured = require('../call-llm.js')
 import { createOrganizationAgent, createWorldInitializationAgentWithWorldWorkspaces } from '../agents/index.js'
-import { initializeCatalog } from '../../world-init/workspace/catalog/format.js'
+import { initializeCatalog } from '@fly-novel/world-init'
 
 const content = { name: '青云宗', aliases: [], organizationType: '宗门', detailLevel: 'overview', minLevel: 0,
   sections: [{ title: '宗旨', content: '守护山门', minLevel: 0 }], locations: [], reserved: [] }

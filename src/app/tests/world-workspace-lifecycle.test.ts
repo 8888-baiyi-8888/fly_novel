@@ -5,7 +5,7 @@ import test from 'node:test'
 import { LlmAdapter, type GenerateOptions, type StreamChunk, type ToolCallId } from '@fly-novel/llm'
 import configured = require('../call-llm.js')
 import { createCharacterCreator, createWorldInitializationAgentWithWorldWorkspaces } from '../agents/index.js'
-import type { WorldWorkspaceConfig } from '../../world-init/workspace/config.js'
+import type { WorldWorkspaceConfig } from '@fly-novel/world-init'
 import { CharacterStore } from '@fly-novel/character'
 
 class FixedAdapter extends LlmAdapter {

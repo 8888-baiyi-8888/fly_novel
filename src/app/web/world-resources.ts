@@ -1,8 +1,7 @@
 import { createHash } from 'node:crypto'
 import { posix } from 'node:path'
 import { parseCharacterDocument } from '@fly-novel/character'
-import type { DiscussionTarget } from '../../world-init/discussion/service.js'
-import type { readDeliveredWorld } from '../../world-init/recovery/delivery.js'
+import type { DiscussionTarget, readDeliveredWorld } from '@fly-novel/world-init'
 import type { WorldBinding, WorldCatalog, WorldResource, WorldSummary } from './types.js'
 import { readBoundWorld } from './world-list.js'
 

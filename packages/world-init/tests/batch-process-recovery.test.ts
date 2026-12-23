@@ -6,12 +6,12 @@ import test from 'node:test'
 import { Context } from '@deepseek-ai/cordis'
 import { LocalFileSystem } from '@fly-novel/fs-local'
 import { WorldAccess } from '@fly-novel/util'
-import { DiscussionService, type DiscussionTargetAdapter } from '../discussion/service.js'
-import { withFileDiscussionAdapter } from '../discussion/file-adapter.js'
-import { ImpactService } from '../impact/service.js'
-import { ReviewService } from '../impact/review.js'
-import { TargetPublisher } from '../impact/target-publisher.js'
-import { BatchCommitService } from '../impact/batch-commit.js'
+import { DiscussionService, type DiscussionTargetAdapter } from '../src/discussion/service.js'
+import { withFileDiscussionAdapter } from '../src/discussion/file-adapter.js'
+import { ImpactService } from '../src/impact/service.js'
+import { ReviewService } from '../src/impact/review.js'
+import { TargetPublisher } from '../src/impact/target-publisher.js'
+import { BatchCommitService } from '../src/impact/batch-commit.js'
 
 test('进程在正文发布后退出，重启后按实际版本和用户选择恢复', { timeout: 30000 }, async t => {
   const temp = join(process.cwd(), 'tmp'); await mkdir(temp, { recursive: true })
@@ -43,9 +43,9 @@ test('进程在正文发布后退出，重启后按实际版本和用户选择�
   await first.close()
   const childScript = `
     const { Context } = require('@deepseek-ai/cordis'); const { LocalFileSystem } = require('@fly-novel/fs-local'); const { WorldAccess } = require('@fly-novel/util');
-    const { DiscussionService } = require('./.test-dist/world-init/discussion/service.js'); const { withFileDiscussionAdapter } = require('./.test-dist/world-init/discussion/file-adapter.js');
-    const { ImpactService } = require('./.test-dist/world-init/impact/service.js'); const { ReviewService } = require('./.test-dist/world-init/impact/review.js');
-    const { TargetPublisher } = require('./.test-dist/world-init/impact/target-publisher.js'); const { BatchCommitService } = require('./.test-dist/world-init/impact/batch-commit.js');
+    const { DiscussionService } = require('@fly-novel/world-init'); const { withFileDiscussionAdapter } = require('@fly-novel/world-init');
+    const { ImpactService } = require('@fly-novel/world-init'); const { ReviewService } = require('@fly-novel/world-init');
+    const { TargetPublisher } = require('@fly-novel/world-init'); const { BatchCommitService } = require('@fly-novel/world-init');
     const x = JSON.parse(process.argv[1]);
     (async () => {
       const context = new Context(); await context.plugin(LocalFileSystem, { cwd: x.root });

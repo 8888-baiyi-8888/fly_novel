@@ -9,11 +9,8 @@ import { MapStore, formatMapDocument } from '@fly-novel/map'
 import { CharacterStore, formatCharacterDocument } from '@fly-novel/character'
 import { HistoryQueries, HistoryStore } from '@fly-novel/history'
 import { OrganizationStore } from '@fly-novel/organization'
-import { DiscussionService } from '../discussion/service.js'
-import { createInitialDiscussionAdapter } from '../discussion/initial-adapters.js'
-import { ImpactService } from '../impact/service.js'
-import { ReviewService } from '../impact/review.js'
-import { readWorldReview } from '../../app/world-review.js'
+import { DiscussionService, createInitialDiscussionAdapter, ImpactService, ReviewService } from '@fly-novel/world-init'
+import { readWorldReview } from '../world-review.js'
 
 test('影响检查记录真实正文与范围，新增关联使原报告过期', async t => {
   const temp = join(process.cwd(), 'tmp'); await mkdir(temp, { recursive: true })

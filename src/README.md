@@ -11,4 +11,3 @@
 | [novel-writing/](novel-writing/ARCHITECTURE.md) | 小说工作区绑定、小说文件读写和已结算素材接入。 |
 | [story-workflow/](story-workflow/README.md) | 故事级规划与业务记录。 |
 | [tools/](tools/README.md) | 可直接调用的具体工具实现。 |
-| [world-init/](world-init/README.md) | 世界初始化工作区与资料读取等业务能力的归属。 |

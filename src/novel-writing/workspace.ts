@@ -6,7 +6,7 @@ import { setTimeout as delay } from 'node:timers/promises'
 import { isPathUnder } from '@fly-novel/fs-sandbox'
 import { z } from 'zod'
 import { readSettledStoryMaterials } from '../story-workflow/index.js'
-import { readDeliveredWorld } from '../world-init/recovery/delivery.js'
+import { readDeliveredWorld } from '@fly-novel/world-init'
 import { bindChapterStore, chapterContentsPath, chapterPendingPath, emptyChapterContents } from './chapter/index.js'
 import type { CreatedNovel, NovelDraft, NovelWorkspace, NovelWorkspaceOptions, NovelWorkspaceState } from './types.js'
 

@@ -1,5 +1,24 @@
 import { randomUUID } from 'node:crypto'
-import { mainSessionPersistenceId } from '../../world-init/recovery/main-session-id.js'
+import {
+  mainSessionPersistenceId,
+  createOrganizationReferenceResolvers,
+  createHistoryReferenceResolvers,
+  createSituationReferenceResolver,
+  createWorldDevelopmentResolvers,
+  createWorldSpecificResolver,
+  validateWorldWorkspaceConfigs,
+  type WorldWorkspaceConfig,
+  acquireWorldAgentLease,
+  CatalogService,
+  type CatalogBinding,
+  type SharedMapStorage,
+  type SharedOrganizationStorage,
+  type SharedCharacterStorage,
+  createWorldStorage,
+  type DiscussionService,
+  type DiscussionTarget,
+  type ImpactService,
+} from '@fly-novel/world-init'
 import { lstat, realpath, stat } from 'node:fs/promises'
 import { isAbsolute, relative, resolve, sep } from 'node:path'
 import { bootstrapAgents } from '@fly-novel/agents'
@@ -22,26 +41,14 @@ import { createWorldBasicsDelegationTool } from '../../tools/subagent-world-basi
 import { createMapAgentWithCatalogBinding, type MapAgentConfig } from './map-agent.js'
 import { createMapDelegationTool } from '@fly-novel/map'
 import { createOrganizationAgentWithCatalogBinding, type OrganizationAgentConfig } from './organization-agent.js'
-import { createOrganizationReferenceResolvers } from '../../world-init/storage/organization-references.js'
 import { createHistoryAgentWithCatalogBinding, type HistoryAgentConfig } from './history-agent.js'
-import { createHistoryReferenceResolvers } from '../../world-init/storage/history-references.js'
 import { createInitialSituationAgentWithCatalogBinding, type InitialSituationAgentConfig } from './initial-situation-agent.js'
-import { createSituationReferenceResolver } from '../../world-init/storage/initial-situation-references.js'
 import { createWorldDevelopmentAgentWithCatalogBinding, type WorldDevelopmentAgentConfig } from './world-development-agent.js'
-import { createWorldDevelopmentResolvers } from '../../world-init/storage/world-development-references.js'
 import { createWorldSpecificAgentWithCatalogBinding, type WorldSpecificAgentConfig } from './world-specific-agent.js'
-import { createWorldSpecificResolver } from '../../world-init/storage/world-specific-references.js'
 import { validateWorldInitializationWorkspace, type WorldInitializationWorkspace } from './world-initialization-workspace.js'
 import { worldInitializationDraftFsPluginDefinition } from './world-initialization-draft-fs.js'
 import { worldInitializationSkillPluginDefinition } from './world-initialization-skill.js'
 import { worldInitializationWorkspacePromptPluginDefinition } from './world-initialization-workspace-prompt.js'
-import { validateWorldWorkspaceConfigs, type WorldWorkspaceConfig } from '../../world-init/workspace/config.js'
-import { acquireWorldAgentLease } from '../../world-init/workspace/agent-lease.js'
-import { CatalogService, type CatalogBinding } from '../../world-init/workspace/catalog/service.js'
-import type { SharedMapStorage } from '../../world-init/storage/map.js'
-import type { SharedOrganizationStorage } from '../../world-init/storage/organization.js'
-import type { SharedCharacterStorage } from '../../world-init/storage/character.js'
-import { createWorldStorage } from '../../world-init/storage/world.js'
 import { validateAgentMaxSteps } from './loop-options.js'
 import type { HistoryStore } from '@fly-novel/history'
 import type { SituationStore } from '@fly-novel/initial-situation'
@@ -49,8 +56,6 @@ import type { DevelopmentStore } from '@fly-novel/world-development'
 import type { SpecificStore } from '@fly-novel/world-specific'
 import { createDiscussionSubagent } from './discussion-subagent.js'
 import { createDiscussionTools } from './discussion-tools.js'
-import type { DiscussionService, DiscussionTarget } from '../../world-init/discussion/service.js'
-import type { ImpactService } from '../../world-init/impact/service.js'
 import { createImpactTools } from './impact-tools.js'
 
 /** 此 Agent 除插件自动注册的工具外，还需要的具体工具。 */
@@ -322,7 +327,7 @@ async function createWorldInitializationAgentWithWorkspaceInternal(workspace: Wo
   historyConfig?: HistoryAgentConfig, createHistoryCatalogBinding?: () => CatalogBinding,
   situationConfig?: InitialSituationAgentConfig, createSituationCatalogBinding?: () => CatalogBinding,
   developmentConfig?: WorldDevelopmentAgentConfig, createDevelopmentCatalogBinding?: () => CatalogBinding,
-  specificConfig?: WorldSpecificAgentConfig, createSpecificCatalogBinding?: () => CatalogBinding, sharedMap?: SharedMapStorage, sharedOrganization?: SharedOrganizationStorage, sharedCharacters?: SharedCharacterStorage, sharedHistory?: import('../../world-init/storage/resource.js').SharedResource<HistoryStore>, sharedSituation?: import('../../world-init/storage/resource.js').SharedResource<SituationStore>, sharedDevelopment?: import('../../world-init/storage/resource.js').SharedResource<DevelopmentStore>, sharedSpecific?: import('../../world-init/storage/resource.js').SharedResource<SpecificStore>, mainMaxSteps?: number, discussion = false, discussionBinding?: { readonly service: DiscussionService; readonly discussionId: string; readonly additionalTargets?: readonly DiscussionTarget[]; readonly impact?: ImpactService }): Promise<Agent> {
+  specificConfig?: WorldSpecificAgentConfig, createSpecificCatalogBinding?: () => CatalogBinding, sharedMap?: SharedMapStorage, sharedOrganization?: SharedOrganizationStorage, sharedCharacters?: SharedCharacterStorage, sharedHistory?: import('@fly-novel/world-init').SharedResource<HistoryStore>, sharedSituation?: import('@fly-novel/world-init').SharedResource<SituationStore>, sharedDevelopment?: import('@fly-novel/world-init').SharedResource<DevelopmentStore>, sharedSpecific?: import('@fly-novel/world-init').SharedResource<SpecificStore>, mainMaxSteps?: number, discussion = false, discussionBinding?: { readonly service: DiscussionService; readonly discussionId: string; readonly additionalTargets?: readonly DiscussionTarget[]; readonly impact?: ImpactService }): Promise<Agent> {
   const roots = await validateWorldInitializationWorkspace(workspace)
   const creatorConfig = characterCreator && { ...characterCreator }
   if (creatorConfig) {

@@ -15,9 +15,13 @@ import { defineTool } from '@fly-novel/tools'
 import type { LlmAdapter } from '@fly-novel/llm'
 import { createCatalogTools } from '../../tools/index.js'
 import { readFileTool } from '@fly-novel/harness'
-import { validateWorldWorkspaceConfigs, type WorldWorkspaceConfig } from '../../world-init/workspace/config.js'
-import { acquireWorldAgentLease } from '../../world-init/workspace/agent-lease.js'
-import { CatalogService, type CatalogBinding } from '../../world-init/workspace/catalog/service.js'
+import {
+  validateWorldWorkspaceConfigs,
+  type WorldWorkspaceConfig,
+  acquireWorldAgentLease,
+  CatalogService,
+  type CatalogBinding,
+} from '@fly-novel/world-init'
 import { worldInitializationDraftFsPluginDefinition } from './world-initialization-draft-fs.js'
 
 /** 可信调用方指定世界、身份、持久会话和模型；所有目录必须已经存在。 */

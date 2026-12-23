@@ -1,12 +1,12 @@
 # 世界初始化第五阶段：资料目录与受控登记工具详细开发计划
 
-本计划细化[第五阶段工作区计划第 4 步](world-initialization-stage-5-workspace-plan.md#4-资料目录与受控登记工具)。[工作区首版契约](world-initialization-stage-5-workspace-plan.md#首版工作区契约与示例)规定世界隔离、持续身份和各自目录；[资料目录契约](world-initialization-stage-5-workspace-plan.md#资料目录版本与对齐)规定负责人、内容摘要、受控登记和对齐。本文记录首版设计、开发步骤与验证范围；当前接口和使用限制以[世界初始化模块](../../../src/world-init/README.md)及[工具说明](../../../src/tools/README.md)为准。
+本计划细化[第五阶段工作区计划第 4 步](world-initialization-stage-5-workspace-plan.md#4-资料目录与受控登记工具)。[工作区首版契约](world-initialization-stage-5-workspace-plan.md#首版工作区契约与示例)规定世界隔离、持续身份和各自目录；[资料目录契约](world-initialization-stage-5-workspace-plan.md#资料目录版本与对齐)规定负责人、内容摘要、受控登记和对齐。本文记录首版设计、开发步骤与验证范围；当前接口和使用限制以[世界初始化模块](../../../packages/world-init/README.md)及[工具说明](../../../src/tools/README.md)为准。
 
 ## 目标与现状
 
 为每个世界建立一份资料导航目录，让同世界获授权的 Agent 查询成果文件的位置、用途、负责人及简介对应的内容版本；由专用工具受控登记、更新和删除记录。目录记录是导航信息，成果内容和确认状态以原文件及业务流程为准；登记、搜索或对齐均不确认世界事实。
 
-[世界工作区配置](../../../src/world-init/workspace/config.ts)提供读取根、资料目录保护根和各 Agent 专属目录；[工作区装配入口](../../../src/app/agents/world-initialization.ts)按可信配置为主 Agent 与角色 Agent 装配目录服务和工具。角色创建 Agent 由[独立应用入口](../../../src/app/agents/character-creator.ts)创建，拥有独立的框架和 Session；角色资料服务[角色索引](../../../packages/agents/plugins/character/store.ts)负责角色 ID、名称和分类，与跨成果文件的世界资料目录不同。角色服务和旧 `read_file` 使用直接文件访问，不能假设它们会发出普通文件工具的观察事件。
+[世界工作区配置](../../../packages/world-init/src/workspace/config.ts)提供读取根、资料目录保护根和各 Agent 专属目录；[工作区装配入口](../../../src/app/agents/world-initialization.ts)按可信配置为主 Agent 与角色 Agent 装配目录服务和工具。角色创建 Agent 由[独立应用入口](../../../src/app/agents/character-creator.ts)创建，拥有独立的框架和 Session；角色资料服务[角色索引](../../../packages/agents/plugins/character/store.ts)负责角色 ID、名称和分类，与跨成果文件的世界资料目录不同。角色服务和旧 `read_file` 使用直接文件访问，不能假设它们会发出普通文件工具的观察事件。
 
 主 Agent 当前运行实例 ID 随创建生成，角色 Agent 有可信业务 ID；通用工具的执行上下文绑定实例身份。目录服务必须由可信应用把 `(世界 ID, 稳定 Agent ID, 专属目录)` 绑定到实例及工具作用域，不能用运行 ID 代替业务身份，也不能接受模型传入的世界、负责人或授权根来授予权限。现有生产入口只装配主 Agent 和角色创建 Agent；第二个特殊 Agent 用现有机制及固定测试职责验证，不提前实现新的业务 Agent。
 
@@ -45,7 +45,7 @@
 
 同世界 Agent 可按路径、负责人或简介关键词查找记录并读取详情，结果包含记录及文件检查状态；路径未登记与目标文件缺失分别报告。查询输入中的负责人只是过滤条件，不是授权来源。首次按路径或条件查询返回明确的分页结果与目录版本；继续翻页必须携带上页版本，目录发生变化时报告冲突并要求重新查询，不能静默混合不同快照。对多个条目的检查逐项返回状态，单项缺失或读取失败不伪装成整体成功或空结果。
 
-首版计划在 `src/tools/` 下提供目录专用工具定义，在 `src/world-init/` 下实现格式和世界级服务，由 `src/app/agents/` 负责可信装配。工具按实际操作拆为登记、更新、删除、查询和详情读取；工具名、参数与错误码在第 1 步结合现有工具模式固定。普通文件工具依旧只能读目录保护根，不得写目录文件；只读通用子 Agent 是否获得查询工具由可信装配明确选择，不继承登记权限。
+首版计划在 `src/tools/` 下提供目录专用工具定义，在 `packages/world-init/src/` 下实现格式和世界级服务，由 `src/app/agents/` 负责可信装配。工具按实际操作拆为登记、更新、删除、查询和详情读取；工具名、参数与错误码在第 1 步结合现有工具模式固定。普通文件工具依旧只能读目录保护根，不得写目录文件；只读通用子 Agent 是否获得查询工具由可信装配明确选择，不继承登记权限。
 
 ### 内容关联、并发和失败
 
@@ -86,7 +86,7 @@
 
 #### 第 1 步核对结论：工具契约
 
-首版在 `src/tools/` 建立 `catalog/` 工具实现；具体持久化格式、目录服务及路径授权属于 `src/world-init/`，应用装配属于 `src/app/agents/`。五个工具均由 `defineTool` 创建，输入严格拒绝未声明字段，路径以世界读取根为基准，只接受规范相对路径；模型不能提交世界 ID、授权根或记录负责人。`ownerAgentId` 仅可作为查询筛选条件。工具返回 JSON 对象，模型可见内容与规范值表达相同状态。
+首版在 `src/tools/` 建立 `catalog/` 工具实现；具体持久化格式、目录服务及路径授权属于 `packages/world-init/src/`，应用装配属于 `src/app/agents/`。五个工具均由 `defineTool` 创建，输入严格拒绝未声明字段，路径以世界读取根为基准，只接受规范相对路径；模型不能提交世界 ID、授权根或记录负责人。`ownerAgentId` 仅可作为查询筛选条件。工具返回 JSON 对象，模型可见内容与规范值表达相同状态。
 
 | 工具 | 输入 | 成功结果与含义 |
 | --- | --- | --- |
@@ -157,6 +157,6 @@
 
 Windows x64、Node.js 24.20.0 下，[双世界测试](../../../src/app/tests/catalog-two-worlds.test.ts)通过真实主 Agent 和角色 Agent 的注册、目录工具及 Session 链路，验证同名身份在不同世界登记、查询和隔离；另在两个世界各自创建测试特殊 Agent，装配真实目录工具并执行登记和查询。测试特殊 Agent 使用独立测试装配，不代表已有通用特殊 Agent 的生产装配。测试覆盖跨世界绝对路径、遍历、确认根、目录保护根、缺失目标、Windows 大小写及 junction 越界。
 
-[目录服务测试](../../../src/world-init/tests/catalog-service.test.ts)覆盖并发登记、revision 冲突、外部变更、检查中变化、缺失、模拟读取失败、取消、发布结果不明与清理失败；[主子 Agent 集成测试](../../../src/app/tests/catalog-assembly.test.ts)覆盖父实例关闭、角色任务取消及会话恢复。相关聚焦测试共 37 项通过、无跳过；类型检查、正式构建和构建产物入口冒烟通过。模型使用固定替身，本次未运行真实模型。
+[目录服务测试](../../../packages/world-init/src/workspace/catalog/tests/catalog-service.test.ts)覆盖并发登记、revision 冲突、外部变更、检查中变化、缺失、模拟读取失败、取消、发布结果不明与清理失败；[主子 Agent 集成测试](../../../src/app/tests/catalog-assembly.test.ts)覆盖父实例关闭、角色任务取消及会话恢复。相关聚焦测试共 37 项通过、无跳过；类型检查、正式构建和构建产物入口冒烟通过。模型使用固定替身，本次未运行真实模型。
 
 测试不证明跨进程单写入、恶意进程在路径检查后替换文件或硬链接隔离；Windows 8.3 短名称和其他操作系统未在本次验证。目录文件损坏或版本未知时保留原文件并拒绝读取；恢复由可信应用处理，不自动重建。目录登记不执行用户确认或自动对齐。

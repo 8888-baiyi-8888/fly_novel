@@ -4,7 +4,7 @@ import { cp, mkdir, readFile, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import { test } from 'node:test'
 import { fixture } from '../../novel-writing/tests/workspace-fixture.js'
-import { portableWorldBindingFingerprint, worldBindingFingerprint } from '../../world-init/recovery/task-store.js'
+import { portableWorldBindingFingerprint, worldBindingFingerprint } from '@fly-novel/world-init'
 import { initializationWorld } from '../world-initialization-layout.js'
 import { WebStorage } from '../web/storage-settings.js'
 

@@ -5,9 +5,7 @@ import { Context } from '@deepseek-ai/cordis'
 import { jsonlSessionPersistencePlugin } from '@fly-novel/harness'
 import { CharacterStore } from '@fly-novel/character'
 import { parseDocument } from 'yaml'
-import { taskSchema } from '../world-init/recovery/task-store.js'
-import { mainSessionPersistenceId } from '../world-init/recovery/main-session-id.js'
-import { readCatalog } from '../world-init/workspace/catalog/format.js'
+import { taskSchema, mainSessionPersistenceId, readCatalog } from '@fly-novel/world-init'
 import { initializationOwners, initializationRoots, initializationWorld } from './world-initialization-layout.js'
 
 type InitializationOwner = typeof initializationOwners[number]

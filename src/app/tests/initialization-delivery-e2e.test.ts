@@ -8,10 +8,9 @@ import { Context } from '@deepseek-ai/cordis'
 import type {} from '@fly-novel/system-prompt'
 import { LocalFileSystem } from '@fly-novel/fs-local'
 import { LlmAdapter, type GenerateOptions, type StreamChunk, type ToolCallId } from '@fly-novel/llm'
-import configured = require('../../app/call-llm.js')
-import { openWorldInitializationWorkflow } from '../../app/world-initialization-entry.js'
-import { withFileDiscussionAdapter } from '../discussion/file-adapter.js'
-import { candidateSchema, type DiscussionTargetAdapter } from '../discussion/service.js'
+import configured = require('../call-llm.js')
+import { openWorldInitializationWorkflow } from '../world-initialization-entry.js'
+import { withFileDiscussionAdapter, candidateSchema, type DiscussionTargetAdapter } from '@fly-novel/world-init'
 
 class ScriptedAdapter extends LlmAdapter {
   private calls = 0
@@ -87,7 +86,7 @@ test('双世界隔离发布并交付初始化资料，进程中断后恢复', { 
       const script = `
         const { Context } = require('@deepseek-ai/cordis'); const { LocalFileSystem } = require('@fly-novel/fs-local');
         const { openWorldInitializationWorkflow } = require('./.test-dist/app/world-initialization-entry.js');
-        const { withFileDiscussionAdapter } = require('./.test-dist/world-init/discussion/file-adapter.js');
+        const { withFileDiscussionAdapter } = require('@fly-novel/world-init');
         const x = JSON.parse(process.argv[1]);
         (async () => {
           const ctx = new Context(); await ctx.plugin(LocalFileSystem, {cwd:x.root});

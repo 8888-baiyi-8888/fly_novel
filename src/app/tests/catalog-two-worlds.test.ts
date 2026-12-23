@@ -8,9 +8,7 @@ import { LlmAdapter, type GenerateOptions, type StreamChunk, type ToolCallId } f
 import configured = require('../call-llm.js')
 import { createWorldInitializationAgentWithWorldWorkspaces } from '../agents/index.js'
 import { createCatalogTools } from '../../tools/catalog/catalog-tools.js'
-import { initializeCatalog } from '../../world-init/workspace/catalog/format.js'
-import { CatalogService } from '../../world-init/workspace/catalog/service.js'
-import type { WorldWorkspaceConfig } from '../../world-init/workspace/config.js'
+import { initializeCatalog, CatalogService, type WorldWorkspaceConfig } from '@fly-novel/world-init'
 
 class ParentAdapter extends LlmAdapter {
   override async *stream(): AsyncIterable<StreamChunk> {
