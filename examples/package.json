@@ -1,0 +1,25 @@
+{
+  "name": "@fly-novel/examples",
+  "version": "0.0.0",
+  "private": true,
+  "type": "commonjs",
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json"
+  },
+  "dependencies": {
+    "@fly-novel/character": "workspace:*",
+    "@fly-novel/fs-sandbox": "workspace:*",
+    "@fly-novel/story-workflow": "workspace:*",
+    "@fly-novel/world-init": "workspace:*",
+    "@fly-novel/agents": "workspace:*",
+    "@fly-novel/workbench": "workspace:*",
+    "@deepseek-ai/cordis": "^4.0.2",
+    "@fly-novel/harness": "workspace:*",
+    "@fly-novel/fs-local": "workspace:*",
+    "@langchain/openai": "^1.5.13",
+    "@fly-novel/config": "workspace:*"
+  },
+  "devDependencies": {
+    "@fly-novel/llm": "workspace:*"
+  }
+}

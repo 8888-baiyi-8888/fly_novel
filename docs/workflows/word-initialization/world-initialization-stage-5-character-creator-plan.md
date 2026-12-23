@@ -1,6 +1,6 @@
 # 世界初始化第五阶段：角色创建子 Agent 与专用工具计划
 
-本计划细化[第五阶段工作区计划的第 2 步](world-initialization-stage-5-workspace-plan.md#2-角色创建专用子-agent-与工具)。角色创建 Agent、资料工具、持续 Session 和主 Agent 委派已在受控测试目录中完成集成验证；共享工作区的各 Agent 文件边界按[工作区计划第 3 步](world-initialization-stage-5-workspace-plan.md#3-工作区装配与各-agent-文件边界)实施。实际装配方式见[应用说明](../../../src/app/README.md)。
+本计划细化[第五阶段工作区计划的第 2 步](world-initialization-stage-5-workspace-plan.md#2-角色创建专用子-agent-与工具)。角色创建 Agent、资料工具、持续 Session 和主 Agent 委派已在受控测试目录中完成集成验证；共享工作区的各 Agent 文件边界按[工作区计划第 3 步](world-initialization-stage-5-workspace-plan.md#3-工作区装配与各-agent-文件边界)实施。实际装配方式见[应用说明](../../../apps/README.md)。
 
 ## 场景与边界
 

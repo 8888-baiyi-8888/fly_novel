@@ -199,11 +199,11 @@
     }
   },
   "include": [
-    "src/**/*.ts",
     "packages/**/*.ts",
     "tests/**/*.ts",
     "apps/server/**/*.ts",
-    "apps/cli/**/*.ts"
+    "apps/cli/**/*.ts",
+    "examples/**/*.ts"
   ],
   "exclude": [
     "**/node_modules",

@@ -55,7 +55,7 @@
 
 #### 曲水城最小验收输入
 
-本机完整样例由[世界初始化完整示例](../../../src/app/world-initialization-full-example.ts)生成并记录模拟确认。核查副本位于 `tmp/world-initialization-example-1fyf8t`，世界 ID 为 `0912e69d-b9b4-4309-a777-37a1bbbf5e55`，交付 ID 为 `46fa8526-f8a5-4cbe-834d-73a386d109a2`，记录根为副本内的 `delivery`。交付包含 39 项正文和空暂留清单，保留了未选正文、目录状态和世界语义一致性等未覆盖项。`tmp/init-delivery-real-c8y8ii` 留有另一世界的规则单项交付，可作独立读取样例。上述 `tmp/` 副本受 Git 忽略，可重复验收仍需准备固定资料。
+本机完整样例由[世界初始化完整示例](../../../examples/src/world-initialization-full-example.ts)生成并记录模拟确认。核查副本位于 `tmp/world-initialization-example-1fyf8t`，世界 ID 为 `0912e69d-b9b4-4309-a777-37a1bbbf5e55`，交付 ID 为 `46fa8526-f8a5-4cbe-834d-73a386d109a2`，记录根为副本内的 `delivery`。交付包含 39 项正文和空暂留清单，保留了未选正文、目录状态和世界语义一致性等未覆盖项。`tmp/init-delivery-real-c8y8ii` 留有另一世界的规则单项交付，可作独立读取样例。上述 `tmp/` 副本受 Git 忽略，可重复验收仍需准备固定资料。
 
 | 固定输入 | 来源、版本和范围 |
 | --- | --- |
@@ -93,7 +93,7 @@
 
 **完成标准。** 导演能区分夜间闭门规则、商贸趋紧方向和已发生事件。把规划里「商队预计夜间抵达」误作事实的输入可被发现。测试覆盖范围之外、授权拒绝、目录或正文读取失败、来源变化，以及确实没有相关记录或存在明确留白。
 
-`prepareStoryWorldInput` 在可信应用边界选择分类并固定正文和摘要。目录来源按指定 revision 校验且要求正文处于 `current`。世界绑定规划使用格式 2，父子导演及继续使用同一份快照。见[应用说明](../../../src/app/README.md)及规划格式（`54b352d:packages/story-workflow/README.md` 的「世界绑定规划」一节）。
+`prepareStoryWorldInput` 在可信应用边界选择分类并固定正文和摘要。目录来源按指定 revision 校验且要求正文处于 `current`。世界绑定规划使用格式 2，父子导演及继续使用同一份快照。见[应用说明](../../../apps/README.md)及规划格式（`54b352d:packages/story-workflow/README.md` 的「世界绑定规划」一节）。
 
 ### 4. 在选择或组织当前场景时发现资料缺口
 

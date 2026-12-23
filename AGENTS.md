@@ -22,8 +22,9 @@
 .agents/            Agent 决策记录
 .fly-novel/         模型配置样例与本机配置
 artifacts/          项目产物与样例资料
-apps/               浏览器与 HTTP 应用
+apps/               浏览器、HTTP 和命令行应用
 docs/               开发文档
+examples/           示例应用与手工验收
 packages/           独立能力包
 scripts/            工作区依赖、构建和测试检查
 src/                源码、应用入口与测试

@@ -1,6 +1,6 @@
 # @fly-novel/history
 
-历史事件版本 1 格式、受控存储、事件查询和 Agent 工具工作区包。字段、世界时间及兼容策略见[历史资料契约](../../../../docs/workflows/word-initialization/world-initialization-stage-6a-history-contract.md)。历史 Agent 的可信装配见[应用说明](../../../../src/app/README.md)；本包不实现角色认知。
+历史事件版本 1 格式、受控存储、事件查询和 Agent 工具工作区包。字段、世界时间及兼容策略见[历史资料契约](../../../../docs/workflows/word-initialization/world-initialization-stage-6a-history-contract.md)。历史 Agent 的可信装配见[应用说明](../../../../apps/README.md)；本包不实现角色认知。
 
 事件候选校验检查已有事件身份、事件图和外部引用，不写入正文；讨论服务保存候选前还会拒绝已有的模块候选。
 

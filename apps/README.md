@@ -1,6 +1,6 @@
 # 应用配置与依赖组装
 
-本机 Web 工作台通过 `apps/server/src/index.ts` 提供星图、世界资料、初始化、交付和故事演绎。Web 创建的世界使用受管工作区，演绎保存在独立的运行目录。构建、启动和配置见 [Web 工作台使用说明](../../apps/web/README.md)。
+本机 Web 工作台通过 `apps/server/src/index.ts` 提供星图、世界资料、初始化、交付和故事演绎。Web 创建的世界使用受管工作区，演绎保存在独立的运行目录。构建、启动和配置见 [Web 工作台使用说明](web/README.md)。
 
 世界初始化可信部署可用 `mainMaxSteps` 设置主 Agent 每轮最大步数，各专用 Agent 配置可用 `maxSteps` 设置各自每轮上限；省略时使用 Agent Loop 默认的 10 步，提供的值必须是正整数。达到上限时报告 `MAX_STEPS`，已保存资料保留；恢复同一 Session 后可根据实际成果继续，不自动重试或证明任务完成。
 
@@ -12,21 +12,21 @@
 
 `createCharacterCreator` 在角色专属根的 `relationships/` 下保存人物关系，首次使用时创建该子目录；已有角色索引和资料保持原格式。角色创建 Agent 装配人物关系工具和初始化更新工具，读取本人角色服务核验关系端点；已确认角色、已有候选和版本冲突按人物服务的规则拒绝直接覆盖。关系和角色资料保存不代表用户确认。调用方须确保同一世界只有一个可信写入进程，Agent 释放时先关闭工具作用域，再关闭人物关系和角色存储。
 
-人物与关系的双世界固定替身走查和真实模型检查见[验证指南](../../docs/cookbook/character-relationships-validation.md)。
+人物与关系的双世界固定替身走查和真实模型检查见[验证指南](../docs/cookbook/character-relationships-validation.md)。
 
-历史 Agent 的双世界委派走查及真实模型检查见[历史 Agent 验证指南](../../docs/cookbook/history-agent-validation.md)。
+历史 Agent 的双世界委派走查及真实模型检查见[历史 Agent 验证指南](../docs/cookbook/history-agent-validation.md)。
 
 初始局势入口 `createInitialSituationAgent` 按可信世界、负责人目录和 Session 装配局势插件；可借用同世界历史、地图、组织和人物只读句柄。世界初始化部署配置可提供 `initialSituationAgent`，主 Agent 获得 `delegate_initial_situation`，不获得局势写工具。调用方负责准备负责人目录中的 `overviews/`、`situations/`、`candidates/` 和 Session 根，并等待 Agent 释放；已有目录服务可共享身份绑定。目录登记和保存不等于用户确认。
 
-双世界固定替身和真实模型样例的运行方式与限制见[初始局势验证指南](../../docs/cookbook/initial-situation-agent-validation.md)。
+双世界固定替身和真实模型样例的运行方式与限制见[初始局势验证指南](../docs/cookbook/initial-situation-agent-validation.md)。
 
-世界发展规划入口 `createWorldDevelopmentAgent` 使用可信世界、负责人目录、Session 和联合规划插件，按配置借用初始局势、历史、地图、组织与人物的只读句柄。世界初始化部署配置可提供 `worldDevelopmentAgent`，主 Agent 使用 `delegate_world_development` 委派，不获得规划写工具。调用方准备[规划插件说明](../../packages/agents/plugins/world-development/README.md)列出的子目录和独立 Session 根，并负责借用句柄的生命周期。规划保存或目录登记不代表用户确认。
+世界发展规划入口 `createWorldDevelopmentAgent` 使用可信世界、负责人目录、Session 和联合规划插件，按配置借用初始局势、历史、地图、组织与人物的只读句柄。世界初始化部署配置可提供 `worldDevelopmentAgent`，主 Agent 使用 `delegate_world_development` 委派，不获得规划写工具。调用方准备[规划插件说明](../packages/agents/plugins/world-development/README.md)列出的子目录和独立 Session 根，并负责借用句柄的生命周期。规划保存或目录登记不代表用户确认。
 
-双世界固定替身与真实模型样例的命令和范围见[世界发展规划验证指南](../../docs/cookbook/world-development-agent-validation.md)。
+双世界固定替身与真实模型样例的命令和范围见[世界发展规划验证指南](../docs/cookbook/world-development-agent-validation.md)。
 
-世界专有内容入口 `createWorldSpecificAgent` 使用可信世界、负责人目录和 Session 装配[专有内容插件](../../packages/agents/plugins/world-specific/README.md)，按配置借用地图、组织、人物、历史、初始局势和世界发展规划的只读句柄。世界初始化部署配置可提供 `worldSpecificAgent`，主 Agent 使用 `delegate_world_specific` 委派，不获得专有写工具。调用方准备 `topics/`、`items/`、`candidates/` 和独立 Session 根，并管理借用句柄的生命周期；保存与目录登记不等于用户确认。
+世界专有内容入口 `createWorldSpecificAgent` 使用可信世界、负责人目录和 Session 装配[专有内容插件](../packages/agents/plugins/world-specific/README.md)，按配置借用地图、组织、人物、历史、初始局势和世界发展规划的只读句柄。世界初始化部署配置可提供 `worldSpecificAgent`，主 Agent 使用 `delegate_world_specific` 委派，不获得专有写工具。调用方准备 `topics/`、`items/`、`candidates/` 和独立 Session 根，并管理借用句柄的生命周期；保存与目录登记不等于用户确认。
 
-双世界固定替身和真实模型样例的运行方式及限制见[世界专有内容 Agent 验证指南](../../docs/cookbook/world-specific-agent-validation.md)。
+双世界固定替身和真实模型样例的运行方式及限制见[世界专有内容 Agent 验证指南](../docs/cookbook/world-specific-agent-validation.md)。
 
 可信应用可通过 `references` 借用已打开的地图和组织存储，并提供完整 `workspaces` 配置；主 Agent 的世界工作区入口提供世界配置。装配时校验世界 ID、负责人身份和目录，角色创建 Agent 只获得地图、组织的规划者只读工具，不能通过这些工具修改其他模块。借用句柄及其文件后端由调用方保持有效并关闭；角色创建 Agent 不自动打开、共享或关闭地图和组织 Agent 的存储。未提供引用时不注册相应结构化查询工具。此规划者视图不是故事角色的权限过滤，普通文件读取权限仍由工作区配置和调用方控制。
 
@@ -46,13 +46,13 @@
 
 世界入口配置世界专有内容 Agent 时，其存储也由世界入口持有，并在规划存储之前关闭；独立入口自行持有自己的存储。
 
-共享地图与组织的[真实模型样例](../../packages/agents/src/world/tests/shared-world-storage-real.test.ts)需显式启用真实模型测试及有效的本机模型配置。该样例在隔离目录保存测试成果，结果仍须人工审阅。
+共享地图与组织的[真实模型样例](../packages/agents/src/world/tests/shared-world-storage-real.test.ts)需显式启用真实模型测试及有效的本机模型配置。该样例在隔离目录保存测试成果，结果仍须人工审阅。
 
-跨模块第一版总览的双世界固定替身及真实模型样例见[整合验证指南](../../docs/cookbook/world-initialization-integration-validation.md)；真实模型样例只覆盖地图、组织、总览与会话恢复。
+跨模块第一版总览的双世界固定替身及真实模型样例见[整合验证指南](../docs/cookbook/world-initialization-integration-validation.md)；真实模型样例只覆盖地图、组织、总览与会话恢复。
 
 世界入口的部署配置可提供 `organizationAgent`，字段为 `agentId`、`sessionId`、`sessionMode`、`sessionRoot`、`provider`、`model`、`adapter` 及可选 `references`。组织身份不能与其他专用 Agent 相同；配置后主 Agent 获得 `delegate_organization`，组织写工具由组织 Agent 持有。启用目录时共用世界目录服务并绑定组织身份；父 Agent 关闭时取消并等待子运行释放。提示词指导职责和成果核查，不能保证真实模型遵循。
 
-组织 Agent 的双世界固定替身走查和真实模型检查见[组织 Agent 验证指南](../../docs/cookbook/organization-agent-validation.md)。
+组织 Agent 的双世界固定替身走查和真实模型检查见[组织 Agent 验证指南](../docs/cookbook/organization-agent-validation.md)。
 
 `agents/` 分别提供世界初始化主 Agent、角色 Agent、导演 Agent 和写作 Agent 的创建函数。各创建函数从本机 DeepSeek 配置创建适配器，以当前工作目录为授权目录，并按各自工具列表逐项注册；单项失败时记录错误并继续创建。每次创建独立实例，调用方使用完毕后调用返回的 `agent.dispose()`。世界初始化主 Agent 使用当前目录下 `packages/agents/skills`，要求以仓库根目录启动；Skill 样例不随构建自动复制。
 
@@ -60,19 +60,19 @@
 
 ### 故事执行与恢复
 
-[应用入口](../../packages/workbench/src/story/story-workflow.ts)使用可信调用方提供的模型、任务、事实和发展方向，通过 `createStoryPlan` 调用规划工具并保存初步规划。调用方提供隔离的规划、业务和 Session 目录。用 `openStoryExecution` 绑定已保存的规划和场景导演配置，取得对应规划的 `StoryWorkflowManager`。调用 `inspect()` 核对进度，调用 `advance(signal?)` 推进或恢复，调用 `close()` 取消当前推进并等待资源释放。场景结算、角色会话、上级协助和运行批次见[故事执行说明](../../packages/story-workflow/README.md#故事执行)。
+[应用入口](../packages/workbench/src/story/story-workflow.ts)使用可信调用方提供的模型、任务、事实和发展方向，通过 `createStoryPlan` 调用规划工具并保存初步规划。调用方提供隔离的规划、业务和 Session 目录。用 `openStoryExecution` 绑定已保存的规划和场景导演配置，取得对应规划的 `StoryWorkflowManager`。调用 `inspect()` 核对进度，调用 `advance(signal?)` 推进或恢复，调用 `close()` 取消当前推进并等待资源释放。场景结算、角色会话、上级协助和运行批次见[故事执行说明](../packages/story-workflow/README.md#故事执行)。
 
-需要在父故事分派前等待用户决定时，通过应用开启[故事用户审阅](../../packages/story-workflow/README.md#用户审阅)。
+需要在父故事分派前等待用户决定时，通过应用开启[故事用户审阅](../packages/story-workflow/README.md#用户审阅)。
 
-用 `inspectEvidence()` 查看场景结算、排期及回执，装配见[业务证据诊断](../../packages/story-workflow/README.md#业务证据诊断)。
+用 `inspectEvidence()` 查看场景结算、排期及回执，装配见[业务证据诊断](../packages/story-workflow/README.md#业务证据诊断)。
 
-从已完成故事生成新规划时，调用[显式开启下一轮](../../packages/story-workflow/README.md#显式开启下一轮)。
+从已完成故事生成新规划时，调用[显式开启下一轮](../packages/story-workflow/README.md#显式开启下一轮)。
 
 运行 `pnpm run test:story-workflow-release` 可以用固定替身和隔离目录验收正式构建产物。覆盖从规划和用户审阅到两场演绎、排期与业务回执、父级评估及下一轮，以及三个保存点的重开。
 
-从仓库根目录运行 `pnpm run test:scene-runtime-real -- <角色库目录> [角色名称] [供应商]`，可使用已配置模型和指定角色库核对一个最小子故事的场景结算、角色回复及上级回执。角色选择和运行范围见[真实模型验收](../../packages/story-workflow/README.md#连续场景运行与恢复)。
+从仓库根目录运行 `pnpm run test:scene-runtime-real -- <角色库目录> [角色名称] [供应商]`，可使用已配置模型和指定角色库核对一个最小子故事的场景结算、角色回复及上级回执。角色选择和运行范围见[真实模型验收](../packages/story-workflow/README.md#连续场景运行与恢复)。
 
-使用已有世界初始化交付、每批演绎两个子故事并在下次启动时续跑，见[真实数据演绎测试](../../docs/workflows/story-workflow/story-workflow-real-test.md)。
+使用已有世界初始化交付、每批演绎两个子故事并在下次启动时续跑，见[真实数据演绎测试](../docs/workflows/story-workflow/story-workflow-real-test.md)。
 
 `createWorldInitializationAgentWithWorkspace` 接收可信应用显式指定的现有 `viewRoot`、`draftRoot` 和 `confirmedRoot` 绝对目录；创建前校验其真实路径与可写范围。它注册文件、搜索和委派工具，主 Agent 只能修改草稿根，通用子 Agent 只读；可选的角色创建 Agent 使用下文所述角色资料服务。已确认根不能与上游平台临时可写根重叠。内置 Skill 来源单独授权，Skill 正文可加载，但其资源路径不会因此自动成为文件工具的读取范围。该入口要求以仓库根目录启动，并适用于可信本地工作区；路径检查不能抵御恶意并发替换或硬链接。它不实现世界资料确认和持久化流程。
 
@@ -90,13 +90,13 @@
 
 世界入口的部署配置可提供 `mapAgent`，字段为 `agentId`、`sessionId`、`sessionMode`、`sessionRoot`、`provider`、`model`、`adapter`；从该身份的世界配置取得地图根，不能与角色创建或基础信息 Agent 使用相同身份。配置后主 Agent 获得 `delegate_map`，地图 Agent 通过地图插件执行读写；未配置时不注册该委派。启用目录时共享世界目录服务，地图 Agent 使用独立绑定；父 Agent 关闭时取消并等待子运行释放。Session 恢复对话历史，不证明地图任务已完成。提示词指导模型核实成果和遵守留白，但不能保证模型实际遵循。
 
-地图模块的固定替身双世界走查与可选真实模型检查见[地图 Agent 验证指南](../../docs/cookbook/map-agent-validation.md)。真实模型检查使用隔离的临时世界，仅检验指定样例，不等于完整业务验收。
+地图模块的固定替身双世界走查与可选真实模型检查见[地图 Agent 验证指南](../docs/cookbook/map-agent-validation.md)。真实模型检查使用隔离的临时世界，仅检验指定样例，不等于完整业务验收。
 
-[基础信息端到端测试](../../packages/agents/src/world/tests/world-basics-e2e.test.ts)使用固定模型替身分别走查修仙世界和城邦群的主 Agent 委派、专用 Agent 保存及主 Agent 读取实际待审成果；目录登记、Session 恢复和失败处理分别由[委派测试](../../packages/agents/src/world/tests/world-basics-delegation.test.ts)与[独立入口测试](../../packages/agents/src/world/world-basics/tests/world-basics.test.ts)覆盖。固定替身验证预设执行路径和状态，不证明真实模型正确规划、辨别来源或遵循留白。
+[基础信息端到端测试](../packages/agents/src/world/tests/world-basics-e2e.test.ts)使用固定模型替身分别走查修仙世界和城邦群的主 Agent 委派、专用 Agent 保存及主 Agent 读取实际待审成果；目录登记、Session 恢复和失败处理分别由[委派测试](../packages/agents/src/world/tests/world-basics-delegation.test.ts)与[独立入口测试](../packages/agents/src/world/world-basics/tests/world-basics.test.ts)覆盖。固定替身验证预设执行路径和状态，不证明真实模型正确规划、辨别来源或遵循留白。
 
 `createWorldInitializationAgentWithWorkspace(workspace, characterCreator)` 可选接收可信角色创建配置，为主 Agent 装配 `delegate_character_creator`，通过 `persistent` Provider 委派；原有只读子 Agent 的 `delegate` 继续使用 `spawn`。角色读取根必须与主 Agent 读取视图一致，角色根必须位于视图内且与草稿根和已确认根不重叠，Session 根不能与读取视图重叠。首次成功启动按配置选择创建或恢复，后续委派恢复同一 Session。父 Agent 销毁会取消运行并等待子 Agent 清理。角色目录或 Session 初始化失败时保留已创建数据，调用方按实际状态重新配置；该入口不等于完整共享工作区隔离。
 
-`createWorldInitializationAgentWithWorldWorkspaces` 接收可信应用提供的全部世界配置和选定世界 ID，并使用[世界工作区配置校验](../../packages/world-init/README.md)检查目录与身份关系。主 Agent 的草稿根绑定该世界主 Agent 的专属目录；角色和基础信息 Agent 的 `agentId` 必须属于该世界的特殊 Agent，各自目录从身份配置取得，模型不能指定这些授权。Session 根不得与任何传入世界的读取根重叠。主 Agent 的普通文件工具只能修改自己的目录；专用 Agent 通过各自工具维护成果，普通文件工具只提供读取和搜索。读取和搜索范围均为该世界读取根。调用方须传入 `{ singleWriterProcess: true }`，声明已确保同一世界只有一个可信应用进程写入；入口不会验证进程外的实际写入，也不提供跨进程锁。主 Agent 与专用 Agent 共用按世界和业务身份的进程内占用，启动到成功释放期间拒绝重复启动；清理失败保留占用。不同身份或世界不因身份相同而互斥。重建时调用方须继续提供相同的目录与 Session 配置。生产使用前须评估路径替换和硬链接风险。
+`createWorldInitializationAgentWithWorldWorkspaces` 接收可信应用提供的全部世界配置和选定世界 ID，并使用[世界工作区配置校验](../packages/world-init/README.md)检查目录与身份关系。主 Agent 的草稿根绑定该世界主 Agent 的专属目录；角色和基础信息 Agent 的 `agentId` 必须属于该世界的特殊 Agent，各自目录从身份配置取得，模型不能指定这些授权。Session 根不得与任何传入世界的读取根重叠。主 Agent 的普通文件工具只能修改自己的目录；专用 Agent 通过各自工具维护成果，普通文件工具只提供读取和搜索。读取和搜索范围均为该世界读取根。调用方须传入 `{ singleWriterProcess: true }`，声明已确保同一世界只有一个可信应用进程写入；入口不会验证进程外的实际写入，也不提供跨进程锁。主 Agent 与专用 Agent 共用按世界和业务身份的进程内占用，启动到成功释放期间拒绝重复启动；清理失败保留占用。不同身份或世界不因身份相同而互斥。重建时调用方须继续提供相同的目录与 Session 配置。生产使用前须评估路径替换和硬链接风险。
 
 部署配置传入 `discussion: { firstVersionComplete: true }` 可显式选择讨论装配；判断由可信调用方提供，不从 Session 或文件推断。普通文件工具、通用子 Agent 和按需委派的专用 Agent 只能读取与搜索，不借用初始化业务写句柄；初始化总览保存工具不可用。主 Agent 和专用 Agent 的讨论 Session 与初始化 Session 分离，恢复 Session 不改变当前工具权限。可选 `binding` 由可信应用提供讨论服务、讨论 ID 和可选关联目标，主 Agent 的候选工具只能使用这些目标；主 Session ID 必须与讨论记录一致。服务由调用方持有并关闭，候选目录不能与任一世界读取根或 Session 目录重叠。该模式暂不装配目录工具。
 
@@ -104,57 +104,51 @@
 
 讨论绑定可选提供同世界、同讨论服务的影响检查服务；主 Agent 与按需委派的专用 Agent 获得 `impact_check` 和 `impact_read`，仅能检查 / 读取授权目标的报告。报告目录不得与任一世界读取根、讨论根或 Agent Session 根重叠，服务与底层存储由可信调用方持有。检查结果是关联线索和覆盖范围，不代表自动完成语义冲突判断、用户确认或提交。
 
-可信应用可通过 [`world-review.ts`](../../packages/workbench/src/world/world-review.ts) 读取审阅全文和逐项正文差异，用于呈现用户选择；审阅和确认服务的身份、持久化与拒绝条件见[世界初始化业务说明](../../packages/world-init/README.md)。确认必须由可信应用接收明确用户动作，不能将确认服务作为 Agent 工具装配。
+可信应用可通过 [`world-review.ts`](../packages/workbench/src/world/world-review.ts) 读取审阅全文和逐项正文差异，用于呈现用户选择；审阅和确认服务的身份、持久化与拒绝条件见[世界初始化业务说明](../packages/world-init/README.md)。确认必须由可信应用接收明确用户动作，不能将确认服务作为 Agent 工具装配。
 
-可信应用持有的受控发布服务按确认清单逐项执行，并向调用方返回发布及目录状态；部分失败须展示实际结果，后续目标重新检查并取得新的用户确认。发布服务和恢复选择不注册为模型工具，目录简介由负责人另行更新。装配和恢复约束见[世界初始化业务说明](../../packages/world-init/README.md)。
+可信应用持有的受控发布服务按确认清单逐项执行，并向调用方返回发布及目录状态；部分失败须展示实际结果，后续目标重新检查并取得新的用户确认。发布服务和恢复选择不注册为模型工具，目录简介由负责人另行更新。装配和恢复约束见[世界初始化业务说明](../packages/world-init/README.md)。
 
 世界入口的部署配置可提供 `mainSession: { sessionRoot, sessionId, sessionMode }`，由可信应用使用 `create` 新建或 `resume` 恢复主 Agent 的 JSONL Session。`sessionRoot` 必须是现有绝对真实目录，不能与传入的任何世界读取根重叠；存储身份由世界 ID、主 Agent 身份和 Session ID 派生，重建时必须使用相同的值和目录。未提供配置时使用内存 Session。恢复后用户可在同一会话继续，主 Agent 根据历史和获授权工具核对成果并决定后续操作；中断工具结果未知时不得假设成功或盲目重试。持久化恢复的是会话历史，不保证模型正确排查，也不提供长期记忆。调用方须等待 `dispose()` 完成，后端随主 Agent 释放；已保存的世界成果不会因 Session 关闭而删除。
 
 旧的 `createWorldInitializationAgentWithWorkspace` 主 Agent 没有世界业务身份，不参与新入口的身份占用；应用不能通过同时使用旧入口绕过同一世界目录的写入协调。角色资料服务和角色 Agent 的 `read_file` 直接访问文件，不产生普通文件工具的观察事件；观察策略本身不授予路径权限。角色 Session 恢复的是对话历史，不代表恢复长期记忆。
 
-可信应用可在世界入口的部署配置中提供 `catalog: {}`（可配置目录及成果读取上限和凭据限制），为主 Agent 和角色创建 Agent 装配同一个世界资料目录服务及各自的工具。调用前须显式初始化 `catalog.json`；缺失或损坏会使装配失败，入口不会覆盖或修复文件。父 Agent 释放后关闭目录服务；每次角色 Agent 实例创建独立绑定并在释放时撤销其凭据。未提供目录配置时不注册目录工具，旧主 Agent 入口不自动启用。目录登记不确认事实；可查询、修改的范围及部署限制见[目录服务说明](../../packages/world-init/README.md)。
+可信应用可在世界入口的部署配置中提供 `catalog: {}`（可配置目录及成果读取上限和凭据限制），为主 Agent 和角色创建 Agent 装配同一个世界资料目录服务及各自的工具。调用前须显式初始化 `catalog.json`；缺失或损坏会使装配失败，入口不会覆盖或修复文件。父 Agent 释放后关闭目录服务；每次角色 Agent 实例创建独立绑定并在释放时撤销其凭据。未提供目录配置时不注册目录工具，旧主 Agent 入口不自动启用。目录登记不确认事实；可查询、修改的范围及部署限制见[目录服务说明](../packages/world-init/README.md)。
 
 世界入口在启用资料目录时为主 Agent 提供其稳定负责人身份和已装配的负责人委派工具映射；角色创建配置存在时映射到 `delegate_character_creator`，未装配工具的身份不进入映射。检查、委派及复核由主 Agent 根据提示执行，模型不能通过委派参数指定身份、工作区或 Session；职责权限仍由可信绑定控制。
 
-[资料目录对齐端到端测试](../../packages/agents/src/world/tests/catalog-alignment-e2e.test.ts)通过真实主子 Agent、目录工具和 Session，以及固定模型替身验证检查、委派、复核和未配置负责人的部分结果；该测试不验证真实模型是否遵循指引。
+[资料目录对齐端到端测试](../packages/agents/src/world/tests/catalog-alignment-e2e.test.ts)通过真实主子 Agent、目录工具和 Session，以及固定模型替身验证检查、委派、复核和未配置负责人的部分结果；该测试不验证真实模型是否遵循指引。
 
-[世界工作区装配测试](../../packages/agents/src/world/tests/world-workspace-assembly.test.ts)验证同世界交叉读取、各自写入、跨世界及受保护目录拒绝、角色实例重建和 Session 复用；明确留白目前作为资料文件内容读取，不提供独立的结构化留白状态或业务解释接口。[双世界目录测试](../../packages/agents/src/world/tests/catalog-two-worlds.test.ts)还验证主 Agent 通过目录定位并读取本世界角色成果，成果变化后目录报告过期；这不保证跨文件版本一致或自动恢复生成进度。
+[世界工作区装配测试](../packages/agents/src/world/tests/world-workspace-assembly.test.ts)验证同世界交叉读取、各自写入、跨世界及受保护目录拒绝、角色实例重建和 Session 复用；明确留白目前作为资料文件内容读取，不提供独立的结构化留白状态或业务解释接口。[双世界目录测试](../packages/agents/src/world/tests/catalog-two-worlds.test.ts)还验证主 Agent 通过目录定位并读取本世界角色成果，成果变化后目录报告过期；这不保证跨文件版本一致或自动恢复生成进度。
 
-[角色创建集成测试](../../packages/agents/src/world/tests/character-creator-integration.test.ts)使用固定模型替身验证主 Agent 委派、子 Agent 读取世界资料、创建多个角色、恢复 Session、按名称查找和保存待审修改；另验证读取缺失资料时错误和反馈在主子 Agent 之间传递。替身不验证真实模型的角色规划或工具选择能力。
+[角色创建集成测试](../packages/agents/src/world/tests/character-creator-integration.test.ts)使用固定模型替身验证主 Agent 委派、子 Agent 读取世界资料、创建多个角色、恢复 Session、按名称查找和保存待审修改；另验证读取缺失资料时错误和反馈在主子 Agent 之间传递。替身不验证真实模型的角色规划或工具选择能力。
 
-[持续角色委派测试](../../packages/agents/src/world/tests/world-initialization-persistent-delegation.test.ts)覆盖未装配角色 Agent 时的资料读取、角色委派、子任务失败向主 Agent 传播以及取消和释放。固定模型替身按预设路径调用工具，不能证明真实模型会选择正确工具或完成第一版，也不能证明失败后自动恢复。
+[持续角色委派测试](../packages/agents/src/world/tests/world-initialization-persistent-delegation.test.ts)覆盖未装配角色 Agent 时的资料读取、角色委派、子任务失败向主 Agent 传播以及取消和释放。固定模型替身按预设路径调用工具，不能证明真实模型会选择正确工具或完成第一版，也不能证明失败后自动恢复。
 
-[世界工作区生命周期测试](../../packages/agents/src/world/tests/world-workspace-lifecycle.test.ts)覆盖主 Agent 生成失败后恢复同一 Session、重新读取已保存成果及继续输入，并验证不同世界的会话隔离；还覆盖角色创建后子任务失败、主子会话恢复、核查已有角色并保存总览。测试使用固定模型替身，不评估模型自主排查质量。
+[世界工作区生命周期测试](../packages/agents/src/world/tests/world-workspace-lifecycle.test.ts)覆盖主 Agent 生成失败后恢复同一 Session、重新读取已保存成果及继续输入，并验证不同世界的会话隔离；还覆盖角色创建后子任务失败、主子会话恢复、核查已有角色并保存总览。测试使用固定模型替身，不评估模型自主排查质量。
 
 `agent_harness.ts` 提供 Cordis Harness 的独立调试函数 `debugAgentHarness(prompt)`，按角色 Preset 创建 Agent、读取本机 DeepSeek 配置并调用真实 Agent Loop，最后销毁实例。在仓库根目录运行 `pnpm run agent-harness-debug -- "你明天会回来吗？"`，或在 VS Code“运行和调试”中选择“调试 Cordis Agent Harness（DeepSeek）”并按 F5。该调试配置先构建 Agent 包和应用，可在函数、`AgentInstance.run()` 和 `AgentLoopRuntime` 中设置断点。
 
 `world-initialization-debug.ts` 使用本机 DeepSeek 配置创建世界初始化主 Agent，在集成终端中直接输入并显示 Agent 回复；输入 `/exit` 结束。运行 `pnpm run world-initialization-debug`，或在 VS Code“运行和调试”选择“调试世界初始化主 Agent（DeepSeek）”并按 F5。调试入口以仓库为工作目录，使用仓库中的玄幻 Skill 样例；真实请求需要有效的模型配置和网络。此入口只测试 Agent 对话，不实现程序控制的确认和超时。
 
-`world-initialization-files-debug.ts` 使用受控测试工作区和真实模型交互调试文件、搜索及委派工具，显示主 Agent 的工具调用；启动方式、测试任务和目录边界见[文件工具调试指南](../../docs/cookbook/world-initialization-file-tools-debug.md)。
+`world-initialization-files-debug.ts` 使用受控测试工作区和真实模型交互调试文件、搜索及委派工具，显示主 Agent 的工具调用；启动方式、测试任务和目录边界见[文件工具调试指南](../docs/cookbook/world-initialization-file-tools-debug.md)。
 
-`writer-agent-example.ts` 使用本地模型及凭据配置调用写作 Agent；运行前按[配置模块说明](../../packages/config/README.md)准备配置和凭据，也可用命令行参数选择 `settings.json` 中的提供商：
+`writer-agent-example.ts` 使用本地模型及凭据配置调用写作 Agent；运行前按[配置模块说明](../packages/config/README.md)准备配置和凭据，也可用命令行参数选择 `settings.json` 中的提供商：
 
 ```bash
 pnpm run writer-agent-example [provider]
 ```
 
-## 一级子目录
+## 世界工作区装配
 
-| 子目录 | 作用 |
-| --- | --- |
-| agents/ | 各种 Agent 的应用层创建入口。 |
-| tests/ | 应用入口与命令行交互测试。 |
+[world-initialization-entry.ts](../packages/workbench/src/world/world-initialization-entry.ts) 的 `openWorldInitializationWorkflow` 是可信 Node.js 应用装配入口：调用方提供完整世界、现有隔离目录、本机文件后端、成果适配器、模块存储及全部 Session 根；入口组装协调器、讨论、检查、审阅、发布、任务和恢复服务，并返回交互 API 与异步关闭函数。调用方负责模型配置、借用资源及将确认动作绑定到真实用户；接口不实现独立图形界面。讨论启动前复核任务的第一版判断及 Session 关联，讨论 Agent 使用原有只读装配；检查、确认、发布和恢复通过可信应用显式调用。启动失败回收已打开资源，Agent 清理失败时保留业务资源和协调占用。
 
-
-[world-initialization-entry.ts](../../packages/workbench/src/world/world-initialization-entry.ts) 的 `openWorldInitializationWorkflow` 是可信 Node.js 应用装配入口：调用方提供完整世界、现有隔离目录、本机文件后端、成果适配器、模块存储及全部 Session 根；入口组装协调器、讨论、检查、审阅、发布、任务和恢复服务，并返回交互 API 与异步关闭函数。调用方负责模型配置、借用资源及将确认动作绑定到真实用户；接口不实现独立图形界面。讨论启动前复核任务的第一版判断及 Session 关联，讨论 Agent 使用原有只读装配；检查、确认、发布和恢复通过可信应用显式调用。启动失败回收已打开资源，Agent 清理失败时保留业务资源和协调占用。
-
-最终审阅和交付通过可信交互 API 调用；应用须向用户展示正文、候选和未覆盖项，接收逐项暂留、知悉及明确完成动作。交付记录保留历史正文；完成后修改不会改写该记录。存储目录、拒绝条件和保守限制见[世界初始化业务说明](../../packages/world-init/README.md)。
+最终审阅和交付通过可信交互 API 调用；应用须向用户展示正文、候选和未覆盖项，接收逐项暂留、知悉及明确完成动作。交付记录保留历史正文；完成后修改不会改写该记录。存储目录、拒绝条件和保守限制见[世界初始化业务说明](../packages/world-init/README.md)。
 
 ## 世界初始化完整流程样例
 
-在仓库根目录运行 `pnpm run world-initialization-full-example`。样例使用本机 DeepSeek 配置及真实模型，在新的 `tmp/world-initialization-example-*` 目录保存世界、Session、候选、报告和交付；成功或失败均保留目录。模型调用会发送示例世界构想、提示词、工具定义及相关成果，并可能产生费用。模型和凭据的配置见[配置说明](../../packages/config/README.md)。
+在仓库根目录运行 `pnpm run world-initialization-full-example`。样例使用本机 DeepSeek 配置及真实模型，在新的 `tmp/world-initialization-example-*` 目录保存世界、Session、候选、报告和交付；成功或失败均保留目录。模型调用会发送示例世界构想、提示词、工具定义及相关成果，并可能产生费用。模型和凭据的配置见[配置说明](../packages/config/README.md)。
 
-样例流程和可修改的用户输入字符串位于 [world-initialization-full-example.ts](world-initialization-full-example.ts)。它装配主 Agent 和现有专用 Agent，根据构想生成第一版，展示总览及已登记成果的正文，对总览开展局部讨论，检查并展示候选及影响范围，模拟确认后受控发布并生成最终交付。用户确认在此样例中全部由字符串模拟，不能视为真实用户审阅；确认字符串不匹配预设值时流程停止。目录不保证包含所有成果，实际完成程度、模型输出和未覆盖范围需人工核查。
+样例流程和可修改的用户输入字符串位于 [world-initialization-full-example.ts](../examples/src/world-initialization-full-example.ts)。它装配主 Agent 和现有专用 Agent，根据构想生成第一版，展示总览及已登记成果的正文，对总览开展局部讨论，检查并展示候选及影响范围，模拟确认后受控发布并生成最终交付。用户确认在此样例中全部由字符串模拟，不能视为真实用户审阅；确认字符串不匹配预设值时流程停止。目录不保证包含所有成果，实际完成程度、模型输出和未覆盖范围需人工核查。
 
 样例在主 Agent 运行期间实时显示步骤、工具调用和返回情况，并每 15 秒显示等待时间；工具调用未报错不代表资料完整。子 Agent 的内部步骤不在主 Agent 的实时事件中，等待提示不能证明模型仍在正常响应。
 
@@ -172,39 +166,39 @@ pnpm run world-initialization-full-example -- --resume "D:\路径\world-initiali
 
 要在终端创建小说和创作章节，见[小说终端工作台](#小说终端工作台)。
 
-可信应用通过 [`openNovelWorkspace`](../../packages/workbench/src/novel/novel-writing.ts) 绑定三个现有位置，分别传入 `novelDirectory`、`worldDeliveryPath` 和 `storyRunDirectory`。新小说可使用预先建立的空目录。相对路径以调用进程的当前目录解析。故事运行目录使用既有的 `plans/` 和 `stories/` 布局。
+可信应用通过 [`openNovelWorkspace`](../packages/workbench/src/novel/novel-writing.ts) 绑定三个现有位置，分别传入 `novelDirectory`、`worldDeliveryPath` 和 `storyRunDirectory`。新小说可使用预先建立的空目录。相对路径以调用进程的当前目录解析。故事运行目录使用既有的 `plans/` 和 `stories/` 布局。
 
-对已绑定工作区调用 `readWorld()`、`readSettledStories()` 或 `readNovelFile(relativePath)` 获取资料。将工作区传给 `createWriterAgent(workspace)` 后，Agent 可使用 `read_novel_workspace` 从当前小说读取文件，或先列出已获准的素材再按标识读取。小说文件状态、独占写入和素材范围见[小说写作架构](../../packages/novel-writing/ARCHITECTURE.md#小说工作区)。
+对已绑定工作区调用 `readWorld()`、`readSettledStories()` 或 `readNovelFile(relativePath)` 获取资料。将工作区传给 `createWriterAgent(workspace)` 后，Agent 可使用 `read_novel_workspace` 从当前小说读取文件，或先列出已获准的素材再按标识读取。小说文件状态、独占写入和素材范围见[小说写作架构](../packages/novel-writing/ARCHITECTURE.md#小说工作区)。
 
 ### 生成小说书名
 
-从 [`novel-writing.ts`](../../packages/workbench/src/novel/novel-writing.ts) 调用 `await generateNovelTitle(workspace)`，使用本机配置的写作模型生成书名。返回值来自写作 Agent 的 `submit_title` 提交。正常结束时如果只提交了空书名或缺少工具提交，调用会抛出相应错误。书名任务通过工作区读取素材，文件保存由创建小说流程负责。
+从 [`novel-writing.ts`](../packages/workbench/src/novel/novel-writing.ts) 调用 `await generateNovelTitle(workspace)`，使用本机配置的写作模型生成书名。返回值来自写作 Agent 的 `submit_title` 提交。正常结束时如果只提交了空书名或缺少工具提交，调用会抛出相应错误。书名任务通过工作区读取素材，文件保存由创建小说流程负责。
 
 ### 生成与读取小说简介
 
-从 [`novel-writing.ts`](../../packages/workbench/src/novel/novel-writing.ts) 调用 `await generateNovelSynopsis(workspace, title)`，使用指定书名及工作区获准素材生成简介。返回值来自写作 Agent 的 `submit_synopsis` 提交。空书名、无有效提交及模型执行问题均以「简介生成失败」开头说明原因。文件保存由创建小说流程负责。已有简介可通过 `await readNovelSynopsis(workspace)` 直接读取。
+从 [`novel-writing.ts`](../packages/workbench/src/novel/novel-writing.ts) 调用 `await generateNovelSynopsis(workspace, title)`，使用指定书名及工作区获准素材生成简介。返回值来自写作 Agent 的 `submit_synopsis` 提交。空书名、无有效提交及模型执行问题均以「简介生成失败」开头说明原因。文件保存由创建小说流程负责。已有简介可通过 `await readNovelSynopsis(workspace)` 直接读取。
 
 ### 创建小说
 
-从 [`novel-writing.ts`](../../packages/workbench/src/novel/novel-writing.ts) 调用 `await createNovel(workspace)`，在当前小说目录创建初始资料。成功后返回 `status: 'created'`、书名、简介与空封面引用。重开工作区后可从 `state` 读取书名，从 `readNovelSynopsis(workspace)` 读取简介，并通过 `readNovelFile('contents.json')` 读取空章节目录。初始化路径、保存顺序和失败行为见[小说写作架构](../../packages/novel-writing/ARCHITECTURE.md#创建小说)。
+从 [`novel-writing.ts`](../packages/workbench/src/novel/novel-writing.ts) 调用 `await createNovel(workspace)`，在当前小说目录创建初始资料。成功后返回 `status: 'created'`、书名、简介与空封面引用。重开工作区后可从 `state` 读取书名，从 `readNovelSynopsis(workspace)` 读取简介，并通过 `readNovelFile('contents.json')` 读取空章节目录。初始化路径、保存顺序和失败行为见[小说写作架构](../packages/novel-writing/ARCHITECTURE.md#创建小说)。
 
 ### 生成和保存单章
 
-从 [`novel-writing.ts`](../../packages/workbench/src/novel/novel-writing.ts) 调用 `readChapterMaterial(workspace, { storyIds, previousChapterIds })` 可查看本章素材。使用同样的选择调用 `generateNovelChapterDraft(workspace, selection)`，返回标题、正文和对应版本的 `evaluation`。写作 Agent 在提交前通过 `evaluate_chapter` 委派评估，修改标题或正文后须重新送评。
+从 [`novel-writing.ts`](../packages/workbench/src/novel/novel-writing.ts) 调用 `readChapterMaterial(workspace, { storyIds, previousChapterIds })` 可查看本章素材。使用同样的选择调用 `generateNovelChapterDraft(workspace, selection)`，返回标题、正文和对应版本的 `evaluation`。写作 Agent 在提交前通过 `evaluate_chapter` 委派评估，修改标题或正文后须重新送评。
 
 用 `workspace.chapters.save(draft, draft.evaluation)` 保存正文和评估。报告包含稿件版本与问题行号。存储接口从可信调用方接收已有 Markdown 报告的用法仍可用。
 
-重开后用 `workspace.chapters.list()` 查看按阅读顺序排列的目录，使用 `read(id)` 读取正文和报告。新保存的正文和报告在 `chapters/` 中使用章号和标题，例如 `第001章-涨头.md`。保存中断时可用 `inspect()` 核对待提交记录和缺失文件。格式和发布顺序见[小说写作架构](../../packages/novel-writing/ARCHITECTURE.md#章节草稿与存储)。
+重开后用 `workspace.chapters.list()` 查看按阅读顺序排列的目录，使用 `read(id)` 读取正文和报告。新保存的正文和报告在 `chapters/` 中使用章号和标题，例如 `第001章-涨头.md`。保存中断时可用 `inspect()` 核对待提交记录和缺失文件。格式和发布顺序见[小说写作架构](../packages/novel-writing/ARCHITECTURE.md#章节草稿与存储)。
 
 ### 确认并推进章节批次
 
-从 [`novel-writing.ts`](../../packages/workbench/src/novel/novel-writing.ts) 调用 `prepareChapterBatch(workspace, { chapterCount, confirmationTimeoutMs })` 获取批次 ID、按序候选和 Unix 毫秒确认期限。选项可省略，默认为一章、五分钟。使用 `confirmChapterBatch(workspace, id, { protagonistIds, style })` 确认一项或两项，主角可多选，风格使用候选中的一个完整字符串。重开后用 `inspectChapterBatch(workspace, id)` 查看已保存的候选、选择和章节进度。
+从 [`novel-writing.ts`](../packages/workbench/src/novel/novel-writing.ts) 调用 `prepareChapterBatch(workspace, { chapterCount, confirmationTimeoutMs })` 获取批次 ID、按序候选和 Unix 毫秒确认期限。选项可省略，默认为一章、五分钟。使用 `confirmChapterBatch(workspace, id, { protagonistIds, style })` 确认一项或两项，主角可多选，风格使用候选中的一个完整字符串。重开后用 `inspectChapterBatch(workspace, id)` 查看已保存的候选、选择和章节进度。
 
-`advanceChapterBatch(workspace, id)` 在两项均确认后逐章推进。期限以前缺少确认时返回 `awaiting-confirmation`，到期后的推进仅补齐未确认项。推进失败返回 `failed`、失败原因和已发布章节，同一批次 ID 可继续推进。批次持久化及恢复规则见[小说写作架构](../../packages/novel-writing/ARCHITECTURE.md#章节创作批次)。
+`advanceChapterBatch(workspace, id)` 在两项均确认后逐章推进。期限以前缺少确认时返回 `awaiting-confirmation`，到期后的推进仅补齐未确认项。推进失败返回 `failed`、失败原因和已发布章节，同一批次 ID 可继续推进。批次持久化及恢复规则见[小说写作架构](../packages/novel-writing/ARCHITECTURE.md#章节创作批次)。
 
 ## 小说终端工作台
 
-先用 `pnpm run novel-workbench -- --help` 查看命令。构建后可直接运行应用入口，按顺序传入现有小说目录、世界交付 JSON、故事演绎运行目录和命令。新书可使用空目录。生成与 Agent 命令使用[本机模型配置](../../packages/config/README.md)，阅读和人工确认命令可直接运行。
+先用 `pnpm run novel-workbench -- --help` 查看命令。构建后可直接运行应用入口，按顺序传入现有小说目录、世界交付 JSON、故事演绎运行目录和命令。新书可使用空目录。生成与 Agent 命令使用[本机模型配置](../packages/config/README.md)，阅读和人工确认命令可直接运行。
 
 | 命令 | 操作 |
 | --- | --- |

@@ -40,7 +40,7 @@
 | 所属代码 | 已有能力 | 迁移要解决的问题 |
 | --- | --- | --- |
 | [Agents](../../packages/agents/README.md)、[插件目录](../../packages/agents/src/plugins/AGENTS.md) | Cordis 实例、注册表、Factory、Manager、Loop、Session、工具、子 Agent、小说角色和 Deep Agents 写作入口 | [bootstrap](../../packages/agents/src/bootstrap.ts) 直接列出 14 个预设，[注册清单](../../packages/agents/src/plugins/index.ts) 混合通用与角色插件，[AgentRole](../../packages/harness/src/core/contracts/agent.ts) 写入领域角色。直接移动整个 core 会把领域依赖带进 Harness |
-| [应用装配](../../src/app/README.md)、[Agent 创建入口](../../packages/agents/src/AGENTS.md)、[具体工具](../../packages/agents/TOOLS.md) | 实例创建、授权、工具注册、模型装配、业务流程、命令行和样例 | `src/tools` 与独立包 `@fly-novel/tools` 职责不同。领域装配散在三处，多处从相邻业务目录取内部类型或实现 |
+| [应用装配](../../apps/README.md)、[Agent 创建入口](../../packages/agents/src/AGENTS.md)、[具体工具](../../packages/agents/TOOLS.md) | 实例创建、授权、工具注册、模型装配、业务流程、命令行和样例 | `src/tools` 与独立包 `@fly-novel/tools` 职责不同。领域装配散在三处，多处从相邻业务目录取内部类型或实现 |
 | [世界初始化](../../packages/world-init/README.md) | 工作区、资料目录、共享存储、讨论、影响检查、审阅、发布、发现与交付 | 缺少统一包入口。应用直接使用 `workspace/`、`storage/`、`impact/`、`recovery/`。确认和发布仅能由可信调用方执行 |
 | [故事运行](../../packages/story-workflow/README.md) | 故事与场景管理器、执行权、分批推进、审阅、恢复、结算和回报 | [故事导演运行](../../packages/story-workflow/src/story-runtime/story-director-runtime.ts)与[任务会话](../../packages/story-workflow/src/story-runtime/story-task-session.ts)从 Agents 导入 `Agent` 类型。反向的[导演装配](../../packages/agents/src/story/story-director/runtime.ts)依赖故事会话，[场景装配](../../packages/agents/src/story/scene-director/runtime.ts)依赖工具恢复。合包前须消除反向类型依赖 |
 | [小说创作](../../packages/novel-writing/ARCHITECTURE.md)、[小说工作台](../../packages/workbench/src/novel/novel-workbench.ts) | 工作区、书名、简介、章节、评估、批次与版本检查。已有 `NovelOperations` | [工作区](../../packages/novel-writing/src/workspace.ts)读取世界交付和正式结算。流程、写作工具、操作 Agent 与 Web/CLI 需要继续共用这套能力 |
@@ -355,7 +355,7 @@ packages/agents/src/story/scene-director/
 #### 5.2.3 迁移期间和收尾
 
 - [根测试配置](../../tsconfig.test.json)在过渡期间编译剩余旧测试。各 Node 项目将测试编译到各自的 `.test-dist/`。若项目根已有端到端测试，保留其独立编译归属。仅在没有消费者后移除旧配置。跨包生产能力通过公开入口加载，避免同一进程加载两份服务。
-- 更新 [批次恢复](../../packages/world-init/tests/batch-process-recovery.test.ts)、[交付集成](../../packages/workbench/src/world/tests/initialization-delivery-e2e.test.ts)、[完整样例](../../src/app/tests/world-initialization-full-example.test.ts)中的 `.test-dist` 引用和[故事正式产物测试](../../packages/workbench/src/story/tests/story-workflow-release.cjs)中的 `dist/app` 引用。同步所有专项脚本和聚焦命令，检查 `require.resolve`、`createRequire`、相对夹具路径与 CommonJS 模型替身确实命中目标模块。
+- 更新 [批次恢复](../../packages/world-init/tests/batch-process-recovery.test.ts)、[交付集成](../../packages/workbench/src/world/tests/initialization-delivery-e2e.test.ts)、[完整样例](../../examples/tests/world-initialization-full-example.test.ts)中的 `.test-dist` 引用和[故事正式产物测试](../../packages/workbench/src/story/tests/story-workflow-release.cjs)中的 `dist/app` 引用。同步所有专项脚本和聚焦命令，检查 `require.resolve`、`createRequire`、相对夹具路径与 CommonJS 模型替身确实命中目标模块。
 - `test:story-workflow-release` 保持先构建再加载 Workbench 正式产物。`test:deepseek`、`test:scene-runtime-real`、`test:story-workflow-real` 属于手工验收。`test:scene-runtime` 包含真实模型步骤，离线聚焦验证只运行其中的自动测试部分。保留 `FLY_NOVEL_REAL_LLM_TEST` 等现有开关。
 
 ### 5.3 长期架构约束的维护位置

@@ -17,7 +17,7 @@
 
 ### 已有入口
 
-[世界工作区入口](../../../packages/agents/src/world/world-initialization/runtime.ts)按可信应用提供的世界配置装配主 Agent、可选目录和主 Agent 持久 Session；当前可分别配置角色创建、世界基础信息、地图、组织、历史、初始局势、世界发展规划、世界专有内容八类专用 Agent。专用委派工具只在相应配置存在时注册，具体入口、目录和 Session 约定见[应用说明](../../../src/app/README.md)。
+[世界工作区入口](../../../packages/agents/src/world/world-initialization/runtime.ts)按可信应用提供的世界配置装配主 Agent、可选目录和主 Agent 持久 Session；当前可分别配置角色创建、世界基础信息、地图、组织、历史、初始局势、世界发展规划、世界专有内容八类专用 Agent。专用委派工具只在相应配置存在时注册，具体入口、目录和 Session 约定见[应用说明](../../../apps/README.md)。
 
 各模块已有各自存储与工具，详见[地图](../../../packages/agents/plugins/map/README.md)、[组织](../../../packages/agents/plugins/organization/README.md)、[人物](../../../packages/agents/plugins/character/README.md)、[历史](../../../packages/agents/plugins/history/README.md)、[初始局势](../../../packages/agents/plugins/initial-situation/README.md)、[世界发展规划](../../../packages/agents/plugins/world-development/README.md)和[世界专有内容](../../../packages/agents/plugins/world-specific/README.md)插件。世界基础信息成果按现有入口保存为待审 Markdown。第一版总览通过主 Agent 的 `save_first_world_plan` 创建独立 Markdown 文件；该工具不负责判断正文完整性。
 

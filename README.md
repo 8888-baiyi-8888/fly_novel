@@ -42,8 +42,8 @@ pnpm run web --config .fly-novel/web.local.json
 
 ## 其他启动入口
 
-- **小说终端工作台**：运行 `pnpm run novel-workbench -- --help` 查看用法。打开一本小说时须提供小说目录、世界交付 JSON 和故事运行目录。操作示例见[小说终端工作台](src/app/README.md#小说终端工作台)。
-- **世界初始化完整样例**：运行 `pnpm run world-initialization-full-example`。此入口使用已配置的真实模型，在独立目录保存成果，并模拟用户确认。运行和恢复方式见[世界初始化完整流程样例](src/app/README.md#世界初始化完整流程样例)。
+- **小说终端工作台**：运行 `pnpm run novel-workbench -- --help` 查看用法。打开一本小说时须提供小说目录、世界交付 JSON 和故事运行目录。操作示例见[小说终端工作台](apps/README.md#小说终端工作台)。
+- **世界初始化完整样例**：运行 `pnpm run world-initialization-full-example`。此入口使用已配置的真实模型，在独立目录保存成果，并模拟用户确认。运行和恢复方式见[世界初始化完整流程样例](apps/README.md#世界初始化完整流程样例)。
 
 ## 本地工作区包
 
@@ -64,10 +64,10 @@ Fly Novel 将保持独立运行，支持**人工操作、AI 自主操作和人�
 ## 文档入口
 
 - [Web 工作台与项目操作](apps/web/README.md)
-- [小说工作区](src/app/README.md#小说工作区)
-- [故事执行与恢复](src/app/README.md#故事执行与恢复)
+- [小说工作区](apps/README.md#小说工作区)
+- [故事执行与恢复](apps/README.md#故事执行与恢复)
 - [世界初始化工作流方案](docs/workflows/word-initialization/world-initialization.md)
-- [应用入口与 Agent 调试](src/app/README.md)
+- [应用入口与 Agent 调试](apps/README.md)
 - [Agent Harness 和使用方式](packages/agents/README.md)
 - [项目目录架构](docs/architecture.md)
 - [后续开发计划](docs/development-plan.md)

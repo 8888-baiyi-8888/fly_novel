@@ -237,6 +237,46 @@ importers:
         specifier: workspace:*
         version: link:../../packages/contracts
 
+  examples:
+    dependencies:
+      '@deepseek-ai/cordis':
+        specifier: ^4.0.2
+        version: 4.0.2
+      '@fly-novel/agents':
+        specifier: workspace:*
+        version: link:../packages/agents
+      '@fly-novel/character':
+        specifier: workspace:*
+        version: link:../packages/agents/plugins/character
+      '@fly-novel/config':
+        specifier: workspace:*
+        version: link:../packages/config
+      '@fly-novel/fs-local':
+        specifier: workspace:*
+        version: link:../packages/harness/plugins/fs/fs-local
+      '@fly-novel/fs-sandbox':
+        specifier: workspace:*
+        version: link:../packages/harness/plugins/fs/fs-sandbox
+      '@fly-novel/harness':
+        specifier: workspace:*
+        version: link:../packages/harness
+      '@fly-novel/story-workflow':
+        specifier: workspace:*
+        version: link:../packages/story-workflow
+      '@fly-novel/workbench':
+        specifier: workspace:*
+        version: link:../packages/workbench
+      '@fly-novel/world-init':
+        specifier: workspace:*
+        version: link:../packages/world-init
+      '@langchain/openai':
+        specifier: ^1.5.13
+        version: 1.6.2(@langchain/core@1.2.14(openai@7.27.0(zod@4.6.5)))
+    devDependencies:
+      '@fly-novel/llm':
+        specifier: workspace:*
+        version: link:../packages/llm
+
   packages/agents:
     dependencies:
       '@deepseek-ai/cordis':

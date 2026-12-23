@@ -9,7 +9,7 @@ import { jsonlSessionPersistencePlugin } from '@fly-novel/harness'
 import { LlmAdapter, type GenerateOptions, type StreamChunk, type ToolCallId } from '@fly-novel/llm'
 import configured = require('@fly-novel/agents/model')
 import { type WorldInitializationWorkflow as Workflow, inspectInitialWorkspaceResume } from '@fly-novel/workbench'
-import { runWorldInitializationFullExample, sampleInput } from '../world-initialization-full-example.js'
+import { runWorldInitializationFullExample, sampleInput } from '../src/world-initialization-full-example.js'
 
 class ScriptedModel extends LlmAdapter {
   private step = 0
@@ -258,7 +258,7 @@ test('第一版中断后在新进程续跑同一任务', { timeout: 40000 }, asy
       }
     }
     configured.loadConfiguredAdapter = async provider => ({provider,model:'fixed',adapter:new Fake(calls++ >= 2)});
-    const {runWorldInitializationFullExample,sampleInput} = require('./.test-dist/app/world-initialization-full-example.js');
+    const {runWorldInitializationFullExample,sampleInput} = require('./examples/.test-dist/src/world-initialization-full-example.js');
     runWorldInitializationFullExample(sampleInput,()=>{}, {resumeRoot:process.argv[1]}).then(result=>process.stdout.write(JSON.stringify({taskId:result.taskId,deliveryId:result.deliveryId}))).catch(error=>{process.stderr.write(String(error));process.exitCode=1});`
   const childResult = await new Promise<{ code: number | null; output: string; error: string }>((resolve, reject) => {
     const child = spawn(process.execPath, ['-e', script, root], { cwd: process.cwd(), stdio: ['ignore', 'pipe', 'pipe'] })

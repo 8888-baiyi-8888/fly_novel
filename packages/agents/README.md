@@ -32,15 +32,15 @@ Spawn 请求的可选 `parameters` 由可信创建函数校验并复制，作为
 - `packages/harness/plugins/skill/`、`packages/harness/plugins/skill-filesystem/`：独立工作区包，分别提供 Skill 注册查询服务和文件系统来源；各自包含 Cordis 插件及 Harness 注册定义。
 - `packages/agents/plugins/map/`：独立工作区包，提供[地图 JSON、受控存储、查询与模型工具定义](plugins/map/README.md)；由可信调用方装配工具和 Agent。
 - `packages/agents/plugins/organization/`：独立工作区包，提供[组织及关系 JSON 和初始化受控存储](plugins/organization/README.md)；查询工具及 Agent 装配另行开发。
-- `map-agent/`：地图与空间专用 Agent 的 Preset 和职责提示词；[应用入口](../../src/app/README.md)绑定地图插件、目录与会话。
-- `organization-agent/`：组织专用 Agent 的 Preset 和职责提示词；[应用入口](../../src/app/README.md)绑定组织插件、目录与会话。
+- `map-agent/`：地图与空间专用 Agent 的 Preset 和职责提示词；[应用入口](../../apps/README.md)绑定地图插件、目录与会话。
+- `organization-agent/`：组织专用 Agent 的 Preset 和职责提示词；[应用入口](../../apps/README.md)绑定组织插件、目录与会话。
 - `plugins/tool-skill/`：独立工作区包，注册 Skill 加载工具并发布模型可见目录。
 - 角色按 [世界构建、故事演绎和小说创作](src/AGENTS.md) 分组。
 - [`scene-director/`](src/story/scene-director)：单场演绎导演的内置 Preset 和专用系统提示词，实例与会话由[应用层场景导演入口](src/story/scene-director/runtime.ts)装配。
 - `packages/agents/prompts/character-system-prompt/`、`packages/agents/prompts/director-system-prompt/`：角色和导演的专有提示词插件独立工作区包，包含各自的 Harness 注册定义。
 - `packages/agents/prompts/character-creator-system-prompt/`：角色设定创建的[专有提示词插件](prompts/character-creator-system-prompt/README.md)，与角色扮演职责独立；需可信应用配置默认生成数量。
 - `character-creator/preset.ts`：角色设定创建 Agent 的 Preset，组合提示词、Loop、LLM、Session 和工具服务；资料工具由可信应用注册。
-- `world-basics/`：世界基础信息 Agent 的 Preset 和[专有提示词插件](prompts/world-basics-system-prompt/README.md)；文件和目录能力由[独立应用入口](../../src/app/README.md)显式装配。
+- `world-basics/`：世界基础信息 Agent 的 Preset 和[专有提示词插件](prompts/world-basics-system-prompt/README.md)；文件和目录能力由[独立应用入口](../../apps/README.md)显式装配。
 - `world-initialization-main-agent/preset.ts`：世界初始化主 Agent 的内置 Preset，组合提示词、Skill 及基础服务。
 - `packages/agents/prompts/world-initialization-system-prompt/`：世界初始化主 Agent 的专有提示词插件独立工作区包，包含 Harness 注册定义。
 - `world-initialization-main-agent/skills/`：世界初始化主 Agent 的 Skill 样例；运行时来源由可信应用提供。
@@ -64,7 +64,7 @@ Agent 初始化先激活父作用域，再等待所选插件及其依赖链启�
 
 `subagent` 插件定义已加入内置注册表；Preset 显式选择后，每个 Agent 获得独立的 `subagents` 服务。Agent 销毁时等待自身装配的服务关闭并向调用方报告清理失败；不会关闭仅从根 Context 继承的服务。该服务不自动装配 Provider，注册、启动和资源归属见 [SubAgent 包说明](../harness/plugins/subagent/subagent/README.md)。
 
-世界初始化的受控文件装配由[应用入口](../../src/app/README.md)显式选择，使用独立读取视图、草稿根及只读子 Agent；通用 Preset 本身不自动获得文件访问能力。
+世界初始化的受控文件装配由[应用入口](../../apps/README.md)显式选择，使用独立读取视图、草稿根及只读子 Agent；通用 Preset 本身不自动获得文件访问能力。
 
 `createSpawnAgentCreator(framework, presets)` 为 Spawn Provider 提供可信创建函数。`presets` 以可委派的 Preset ID 为键，值为该子 Agent 的插件配置；应用须显式提供标准 `agent-loop-runtime` 和 LLM 配置。创建函数复用同一框架的 Preset 注册表和 Manager，拒绝未注册或未配置的 Preset，以及持久化 Session ID；Agent 创建成功后由运行句柄通过同一 Manager 释放。应用须确认选用的自定义插件不会恢复或共享 Session。该函数不自动将 Spawn 装配到父 Agent；父 Preset 须选择 `subagent` 和 `subagent-spawn-in-process`，并在后者配置中提供创建函数。
 

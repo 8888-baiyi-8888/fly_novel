@@ -2,6 +2,7 @@
 
 ## 仓库结构
 
+- [README.md](README.md) 说明应用、样例、工作区与模型装配。
 - [web](web/AGENTS.md) 管理浏览器请求、页面和静态资源。
 - [server](server/AGENTS.md) 提供本机 HTTP 接口与资源白名单。
 - [cli](cli/AGENTS.md) 提供小说操作、凭据命令与显式调试入口。

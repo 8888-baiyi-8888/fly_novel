@@ -14,7 +14,7 @@
 | 组织成员 | [组织查询](../../../packages/agents/plugins/organization/README.md)按组织或已关联人物 ID 查询同一份成员记录，并提供受可信授权绑定的角色视图。当前角色创建入口没有自动装配该查询；`faction` 分类不会自动同步为成员关系。 |
 | 地点与人物引用 | [组织引用装配](../../../packages/world-init/src/storage/organization-references.ts)可复用由可信应用持有的同世界地图与角色存储校验引用；调用方负责句柄生命周期。此能力不等于已有通用人物关系读取接口。 |
 
-现有[角色存储测试](../../../packages/agents/plugins/character/tests/character-store.test.ts)覆盖同名、候选、索引和恢复；[角色创建集成测试](../../../packages/agents/src/world/tests/character-creator-integration.test.ts)覆盖委派、Session 和角色工具；[组织引用测试](../../../src/app/tests/organization-references.test.ts)覆盖同世界校验。它们不能证明人物关系服务、初始化直接覆盖或角色认知隔离已经存在。
+现有[角色存储测试](../../../packages/agents/plugins/character/tests/character-store.test.ts)覆盖同名、候选、索引和恢复；[角色创建集成测试](../../../packages/agents/src/world/tests/character-creator-integration.test.ts)覆盖委派、Session 和角色工具；[组织引用测试](../../../packages/world-init/tests/organization-references.test.ts)覆盖同世界校验。它们不能证明人物关系服务、初始化直接覆盖或角色认知隔离已经存在。
 
 ## 初始化场景
 
