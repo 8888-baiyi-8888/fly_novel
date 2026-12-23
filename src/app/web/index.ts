@@ -3,11 +3,9 @@ import { readFile } from 'node:fs/promises'
 import { createServer } from 'node:http'
 import { resolve } from 'node:path'
 import { parseArgs } from 'node:util'
-import { isPathUnder } from '@fly-novel/fs-sandbox'
 import { handleModelCredentialsApi, handleStorageApi, handleWorldApi, isWorldApi, json } from './world-api.js'
-import { WebWorldInitialization, ManagedWorldStorage, WebStoryRuns, WebNovels } from '@fly-novel/workbench'
+import { openWorkspaceServices, StorageError, WebStorage } from '@fly-novel/workbench'
 import { loadWebConfig } from './config.js'
-import { StorageError, WebStorage, type StorageRoots } from './storage-settings.js'
 
 const assets = new Map([
   ['/', ['index.html', 'text/html']],
@@ -81,33 +79,11 @@ async function main() {
   const absolute = (path?: string) => path === undefined ? undefined : resolve(path)
   const storage = await WebStorage.load(resolve(values.config ? values.config + '.storage.json' : '.fly-novel/web-storage.local.json'),
     resolve('data'), { worlds: absolute(values['world-root']), stories: absolute(values['story-root']), novels: absolute(values['novel-root']) })
-  const { worlds, stories, novels } = storage.roots
-  for (const [left, right] of [[stories, worlds], [novels, worlds], [novels, stories]]) {
-    if (await isPathUnder(left, right) || await isPathUnder(right, left)) throw new Error('世界、演绎和小说受管目录不得重叠')
-  }
-  function openWorkspace(roots: StorageRoots) {
-    const stories = new WebStoryRuns(roots.stories, storyTimeout)
-    return {
-      stories,
-      initialization: new WebWorldInitialization(new ManagedWorldStorage(roots.worlds), { generate: generation, discuss: discussion }),
-      novels: new WebNovels(roots.novels, config.novels, stories, novelTimeout),
-    }
-  }
-  let workspace = openWorkspace(storage.roots)
+  const services = await openWorkspaceServices(storage, { novels: config.novels, generation, discussion, storyTimeout, novelTimeout })
   let activeRequests = 0
-  let changing: Promise<void> | undefined
-  const close = (state: typeof workspace) => Promise.all([state.initialization.close(), state.stories.close(), state.novels.close()])
   async function change(path: string, action: 'move' | 'open') {
-    const current = workspace
-    if (changing || activeRequests || current.initialization.busy || current.stories.busy || current.novels.busy) {
-      throw new StorageError('当前工作区正在读写或运行任务，请稍后再试。')
-    }
-    changing = storage.change(path, action).then(async roots => {
-      workspace = openWorkspace(roots)
-      await close(current)
-    })
-    try { await changing }
-    finally { changing = undefined }
+    if (activeRequests) throw new StorageError('当前工作区正在读写或运行任务，请稍后再试。')
+    await services.change(path, action)
   }
   const dist = resolve(__dirname, '../../../clients/web/dist')
   const files = new Map<string, { body: Buffer; contentType: string }>()
@@ -136,7 +112,8 @@ async function main() {
       return
     }
     if (isWorldApi(path)) {
-      if (changing) return json(response, 503, { error: '正在切换数据目录，请稍后重试。' })
+      if (services.changing) return json(response, 503, { error: '正在切换数据目录，请稍后重试。' })
+      const workspace = services.current
       activeRequests++
       void handleWorldApi(request, response, path, config.worlds, workspace.initialization, workspace.stories, workspace.novels,
         () => storage.markCurrent()).finally(() => { activeRequests-- })
@@ -158,7 +135,7 @@ async function main() {
   console.log(`Fly Novel Web http://${authority}/`)
   const stop = () => {
     server.close()
-    void (changing ?? Promise.resolve()).then(() => close(workspace), () => close(workspace))
+    void services.close()
   }
   process.once('SIGINT', stop)
   process.once('SIGTERM', stop)

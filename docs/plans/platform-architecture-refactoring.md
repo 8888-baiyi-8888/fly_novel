@@ -440,7 +440,7 @@ M7 每次都同步原 HTTP、CLI 或样例的调用点，不在 Workbench 引用
 | 对象 | 迁移前后必须一致的事实 |
 | --- | --- |
 | 应用配置 | [APP_HOME](../../packages/config/src/paths.ts) 仍取启动工作目录的 `.fly-novel/`。保留 `settings.json`、`.credentials.json`、`.encryption-key`，不打印内容 |
-| Web 数据根 | [存储设置](../../src/app/web/storage-settings.ts) 保留 `.fly-novel/web-storage.local.json`、显式配置对应的 `.storage.json`、`fly-novel.json` 和 `worlds/`、`story-runs/`、`novels/`。外部绑定仍相对配置文件解析 |
+| Web 数据根 | [存储设置](../../packages/workbench/src/storage/storage-settings.ts) 保留 `.fly-novel/web-storage.local.json`、显式配置对应的 `.storage.json`、`fly-novel.json` 和 `worlds/`、`story-runs/`、`novels/`。外部绑定仍相对配置文件解析 |
 | 世界与故事 | 任务、候选、发布和交付保持现有身份与版本。保留 `plans/`、`stories/`、故事及场景 Session 绑定、原工具调用和结算回执。Session 不替代业务证据 |
 | 小说 | 保持 `novel.json`、`synopsis.md`、`contents.json`、`chapters/`、待提交记录和批次文件原位。保留旧目录版本的已有读取和写入规则，代码迁移不主动升级记录 |
 

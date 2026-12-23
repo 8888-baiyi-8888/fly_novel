@@ -16,13 +16,15 @@ import {
   NovelBindingError,
   type WebNovels,
   ChapterBatchError,
+  StorageError,
+  type WebStorage,
 } from '@fly-novel/workbench'
 import { ChapterRevisionConflict } from '@fly-novel/novel-writing'
 import { listWebTasks } from './tasks.js'
-import { StorageError, storageAction, type WebStorage } from './storage-settings.js'
 import { ModelCredentialError, readModelCredentials, changeModelCredential } from '@fly-novel/config'
 import { registeredModelProviders } from '@fly-novel/agents'
 
+const storageAction = z.object({ action: z.enum(['inspect', 'move', 'open']), path: z.string().trim().min(1).max(4096) }).strict()
 const worldApi = /^\/api\/worlds\/([^/]+)(?:\/(resources|initialization|deliveries|story-runs|novels)(?:\/([^/]+))?)?(?:\/(chapters|batches)(?:\/([^/]+))?)?\/?$/
 const preparationSchema = z.discriminatedUnion('action', [
   z.object({ action: z.literal('prepare'), chapterCount: z.number().int().positive().optional() }).strict(),

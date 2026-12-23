@@ -3,6 +3,7 @@
 ## 仓库结构
 
 - [src](src/AGENTS.md) 负责可信业务装配、运行任务与资源生命周期。
+- `tests/` 覆盖存储切换和跨服务生命周期。
 - [README.md](README.md) 说明工作区使用方式与调用约束。
 - [package.json](package.json) 声明依赖及公共入口。
 

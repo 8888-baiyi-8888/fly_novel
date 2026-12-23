@@ -5,9 +5,15 @@ import { copyFile, mkdir, readdir, readFile, writeFile } from 'node:fs/promises'
 import { setTimeout as delay } from 'node:timers/promises'
 import { test } from 'node:test'
 import configured = require('@fly-novel/agents/model')
-import { WebStoryRuns, WebWorldInitialization, ManagedWorldStorage, type StoryAction, WebNovels } from '@fly-novel/workbench'
+import {
+  WebStoryRuns,
+  WebWorldInitialization,
+  ManagedWorldStorage,
+  type StoryAction,
+  WebNovels,
+  WebStorage,
+} from '@fly-novel/workbench'
 import { listWebTasks } from '../web/tasks.js'
-import { WebStorage } from '../web/storage-settings.js'
 import { readDeliveredWorldSnapshot } from '@fly-novel/world-init'
 import { openNovelWorkspace } from '@fly-novel/novel-writing'
 import { fixture } from '@fly-novel/novel-writing/testing/workspace'

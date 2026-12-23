@@ -9,7 +9,9 @@ import { isPathUnder } from '@fly-novel/fs-sandbox'
 import { z } from 'zod'
 import { publishRunFile, readRunFile } from '@fly-novel/story-workflow'
 import { portableWorldBindingFingerprint, taskSchema, worldBindingFingerprint } from '@fly-novel/world-init'
-import { initializationWorld, isMissing, requireDirectory, webStorySessionBinding } from '@fly-novel/workbench'
+import { initializationWorld } from '../world/world-initialization-layout.js'
+import { isMissing, requireDirectory } from '../world/world-storage.js'
+import { webStorySessionBinding } from '../story/story-runs/index.js'
 
 const marker = 'fly-novel.json'
 const roles = ['worlds', 'stories', 'novels'] as const
@@ -19,7 +21,6 @@ const preferences = manifest.extend({ root: z.string().min(1) }).strict()
 const sessionBinding = z.object({
   formatVersion: release, runId: z.uuid(), key: z.literal('story-execution.session-root'), value: z.string(),
 }).strict()
-export const storageAction = z.object({ action: z.enum(['inspect', 'move', 'open']), path: z.string().trim().min(1).max(4096) }).strict()
 export class StorageError extends Error {}
 class MissingVolume extends StorageError {}
 

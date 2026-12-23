@@ -6,7 +6,7 @@ import { test } from 'node:test'
 import { fixture } from '@fly-novel/novel-writing/testing/workspace'
 import { portableWorldBindingFingerprint, worldBindingFingerprint } from '@fly-novel/world-init'
 import { initializationWorld } from '@fly-novel/workbench'
-import { WebStorage } from '../web/storage-settings.js'
+import { WebStorage } from '../src/storage/storage-settings.js'
 
 test('切换单一数据根目录会校验副本、转换旧路径绑定并保留原资料', { timeout: 30000 }, async t => {
   const { first, second } = await fixture(t)
