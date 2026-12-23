@@ -1,6 +1,5 @@
 packages:
-  - 'src/harness'
-  - 'src/llm'
+  - 'packages/*'
   - 'src/agents/plugins/session'
   - 'src/agents/plugins/session-persistence'
   - 'src/agents/plugins/loop'
@@ -40,7 +39,6 @@ packages:
   - 'src/agents/world-basics/plugins/system-prompt'
   - 'src/agents/director/plugins/system-prompt'
   - 'src/agents/world-initialization-main-agent/plugins/system-prompt'
-  - 'src/util'
   - src/agents
 allowBuilds:
   better-sqlite3: true

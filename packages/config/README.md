@@ -1,14 +1,10 @@
 # 配置读取与凭据加解密
 
-## 一级子目录
-
-| 子目录 | 作用 |
-| --- | --- |
-| tests/ | 配置读取与凭据加解密测试。 |
+通过 [@fly-novel/config](src/index.ts) 读取配置、管理凭据与解析提供商设置。
 
 ## 配置文件
 
-应用数据目录是当前工作目录下的 `.fly-novel`，由 [`APP_HOME`](paths.ts) 根据 `process.cwd()` 确定。从仓库根目录启动时使用仓库内的 `.fly-novel`。当前没有环境变量覆盖入口。
+应用数据目录是当前工作目录下的 `.fly-novel`，由 [`APP_HOME`](src/paths.ts) 根据 `process.cwd()` 确定。从仓库根目录启动时使用仓库内的 `.fly-novel`。当前没有环境变量覆盖入口。
 
 Web 的「设置 → 模型凭据」沿用下列文件格式。供应商的 `baseURL`、`model` 和 `credentialRef` 保存在 `settings.json`，API Key 加密保存到 `.credentials.json` 的 `refs[credentialRef]`。修改引用时可以迁移已有密文。删除供应商时，若原引用仍被其他供应商使用，会保留该密文。页面列出运行时已注册的供应商适配器。
 
@@ -21,13 +17,13 @@ Web 的「设置 → 模型凭据」沿用下列文件格式。供应商的 `bas
 
 程序只读取本地文件，不读取样例。样例提交 Git；真实配置和加密密钥均被忽略。不要把真实密钥填入样例。文件缺失、JSON 格式错误或配置结构无效时，读取函数报错。
 
-`src/config/settings.ts` 的 `readSettings()` 一次读取两个配置文件，返回 `{ settings, credentials }`：`settings` 包含全部普通配置，`credentials` 包含 refs 下的全部原样密文。它只检查 JSON 对象结构和凭据值类型，不读取加密密钥、不解密、不写文件，也不限定模型提供商。配置不要求 version 字段。添加其他模型配置不需要新增读取函数。
+`packages/config/src/settings.ts` 的 `readSettings()` 一次读取两个配置文件，返回 `{ settings, credentials }`：`settings` 包含全部普通配置，`credentials` 包含 refs 下的全部原样密文。它只检查 JSON 对象结构和凭据值类型，不读取加密密钥、不解密、不写文件，也不限定模型提供商。配置不要求 version 字段。添加其他模型配置不需要新增读取函数。
 
 样例使用供应商标识作为 `settings.json` 的顶层键，保存地址、模型和凭据引用。配置读取函数原样返回这些字段。
 
 ### 开发时加密与解密
 
-`src/config/credentials.ts` 只提供两个同步函数，不读取文件、不保存、不打印：
+`packages/config/src/credentials.ts` 只提供两个同步函数，不读取文件、不保存、不打印：
 
 - `encryptSecret(明文, 加密密钥)`：返回密文字符串。
 - `decryptSecret(密文, 加密密钥)`：返回明文字符串。

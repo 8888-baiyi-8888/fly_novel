@@ -7,11 +7,13 @@
     "paths": {}
   },
   "include": [
-    "*.ts"
+    "*.ts",
+    "adapters/**/*.ts"
   ],
   "exclude": [
-    "tests",
-    "dist",
-    "node_modules"
+    "**/tests/**",
+    "**/dist",
+    "**/.test-dist",
+    "**/node_modules"
   ]
 }

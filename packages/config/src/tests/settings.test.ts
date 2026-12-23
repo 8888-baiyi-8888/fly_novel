@@ -26,7 +26,7 @@ test("普通设置使用固定路径，每次读取配置且不解密凭据", as
   });
   const cwd = process.cwd();
   try {
-    process.chdir(join(APP_HOME, "..", "src"));
+    process.chdir(join(APP_HOME, "..", "packages"));
     assert.deepEqual(await readSettings(), {
       settings,
       credentials: { DEEPSEEK_API_KEY: "test-ciphertext" },

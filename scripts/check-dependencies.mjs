@@ -1,0 +1,125 @@
+import { isBuiltin } from 'node:module'
+import { posix as path, resolve } from 'node:path'
+import { API } from 'typescript/unstable/sync'
+import { SyntaxKind } from 'typescript/unstable/ast'
+import { owner, sources, workspace } from './workspace.mjs'
+
+// 沿用项目编译器解析语法树，覆盖类型导入、再导出和字面量动态加载。
+export function imports(source) {
+  const result = []
+  function visit(node) {
+    let literal = node.moduleSpecifier
+    if (node.kind === SyntaxKind.CallExpression) {
+      const callee = node.expression
+      if (callee.kind === SyntaxKind.ImportKeyword || callee.text === 'require'
+        || (callee.expression?.text === 'require' && callee.name?.text === 'resolve')) {
+        literal = node.arguments[0]
+      }
+    }
+    if (node.kind === SyntaxKind.ExternalModuleReference) literal = node.expression
+    if (node.kind === SyntaxKind.ImportType) literal = node.argument?.literal
+    if (literal && [SyntaxKind.StringLiteral, SyntaxKind.NoSubstitutionTemplateLiteral].includes(literal.kind)) {
+      result.push(literal.text)
+    }
+    node.forEachChild(visit)
+  }
+  visit(source)
+  return result
+}
+
+export function checkCycles(graph) {
+  const visited = new Set()
+  const stack = new Set()
+  function visit(id) {
+    if (stack.has(id)) throw new Error('循环依赖 ' + [...stack, id].join(' -> '))
+    if (visited.has(id)) return
+    stack.add(id)
+    for (const target of graph.get(id) ?? []) visit(target)
+    stack.delete(id)
+    visited.add(id)
+  }
+  for (const id of graph.keys()) visit(id)
+}
+
+// 独立插件与其宿主分别判定。业务模块只能使用资料包，不能加载 Agents。
+function layer(dir) {
+  if (dir.startsWith('packages/harness/plugins/')) return 'plugin'
+  if (dir.startsWith('packages/agents/plugins/')) return 'material'
+  if (dir.startsWith('packages/agents/prompts/')) return 'prompt'
+  return dir.split('/').at(-1)
+}
+
+const allowed = {
+  util: [], config: [], llm: ['util'], contracts: [],
+  plugin: ['util', 'llm', 'plugin'],
+  harness: ['plugin', 'util', 'llm'],
+  material: ['plugin', 'material', 'util', 'llm'],
+  prompt: ['plugin', 'llm', 'util'],
+  'world-init': ['material', 'plugin', 'util', 'llm'],
+  'story-workflow': ['harness', 'material', 'plugin', 'util', 'llm'],
+  'novel-writing': ['world-init', 'story-workflow', 'material', 'plugin', 'llm', 'util'],
+  agents: ['harness', 'material', 'plugin', 'prompt', 'world-init', 'story-workflow', 'novel-writing', 'config', 'llm', 'util'],
+  workbench: ['agents', 'harness', 'material', 'plugin', 'world-init', 'story-workflow', 'novel-writing', 'config', 'llm', 'util'],
+  web: ['contracts'],
+}
+
+export function checkDependencies(packages, files) {
+  const byName = new Map(packages.map(pkg => [pkg.name, pkg]))
+  const graph = new Map()
+  for (const [file, specifiers] of files) {
+    const pkg = owner(packages, file)
+    if (!pkg) throw new Error('未登记工作区 ' + file)
+    const test = file.includes('/tests/')
+    const deps = { ...pkg.dependencies, ...pkg.peerDependencies, ...(test ? pkg.devDependencies : {}) }
+    const fail = (reason, spec) => { throw new Error(file + ' ' + reason + ' ' + spec) }
+    for (const spec of specifiers) {
+      if (spec.startsWith('.')) {
+        const target = path.join(path.dirname(file), spec)
+        if (owner(packages, target) !== pkg) fail('跨包相对路径', spec)
+        if (!test && target.includes('/tests/')) fail('生产代码引用测试', spec)
+        continue
+      }
+      if (isBuiltin(spec)) {
+        if (['web', 'contracts'].includes(layer(pkg.dir))) fail('不允许 Node 内置模块', spec)
+        continue
+      }
+      const name = spec.split('/').slice(0, spec.startsWith('@') ? 2 : 1).join('/')
+      if (name !== pkg.name && !Object.hasOwn(deps, name)) fail('缺少直接依赖', spec)
+      const other = byName.get(name)
+      if (!other) {
+        if (name.startsWith('@fly-novel/')) fail('未登记工作区', spec)
+        continue
+      }
+      if (!Object.hasOwn(other.exports ?? {}, '.' + spec.slice(name.length))) fail('未公开的包入口', spec)
+      if (other === pkg) continue
+      if (deps[name] !== 'workspace:*') fail('需要 workspace:*', spec)
+      const permitted = allowed[layer(pkg.dir)]
+      if (other.dir.startsWith('apps/') || other.dir === 'examples'
+        || (permitted && !permitted.includes(layer(other.dir)))) fail('禁止的依赖方向', spec)
+      if (!test) {
+        if (!graph.has(pkg.name)) graph.set(pkg.name, new Set())
+        graph.get(pkg.name).add(name)
+      }
+    }
+  }
+  checkCycles(graph)
+}
+
+if (import.meta.main) {
+  const api = new API()
+  try {
+    const packages = workspace()
+    const projects = api.updateSnapshot({ openProjects: [resolve('tsconfig.json')] }).getProjects()
+    const files = new Map()
+    for (const file of sources()) {
+      if (!/^(packages|apps|examples)\//.test(file) || !file.endsWith('.ts')) continue
+      const source = projects[0].program.getSourceFile(resolve(file))
+      if (!source) throw new Error('未纳入类型检查 ' + file)
+      files.set(file, imports(source))
+    }
+    checkDependencies(packages, files)
+    console.log('已检查工作区源码及测试', files.size)
+  } finally {
+    api.close()
+  }
+}

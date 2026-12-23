@@ -5,26 +5,67 @@
     "outDir": ".test-dist",
     "declaration": false,
     "paths": {
-      "@fly-novel/subprocess": ["./src/agents/plugins/subprocess/subprocess/index.ts"],
-      "@fly-novel/subprocess-local": ["./src/agents/plugins/subprocess/subprocess-local/index.ts"],
-      "@fly-novel/timeout": ["./src/agents/plugins/subprocess/timeout/index.ts"],
-      "@fly-novel/sandbox": ["./src/agents/plugins/sandbox/sandbox/index.ts"],
-      "@fly-novel/sandbox-policy": ["./src/agents/plugins/sandbox/sandbox-policy/index.ts"],
-      "@fly-novel/session": ["./src/agents/plugins/session/index.ts"],
-      "@fly-novel/fs": ["./src/agents/plugins/fs/fs/index.ts"],
-      "@fly-novel/fs-observation-policy": ["./src/agents/plugins/fs/fs-observation-policy/index.ts"],
-      "@fly-novel/fs-sandbox": ["./src/agents/plugins/fs/fs-sandbox/index.ts"],
-      "@fly-novel/tool-fs": ["./src/agents/plugins/fs/tool-fs/index.ts"],
-      "@fly-novel/tool-fs-search": ["./src/agents/plugins/fs/tool-fs-search/index.ts"],
-      "@fly-novel/llm": ["./src/llm/index.ts"],
-      "@fly-novel/system-prompt": ["./src/agents/plugins/system-prompt/index.ts"],
-      "@fly-novel/skill": ["./src/agents/plugins/skill/index.ts"],
-      "@fly-novel/skill-filesystem": ["./src/agents/plugins/skill-filesystem/index.ts"],
-      "@fly-novel/tool-skill": ["./src/agents/plugins/tool-skill/index.ts"],
-      "@fly-novel/skill-tool-core": ["./src/tools/skill/index.ts"],
-      "@fly-novel/tools": ["./src/agents/plugins/tools/index.ts"],
-      "@fly-novel/subagent": ["./src/agents/plugins/subagent/subagent/index.ts"],
-      "@fly-novel/subagent-in-process-driver": ["./src/agents/plugins/subagent/subagent-in-process-driver/index.ts"]
-    }
-  }
+      "@fly-novel/subprocess": [
+        "./src/agents/plugins/subprocess/subprocess/index.ts"
+      ],
+      "@fly-novel/subprocess-local": [
+        "./src/agents/plugins/subprocess/subprocess-local/index.ts"
+      ],
+      "@fly-novel/timeout": [
+        "./src/agents/plugins/subprocess/timeout/index.ts"
+      ],
+      "@fly-novel/sandbox": [
+        "./src/agents/plugins/sandbox/sandbox/index.ts"
+      ],
+      "@fly-novel/sandbox-policy": [
+        "./src/agents/plugins/sandbox/sandbox-policy/index.ts"
+      ],
+      "@fly-novel/session": [
+        "./src/agents/plugins/session/index.ts"
+      ],
+      "@fly-novel/fs": [
+        "./src/agents/plugins/fs/fs/index.ts"
+      ],
+      "@fly-novel/fs-observation-policy": [
+        "./src/agents/plugins/fs/fs-observation-policy/index.ts"
+      ],
+      "@fly-novel/fs-sandbox": [
+        "./src/agents/plugins/fs/fs-sandbox/index.ts"
+      ],
+      "@fly-novel/tool-fs": [
+        "./src/agents/plugins/fs/tool-fs/index.ts"
+      ],
+      "@fly-novel/tool-fs-search": [
+        "./src/agents/plugins/fs/tool-fs-search/index.ts"
+      ],
+      "@fly-novel/system-prompt": [
+        "./src/agents/plugins/system-prompt/index.ts"
+      ],
+      "@fly-novel/skill": [
+        "./src/agents/plugins/skill/index.ts"
+      ],
+      "@fly-novel/skill-filesystem": [
+        "./src/agents/plugins/skill-filesystem/index.ts"
+      ],
+      "@fly-novel/tool-skill": [
+        "./src/agents/plugins/tool-skill/index.ts"
+      ],
+      "@fly-novel/skill-tool-core": [
+        "./src/tools/skill/index.ts"
+      ],
+      "@fly-novel/tools": [
+        "./src/agents/plugins/tools/index.ts"
+      ],
+      "@fly-novel/subagent": [
+        "./src/agents/plugins/subagent/subagent/index.ts"
+      ],
+      "@fly-novel/subagent-in-process-driver": [
+        "./src/agents/plugins/subagent/subagent-in-process-driver/index.ts"
+      ]
+    },
+    "rootDir": "src"
+  },
+  "include": [
+    "src/**/*.ts"
+  ]
 }

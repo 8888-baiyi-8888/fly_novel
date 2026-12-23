@@ -11,7 +11,7 @@ node --test --test-concurrency=1 .test-dist/app/tests/organization-agent-e2e.tes
 
 双世界走查通过主 Agent 委派组织 Agent，检查组织、关系、已关联人物和地点、未关联成员、成员双向查询、目录登记和更新、跨世界读取拒绝；其他测试覆盖等级过滤、版本冲突、保存结果不确定、恢复及资源释放。固定替身不证明真实模型能够正确规划或选择工具。
 
-按[模型配置说明](../../src/config/README.md)准备 DeepSeek 配置和凭据后，在同一个 PowerShell 窗口执行：
+按[模型配置说明](../../packages/config/README.md)准备 DeepSeek 配置和凭据后，在同一个 PowerShell 窗口执行：
 
 ```powershell
 $env:FLY_NOVEL_REAL_LLM_TEST='1'

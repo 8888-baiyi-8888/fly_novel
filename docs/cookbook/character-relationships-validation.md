@@ -11,7 +11,7 @@ node --test --test-concurrency=1 .test-dist/app/tests/character-relationships-e2
 
 双世界测试检查主 Agent 委派、实际关系文件、两端查询、目录过期、跨世界读取拒绝及旧角色待审候选保留。其他聚焦测试覆盖只读跨模块绑定、身份、恢复、取消、写入结果不确定和资源释放。
 
-准备[模型配置和凭据](../../src/config/README.md)后，可运行真实模型测试：
+准备[模型配置和凭据](../../packages/config/README.md)后，可运行真实模型测试：
 
 ```powershell
 $env:FLY_NOVEL_REAL_LLM_TEST='1'

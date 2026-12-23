@@ -3,18 +3,18 @@
   "compilerOptions": {
     "noEmit": false,
     "outDir": "dist",
-    "paths": {}
+    "paths": {},
+    "rootDir": "src"
   },
   "exclude": [
     "**/node_modules",
     "**/dist",
-    ".test-dist",
-    "src/*/tests/**",
-    "src/llm",
-    "src/harness",
-    "src/util",
+    "**/.test-dist",
+    "**/tests/**",
     "src/agents",
-    "src/tools/skill",
-    "src/agents/plugins/fs/fs-patch"
+    "src/tools/skill"
+  ],
+  "include": [
+    "src/**/*.ts"
   ]
 }

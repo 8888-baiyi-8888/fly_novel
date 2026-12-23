@@ -38,12 +38,18 @@ pnpm run web --config .fly-novel/web.local.json
 
 ## 3. 配置模型（按需）
 
-打开「设置 → 模型凭据」，选择供应商并保存 API Key。目前可分别配置 DeepSeek 和 Qwen。只浏览已有项目时可跳过这一步。Web 的创作流程目前使用 DeepSeek。配置文件格式和终端操作见[模型配置说明](src/config/README.md)。
+打开「设置 → 模型凭据」，选择供应商并保存 API Key。目前可分别配置 DeepSeek 和 Qwen。只浏览已有项目时可跳过这一步。Web 的创作流程目前使用 DeepSeek。配置文件格式和终端操作见[模型配置说明](packages/config/README.md)。
 
 ## 其他启动入口
 
 - **小说终端工作台**：运行 `pnpm run novel-workbench -- --help` 查看用法。打开一本小说时须提供小说目录、世界交付 JSON 和故事运行目录。操作示例见[小说终端工作台](src/app/README.md#小说终端工作台)。
 - **世界初始化完整样例**：运行 `pnpm run world-initialization-full-example`。此入口使用已配置的真实模型，在独立目录保存成果，并模拟用户确认。运行和恢复方式见[世界初始化完整流程样例](src/app/README.md#世界初始化完整流程样例)。
+
+## 本地工作区包
+
+在仓库根目录运行 `pnpm run typecheck` 检查源码和包边界，运行 `pnpm run build:packages` 构建工作区包。各包职责见[架构说明](docs/architecture.md#工作区依赖)。
+
+运行 `pnpm test` 编译并执行自动测试。聚焦检查先运行 `pnpm run build:tests`，再运行 `node scripts/tests.mjs run init-encryption-key`。可传多个路径片段，匹配任一片段的测试文件只收集一次。正式产物检查与真实模型手工命令独立运行。
 
 ## 后续开发计划
 

@@ -3,9 +3,7 @@ import { getAdapterFactory } from "./llm-adapters";
 import { LlmRuntime } from '@fly-novel/llm';
 import { LlmError } from '@fly-novel/llm';
 import type { GenerateOptions, LlmAdapter } from '@fly-novel/llm';
-import { readSettings, readEncryptionKey } from "../config/settings";
-import { decryptSecret } from "../config/credentials";
-import { parseProviderSettings } from "../config/provider-settings";
+import { readSettings, readEncryptionKey, decryptSecret, parseProviderSettings } from "@fly-novel/config";
 
 type ConfiguredLlmParameters = Omit<
   GenerateOptions,

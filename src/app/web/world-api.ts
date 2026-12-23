@@ -13,7 +13,7 @@ import { ChapterBatchError } from './novels/batches.js'
 import { ChapterRevisionConflict } from '../../novel-writing/index.js'
 import { listWebTasks } from './tasks.js'
 import { StorageError, storageAction, type WebStorage } from './storage-settings.js'
-import { ModelCredentialError, readModelCredentials, changeModelCredential } from '../../config/model-credentials.js'
+import { ModelCredentialError, readModelCredentials, changeModelCredential } from '@fly-novel/config'
 import { registeredModelProviders } from '../llm-adapters.js'
 
 const worldApi = /^\/api\/worlds\/([^/]+)(?:\/(resources|initialization|deliveries|story-runs|novels)(?:\/([^/]+))?)?(?:\/(chapters|batches)(?:\/([^/]+))?)?\/?$/

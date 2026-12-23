@@ -1,6 +1,6 @@
 # Fly Novel 第一阶段整体架构与代码布局迁移计划
 
-**总体方案、A～D 和测试分级规则已确认，尚未开始迁移。** 本计划细化[后续开发计划](../development-plan.md)的第一阶段。分析基点为 `feature/agent-workbench` 分支的 `d0ee6b5`。下文的 M1 至 M9 都属于第一阶段，确认后才按顺序执行。现行结构见[项目目录架构](../architecture.md)。
+**总体方案、A～D 和测试分级规则已确认，执行情况见[进度记录](platform-architecture-refactoring-progress.md)。** 本计划细化[后续开发计划](../development-plan.md)的第一阶段。分析基点为 `feature/agent-workbench` 分支的 `d0ee6b5`。下文的 M1 至 M9 都属于第一阶段，按顺序执行。现行结构见[项目目录架构](../architecture.md)。
 
 按三个应用组织入口，保留三个业务模块和全部 42 个现有子包。先拆开通用执行框架与领域注册，再让业务模块提供公开入口，最后把现有应用服务归入工作台，切换 HTTP、终端和浏览器入口。以“同一本小说准备批次、确认、创作、编辑、送评、重开”为贯穿验收场景。
 
@@ -45,7 +45,7 @@
 | [故事运行](../../src/story-workflow/README.md) | 故事与场景管理器、执行权、分批推进、审阅、恢复、结算和回报 | [故事导演运行](../../src/story-workflow/story-runtime/story-director-runtime.ts)与[任务会话](../../src/story-workflow/story-runtime/story-task-session.ts)从 Agents 导入 `Agent` 类型。反向的[导演装配](../../src/app/agents/story-director.ts)依赖故事会话，[场景装配](../../src/app/agents/scene-director.ts)依赖工具恢复。合包前须消除反向类型依赖 |
 | [小说创作](../../src/novel-writing/ARCHITECTURE.md)、[小说工作台](../../src/app/novel-workbench.ts) | 工作区、书名、简介、章节、评估、批次与版本检查。已有 `NovelOperations` | [工作区](../../src/novel-writing/workspace.ts)读取世界交付和正式结算。流程、写作工具、操作 Agent 与 Web/CLI 需要继续共用这套能力 |
 | [Web 服务](../../src/app/web/AGENTS.md)、[浏览器](../../clients/web/README.md) | 本机 HTTP、世界绑定、数据根切换、任务中心、章节创作和编辑 | [服务器入口](../../src/app/web/index.ts)同时管理请求和工作区生命周期。[任务索引](../../src/app/web/tasks.ts)同时判断业务状态和拼接 URL。两端重复定义部分通信类型 |
-| [配置](../../src/config/README.md)、[LLM](../../src/llm/README.md)、[公共工具](../../src/util/README.md) | 本机凭据与配置、适配器路由、通用函数和进程内目录协调 | `APP_HOME` 由当前工作目录确定。模型工厂在应用层。切换启动目录会改变配置、数据和授权根。文件后端与业务存储须加载同一份协调模块 |
+| [配置](../../packages/config/README.md)、[LLM](../../packages/llm/README.md)、[公共工具](../../packages/util/README.md) | 本机凭据与配置、适配器路由、通用函数和进程内目录协调 | `APP_HOME` 由当前工作目录确定。模型工厂在应用层。切换启动目录会改变配置、数据和授权根。文件后端与业务存储须加载同一份协调模块 |
 
 业务数据流与源码依赖分别核对。世界交付快照供故事应用选择并保存副本，小说工作区只读绑定指定交付及故事运行目录。故事正式回报与所引用的场景结算才是写作素材依据。故事业务自身无须为这个顺序引入世界初始化调度依赖。
 
@@ -439,7 +439,7 @@ M7 每次都同步原 HTTP、CLI 或样例的调用点，不在 Workbench 引用
 
 | 对象 | 迁移前后必须一致的事实 |
 | --- | --- |
-| 应用配置 | [APP_HOME](../../src/config/paths.ts) 仍取启动工作目录的 `.fly-novel/`。保留 `settings.json`、`.credentials.json`、`.encryption-key`，不打印内容 |
+| 应用配置 | [APP_HOME](../../packages/config/src/paths.ts) 仍取启动工作目录的 `.fly-novel/`。保留 `settings.json`、`.credentials.json`、`.encryption-key`，不打印内容 |
 | Web 数据根 | [存储设置](../../src/app/web/storage-settings.ts) 保留 `.fly-novel/web-storage.local.json`、显式配置对应的 `.storage.json`、`fly-novel.json` 和 `worlds/`、`story-runs/`、`novels/`。外部绑定仍相对配置文件解析 |
 | 世界与故事 | 任务、候选、发布和交付保持现有身份与版本。保留 `plans/`、`stories/`、故事及场景 Session 绑定、原工具调用和结算回执。Session 不替代业务证据 |
 | 小说 | 保持 `novel.json`、`synopsis.md`、`contents.json`、`chapters/`、待提交记录和批次文件原位。保留旧目录版本的已有读取和写入规则，代码迁移不主动升级记录 |

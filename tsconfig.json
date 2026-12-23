@@ -3,7 +3,6 @@
     "target": "ES2022",
     "module": "NodeNext",
     "rewriteRelativeImportExtensions": true,
-    "rootDir": "src",
     "noEmit": true,
     "strict": true,
     "noImplicitAny": true,
@@ -17,15 +16,33 @@
     "declaration": true,
     "moduleResolution": "NodeNext",
     "paths": {
-      "@fly-novel/subprocess": ["./src/agents/plugins/subprocess/subprocess/index.ts"],
-      "@fly-novel/subprocess-local": ["./src/agents/plugins/subprocess/subprocess-local/index.ts"],
-      "@fly-novel/timeout": ["./src/agents/plugins/subprocess/timeout/index.ts"],
-      "@fly-novel/sandbox": ["./src/agents/plugins/sandbox/sandbox/index.ts"],
-      "@fly-novel/sandbox-policy": ["./src/agents/plugins/sandbox/sandbox-policy/index.ts"],
-      "@fly-novel/fs-observation-policy": ["./src/agents/plugins/fs/fs-observation-policy/index.ts"],
-      "@fly-novel/fs-sandbox": ["./src/agents/plugins/fs/fs-sandbox/index.ts"],
-      "@fly-novel/tool-fs": ["./src/agents/plugins/fs/tool-fs/index.ts"],
-      "@fly-novel/tool-fs-search": ["./src/agents/plugins/fs/tool-fs-search/index.ts"],
+      "@fly-novel/subprocess": [
+        "./src/agents/plugins/subprocess/subprocess/index.ts"
+      ],
+      "@fly-novel/subprocess-local": [
+        "./src/agents/plugins/subprocess/subprocess-local/index.ts"
+      ],
+      "@fly-novel/timeout": [
+        "./src/agents/plugins/subprocess/timeout/index.ts"
+      ],
+      "@fly-novel/sandbox": [
+        "./src/agents/plugins/sandbox/sandbox/index.ts"
+      ],
+      "@fly-novel/sandbox-policy": [
+        "./src/agents/plugins/sandbox/sandbox-policy/index.ts"
+      ],
+      "@fly-novel/fs-observation-policy": [
+        "./src/agents/plugins/fs/fs-observation-policy/index.ts"
+      ],
+      "@fly-novel/fs-sandbox": [
+        "./src/agents/plugins/fs/fs-sandbox/index.ts"
+      ],
+      "@fly-novel/tool-fs": [
+        "./src/agents/plugins/fs/tool-fs/index.ts"
+      ],
+      "@fly-novel/tool-fs-search": [
+        "./src/agents/plugins/fs/tool-fs-search/index.ts"
+      ],
       "@fly-novel/fs-local": [
         "./src/agents/plugins/fs/fs-local/index.ts"
       ],
@@ -36,7 +53,7 @@
         "./src/agents/plugins/fs/fs/index.ts"
       ],
       "@fly-novel/llm": [
-        "./src/llm/index.ts"
+        "./packages/llm/index.ts"
       ],
       "@fly-novel/session": [
         "./src/agents/plugins/session/index.ts"
@@ -96,7 +113,7 @@
         "./src/agents/world-initialization-main-agent/plugins/system-prompt/index.ts"
       ],
       "@fly-novel/util": [
-        "./src/util/index.ts"
+        "./packages/util/index.ts"
       ],
       "@fly-novel/agents": [
         "./src/agents/index.ts"
@@ -121,15 +138,23 @@
       ],
       "@fly-novel/tool-subagent": [
         "./src/agents/plugins/subagent/tool-subagent/index.ts"
+      ],
+      "@fly-novel/subagent-fork-in-process": [
+        "./src/agents/plugins/subagent/subagent-fork-in-process/index.ts"
+      ],
+      "@fly-novel/config": [
+        "./packages/config/src/index.ts"
       ]
     }
   },
   "include": [
-    "src/**/*.ts"
+    "src/**/*.ts",
+    "packages/**/*.ts",
+    "tests/**/*.ts"
   ],
   "exclude": [
     "**/node_modules",
     "**/dist",
-    ".test-dist"
+    "**/.test-dist"
   ]
 }

@@ -26,6 +26,9 @@ importers:
       '@fly-novel/character-system-prompt':
         specifier: workspace:*
         version: link:src/agents/character/plugins/system-prompt
+      '@fly-novel/config':
+        specifier: workspace:*
+        version: link:packages/config
       '@fly-novel/director-system-prompt':
         specifier: workspace:*
         version: link:src/agents/director/plugins/system-prompt
@@ -46,7 +49,7 @@ importers:
         version: link:src/agents/plugins/initial-situation
       '@fly-novel/llm':
         specifier: workspace:*
-        version: link:src/llm
+        version: link:packages/llm
       '@fly-novel/map':
         specifier: workspace:*
         version: link:src/agents/plugins/map
@@ -97,7 +100,7 @@ importers:
         version: link:src/agents/plugins/tools
       '@fly-novel/util':
         specifier: workspace:*
-        version: link:src/util
+        version: link:packages/util
       '@fly-novel/world-basics-system-prompt':
         specifier: workspace:*
         version: link:src/agents/world-basics/plugins/system-prompt
@@ -154,6 +157,19 @@ importers:
         specifier: ^7.0.2
         version: 7.0.2
 
+  packages/config: {}
+
+  packages/llm:
+    dependencies:
+      '@deepseek-ai/cordis':
+        specifier: ^4.0.2
+        version: 4.0.2
+      '@fly-novel/util':
+        specifier: workspace:*
+        version: link:../util
+
+  packages/util: {}
+
   src/agents:
     dependencies:
       '@deepseek-ai/cordis':
@@ -173,7 +189,7 @@ importers:
         version: link:director/plugins/system-prompt
       '@fly-novel/llm':
         specifier: workspace:*
-        version: link:../llm
+        version: link:../../packages/llm
       '@fly-novel/sandbox-policy':
         specifier: workspace:*
         version: link:plugins/sandbox/sandbox-policy
@@ -218,7 +234,7 @@ importers:
         version: link:plugins/tools
       '@fly-novel/util':
         specifier: workspace:*
-        version: link:../util
+        version: link:../../packages/util
       '@fly-novel/world-basics-system-prompt':
         specifier: workspace:*
         version: link:world-basics/plugins/system-prompt
@@ -291,7 +307,7 @@ importers:
         version: link:../tools
       '@fly-novel/util':
         specifier: workspace:*
-        version: link:../../../util
+        version: link:../../../../packages/util
       yaml:
         specifier: ^2.9.1
         version: 2.9.1
@@ -309,10 +325,10 @@ importers:
         version: link:../fs-patch
       '@fly-novel/llm':
         specifier: workspace:*
-        version: link:../../../../llm
+        version: link:../../../../../packages/llm
       '@fly-novel/util':
         specifier: workspace:*
-        version: link:../../../../util
+        version: link:../../../../../packages/util
 
   src/agents/plugins/fs/fs-local:
     dependencies:
@@ -330,7 +346,7 @@ importers:
         version: link:../fs-patch
       '@fly-novel/util':
         specifier: workspace:*
-        version: link:../../../../util
+        version: link:../../../../../packages/util
       chokidar:
         specifier: 5.0.0
         version: 5.0.0
@@ -431,7 +447,7 @@ importers:
         version: link:../tools
       '@fly-novel/util':
         specifier: workspace:*
-        version: link:../../../util
+        version: link:../../../../packages/util
       yaml:
         specifier: ^2.9.1
         version: 2.9.1
@@ -452,7 +468,7 @@ importers:
         version: link:../tools
       '@fly-novel/util':
         specifier: workspace:*
-        version: link:../../../util
+        version: link:../../../../packages/util
       yaml:
         specifier: ^2.9.1
         version: 2.9.1
@@ -467,7 +483,7 @@ importers:
         version: 4.0.2
       '@fly-novel/llm':
         specifier: workspace:*
-        version: link:../../../llm
+        version: link:../../../../packages/llm
       '@fly-novel/session':
         specifier: workspace:*
         version: link:../session
@@ -504,7 +520,7 @@ importers:
         version: link:../tools
       '@fly-novel/util':
         specifier: workspace:*
-        version: link:../../../util
+        version: link:../../../../packages/util
       yaml:
         specifier: ^2.9.1
         version: 2.9.1
@@ -525,7 +541,7 @@ importers:
         version: link:../tools
       '@fly-novel/util':
         specifier: workspace:*
-        version: link:../../../util
+        version: link:../../../../packages/util
       yaml:
         specifier: ^2.9.1
         version: 2.9.1
@@ -537,7 +553,7 @@ importers:
     dependencies:
       '@fly-novel/llm':
         specifier: workspace:*
-        version: link:../../../../llm
+        version: link:../../../../../packages/llm
 
   src/agents/plugins/sandbox/sandbox-policy:
     dependencies:
@@ -552,7 +568,7 @@ importers:
     dependencies:
       '@fly-novel/llm':
         specifier: workspace:*
-        version: link:../../../llm
+        version: link:../../../../packages/llm
 
   src/agents/plugins/session-persistence:
     dependencies:
@@ -612,7 +628,7 @@ importers:
     dependencies:
       '@fly-novel/llm':
         specifier: workspace:*
-        version: link:../../../../llm
+        version: link:../../../../../packages/llm
       '@fly-novel/subagent':
         specifier: workspace:*
         version: link:../subagent
@@ -701,13 +717,13 @@ importers:
         version: 4.0.2
       '@fly-novel/llm':
         specifier: workspace:*
-        version: link:../../../llm
+        version: link:../../../../packages/llm
       '@fly-novel/session':
         specifier: workspace:*
         version: link:../session
       '@fly-novel/util':
         specifier: workspace:*
-        version: link:../../../util
+        version: link:../../../../packages/util
 
   src/agents/plugins/world-development:
     dependencies:
@@ -722,7 +738,7 @@ importers:
         version: link:../tools
       '@fly-novel/util':
         specifier: workspace:*
-        version: link:../../../util
+        version: link:../../../../packages/util
       yaml:
         specifier: ^2.9.1
         version: 2.9.1
@@ -743,7 +759,7 @@ importers:
         version: link:../tools
       '@fly-novel/util':
         specifier: workspace:*
-        version: link:../../../util
+        version: link:../../../../packages/util
       yaml:
         specifier: ^2.9.1
         version: 2.9.1
@@ -769,15 +785,6 @@ importers:
         specifier: workspace:*
         version: link:../../../plugins/system-prompt
 
-  src/llm:
-    dependencies:
-      '@deepseek-ai/cordis':
-        specifier: ^4.0.2
-        version: 4.0.2
-      '@fly-novel/util':
-        specifier: workspace:*
-        version: link:../util
-
   src/tools/skill:
     dependencies:
       '@fly-novel/skill':
@@ -786,8 +793,6 @@ importers:
       '@fly-novel/tools':
         specifier: workspace:*
         version: link:../../agents/plugins/tools
-
-  src/util: {}
 
 packages:
 

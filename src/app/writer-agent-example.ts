@@ -1,7 +1,6 @@
 import { ChatOpenAI } from "@langchain/openai";
 import { WriterAgent } from "@fly-novel/agents";
-import { decryptSecret } from "../config/credentials";
-import { readEncryptionKey, readSettings } from "../config/settings";
+import { decryptSecret, readEncryptionKey, readSettings } from "@fly-novel/config";
 
 interface ModelSettings {
   readonly baseURL: string;

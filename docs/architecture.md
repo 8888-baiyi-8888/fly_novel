@@ -1,6 +1,6 @@
-#初始化任务、第一版判断和只读恢复编排由可信应用入口统一装配；业务 Session 标识通过世界和主 Agent 身份派生为持久化标识。入口核对讨论前的第一版成果版本，用户审阅及发布动作不提供给模型工具。具体行为和资源归属见[应用说明](../src/app/README.md)。
+# 项目目录架构
 
- 项目目录架构
+初始化任务、第一版判断和只读恢复编排由可信应用入口统一装配；业务 Session 标识通过世界和主 Agent 身份派生为持久化标识。入口核对讨论前的第一版成果版本，用户审阅及发布动作不提供给模型工具。具体行为和资源归属见[应用说明](../src/app/README.md)。
 
 本文用于开发时查阅项目根目录下各一级目录和文件的用途。目录内部的结构与细节由各目录自己的文档说明。
 
@@ -16,7 +16,9 @@ Story Workflow 的 Scene Runtime 提供已保存场景的独立启动和状态�
 
 | 目录或文件 | 用途 |
 | --- | --- |
-| `src/` | 项目源码与所属模块的测试，包含应用入口、配置管理、Agent 和工具。详见[源码目录说明](../src/README.md)。 |
+| [packages](../packages/AGENTS.md) | 共享能力和独立工作区包。 |
+| [scripts](../scripts/AGENTS.md) | 工作区依赖校验与测试发现。 |
+| `src/` | 项目源码与所属模块的测试，包含应用入口、Agent 和工具。详见[源码目录说明](../src/README.md)。 |
 | `clients/` | 小说工作台的客户端，浏览器端的应用接入边界见 [Web 工作台说明](../clients/web/README.md)。 |
 | `src/agents/` | Harness 按 Agent 隔离插件服务；文件后端、观察策略与修改策略由可信调用方显式装配。[人物包](../src/agents/plugins/character/README.md)、[地图包](../src/agents/plugins/map/README.md)、[组织包](../src/agents/plugins/organization/README.md)、[历史包](../src/agents/plugins/history/README.md)、[初始局势包](../src/agents/plugins/initial-situation/README.md)、[世界发展规划包](../src/agents/plugins/world-development/README.md)和[世界专有内容包](../src/agents/plugins/world-specific/README.md)提供相应业务格式、存储、查询与工具。世界初始化入口和 Session 装配见[应用说明](../src/app/README.md)和 [Agent 包说明](../src/agents/README.md)。 |
 | `src/world-init/` | 世界初始化业务能力的源码归属，包含世界工作区配置、进程内身份占用及资料目录服务。应用入口为主子 Agent 绑定目录权限，见[模块说明](../src/world-init/README.md)和[应用说明](../src/app/README.md)。 |
@@ -39,3 +41,9 @@ Story Workflow 的 Scene Runtime 提供已保存场景的独立启动和状态�
 | [tsconfig.json](../tsconfig.json) | TypeScript 基础配置，供编辑器和源码、测试的类型检查使用，默认不生成编译产物。 |
 | [tsconfig.build.json](../tsconfig.build.json) | 应用正式构建配置，继承基础配置，将应用编译到 `dist/`，排除测试和独立包源码。 |
 | [tsconfig.test.json](../tsconfig.test.json) | 测试编译配置，继承基础配置，将源码与测试编译到 `.test-dist/`。 |
+
+## 工作区依赖
+
+[工具包](../packages/util/README.md)只提供基础能力。文件后端和业务存储通过同一包入口共享进程内目录协调。模型适配和路由由 [LLM](../packages/llm/README.md) 提供，依赖 Util。独立的[配置包](../packages/config/README.md)按进程启动目录定位本机配置。调用方组合模型和配置，LLM 不读取本机凭据。
+
+应用可依赖能力包，包不得依赖应用。工作区直接依赖在消费方声明，类型与运行时导入使用目标包显式公开的入口。禁止跨包相对路径、内部路径和循环。根类型检查从源码解析，子包产物按依赖顺序构建。依赖检查按最近清单区分宿主和嵌套插件，覆盖迁入工作区新布局的代码。

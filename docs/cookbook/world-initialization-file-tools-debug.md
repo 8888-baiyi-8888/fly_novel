@@ -5,7 +5,7 @@
 ## 准备
 
 1. 在 VS Code 中打开项目根目录，安装项目依赖：`pnpm install`。
-2. 按[配置模块说明](../../src/config/README.md)准备本机 DeepSeek 模型配置、加密凭据和密钥；不要把真实密钥放入仓库文件。
+2. 按[配置模块说明](../../packages/config/README.md)准备本机 DeepSeek 模型配置、加密凭据和密钥；不要把真实密钥放入仓库文件。
 3. 程序首次运行时会创建 `tmp/world-initialization-files-debug/draft/` 和 `tmp/world-initialization-files-debug/confirmed/`。已有文件不会被初始化程序覆盖；如果希望测试读取已确认资料，可在 `confirmed/` 下自行创建测试文本。
 
 `tmp/world-initialization-files-debug/` 是读取视图，`draft/` 是主 Agent 的可修改目录，`confirmed/` 用于测试只读资料。子 Agent 只能读取和搜索。若项目位于系统临时目录，已确认资料根可能与上游临时可写根重叠，程序会拒绝启动；请将项目放在非系统临时目录。

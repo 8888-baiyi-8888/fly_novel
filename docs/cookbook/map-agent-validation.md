@@ -11,7 +11,7 @@ node --test .test-dist/app/tests/map-agent-e2e.test.js .test-dist/app/tests/map-
 
 双世界用例通过主 Agent 将修仙世界和城邦群分别委派给地图 Agent，检查同名地点、按 ID 读取、逐层坐标、连通创建与版本覆盖、留白、成果登记和跨世界读取拒绝。其他用例覆盖身份占用、会话恢复、取消、目录不可用、过期版本和写入结果不确定。替身的预设调用不证明真实模型会正确规划。
 
-真实模型检查前按[配置说明](../../src/config/README.md)准备 DeepSeek 配置、加密凭据和密钥，确认网络可访问模型服务。在同一个 PowerShell 窗口执行：
+真实模型检查前按[配置说明](../../packages/config/README.md)准备 DeepSeek 配置、加密凭据和密钥，确认网络可访问模型服务。在同一个 PowerShell 窗口执行：
 
 ```powershell
 $env:FLY_NOVEL_REAL_LLM_TEST='1'

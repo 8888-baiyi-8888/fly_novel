@@ -1,7 +1,6 @@
 import { createInterface } from "node:readline";
 import { Writable } from "node:stream";
-import { decryptSecret, encryptSecret } from "../config/credentials";
-import { readEncryptionKey } from "../config/settings";
+import { decryptSecret, encryptSecret, readEncryptionKey } from "@fly-novel/config";
 
 /** 独立开发入口：不接受命令行中的明文密钥，避免进入 shell 历史和进程参数。 */
 async function main(): Promise<void> {

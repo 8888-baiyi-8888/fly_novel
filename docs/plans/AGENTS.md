@@ -5,3 +5,4 @@
 ## 仓库结构
 
 - [整体架构与代码布局迁移计划](platform-architecture-refactoring.md) 说明第一阶段的包边界、迁移对照、提交顺序、回归与回退。
+- [第一阶段架构迁移进度](platform-architecture-refactoring-progress.md) 记录提交、验收结果和接续任务。

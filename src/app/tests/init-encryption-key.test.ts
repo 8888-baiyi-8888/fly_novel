@@ -11,15 +11,14 @@ async function temporaryHome(t: TestContext): Promise<string> {
     assert.equal(dirname(resolve(directory)), resolve(tmpdir()));
     await rm(directory, { recursive: true, force: true });
   });
-  return join(directory, "app-home");
+  return join(directory, ".fly-novel");
 }
 
 function initialize(home: string) {
-  // 在独立子进程加载入口前替换 CommonJS 路径导出，避免访问真实 APP_HOME。
-  return spawnSync(process.execPath, ["-e",
-    "require(process.argv[1]).APP_HOME = process.argv[2]; require(process.argv[3]);",
-    require.resolve("../../config/paths"), home,
-    require.resolve("../init-encryption-key")], { encoding: "utf8" });
+  // 在独立工作目录启动，覆盖真实 APP_HOME 解析并隔离本机配置。
+  return spawnSync(process.execPath, [require.resolve("../init-encryption-key")], {
+    cwd: dirname(home), encoding: "utf8",
+  });
 }
 
 test("首次初始化创建目录及合法的 32 字节密钥，不输出密钥或创建凭据", async (t) => {

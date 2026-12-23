@@ -132,7 +132,7 @@
 
 `world-initialization-files-debug.ts` 使用受控测试工作区和真实模型交互调试文件、搜索及委派工具，显示主 Agent 的工具调用；启动方式、测试任务和目录边界见[文件工具调试指南](../../docs/cookbook/world-initialization-file-tools-debug.md)。
 
-`writer-agent-example.ts` 使用本地模型及凭据配置调用写作 Agent；运行前按[配置模块说明](../config/README.md)准备配置和凭据，也可用命令行参数选择 `settings.json` 中的提供商：
+`writer-agent-example.ts` 使用本地模型及凭据配置调用写作 Agent；运行前按[配置模块说明](../../packages/config/README.md)准备配置和凭据，也可用命令行参数选择 `settings.json` 中的提供商：
 
 ```bash
 pnpm run writer-agent-example [provider]
@@ -152,7 +152,7 @@ pnpm run writer-agent-example [provider]
 
 ## 世界初始化完整流程样例
 
-在仓库根目录运行 `pnpm run world-initialization-full-example`。样例使用本机 DeepSeek 配置及真实模型，在新的 `tmp/world-initialization-example-*` 目录保存世界、Session、候选、报告和交付；成功或失败均保留目录。模型调用会发送示例世界构想、提示词、工具定义及相关成果，并可能产生费用。模型和凭据的配置见[配置说明](../config/README.md)。
+在仓库根目录运行 `pnpm run world-initialization-full-example`。样例使用本机 DeepSeek 配置及真实模型，在新的 `tmp/world-initialization-example-*` 目录保存世界、Session、候选、报告和交付；成功或失败均保留目录。模型调用会发送示例世界构想、提示词、工具定义及相关成果，并可能产生费用。模型和凭据的配置见[配置说明](../../packages/config/README.md)。
 
 样例流程和可修改的用户输入字符串位于 [world-initialization-full-example.ts](world-initialization-full-example.ts)。它装配主 Agent 和现有专用 Agent，根据构想生成第一版，展示总览及已登记成果的正文，对总览开展局部讨论，检查并展示候选及影响范围，模拟确认后受控发布并生成最终交付。用户确认在此样例中全部由字符串模拟，不能视为真实用户审阅；确认字符串不匹配预设值时流程停止。目录不保证包含所有成果，实际完成程度、模型输出和未覆盖范围需人工核查。
 
@@ -204,7 +204,7 @@ pnpm run world-initialization-full-example -- --resume "D:\路径\world-initiali
 
 ## 小说终端工作台
 
-先用 `pnpm run novel-workbench -- --help` 查看命令。构建后可直接运行应用入口，按顺序传入现有小说目录、世界交付 JSON、故事演绎运行目录和命令。新书可使用空目录。生成与 Agent 命令使用[本机模型配置](../config/README.md)，阅读和人工确认命令可直接运行。
+先用 `pnpm run novel-workbench -- --help` 查看命令。构建后可直接运行应用入口，按顺序传入现有小说目录、世界交付 JSON、故事演绎运行目录和命令。新书可使用空目录。生成与 Agent 命令使用[本机模型配置](../../packages/config/README.md)，阅读和人工确认命令可直接运行。
 
 | 命令 | 操作 |
 | --- | --- |

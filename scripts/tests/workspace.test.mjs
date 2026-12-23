@@ -1,0 +1,71 @@
+import assert from 'node:assert/strict'
+import { spawnSync } from 'node:child_process'
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { dirname, join, resolve } from 'node:path'
+import { tmpdir } from 'node:os'
+import { test } from 'node:test'
+import { checkOutput } from '../workspace.mjs'
+import { checkDependencies } from '../check-dependencies.mjs'
+import { verifyTests } from '../tests.mjs'
+
+function fixture(t) {
+  const root = mkdtempSync(join(tmpdir(), 'fly-workspace-'))
+  t.after(() => rmSync(root, { recursive: true, force: true }))
+  return (file, content = '') => {
+    const full = join(root, file)
+    mkdirSync(dirname(full), { recursive: true })
+    writeFileSync(full, content)
+    return root
+  }
+}
+
+test('分级编译与聚焦发现覆盖包根、嵌套插件、深层模块和根端到端用例', t => {
+  const put = fixture(t)
+  const root = put('pnpm-workspace.yaml', 'packages: [packages/*, packages/*/plugins/*]')
+  put('tsconfig.json', JSON.stringify({ compilerOptions: { module: 'NodeNext', types: [] } }))
+  put('packages/a/package.json', '{"name":"a"}')
+  put('packages/a/plugins/b/package.json', '{"name":"b"}')
+  const dirs = ['packages/a', 'packages/a/plugins/b', 'packages/a/src/world', 'packages/a/src/world/creator', '.']
+  dirs.forEach((dir, i) => put(dir + '/tests/sample' + i + '.test.ts', 'console.log("file-' + i + '")'))
+  put('packages/a/tests/fixture.ts')
+  put('packages/a/tests/network.manual.ts', 'throw Error()')
+  const run = (...args) => {
+    const env = { ...process.env }
+    delete env.NODE_TEST_CONTEXT
+    const child = spawnSync(process.execPath, [resolve('scripts/tests.mjs'), ...args], { cwd: root, encoding: 'utf8', env })
+    assert.equal(child.status, 0, child.stdout + child.stderr)
+    return child.stdout
+  }
+  run('build')
+  const all = run('run')
+  dirs.forEach((_, i) => assert.equal(all.split('file-' + i).length, 2, all))
+  const focused = run('run', 'sample3')
+  assert.match(focused, /file-3/)
+  assert.doesNotMatch(focused, /file-[0124]/)
+})
+
+test('漏收、重复收集和正式产物污染均能定位', t => {
+  assert.throws(() => verifyTests(['a', 'b'], ['a']), /未收集 b/)
+  assert.throws(() => verifyTests(['a'], ['a', 'a']), /重复收集 a/)
+  const put = fixture(t)
+  const root = put('dist/src/tests/fixture.js.map')
+  assert.throws(() => checkOutput(join(root, 'dist')), /包含测试文件/)
+  checkOutput(join(root, 'empty'))
+})
+
+test('独立插件按自己的清单检查方向、显式入口、跨包相对路径、直接依赖及环', () => {
+  const pkg = dir => ({ dir: 'packages/' + dir, name: dir.split('/').at(-1), exports: { '.': {} } })
+  const a = pkg('harness/plugins/a')
+  const b = pkg('harness/plugins/b')
+  const host = pkg('harness')
+  const all = [a, b, host]
+  const check = (...specs) => checkDependencies(all, [[a.dir + '/index.ts', specs]])
+  assert.throws(() => check('b'), /缺少直接依赖/)
+  assert.throws(() => check('../b/index.js'), /跨包相对路径/)
+  a.dependencies = { b: 'workspace:*', harness: 'workspace:*' }
+  check('b')
+  assert.throws(() => check('b/private'), /未公开/)
+  assert.throws(() => check('harness'), /禁止的依赖方向/)
+  b.dependencies = { a: 'workspace:*' }
+  assert.throws(() => checkDependencies(all, [[a.dir + '/index.ts', ['b']], [b.dir + '/index.ts', ['a']]]), /循环依赖/)
+})

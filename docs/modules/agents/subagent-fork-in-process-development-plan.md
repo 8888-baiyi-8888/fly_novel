@@ -66,7 +66,7 @@ Spawn 适合任务说明本身包含所需上下文的子任务；Fork 面向需
 1. [AgentInstance.run](../../../src/agents/core/agent.ts)将输入交给本实例 Context 中的 Agent Loop。标准 [AgentLoopRuntime](../../../src/agents/plugins/loop/agent-loop-runtime.ts)持有一个私有 `session`：普通初始化时通过当前 Agent 的 `ctx.sessions.create()` 新建；它把请求排队执行，为每轮追加 `turn/start`，结束时追加 `turn/end`，成功、取消、错误和达到 Step 上限均有不同结束原因。Session Manager 可以管理多个 Session，`list()` 返回实例列表；仅凭列表顺序不能作为通用的活动 Loop Session 契约。
 2. [Session.append / read](../../../src/agents/plugins/session/session.ts)以当前事件数量生成从零开始的连续 `seq`，写入时深复制并冻结事件；`read()` 返回新的数组，但数组中的事件是冻结的既有快照。`Session` 初始化 seed 时检查从零连续的序号，深复制并冻结，再调用 `deriveMessages()`。这证明了序号和消息配对检查的具体行为，不能据此声称 seed 已完整验证所有轮次不变量。
 3. `deriveMessages()` 从事件构造模型消息：只保留最新系统消息并放在最前，其余用户、助手及工具结果消息按顺序保留；工具执行记录等非消息事件不直接进入模型消息。它拒绝缺少结果、错配或重复的工具调用结果。Loop 每个 Step 重新组装自身系统提示并追加系统消息，再把 `deriveMessages()` 的结果送入模型。因此种入父历史后子提示词如何影响最终模型上下文，需要结合实际初始化和运行验证，不能简单认为父系统消息永远生效。
-4. Loop 将模型完成块中的 `replayState` 写入助手消息来源；[LLM Runtime](../../../src/llm/runtime.ts)向适配器分发前，若历史消息来源 Provider 对应的适配器实例与当前适配器不同，会移除该消息的私有 `replayState`。这是现有路由处理，不代表不同供应商、模型或工具历史在 Fork 中已经过兼容性验证。
+4. Loop 将模型完成块中的 `replayState` 写入助手消息来源；[LLM Runtime](../../../packages/llm/runtime.ts)向适配器分发前，若历史消息来源 Provider 对应的适配器实例与当前适配器不同，会移除该消息的私有 `replayState`。这是现有路由处理，不代表不同供应商、模型或工具历史在 Fork 中已经过兼容性验证。
 5. 持久化恢复路径读取同一 Session 的存储事件，对中断轮次补充必要的收尾记录后，以 seed 建立 Session，并由 Loop 根据 `turn/start` 的最大轮次继续编号；这不同于从父会话复制历史创建另一个独立子会话。[恢复测试](../../../src/agents/tests/agent-loop-persistence.test.ts)和[中断恢复测试](../../../src/agents/tests/agent-loop-interrupted.test.ts)覆盖这条恢复路径，不能把它当作 Fork 已可用的证据。
 
 #### 本项目：委派调用链与缺口
