@@ -1,5 +1,5 @@
 import { defineTool } from '@fly-novel/tools'
-import type { SubmitNovelSynopsis } from '../../novel-writing/synopsis/index.js'
+import type { SubmitNovelSynopsis } from '@fly-novel/novel-writing'
 
 /** 将写作 Agent 的简介提交绑定到本次任务。 */
 export function createSubmitSynopsisTool(submitSynopsis: SubmitNovelSynopsis) {

@@ -1,6 +1,6 @@
 import { defineTool } from '@fly-novel/tools'
 import { z } from 'zod'
-import type { NovelOperations } from '../../novel-writing/index.js'
+import type { NovelOperations } from '@fly-novel/novel-writing'
 
 const empty = z.object({}).strict()
 

@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { LlmAdapter, type GenerateOptions, type StreamChunk, type ToolCallId } from '@fly-novel/llm'
-import configured = require('../../app/call-llm.js')
-import { generateNovelTitle } from '../../app/novel-writing.js'
-import type { NovelWorkspaceReader } from '../index.js'
+import configured = require('../../call-llm.js')
+import { generateNovelTitle } from '../../novel-writing.js'
+import type { NovelWorkspaceReader } from '@fly-novel/novel-writing'
 
 const workspace: NovelWorkspaceReader = {
   async readNovelFile() { throw new Error('测试工作区尚无小说文件') },

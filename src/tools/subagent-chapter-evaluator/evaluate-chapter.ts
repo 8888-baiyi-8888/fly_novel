@@ -1,8 +1,13 @@
 import { chapterEvaluatorPreset } from '@fly-novel/agents'
 import type { Agent } from '@fly-novel/harness'
 import { defineTool } from '@fly-novel/tools'
-import { assertChapterBodyFormat, normalizeChapterDraft, parseChapterEvaluation } from '../../novel-writing/chapter/index.js'
-import type { ChapterEvaluation, ChapterMaterial } from '../../novel-writing/chapter/index.js'
+import {
+  assertChapterBodyFormat,
+  normalizeChapterDraft,
+  parseChapterEvaluation,
+  type ChapterEvaluation,
+  type ChapterMaterial,
+} from '@fly-novel/novel-writing'
 
 /** 绑定写作 Agent 和本章素材，将模型送审的确切版本交给专用子 Agent。 */
 export function createEvaluateChapterTool(writer: Agent, material: ChapterMaterial, record: (report: ChapterEvaluation) => void) {

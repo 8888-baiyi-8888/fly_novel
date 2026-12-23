@@ -5,8 +5,8 @@ import { setTimeout as delay } from 'node:timers/promises'
 import { test } from 'node:test'
 import configured = require('../call-llm.js')
 import { openNovelWorkbench } from '../novel-workbench.js'
-import { openNovelWorkspace } from '../../novel-writing/index.js'
-import { fixture, settleStory } from '../../novel-writing/tests/workspace-fixture.js'
+import { openNovelWorkspace } from '@fly-novel/novel-writing'
+import { fixture, settleStory } from './writing/workspace-fixture.js'
 import { WebChapterBatches } from '../web/novels/batches.js'
 import { WebChapterModel } from './web-chapter-model.js'
 

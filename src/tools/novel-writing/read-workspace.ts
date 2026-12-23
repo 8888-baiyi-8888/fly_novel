@@ -1,5 +1,5 @@
 import { defineTool } from '@fly-novel/tools'
-import type { NovelWorkspaceReader } from '../../novel-writing/index.js'
+import type { NovelWorkspaceReader } from '@fly-novel/novel-writing'
 
 /** 将读取工具绑定到可信应用打开的工作区。 */
 export function createNovelWorkspaceReadTool(workspace: NovelWorkspaceReader) {

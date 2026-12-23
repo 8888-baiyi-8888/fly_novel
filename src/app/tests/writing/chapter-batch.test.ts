@@ -3,8 +3,8 @@ import { randomUUID } from 'node:crypto'
 import { test } from 'node:test'
 import type { TestContext } from 'node:test'
 import { LlmAdapter, type GenerateOptions, type StreamChunk, type ToolCallId } from '@fly-novel/llm'
-import configured = require('../../app/call-llm.js')
-import { advanceChapterBatch, confirmChapterBatch, inspectChapterBatch, openNovelWorkspace, prepareChapterBatch } from '../../app/novel-writing.js'
+import configured = require('../../call-llm.js')
+import { advanceChapterBatch, confirmChapterBatch, inspectChapterBatch, openNovelWorkspace, prepareChapterBatch } from '../../novel-writing.js'
 import { fixture, settleStory } from './workspace-fixture.js'
 
 const styles = ['节奏克制的白描', '多视角悬疑']

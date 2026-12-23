@@ -1,8 +1,8 @@
-# src/novel-writing 目录说明
+# 小说创作源码 目录说明
 
-实现或调整小说工作区、写作流程、章节草稿和评估委派前，先阅读[小说写作架构](ARCHITECTURE.md)。变更工作区绑定、模块职责、依赖方向或草稿与评估的对应关系时，同步更新架构说明。
+实现或调整小说工作区、写作流程、章节草稿和评估委派前，先阅读[小说写作架构](../ARCHITECTURE.md)。变更工作区绑定、模块职责、依赖方向或草稿与评估的对应关系时，同步更新架构说明。
 
-模块开发顺序和逐项验收条件见[小说写作开发计划](../../docs/workflows/novel-writing/novel-writing-development-plan.md)。
+模块开发顺序和逐项验收条件见[小说写作开发计划](../../../docs/workflows/novel-writing/novel-writing-development-plan.md)。
 
 ## 开发要求
 
@@ -12,7 +12,7 @@
 
 ## 仓库结构
 
-- [`ARCHITECTURE.md`](ARCHITECTURE.md) 记录功能实现逻辑和代码布局。
+- [`ARCHITECTURE.md`](../ARCHITECTURE.md) 记录功能实现逻辑和代码布局。
 - `index.ts` 导出小说工作区入口和公共类型。
 - `types.ts` 定义工作区绑定、小说状态和读写接口。
 - `workspace.ts` 绑定三个位置、读取素材并约束小说文件读写。
@@ -22,4 +22,3 @@
 - `title/` 管理一次题目任务的书名提交及校验。
 - `synopsis/` 管理简介生成、提交校验及已保存简介的读取。
 - `chapter/` 提供章节素材读取、草稿提交、评估版本校验、文件保存及中断核查。
-- `tests/` 验证工作区、小说创建、章节行为及批次确认和恢复。

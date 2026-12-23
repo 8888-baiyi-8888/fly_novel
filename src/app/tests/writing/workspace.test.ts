@@ -5,9 +5,9 @@ import { test } from 'node:test'
 import type { TestContext } from 'node:test'
 import fs = require('node:fs/promises')
 import { LlmAdapter, type GenerateOptions, type StreamChunk, type ToolCallId } from '@fly-novel/llm'
-import configured = require('../../app/call-llm.js')
-import { createWriterAgent } from '../../app/agents/writer.js'
-import { createNovel, generateNovelSynopsis, openNovelWorkspace, readNovelSynopsis } from '../../app/novel-writing.js'
+import configured = require('../../call-llm.js')
+import { createWriterAgent } from '../../agents/writer.js'
+import { createNovel, generateNovelSynopsis, openNovelWorkspace, readNovelSynopsis } from '../../novel-writing.js'
 
 import { fixture } from './workspace-fixture.js'
 

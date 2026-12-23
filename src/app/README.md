@@ -174,7 +174,7 @@ pnpm run world-initialization-full-example -- --resume "D:\路径\world-initiali
 
 可信应用通过 [`openNovelWorkspace`](novel-writing.ts) 绑定三个现有位置，分别传入 `novelDirectory`、`worldDeliveryPath` 和 `storyRunDirectory`。新小说可使用预先建立的空目录。相对路径以调用进程的当前目录解析。故事运行目录使用既有的 `plans/` 和 `stories/` 布局。
 
-对已绑定工作区调用 `readWorld()`、`readSettledStories()` 或 `readNovelFile(relativePath)` 获取资料。将工作区传给 `createWriterAgent(workspace)` 后，Agent 可使用 `read_novel_workspace` 从当前小说读取文件，或先列出已获准的素材再按标识读取。小说文件状态、独占写入和素材范围见[小说写作架构](../novel-writing/ARCHITECTURE.md#小说工作区)。
+对已绑定工作区调用 `readWorld()`、`readSettledStories()` 或 `readNovelFile(relativePath)` 获取资料。将工作区传给 `createWriterAgent(workspace)` 后，Agent 可使用 `read_novel_workspace` 从当前小说读取文件，或先列出已获准的素材再按标识读取。小说文件状态、独占写入和素材范围见[小说写作架构](../../packages/novel-writing/ARCHITECTURE.md#小说工作区)。
 
 ### 生成小说书名
 
@@ -186,7 +186,7 @@ pnpm run world-initialization-full-example -- --resume "D:\路径\world-initiali
 
 ### 创建小说
 
-从 [`novel-writing.ts`](novel-writing.ts) 调用 `await createNovel(workspace)`，在当前小说目录创建初始资料。成功后返回 `status: 'created'`、书名、简介与空封面引用。重开工作区后可从 `state` 读取书名，从 `readNovelSynopsis(workspace)` 读取简介，并通过 `readNovelFile('contents.json')` 读取空章节目录。初始化路径、保存顺序和失败行为见[小说写作架构](../novel-writing/ARCHITECTURE.md#创建小说)。
+从 [`novel-writing.ts`](novel-writing.ts) 调用 `await createNovel(workspace)`，在当前小说目录创建初始资料。成功后返回 `status: 'created'`、书名、简介与空封面引用。重开工作区后可从 `state` 读取书名，从 `readNovelSynopsis(workspace)` 读取简介，并通过 `readNovelFile('contents.json')` 读取空章节目录。初始化路径、保存顺序和失败行为见[小说写作架构](../../packages/novel-writing/ARCHITECTURE.md#创建小说)。
 
 ### 生成和保存单章
 
@@ -194,13 +194,13 @@ pnpm run world-initialization-full-example -- --resume "D:\路径\world-initiali
 
 用 `workspace.chapters.save(draft, draft.evaluation)` 保存正文和评估。报告包含稿件版本与问题行号。存储接口从可信调用方接收已有 Markdown 报告的用法仍可用。
 
-重开后用 `workspace.chapters.list()` 查看按阅读顺序排列的目录，使用 `read(id)` 读取正文和报告。新保存的正文和报告在 `chapters/` 中使用章号和标题，例如 `第001章-涨头.md`。保存中断时可用 `inspect()` 核对待提交记录和缺失文件。格式和发布顺序见[小说写作架构](../novel-writing/ARCHITECTURE.md#章节草稿与存储)。
+重开后用 `workspace.chapters.list()` 查看按阅读顺序排列的目录，使用 `read(id)` 读取正文和报告。新保存的正文和报告在 `chapters/` 中使用章号和标题，例如 `第001章-涨头.md`。保存中断时可用 `inspect()` 核对待提交记录和缺失文件。格式和发布顺序见[小说写作架构](../../packages/novel-writing/ARCHITECTURE.md#章节草稿与存储)。
 
 ### 确认并推进章节批次
 
 从 [`novel-writing.ts`](novel-writing.ts) 调用 `prepareChapterBatch(workspace, { chapterCount, confirmationTimeoutMs })` 获取批次 ID、按序候选和 Unix 毫秒确认期限。选项可省略，默认为一章、五分钟。使用 `confirmChapterBatch(workspace, id, { protagonistIds, style })` 确认一项或两项，主角可多选，风格使用候选中的一个完整字符串。重开后用 `inspectChapterBatch(workspace, id)` 查看已保存的候选、选择和章节进度。
 
-`advanceChapterBatch(workspace, id)` 在两项均确认后逐章推进。期限以前缺少确认时返回 `awaiting-confirmation`，到期后的推进仅补齐未确认项。推进失败返回 `failed`、失败原因和已发布章节，同一批次 ID 可继续推进。批次持久化及恢复规则见[小说写作架构](../novel-writing/ARCHITECTURE.md#章节创作批次)。
+`advanceChapterBatch(workspace, id)` 在两项均确认后逐章推进。期限以前缺少确认时返回 `awaiting-confirmation`，到期后的推进仅补齐未确认项。推进失败返回 `failed`、失败原因和已发布章节，同一批次 ID 可继续推进。批次持久化及恢复规则见[小说写作架构](../../packages/novel-writing/ARCHITECTURE.md#章节创作批次)。
 
 ## 小说终端工作台
 

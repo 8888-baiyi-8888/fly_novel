@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import type { NovelOperations, NovelWorkspaceOptions } from '../../../novel-writing/index.js'
+import type { NovelOperations, NovelWorkspaceOptions } from '@fly-novel/novel-writing'
 
 export interface ExistingNovelBinding extends NovelWorkspaceOptions {
   id: string

@@ -1,6 +1,6 @@
 # 小说写作模块开发计划
 
-按以下顺序逐个开发和验收。职责与源码归属见[架构文档](../../../src/novel-writing/ARCHITECTURE.md)，每个业务模块的公开入口和类型定义遵循[开发要求](../../../src/novel-writing/AGENTS.md#开发要求)。封面生成留待后续，创建小说时保存空的封面引用。
+按以下顺序逐个开发和验收。职责与源码归属见[架构文档](../../../packages/novel-writing/ARCHITECTURE.md)，每个业务模块的公开入口和类型定义遵循[开发要求](../../../packages/novel-writing/src/AGENTS.md#开发要求)。封面生成留待后续，创建小说时保存空的封面引用。
 
 ## 1. 小说工作区
 

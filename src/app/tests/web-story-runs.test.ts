@@ -13,8 +13,8 @@ import { ManagedWorldStorage } from '../web/world-storage.js'
 import { WebStorage } from '../web/storage-settings.js'
 import type { StoryAction } from '../web/story-runs/types.js'
 import { readDeliveredWorldSnapshot } from '@fly-novel/world-init'
-import { openNovelWorkspace } from '../../novel-writing/workspace.js'
-import { fixture } from '../../novel-writing/tests/workspace-fixture.js'
+import { openNovelWorkspace } from '@fly-novel/novel-writing'
+import { fixture } from './writing/workspace-fixture.js'
 import { WebStoryModel } from './web-story-model.js'
 
 test('选定交付后可审阅、重开和推进，且只有正式结算交给小说工作区', { timeout: 60000 }, async t => {

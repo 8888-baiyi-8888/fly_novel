@@ -1,5 +1,5 @@
 import { defineTool } from '@fly-novel/tools'
-import type { NovelOperations } from '../../novel-writing/index.js'
+import type { NovelOperations } from '@fly-novel/novel-writing'
 
 /** 准备或推进绑定工作区的章节批次。 */
 export function createChaptersOperationTool(operations: NovelOperations) {

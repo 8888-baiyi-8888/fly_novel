@@ -1,5 +1,5 @@
 import { defineTool } from '@fly-novel/tools'
-import type { SubmitChapter } from '../../novel-writing/chapter/index.js'
+import type { SubmitChapter } from '@fly-novel/novel-writing'
 
 /** 提交当前一章的草稿，由调用方决定何时保存。 */
 export function createSubmitChapterTool(submit: SubmitChapter) {

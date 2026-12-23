@@ -6,7 +6,7 @@ import { LlmAdapter, type GenerateOptions, type StreamChunk, type ToolCallId } f
 import configured = require('../call-llm.js')
 import { runNovelWorkbench } from '../novel-workbench-cli.js'
 import { openNovelWorkbench } from '../novel-workbench.js'
-import { fixture, settleStory } from '../../novel-writing/tests/workspace-fixture.js'
+import { fixture, settleStory } from './writing/workspace-fixture.js'
 
 function end(text: string): StreamChunk {
   return { type: 'block-end', index: 0, block: { type: 'text', text } }

@@ -1,6 +1,11 @@
 import { z } from 'zod'
-import type { NovelOperations, NovelWorkspaceOptions } from '../novel-writing/index.js'
-import { chapterDraftVersion, ChapterRevisionConflict, listChapterBatches } from '../novel-writing/index.js'
+import {
+  type NovelOperations,
+  type NovelWorkspaceOptions,
+  chapterDraftVersion,
+  ChapterRevisionConflict,
+  listChapterBatches,
+} from '@fly-novel/novel-writing'
 import { reviewSavedDraft } from './agents/chapter-evaluator.js'
 import { advanceChapterBatch, confirmChapterBatch, createNovel, inspectChapterBatch, openNovelWorkspace, prepareChapterBatch, readNovelSynopsis } from './novel-writing.js'
 

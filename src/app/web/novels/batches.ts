@@ -1,6 +1,6 @@
 import { readdir } from 'node:fs/promises'
 import { z } from 'zod'
-import type { ChapterBatchChoice, ChapterBatchResult } from '../../../novel-writing/index.js'
+import type { ChapterBatchChoice, ChapterBatchResult } from '@fly-novel/novel-writing'
 import { publishRunFile, readRunFile } from '@fly-novel/story-workflow'
 import type { BatchJob, BatchPreparation, WebBatchContext } from './types.js'
 

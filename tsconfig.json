@@ -180,6 +180,9 @@
       ],
       "@fly-novel/story-workflow/testing/sessions": [
         "./packages/story-workflow/src/story-runtime/story-task-session.ts"
+      ],
+      "@fly-novel/novel-writing": [
+        "./packages/novel-writing/src/index.ts"
       ]
     }
   },

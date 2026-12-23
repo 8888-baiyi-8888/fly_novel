@@ -69,48 +69,6 @@ Windows 上替换目录或正文时，短暂占用导致的 `EPERM` 会触发有
 
 ## 2. 代码布局
 
-```text
-src/
-├─ novel-writing/
-│  ├─ index.ts                    # 导出工作区及后续流程的入口和公共类型
-│  ├─ types.ts                    # 工作区绑定、小说状态和公共接口
-│  ├─ workspace.ts                # 绑定三个位置，约束读写并检查小说状态
-│  ├─ text-submission.ts          # 书名和简介共用的单次提交校验
-│  ├─ create-novel.ts             # 创建小说资料和章节存储目录
-│  ├─ create-chapters.ts          # 确认主角和风格，按章数编排创作、评估和保存
-│  ├─ title/                      # 小说题目生成
-│  ├─ synopsis/                   # 小说简介生成与读取
-│  ├─ cover/                      # 小说封面生成，后续实现时建立
-│  ├─ chapter/
-│  │  ├─ index.ts                 # 章节模块公开入口
-│  │  ├─ types.ts                 # 素材、草稿、目录条目和存储契约
-│  │  ├─ chapter-draft.ts         # 校验和接收单章草稿
-│  │  ├─ chapter-evaluation.ts    # 计算稿件版本并校验、格式化评估问题
-│  │  ├─ chapter-material.ts      # 整理已结算的演绎素材和相关前文
-│  │  └─ chapter-store.ts         # 保存正文和评估报告，更新 contents.json
-│  └─ tests/                      # 小说工作区及后续流程测试
-├─ agents/
-│  ├─ writer/                     # 写作 Agent 的 Preset 和职责提示词
-│  └─ chapter-evaluator/          # 章节评估 Agent 的 Preset 和职责提示词
-├─ tools/
-│  ├─ novel-writing/
-│  │  ├─ create-novel.ts          # 操作 Agent 发起创建小说
-│  │  ├─ create-chapters.ts       # 操作 Agent 发起指定章数的创作
-│  │  ├─ read-novel.ts            # 按业务 ID 查看小说、章节与批次
-│  │  ├─ index.ts                 # 导出已实现的小说工具
-│  │  ├─ read-workspace.ts        # 读取当前小说工作区的获准资料
-│  │  ├─ submit-title.ts          # 写作 Agent 提交书名
-│  │  ├─ submit-synopsis.ts       # 写作 Agent 提交简介
-│  │  ├─ submit-chapter-styles.ts # 写作 Agent 提交批次风格候选
-│  │  └─ submit-chapter.ts        # 写作 Agent 提交章节草稿
-│  └─ subagent-chapter-evaluator/
-│     └─ evaluate-chapter.ts      # 写作 Agent 委派评估子 Agent
-└─ app/
-   ├─ novel-writing.ts            # 打开工作区，创建小说，生成和读取初始资料
-   ├─ novel-workbench.ts          # 绑定工作区与统一操作
-   ├─ novel-workbench-cli.ts      # 终端命令和操作 Agent 入口
-   └─ agents/
-      ├─ novel-operator.ts        # 装配绑定当前工作区的操作 Agent
-      ├─ writer.ts                # 创建写作 Agent，按流程注册提交和评估工具
-      └─ chapter-evaluator.ts     # 创建受委派的章节评估 Agent
-```
+[业务源码](src/AGENTS.md)通过 [公共入口](src/index.ts) 提供工作区、生成回调、章节与批次操作。章节内部的素材读取、草稿校验、评估和持久化分别由 [chapter](src/chapter/index.ts) 组织。
+
+[写作装配](../../src/app/novel-writing.ts) 负责将生成任务交给写作与评估 Agent。[工作台](../../src/app/novel-workbench.ts) 绑定操作、目录和确认。工作区、书名、章节与批次的联调测试随装配方维护，复用[工作区夹具](../../src/app/tests/writing/workspace-fixture.ts)。

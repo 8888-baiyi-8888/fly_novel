@@ -1,17 +1,31 @@
 import type { ToolDefinition } from '@fly-novel/tools'
-import { advanceChapterBatch as advanceBatch, createNovel as createNovelInWorkspace, prepareChapterBatch as prepareBatch, readChapterMaterial, validateChapterStyles } from '../novel-writing/index.js'
-import type { ChapterBatchOptions, ChapterBatchResult, ChapterMaterial, ChapterMaterialSelection, ChapterWritingChoices, CreatedNovel, EvaluatedChapterDraft, NovelWorkspace, NovelWorkspaceReader } from '../novel-writing/index.js'
-import { generateEvaluatedChapterDraft } from '../novel-writing/chapter/index.js'
-import { generateSynopsis } from '../novel-writing/synopsis/index.js'
-import { generateTitle } from '../novel-writing/title/index.js'
+import {
+  advanceChapterBatch as advanceBatch,
+  createNovel as createNovelInWorkspace,
+  prepareChapterBatch as prepareBatch,
+  readChapterMaterial,
+  validateChapterStyles,
+  type ChapterBatchOptions,
+  type ChapterBatchResult,
+  type ChapterMaterial,
+  type ChapterMaterialSelection,
+  type ChapterWritingChoices,
+  type CreatedNovel,
+  type EvaluatedChapterDraft,
+  type NovelWorkspace,
+  type NovelWorkspaceReader,
+  generateEvaluatedChapterDraft,
+  generateSynopsis,
+  generateTitle,
+} from '@fly-novel/novel-writing'
 import { createSubmitChapterStylesTool, createSubmitChapterTool, createSubmitSynopsisTool, createSubmitTitleTool } from '../tools/novel-writing/index.js'
 import { createWriterAgent } from './agents/writer.js'
 import type { WriterTask } from './agents/writer.js'
 import { runAgentTurn } from './agents/run-agent-turn.js'
 
-export { confirmChapterBatch, inspectChapterBatch, openNovelWorkspace, readChapterMaterial, readSynopsis as readNovelSynopsis } from '../novel-writing/index.js'
-export type { ChapterDraft, ChapterEntry, ChapterEvaluation, ChapterInspection, ChapterMaterial, ChapterMaterialSelection, CreatedNovel, EvaluatedChapterDraft, NovelWorkspace, NovelWorkspaceOptions, NovelWorkspaceReader, SavedChapter } from '../novel-writing/index.js'
-export type { ChapterBatchChoice, ChapterBatchOptions, ChapterBatchResult, ChapterWritingChoices, ProtagonistCandidate } from '../novel-writing/index.js'
+export { confirmChapterBatch, inspectChapterBatch, openNovelWorkspace, readChapterMaterial, readSynopsis as readNovelSynopsis } from '@fly-novel/novel-writing'
+export type { ChapterDraft, ChapterEntry, ChapterEvaluation, ChapterInspection, ChapterMaterial, ChapterMaterialSelection, CreatedNovel, EvaluatedChapterDraft, NovelWorkspace, NovelWorkspaceOptions, NovelWorkspaceReader, SavedChapter } from '@fly-novel/novel-writing'
+export type { ChapterBatchChoice, ChapterBatchOptions, ChapterBatchResult, ChapterWritingChoices, ProtagonistCandidate } from '@fly-novel/novel-writing'
 
 /** 生成书名与简介，并在当前小说工作区发布初始化文件。 */
 export function createNovel(workspace: NovelWorkspace, signal?: AbortSignal): Promise<CreatedNovel> {

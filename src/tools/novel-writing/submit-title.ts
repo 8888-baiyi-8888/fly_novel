@@ -1,5 +1,5 @@
 import { defineTool } from '@fly-novel/tools'
-import type { SubmitNovelTitle } from '../../novel-writing/title/index.js'
+import type { SubmitNovelTitle } from '@fly-novel/novel-writing'
 
 /** 将写作 Agent 的书名提交绑定到本次任务。 */
 export function createSubmitTitleTool(submitTitle: SubmitNovelTitle) {

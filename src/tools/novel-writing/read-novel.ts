@@ -1,6 +1,6 @@
 import { defineTool } from '@fly-novel/tools'
 import { z } from 'zod'
-import type { NovelOperations } from '../../novel-writing/index.js'
+import type { NovelOperations } from '@fly-novel/novel-writing'
 
 const request = z.object({ chapterId: z.uuid().optional(), batchId: z.uuid().optional() }).strict()
 
