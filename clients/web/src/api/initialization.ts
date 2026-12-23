@@ -1,5 +1,6 @@
 import { readWorldApi } from './index.js'
-import type { DeliveryDetail, DeliverySummary, InitializationState, SnapshotDocument } from './types.js'
+import type { DeliveryDetail, DeliverySummary, SnapshotDocument } from '@fly-novel/contracts'
+import type { InitializationState } from './types.js'
 
 const endpoint = (id: string) => `/api/worlds/${encodeURIComponent(id)}`
 function record(data: unknown): data is Record<string, unknown> {

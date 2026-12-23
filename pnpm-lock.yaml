@@ -29,6 +29,9 @@ importers:
       '@fly-novel/config':
         specifier: workspace:*
         version: link:packages/config
+      '@fly-novel/contracts':
+        specifier: workspace:*
+        version: link:packages/contracts
       '@fly-novel/director-system-prompt':
         specifier: workspace:*
         version: link:packages/agents/prompts/director-system-prompt
@@ -572,6 +575,8 @@ importers:
 
   packages/config: {}
 
+  packages/contracts: {}
+
   packages/harness:
     dependencies:
       '@deepseek-ai/cordis':
@@ -1052,6 +1057,9 @@ importers:
       '@fly-novel/character':
         specifier: workspace:*
         version: link:../agents/plugins/character
+      '@fly-novel/contracts':
+        specifier: workspace:*
+        version: link:../contracts
       '@fly-novel/fs-local':
         specifier: workspace:*
         version: link:../harness/plugins/fs/fs-local

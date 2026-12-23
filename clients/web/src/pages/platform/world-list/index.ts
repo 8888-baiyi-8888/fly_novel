@@ -1,6 +1,6 @@
 import { readWorldList } from '../../../api/index.js'
 import { readTasks, taskLabels } from '../../../api/tasks.js'
-import type { WorldSummary } from '../../../api/types.js'
+import type { WorldSummary } from '@fly-novel/contracts'
 import { initializationHref, novelsHref, storyRunsHref, worldHref } from '../../../app/routes.js'
 import { recentNovels, recentWorldIds, rememberWorld } from '../../../app/recent.js'
 

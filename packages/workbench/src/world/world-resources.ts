@@ -2,7 +2,8 @@ import { createHash } from 'node:crypto'
 import { posix } from 'node:path'
 import { parseCharacterDocument } from '@fly-novel/character'
 import type { DiscussionTarget, readDeliveredWorld } from '@fly-novel/world-init'
-import type { WorldBinding, WorldCatalog, WorldResource, WorldSummary } from './types.js'
+import type { WorldCatalog, WorldResource, WorldSummary } from '@fly-novel/contracts'
+import type { WorldBinding } from './types.js'
 import { readBoundWorld } from './world-list.js'
 
 const categories = {

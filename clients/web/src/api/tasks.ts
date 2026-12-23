@@ -1,5 +1,5 @@
 import { readWorldApi } from './index.js'
-import type { PlatformTask, TaskOverview } from './types.js'
+import type { PlatformTask, TaskOverview } from '@fly-novel/contracts'
 
 export const taskLabels: Record<PlatformTask['status'], string> = { running: '运行中', waiting: '待处理', failed: '失败' }
 

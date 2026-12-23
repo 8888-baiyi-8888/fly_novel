@@ -1,12 +1,5 @@
+import type { PlatformTask, TaskOverview } from '@fly-novel/contracts'
 import { listWorkspaceTasks, type WorkspaceTask } from '@fly-novel/workbench'
-
-export interface WebTask {
-  kind: 'world' | 'story' | 'novel'
-  status: 'running' | 'waiting' | 'failed'
-  worldName: string
-  title: string
-  href: string
-}
 
 function link({ worldId, target }: WorkspaceTask): string {
   const base = '/worlds/' + encodeURIComponent(worldId)
@@ -21,13 +14,13 @@ function link({ worldId, target }: WorkspaceTask): string {
   }
 }
 
-export function projectTasks(items: readonly WorkspaceTask[]): WebTask[] {
+export function projectTasks(items: readonly WorkspaceTask[]): PlatformTask[] {
   return items.map(item => ({
     kind: item.kind, status: item.status, worldName: item.worldName, title: item.title, href: link(item),
   })).sort((a, b) => a.worldName.localeCompare(b.worldName, 'zh-CN') || a.href.localeCompare(b.href))
 }
 
-export async function listWebTasks(...args: Parameters<typeof listWorkspaceTasks>) {
+export async function listWebTasks(...args: Parameters<typeof listWorkspaceTasks>): Promise<TaskOverview> {
   const { tasks, issues } = await listWorkspaceTasks(...args)
   return { tasks: projectTasks(tasks), issues }
 }

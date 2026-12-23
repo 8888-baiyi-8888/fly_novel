@@ -192,6 +192,9 @@
       ],
       "@fly-novel/novel-writing/testing/workspace": [
         "./packages/novel-writing/tests/workspace-fixture.ts"
+      ],
+      "@fly-novel/contracts": [
+        "./packages/contracts/src/index.ts"
       ]
     }
   },

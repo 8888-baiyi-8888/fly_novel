@@ -1,4 +1,4 @@
-import type { WorldCatalog } from '../../../api/types.js'
+import type { WorldCatalog } from '@fly-novel/contracts'
 import { deliveriesHref, initializationHref, novelsHref, resourcesHref, storyRunsHref } from '../../../app/routes.js'
 
 export function mountOverview(page: HTMLElement, catalog: WorldCatalog): void {

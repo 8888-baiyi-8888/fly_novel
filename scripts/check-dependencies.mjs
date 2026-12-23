@@ -59,7 +59,7 @@ const allowed = {
   'story-workflow': ['harness', 'material', 'plugin', 'util', 'llm'],
   'novel-writing': ['world-init', 'story-workflow', 'material', 'plugin', 'llm', 'util'],
   agents: ['harness', 'material', 'plugin', 'prompt', 'world-init', 'story-workflow', 'novel-writing', 'config', 'llm', 'util'],
-  workbench: ['agents', 'harness', 'material', 'plugin', 'world-init', 'story-workflow', 'novel-writing', 'config', 'llm', 'util'],
+  workbench: ['contracts', 'agents', 'harness', 'material', 'plugin', 'world-init', 'story-workflow', 'novel-writing', 'config', 'llm', 'util'],
   web: ['contracts'],
 }
 

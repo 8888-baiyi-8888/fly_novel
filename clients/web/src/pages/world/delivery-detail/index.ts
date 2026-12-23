@@ -1,5 +1,5 @@
 import { readDelivery } from '../../../api/initialization.js'
-import type { SnapshotDocument } from '../../../api/types.js'
+import type { SnapshotDocument } from '@fly-novel/contracts'
 import { createStoryRunHref, deliveriesHref } from '../../../app/routes.js'
 
 export function appendSnapshot(container: HTMLElement, documents: SnapshotDocument[]): void {

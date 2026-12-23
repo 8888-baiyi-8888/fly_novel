@@ -1,5 +1,5 @@
 import { readTasks, taskLabels } from '../../../api/tasks.js'
-import type { PlatformTask } from '../../../api/types.js'
+import type { PlatformTask } from '@fly-novel/contracts'
 
 const kinds: Record<PlatformTask['kind'], string> = { world: '世界', story: '故事演绎', novel: '小说' }
 

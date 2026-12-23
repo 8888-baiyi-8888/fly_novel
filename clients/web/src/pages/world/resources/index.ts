@@ -1,5 +1,5 @@
 import { readWorldResource } from '../../../api/index.js'
-import type { WorldCatalog, WorldResource } from '../../../api/types.js'
+import type { WorldCatalog, WorldResource } from '@fly-novel/contracts'
 import { resourcesHref } from '../../../app/routes.js'
 
 function renderDocument(reader: HTMLElement, resource: WorldResource) {

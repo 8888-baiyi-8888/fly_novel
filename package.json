@@ -14,7 +14,7 @@
     "world-initialization-files-debug": "pnpm run build && node dist/app/world-initialization-files-debug.js",
     "writer-agent-example": "pnpm run build && node dist/app/writer-agent-example.js",
     "novel-workbench": "pnpm run build && node dist/app/novel-workbench-cli.js",
-    "build:web": "tsc -p clients/web/tsconfig.json && node clients/web/copy-assets.mjs && node scripts/tests.mjs check-build",
+    "build:web": "pnpm --filter @fly-novel/contracts run build && tsc -p clients/web/tsconfig.json && node clients/web/copy-assets.mjs && node scripts/tests.mjs check-build",
     "web": "node dist/app/web/index.js",
     "init-encryption-key": "pnpm run build && node dist/app/init-encryption-key.js",
     "typecheck": "tsc -p tsconfig.json && node scripts/check-dependencies.mjs",
@@ -94,7 +94,8 @@
     "@fly-novel/world-init": "workspace:*",
     "@fly-novel/story-workflow": "workspace:*",
     "@fly-novel/novel-writing": "workspace:*",
-    "@fly-novel/workbench": "workspace:*"
+    "@fly-novel/workbench": "workspace:*",
+    "@fly-novel/contracts": "workspace:*"
   },
   "private": true
 }

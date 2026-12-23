@@ -1,6 +1,7 @@
 import { basename } from 'node:path'
 import { readDeliveredWorldSnapshot } from '@fly-novel/world-init'
-import type { WorldBinding, WorldList, WorldSummary } from './types.js'
+import type { WorldList, WorldSummary } from '@fly-novel/contracts'
+import type { WorldBinding } from './types.js'
 
 export async function readBoundWorld(binding: WorldBinding) {
   const source = binding.name ?? basename(binding.deliveryPath)

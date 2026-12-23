@@ -26,7 +26,8 @@
     "zod": "^4.6.5",
     "@fly-novel/story-workflow": "workspace:*",
     "@fly-novel/fs-sandbox": "workspace:*",
-    "@fly-novel/novel-writing": "workspace:*"
+    "@fly-novel/novel-writing": "workspace:*",
+    "@fly-novel/contracts": "workspace:*"
   },
   "devDependencies": {
     "@fly-novel/map": "workspace:*",

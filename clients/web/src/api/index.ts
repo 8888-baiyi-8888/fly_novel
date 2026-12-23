@@ -1,4 +1,4 @@
-import type { ResourceCategory, ResourceSummary, WorldCatalog, WorldList, WorldResource, WorldSummary } from './types.js'
+import type { ResourceCategory, ResourceSummary, WorldCatalog, WorldList, WorldResource, WorldSummary } from '@fly-novel/contracts'
 
 function isWorld(value: unknown): value is WorldSummary {
   return typeof value === 'object' && value !== null &&

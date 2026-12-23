@@ -5,7 +5,8 @@ import { z } from 'zod'
 import { readDeliveredWorldSnapshot, initializeCatalog } from '@fly-novel/world-init'
 import { initializationDirectories, initializationWorld } from './world-initialization-layout.js'
 import { validateWorldInitializationWorkspace } from '@fly-novel/agents'
-import type { ManagedWorld, WorldSummary } from './types.js'
+import type { WorldSummary } from '@fly-novel/contracts'
+import type { ManagedWorld } from './types.js'
 
 const uuid = z.uuid()
 const manifestSchema = z.object({

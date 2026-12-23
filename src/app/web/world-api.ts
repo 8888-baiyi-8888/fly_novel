@@ -1,3 +1,4 @@
+import type { WorldList, WorldCatalog, WorldResource, DeliverySummary, DeliveryDetail } from '@fly-novel/contracts'
 import { chapterActionSchema, createNovelSchema } from './novel-action.js'
 import { storyActionSchema } from './story-action.js'
 import { actionSchema } from './world-action.js'
@@ -156,7 +157,7 @@ async function handle(request: IncomingMessage, response: ServerResponse, path: 
     const ids = new Set(managed.worlds.map(world => world.id))
     return json(response, 200, { worlds: [...managed.worlds.map(world => ({ ...world, initializing: initialization.running(world.id) })),
       ...external.worlds.filter(world => !ids.has(world.id))],
-      issues: [...managed.issues, ...external.issues] })
+      issues: [...managed.issues, ...external.issues] } satisfies WorldList)
   }
   let worldId: string
   let recordId: string | undefined
@@ -280,7 +281,7 @@ async function handle(request: IncomingMessage, response: ServerResponse, path: 
     return json(response, 201, { id: await storyRuns.create(worldId, input.data, selected) })
   }
   if (subpage === 'deliveries') {
-    const summarize = (delivery: typeof deliveries[number]) => ({
+    const summarize = (delivery: typeof deliveries[number]): DeliverySummary => ({
       id: delivery.id, createdAt: delivery.createdAt, resourceCount: delivery.artifacts.length,
     })
     if (!recordId) return json(response, 200, deliveries.map(summarize))
@@ -289,13 +290,13 @@ async function handle(request: IncomingMessage, response: ServerResponse, path: 
     const artifacts = delivery.artifacts.map(({ target, content }) => ({
       title: target.kind === 'file' ? target.path : ('id' in target ? `${target.kind} · ${target.id}` : target.kind), content,
     }))
-    return json(response, 200, { ...summarize(delivery), artifacts })
+    return json(response, 200, { ...summarize(delivery), artifacts } satisfies DeliveryDetail)
   }
   const resources = projectWorldResources(world, deliveries[0])
-  if (!recordId) return json(response, 200, resources.catalog)
+  if (!recordId) return json(response, 200, resources.catalog satisfies WorldCatalog)
   const resource = resources.resources.get(recordId)
   if (!resource) throw new RequestError(404, '当前世界的交付中找不到这份资料。')
-  json(response, 200, resource)
+  json(response, 200, resource satisfies WorldResource)
 }
 
 export async function handleWorldApi(request: IncomingMessage, response: ServerResponse, path: string,

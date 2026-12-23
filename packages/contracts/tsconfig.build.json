@@ -1,0 +1,24 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "rootDir": "src",
+    "outDir": "dist",
+    "noEmit": false,
+    "paths": {},
+    "types": [],
+    "lib": [
+      "ES2022"
+    ],
+    "emitDeclarationOnly": true,
+    "sourceMap": false
+  },
+  "include": [
+    "src/**/*.ts"
+  ],
+  "exclude": [
+    "**/tests/**",
+    "**/dist",
+    "**/.test-dist",
+    "**/node_modules"
+  ]
+}
