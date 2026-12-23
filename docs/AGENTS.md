@@ -79,5 +79,6 @@
 - [历史文档](history/AGENTS.md) 收录已归档的项目计划。
 - `imgs/`：项目文档使用的截图和图片。
 - `modules/`：模块设计与接口说明。
+- [专项计划](plans/AGENTS.md) 收录各开发阶段的实施范围、依赖顺序和验收条件。
 - [`release-versioning.md`](release-versioning.md)：产品版本号、Git 标签和 GitHub 发布约定。
 - `workflows/`：核心业务工作流及其规划。
