@@ -80,5 +80,6 @@
 - `imgs/`：项目文档使用的截图和图片。
 - `modules/`：模块设计与接口说明。
 - [专项计划](plans/AGENTS.md) 收录架构迁移记录、工作台产品决策、技术评审及阶段验收条件。
+- [交互原型](prototypes/AGENTS.md) 登记页面布局、视觉和交互参考及其适用范围。
 - [`release-versioning.md`](release-versioning.md)：产品版本号、Git 标签和 GitHub 发布约定。
 - `workflows/`：核心业务工作流及其规划。
