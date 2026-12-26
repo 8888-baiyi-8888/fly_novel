@@ -22,9 +22,9 @@ export function owner(packages, file) {
   return packages.find(pkg => file.startsWith(pkg.dir + '/'))
 }
 
-// 只遍历源码树。过渡期间 src 下的包和测试仍由根测试配置编译。
+// 仅扫描受管理的源码、测试与工程脚本。
 export function sources() {
-  return globSync(['src', 'packages', 'apps', 'examples', 'tests', 'scripts']
+  return globSync(['packages', 'apps', 'examples', 'tests', 'scripts']
     .map(root => root + '/**/*.{ts,mjs,cjs}'), {
     exclude: ['**/node_modules/**', '**/dist/**', '**/.test-dist/**', '**/coverage/**'],
   }).map(slash)

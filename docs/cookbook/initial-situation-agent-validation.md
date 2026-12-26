@@ -4,14 +4,14 @@
 
 ```powershell
 pnpm run build:tests
-node --test --test-concurrency=1 packages/agents/.test-dist/src/world/tests/initial-situation-agent-e2e.test.js packages/agents/.test-dist/src/world/tests/initial-situation-agent.test.js packages/agents/.test-dist/src/world/initial-situation/tests/initial-situation-references.test.js packages/agents/plugins/initial-situation/.test-dist/tests/initial-situation-store.test.js packages/agents/plugins/initial-situation/.test-dist/tests/initial-situation-tools.test.js
+node --conditions=fly-novel-test --test --test-concurrency=1 packages/agents/.test-dist/src/world/tests/initial-situation-agent-e2e.test.js packages/agents/.test-dist/src/world/tests/initial-situation-agent.test.js packages/agents/.test-dist/src/world/initial-situation/tests/initial-situation-references.test.js packages/agents/plugins/initial-situation/.test-dist/tests/initial-situation-store.test.js packages/agents/plugins/initial-situation/.test-dist/tests/initial-situation-tools.test.js
 ```
 
 真实模型检查需要[本机模型配置](../../packages/config/README.md)，会发送请求并产生费用。它在 `tmp/situation-real-*` 创建并保留独立世界和 Session，检查起点、方案与条目的实际文件；内容及未知项仍需人工审阅，不验证真实主 Agent 的委派或完整规划质量。
 
 ```powershell
 $env:FLY_NOVEL_REAL_LLM_TEST='1'
-node --test packages/agents/.test-dist/src/world/initial-situation/tests/initial-situation-agent-real.test.js
+node --conditions=fly-novel-test --test packages/agents/.test-dist/src/world/initial-situation/tests/initial-situation-agent-real.test.js
 Remove-Item Env:FLY_NOVEL_REAL_LLM_TEST
 ```
 

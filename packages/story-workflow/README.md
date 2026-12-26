@@ -2,7 +2,7 @@
 
 [公共入口](src/index.ts)导出现行规划、故事执行和场景能力。[应用入口](../workbench/src/story/story-workflow.ts)负责可信装配。现行业务记录继续校验已有版本和证据。目录职责见 [AGENTS.md](src/AGENTS.md)。
 
-故事入口由 [Story Workflow Manager](src/story-workflow-manager/AGENTS.md)管理执行权和批次，[Story Runtime](src/story-runtime/AGENTS.md)负责导演调用，[Story Execution](src/story-execution/AGENTS.md)核对决定、分派场景并形成回报。场景由 [Scene Runtime Manager](src/scene-runtime-manager/AGENTS.md)编排和恢复，[Scene Runtime](src/scene-runtime/AGENTS.md)负责单场领取和运行，[Scene Execution](src/scene-execution/AGENTS.md)处理操作和结算。导演侧的工具位于 [Scene Tools](../../src/tools/scene/AGENTS.md)。
+故事入口由 [Story Workflow Manager](src/story-workflow-manager/AGENTS.md)管理执行权和批次，[Story Runtime](src/story-runtime/AGENTS.md)负责导演调用，[Story Execution](src/story-execution/AGENTS.md)核对决定、分派场景并形成回报。场景由 [Scene Runtime Manager](src/scene-runtime-manager/AGENTS.md)编排和恢复，[Scene Runtime](src/scene-runtime/AGENTS.md)负责单场领取和运行，[Scene Execution](src/scene-execution/AGENTS.md)处理操作和结算。导演侧的工具位于 [Scene Tools](../../packages/agents/src/story/scene-director/tools/AGENTS.md)。
 
 当前模块管理单轮初步事件规划：调用方提供任务、已知事实和发展方向，导演返回事件初步安排或无可推进事件及原因。程序生成独立运行 ID 与事件 ID；计划不代表事件已发生，也不更新世界状态。导演和模型由[应用入口](../workbench/src/story/story-workflow.ts)装配。
 

@@ -42,10 +42,11 @@ test('进程在正文发布后退出，重启后按实际版本和用户选择�
     acknowledgedUncovered: report.report.scopes.filter(scope => scope.status === 'uncovered').map(scope => ({ reportId: report.report.id, scope: scope.name })) })
   await first.close()
   const childScript = `
-    const { Context } = require('@deepseek-ai/cordis'); const { LocalFileSystem } = require('@fly-novel/fs-local'); const { WorldAccess } = require('@fly-novel/util');
-    const { DiscussionService } = require('@fly-novel/world-init'); const { withFileDiscussionAdapter } = require('@fly-novel/world-init');
-    const { ImpactService } = require('@fly-novel/world-init'); const { ReviewService } = require('@fly-novel/world-init');
-    const { TargetPublisher } = require('@fly-novel/world-init'); const { BatchCommitService } = require('@fly-novel/world-init');
+    const load = require('node:module').createRequire(process.argv[2]);
+    const { Context } = load('@deepseek-ai/cordis'); const { LocalFileSystem } = load('@fly-novel/fs-local'); const { WorldAccess } = load('@fly-novel/util');
+    const { DiscussionService } = load('@fly-novel/world-init'); const { withFileDiscussionAdapter } = load('@fly-novel/world-init');
+    const { ImpactService } = load('@fly-novel/world-init'); const { ReviewService } = load('@fly-novel/world-init');
+    const { TargetPublisher } = load('@fly-novel/world-init'); const { BatchCommitService } = load('@fly-novel/world-init');
     const x = JSON.parse(process.argv[1]);
     (async () => {
       const context = new Context(); await context.plugin(LocalFileSystem, { cwd: x.root });
@@ -60,7 +61,7 @@ test('进程在正文发布后退出，重启后按实际版本和用户选择�
     })().catch(error => { process.stderr.write(String(error)); process.exit(3) });`
   const input = JSON.stringify({ root, world, view, pending, reports, reviews, batches, discussionId: discussion.id, reviewId: review.value.id, confirmationVersion: confirmation.version })
   const childResult = await new Promise<{ code: number | null; error: string }>((resolve, reject) => {
-    const child = spawn(process.execPath, ['-e', childScript, input], { cwd: process.cwd(), stdio: ['ignore', 'ignore', 'pipe'] })
+    const child = spawn(process.execPath, ['-e', childScript, input, __filename], { cwd: process.cwd(), stdio: ['ignore', 'ignore', 'pipe'] })
     let error = ''; child.stderr.setEncoding('utf8'); child.stderr.on('data', chunk => { error += String(chunk) })
     const timer = setTimeout(() => child.kill(), 20000)
     child.once('error', cause => { clearTimeout(timer); reject(cause) }); child.once('exit', code => { clearTimeout(timer); resolve({ code, error }) })

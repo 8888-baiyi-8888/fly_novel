@@ -43,6 +43,8 @@ flowchart TD
 
 **目标是明确模块职责、依赖关系及扩展方式。**
 
+目录和依赖调整见[迁移计划](plans/platform-architecture-refactoring.md)和[执行记录](plans/platform-architecture-refactoring-progress.md)。外部 Agent 接入与协同控制留待后续阶段。
+
 - 梳理现有架构、已实现功能和模块依赖，优先复用现有实现，针对实际问题重构。
 - 划分前端、后端、Agent Harness 和业务模块的职责，统一业务操作接口与任务管理机制。
 - 设计外部 Agent 接入方式，以及人工操作与 AI 操作之间的协同机制。

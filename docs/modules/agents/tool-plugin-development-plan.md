@@ -34,8 +34,8 @@
 首先规划通用工具的存储结构，区分 Tools 基础设施插件与具体工具实现。
 
 - `packages/harness/plugins/tools/`：存放 ToolDefinition 契约、注册服务和 Cordis 基础插件。
-- `src/tools/`：存放具体工具实现，按能力或业务领域划分子目录。
-- `src/tools/filesystem/`：存放文件系统工具，第一版实现 `read_file`。
+- 工具按使用范围随框架、角色或业务模块维护，见[工具归属](../../../packages/agents/TOOLS.md)。
+- `packages/harness/src/tools/`：存放文件系统工具，第一版实现 `read_file`。
 
 参考 DeepSeek Harness 的 `defineTool()`，建立最小工具定义结构，包含名称、描述、参数 schema 和执行函数。
 

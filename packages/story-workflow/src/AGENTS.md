@@ -12,4 +12,4 @@
 - `records/`：故事与场景共用的业务存储、记录格式和子故事阅读稿。
 - `run/`：故事与场景共用的运行步骤记录、文件发布和本地执行者判断。
 
-职责按[故事与场景运行流程](../../../docs/workflows/story-workflow/story-workflow-scene-runtime-plan.md#6-故事与场景运行流程参考)组织。应用在 `src/app/` 装配 Agent，Scene Tools 位于 `src/tools/scene/`，角色与世界构建 Agent 通过现有 Harness 接入。
+职责按[故事与场景运行流程](../../../docs/workflows/story-workflow/story-workflow-scene-runtime-plan.md#6-故事与场景运行流程参考)组织。应用在 `packages/workbench/src/story/` 装配 Agent，Scene Tools 位于 `packages/agents/src/story/scene-director/tools/`，角色与世界构建 Agent 通过现有 Harness 接入。

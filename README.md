@@ -49,7 +49,7 @@ pnpm run web --config .fly-novel/web.local.json
 
 在仓库根目录运行 `pnpm run typecheck` 检查源码和包边界，运行 `pnpm run build:packages` 构建工作区包。各包职责见[架构说明](docs/architecture.md#工作区依赖)。
 
-运行 `pnpm test` 编译并执行自动测试。聚焦检查先运行 `pnpm run build:tests`，再运行 `node scripts/tests.mjs run init-encryption-key`。可传多个路径片段，匹配任一片段的测试文件只收集一次。正式产物检查与真实模型手工命令独立运行。
+运行 `pnpm test` 编译并执行自动测试。聚焦检查先运行 `pnpm run build:tests`，再运行 `node scripts/tests.mjs run init-encryption-key`。可传多个路径片段，匹配任一片段的测试文件只收集一次。Windows 默认逐文件串行运行。隔离副本应放在系统临时目录之外，避免受保护的测试资料落入沙箱的临时可写范围。运行 `pnpm run test:story-workflow-release` 单独验证正式产物。真实模型命令需单独启用。
 
 ## 后续开发计划
 

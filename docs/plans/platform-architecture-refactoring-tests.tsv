@@ -1,0 +1,747 @@
+原文件（0c8218a）	迁移后文件（M9）	用例名称	验收结果
+新增	apps/server/tests/web-tasks.test.ts	任务按世界名和跳转地址排序，编码世界、故事和小说标识	通过
+新增	packages/harness/tests/harness.test.ts	通用 Harness 只注册通用预设，各框架独立管理实例	通过
+新增	packages/harness/tests/harness.test.ts	创建 Harness 时拒绝缺失的插件绑定	通过
+新增	packages/workbench/tests/workspace-services.test.ts	单个来源失败时保留其余任务和诊断，业务结果只含定位标识	通过
+新增	packages/workbench/tests/workspace-services.test.ts	任务忙时拒绝切根，切换和关闭均等待原工作区释放	通过
+新增	scripts/tests/workspace.test.mjs	分级编译与聚焦发现覆盖包根、嵌套插件、深层模块和根端到端用例	通过
+新增	scripts/tests/workspace.test.mjs	漏收、重复收集和正式产物污染均能定位	通过
+新增	scripts/tests/workspace.test.mjs	独立插件按自己的清单检查方向、显式入口、跨包相对路径、直接依赖及环	通过
+新增	scripts/tests/workspace.test.mjs	领域装配拒绝共享层回读、跨角色内部引用、注册运行入口与文件环	通过
+src/agents/tests/agent-loop-batch.test.ts	packages/agents/tests/agent-loop-batch.test.ts	多工具串行执行，失败不阻止后续真实文件工具	通过
+src/agents/tests/agent-loop-batch.test.ts	packages/agents/tests/agent-loop-batch.test.ts	工具函数抛错后仍执行下一项工具	通过
+src/agents/tests/agent-loop-batch.test.ts	packages/agents/tests/agent-loop-batch.test.ts	批次中取消等待活动工具结束，为未开始调用记录取消结果	通过
+src/agents/tests/agent-loop-batch.test.ts	packages/agents/tests/agent-loop-batch.test.ts	达到最大 Step 数后完成当前批次并结束 Turn	通过
+src/agents/tests/agent-loop-batch.test.ts	packages/agents/tests/agent-loop-batch.test.ts	最后允许的 Step 返回最终文本时正常完成	通过
+src/agents/tests/agent-loop-batch.test.ts	packages/agents/tests/agent-loop-batch.test.ts	未配置上限时默认执行最多 10 个 Step	通过
+src/agents/tests/agent-loop-batch.test.ts	packages/agents/tests/agent-loop-batch.test.ts	maxSteps 必须是正整数	通过
+src/agents/tests/agent-loop-batch.test.ts	packages/agents/tests/agent-loop-batch.test.ts	批次记录中断时只补齐尚未记录的调用结果	通过
+src/agents/tests/agent-loop-fork-history.test.ts	packages/agents/tests/agent-loop-fork-history.test.ts	快照排除进行中的轮次，独立子 Session 使用自身提示并继续编号	通过
+src/agents/tests/agent-loop-fork-history.test.ts	packages/agents/tests/agent-loop-fork-history.test.ts	拒绝未闭合历史、工具事件以及持久化和初始历史同时配置	通过
+src/agents/tests/agent-loop-interrupted.test.ts	packages/agents/tests/agent-loop-interrupted.test.ts	恢复中断工具调用并保留工具结果状态	通过
+src/agents/tests/agent-loop-interrupted.test.ts	packages/agents/tests/agent-loop-interrupted.test.ts	旧 v1 日志迁移保留原文件，残缺尾部只恢复完整前缀	通过
+src/agents/tests/agent-loop-interrupted.test.ts	packages/agents/tests/agent-loop-interrupted.test.ts	工具开始记录刷新失败时不执行工具	通过
+src/agents/tests/agent-loop-interrupted.test.ts	packages/agents/tests/agent-loop-interrupted.test.ts	持久化后端卸载后 Loop 拒绝后续运行	通过
+src/agents/tests/agent-loop-interrupted.test.ts	packages/harness/plugins/loop/tests/agent-loop-interrupted.test.ts	没有工具检查点依据的旧会话保守标记结果未知	通过
+src/agents/tests/agent-loop-persistence.test.ts	packages/agents/tests/agent-loop-persistence.test.ts	Agent Loop 新建和恢复 JSONL 会话，保留模型历史及轮次	通过
+src/agents/tests/agent-loop-persistence.test.ts	packages/agents/tests/agent-loop-persistence.test.ts	持久化配置缺少后端、ID 冲突和不存在的会话均拒绝创建	通过
+src/agents/tests/agent-loop-tool-recovery.test.ts	packages/agents/tests/agent-loop-tool-recovery.test.ts	执行器异常后补齐结果未知记录，后续请求包含配对结果	通过
+src/agents/tests/agent-loop-tool-recovery.test.ts	packages/agents/tests/agent-loop-tool-recovery.test.ts	工具结果 ID 不匹配时拒绝错配并补齐原调用的结果	通过
+src/agents/tests/agent-loop-tool-recovery.test.ts	packages/agents/tests/agent-loop-tool-recovery.test.ts	工具开始记录失败时补齐未开始结果	通过
+src/agents/tests/agent-loop-tool-recovery.test.ts	packages/agents/tests/agent-loop-tool-recovery.test.ts	结果记录失败时补齐未知结果而不重复执行工具	通过
+src/agents/tests/agent-loop-tool-recovery.test.ts	packages/agents/tests/agent-loop-tool-recovery.test.ts	工具执行中取消只记录一次取消结果并允许后续请求	通过
+src/agents/tests/agent-loop-tool-recovery.test.ts	packages/agents/tests/agent-loop-tool-recovery.test.ts	取消的 Turn 保留工具返回的部分提交报告	通过
+src/agents/tests/agent-loop-tools.test.ts	packages/agents/tests/agent-loop-tools.test.ts	真实 DeepSeek 模型调用 read_file	跳过（未启用真实模型）
+src/agents/tests/agent-loop-tools.test.ts	packages/agents/tests/agent-loop-tools.test.ts	Agent Loop 使用真实 read_file 完成两次模型请求	通过
+src/agents/tests/agent-loop-tools.test.ts	packages/agents/tests/agent-loop-tools.test.ts	不同 Agent 共用工具定义时保留身份、调用 ID 和授权目录隔离	通过
+src/agents/tests/agent-loop-tools.test.ts	packages/agents/tests/agent-loop-tools.test.ts	未知工具的错误结果关联调用并传给下一次模型请求	通过
+src/agents/tests/agent-loop-tools.test.ts	packages/agents/tests/agent-loop-tools.test.ts	单个 Step 按模型顺序记录多个工具结果	通过
+src/agents/tests/agent-loop-tools.test.ts	packages/agents/tests/agent-loop-tools.test.ts	有可见工具但没有授权目录时不发送模型请求	通过
+src/agents/tests/agent-loop.test.ts	packages/agents/tests/agent-loop.test.ts	真实 Agent Loop 调用 DeepSeek 模型	跳过（未启用真实模型）
+src/agents/tests/agent-loop.test.ts	packages/agents/tests/agent-loop.test.ts	从当前 Agent Context 获取 Session 并记录 Turn/Step 生命周期	通过
+src/agents/tests/agent-loop.test.ts	packages/agents/tests/agent-loop.test.ts	角色 Preset 通过固定适配器运行真实 Loop	通过
+src/agents/tests/agent-loop.test.ts	packages/agents/tests/agent-loop.test.ts	同一 Agent 连续运行时复用 Context 中的 Session	通过
+src/agents/tests/agent-loop.test.ts	packages/agents/tests/agent-loop.test.ts	每轮组装最新 SystemPrompt 并将其作为唯一系统消息放在历史开头	通过
+src/agents/tests/agent-loop.test.ts	packages/agents/tests/agent-loop.test.ts	Session 按 Agent Context 隔离并随 Agent 销毁	通过
+src/agents/tests/agent-loop.test.ts	packages/agents/tests/agent-loop.test.ts	内置角色和导演 Preset 均装配真实 Loop	通过
+src/agents/tests/agent-loop.test.ts	packages/agents/tests/agent-loop.test.ts	Agent.run 将输入交给装配的 Loop 并返回其结果	通过
+src/agents/tests/agent-loop.test.ts	packages/agents/tests/agent-loop.test.ts	LLM 失败时结束 Turn 并向调用方传播 LlmError	通过
+src/agents/tests/agent-loop.test.ts	packages/agents/tests/agent-loop.test.ts	cancel 中止活动模型请求并拒绝尚未开始的排队 Turn	通过
+src/agents/tests/agent-loop.test.ts	packages/agents/tests/agent-loop.test.ts	销毁 Agent 时取消活动请求、拒绝排队 Turn 并等待 Loop 收尾	通过
+src/agents/tests/agent-loop.test.ts	packages/agents/tests/agent-loop.test.ts	Agent.run 原样传播 Loop 的失败	通过
+src/agents/tests/character-creator-system-prompt.test.ts	packages/agents/src/world/character-creator/tests/character-creator-system-prompt.test.ts	角色创建职责与配置进入模型请求并随作用域清理	通过
+src/agents/tests/character-creator-system-prompt.test.ts	packages/agents/src/world/character-creator/tests/character-creator-system-prompt.test.ts	角色创建提示词拒绝缺失、非整数或非正数的默认数量	通过
+src/agents/tests/character-format.test.ts	packages/agents/plugins/character/tests/character-format.test.ts	角色 Markdown 往返保留身份、分类、状态和正文	通过
+src/agents/tests/character-format.test.ts	packages/agents/plugins/character/tests/character-format.test.ts	角色资料拒绝未知版本、重复字段和重复分类	通过
+src/agents/tests/character-format.test.ts	packages/agents/plugins/character/tests/character-format.test.ts	需求清单校验人数范围、已满足状态及重复标识	通过
+src/agents/tests/character-plugin.test.ts	packages/agents/plugins/character/tests/character-plugin.test.ts	人物工具插件按可信配置注册并在作用域释放时注销	通过
+src/agents/tests/character-relationship-format.test.ts	packages/agents/plugins/character/tests/character-relationship-format.test.ts	人物关系格式保留方向和 ID，拒绝无效版本、重复键及自身关系	通过
+src/agents/tests/character-relationship-store.test.ts	packages/agents/plugins/character/tests/character-relationship-store.test.ts	关系存储复用真实角色 ID，保护无序配对、线索和旧角色资料	通过
+src/agents/tests/character-relationship-store.test.ts	packages/agents/plugins/character/tests/character-relationship-store.test.ts	未知版本和跨世界数据拒绝读取并保留原文件	通过
+src/agents/tests/character-relationship-store.test.ts	packages/agents/plugins/character/tests/character-relationship-store.test.ts	已确认关系不能直接覆盖，取消后保持原文件	通过
+src/agents/tests/character-relationship-store.test.ts	packages/agents/plugins/character/tests/character-relationship-store.test.ts	并发创建同一配对只保存一份，关闭等待已受理操作	通过
+src/agents/tests/character-relationship-store.test.ts	packages/agents/plugins/character/tests/character-relationship-store.test.ts	关系发布结果不确定时返回目标并保留实际成果	通过
+src/agents/tests/character-relationship-tools.test.ts	packages/agents/plugins/character/tests/character-relationship-tools.test.ts	人物关系工具按双端和方向查询、显示当前姓名并保护版本与引用	通过
+src/agents/tests/character-store.test.ts	packages/agents/plugins/character/tests/character-store.test.ts	同名角色独立创建，分类查询及待审修改保留原资料	通过
+src/agents/tests/character-store.test.ts	packages/agents/plugins/character/tests/character-store.test.ts	索引损坏不伪装成无结果，可从完整资料重建	通过
+src/agents/tests/character-store.test.ts	packages/agents/plugins/character/tests/character-store.test.ts	需求清单更新必须匹配读取版本	通过
+src/agents/tests/character-store.test.ts	packages/agents/plugins/character/tests/character-store.test.ts	写入中断后以实际摘要恢复，不覆盖原资料	通过
+src/agents/tests/character-store.test.ts	packages/agents/plugins/character/tests/character-store.test.ts	资料已更新但索引未更新时，可依据备份和摘要重建索引	通过
+src/agents/tests/character-store.test.ts	packages/agents/plugins/character/tests/character-store.test.ts	初始化按摘要更新未确认角色，保留旧数据并拒绝过期与待审冲突	通过
+src/agents/tests/character-store.test.ts	packages/agents/plugins/character/tests/character-store.test.ts	初始化更新中断后核验摘要恢复，不能覆盖无法识别的文件	通过
+src/agents/tests/character-store.test.ts	packages/agents/plugins/character/tests/character-store.test.ts	初始化资料已写入但索引发布失败时按实际文件恢复	通过
+src/agents/tests/character-store.test.ts	packages/agents/plugins/character/tests/character-store.test.ts	初始化更新在资料、索引和清理各阶段失败后可核验恢复	通过
+src/agents/tests/character-system-prompt.test.ts	packages/agents/src/story/character/tests/character-system-prompt.test.ts	角色 Preset 注册提示词，实例隔离并随 Agent 销毁	通过
+src/agents/tests/character-tools.test.ts	packages/agents/plugins/character/tests/character-tools.test.ts	工具通过服务创建、查找和准备待审修改，不能由模型提交确认	通过
+src/agents/tests/character-tools.test.ts	packages/agents/plugins/character/tests/character-tools.test.ts	可信初始化工具按版本更新并保护已有待审候选	通过
+src/agents/tests/director-system-prompt.test.ts	packages/agents/src/story/story-director/tests/director-system-prompt.test.ts	导演 Preset 注册提示词，角色隔离并随 Agent 销毁	通过
+src/agents/tests/fs-contract-types.test.ts	packages/harness/plugins/fs/fs/tests/fs-contract-types.test.ts	文件契约公开兼容的补丁和版本类型	通过
+src/agents/tests/fs-contract-types.test.ts	packages/harness/plugins/fs/fs/tests/fs-contract-types.test.ts	文件错误保留稳定代码、类身份和底层原因	通过
+src/agents/tests/fs-contract-types.test.ts	packages/harness/plugins/fs/fs/tests/fs-contract-types.test.ts	移动结果区分源文件删除成功和目标已发布但源文件保留	通过
+src/agents/tests/fs-local-lifecycle.test.ts	packages/agents/tests/fs-local-lifecycle.test.ts	真实本机后端显式装配到各 Agent 作用域并随作用域释放	通过
+src/agents/tests/fs-local-lifecycle.test.ts	packages/agents/tests/fs-local-lifecycle.test.ts	真实本机后端配置错误时 Agent 创建失败且不留下服务	通过
+src/agents/tests/fs-local-lifecycle.test.ts	packages/agents/tests/fs-local-lifecycle.test.ts	Windows 替换重试间隔可配置并拒绝无效值	通过
+src/agents/tests/fs-local-mutation.test.ts	packages/harness/plugins/fs/fs-local/tests/fs-local-mutation.test.ts	Windows 1175 在文件未变化时有限重试并发布原暂存内容	通过
+src/agents/tests/fs-local-mutation.test.ts	packages/harness/plugins/fs/fs-local/tests/fs-local-mutation.test.ts	Windows 1175 持续失败或其他错误时保留原文件	通过
+src/agents/tests/fs-local-mutation.test.ts	packages/harness/plugins/fs/fs-local/tests/fs-local-mutation.test.ts	Windows 1175 重试前拒绝外部修改并响应取消	通过
+src/agents/tests/fs-local-mutation.test.ts	packages/harness/plugins/fs/fs-local/tests/fs-local-mutation.test.ts	Windows 1175 重试前拒绝变化的暂存内容	通过
+src/agents/tests/fs-local-mutation.test.ts	packages/harness/plugins/fs/fs-local/tests/fs-local-mutation.test.ts	创建、覆盖与版本保护返回实际结果	通过
+src/agents/tests/fs-local-mutation.test.ts	packages/harness/plugins/fs/fs-local/tests/fs-local-mutation.test.ts	创建保护在暂存后仍拒绝外部竞争者并保留其内容	通过
+src/agents/tests/fs-local-mutation.test.ts	packages/harness/plugins/fs/fs-local/tests/fs-local-mutation.test.ts	覆盖差异基准的字节上限为排他上限	通过
+src/agents/tests/fs-local-mutation.test.ts	packages/harness/plugins/fs/fs-local/tests/fs-local-mutation.test.ts	字面编辑、补丁与删除保留换行并检查失败	通过
+src/agents/tests/fs-local-mutation.test.ts	packages/harness/plugins/fs/fs-local/tests/fs-local-mutation.test.ts	移动先发布目标，源删除失败返回部分成功	通过
+src/agents/tests/fs-local-mutation.test.ts	packages/harness/plugins/fs/fs-local/tests/fs-local-mutation.test.ts	同目标受控并发：版本竞争和失败后释放锁	通过
+src/agents/tests/fs-local-mutation.test.ts	packages/harness/plugins/fs/fs-local/tests/fs-local-mutation.test.ts	相反方向移动按统一顺序加锁且不会死锁	通过
+src/agents/tests/fs-local-mutation.test.ts	packages/harness/plugins/fs/fs-local/tests/fs-local-mutation.test.ts	取消、发布失败与提交后取消的内容和暂存清理	通过
+src/agents/tests/fs-local-mutation.test.ts	packages/harness/plugins/fs/fs-local/tests/fs-local-mutation.test.ts	移动和删除在最后检查点取消时不修改文件	通过
+src/agents/tests/fs-local-mutation.test.ts	packages/harness/plugins/fs/fs-local/tests/fs-local-mutation.test.ts	创建发布失败清理暂存；提交后清理失败保留已发布结果	通过
+src/agents/tests/fs-local-mutation.test.ts	packages/harness/plugins/fs/fs-local/tests/fs-local-mutation.test.ts	非 Windows 保留已有文件模式	跳过（Windows 文件模式或权限）
+src/agents/tests/fs-local-read.test.ts	packages/harness/plugins/fs/fs-local/tests/fs-local-read.test.ts	路径基准、身份、宿主映射、URI 和包含关系	通过
+src/agents/tests/fs-local-read.test.ts	packages/harness/plugins/fs/fs-local/tests/fs-local-read.test.ts	目录链接解析、身份及最终分量 lstat	通过
+src/agents/tests/fs-local-read.test.ts	packages/harness/plugins/fs/fs-local/tests/fs-local-read.test.ts	文件符号链接解析和最终分量 lstat	跳过（符号链接权限）
+src/agents/tests/fs-local-read.test.ts	packages/harness/plugins/fs/fs-local/tests/fs-local-read.test.ts	元数据和单层列表稳定排序，不读取文件正文	通过
+src/agents/tests/fs-local-read.test.ts	packages/harness/plugins/fs/fs-local/tests/fs-local-read.test.ts	完整和分块 UTF-8、二进制检测和字节窗口	通过
+src/agents/tests/fs-local-read.test.ts	packages/harness/plugins/fs/fs-local/tests/fs-local-read.test.ts	文件增长超限、取消和流关闭后释放文件	通过
+src/agents/tests/fs-local-read.test.ts	packages/harness/plugins/fs/fs-local/tests/fs-local-read.test.ts	读取中取消和 stat 后文件消失时释放流并传播错误	通过
+src/agents/tests/fs-local-read.test.ts	packages/harness/plugins/fs/fs-local/tests/fs-local-read.test.ts	权限拒绝的真实文件用例	跳过（Windows 文件模式或权限）
+src/agents/tests/fs-local-watch.test.ts	packages/agents/tests/fs-local-watch.test.ts	目录监听准备完成后通知，关闭后不再接收后续变更并可重复关闭	通过
+src/agents/tests/fs-local-watch.test.ts	packages/agents/tests/fs-local-watch.test.ts	文件和缺失文件监听可观察目标变化	通过
+src/agents/tests/fs-local-watch.test.ts	packages/agents/tests/fs-local-watch.test.ts	初始化取消和元数据失败传播	通过
+src/agents/tests/fs-local-watch.test.ts	packages/agents/tests/fs-local-watch.test.ts	Harness 销毁服务不替调用方关闭真实监听句柄	通过
+src/agents/tests/fs-observation-assembly.test.ts	packages/agents/tests/fs-observation-assembly.test.ts	显式策略按工具身份和会话路由，销毁后释放监听器	通过
+src/agents/tests/fs-observation-lifecycle.test.ts	packages/agents/tests/fs-observation-lifecycle.test.ts	释放插件后监听器和观察消失，重复释放及重新装配安全	通过
+src/agents/tests/fs-observation-lifecycle.test.ts	packages/agents/tests/fs-observation-lifecycle.test.ts	失败初始化不会残留监听器或阻止重新装配	通过
+src/agents/tests/fs-observation-lifecycle.test.ts	packages/agents/tests/fs-observation-lifecycle.test.ts	销毁期间受控等待的意图在释放后不访问旧状态	通过
+src/agents/tests/fs-observation-lifecycle.test.ts	packages/agents/tests/fs-observation-lifecycle.test.ts	恢复的持久化 Session 和 Fork 的新 Session 不继承观察	通过
+src/agents/tests/fs-observation-local-integration.test.ts	packages/agents/tests/fs-observation-local-integration.test.ts	真实后端：读取、创建、编辑、补丁和删除按观察保护	通过
+src/agents/tests/fs-observation-local-integration.test.ts	packages/agents/tests/fs-observation-local-integration.test.ts	观察后外部修改、删除及暂存期间竞争创建不会被错误覆盖	通过
+src/agents/tests/fs-observation-local-integration.test.ts	packages/agents/tests/fs-observation-local-integration.test.ts	移动使用源编辑与目标写入保护，删除源失败只更新目标观察	通过
+src/agents/tests/fs-observation-local-integration.test.ts	packages/agents/tests/fs-observation-local-integration.test.ts	取消、后端失败和观察监听器失败不伪造观察结果	通过
+src/agents/tests/fs-observation-local-integration.test.ts	packages/agents/tests/fs-observation-local-integration.test.ts	两个 Agent 对同一真实文件隔离观察，顺序反转和销毁不改变另一方	通过
+src/agents/tests/fs-observation-local-integration.test.ts	packages/agents/tests/fs-observation-local-integration.test.ts	只有一个 Agent 装配策略时，另一 Agent 的事件正常委派	通过
+src/agents/tests/fs-observation-local-integration.test.ts	packages/agents/tests/fs-observation-local-integration.test.ts	意图监听器失败时不调用后端也不更新已记录的观察	通过
+src/agents/tests/fs-observation-policy.test.ts	packages/agents/tests/fs-observation-policy.test.ts	同一所有者的观察按目标身份同步更新，写入、编辑和删除遵循状态表	通过
+src/agents/tests/fs-observation-policy.test.ts	packages/agents/tests/fs-observation-policy.test.ts	同一 Agent 的不同会话及缺少会话的调用不共享观察	通过
+src/agents/tests/fs-observation-policy.test.ts	packages/agents/tests/fs-observation-policy.test.ts	多个策略按身份委派，未知 actor 到达后续监听器，匹配时短路	通过
+src/agents/tests/fs-observation-policy.test.ts	packages/agents/tests/fs-observation-policy.test.ts	策略实例安装顺序反转后仍按身份隔离	通过
+src/agents/tests/fs-observation-policy.test.ts	packages/agents/tests/fs-observation-policy.test.ts	先注册的决策者短路策略，事件驱动调用方将策略保护交给后端替身	通过
+src/agents/tests/fs-patch-apply.test.ts	packages/harness/plugins/fs/fs-patch/tests/fs-patch-apply.test.ts	多个片段依次匹配原文并生成完整结果	通过
+src/agents/tests/fs-patch-apply.test.ts	packages/harness/plugins/fs/fs-patch/tests/fs-patch-apply.test.ts	匹配优先精确结果，并支持空白和 Unicode 标点差异	通过
+src/agents/tests/fs-patch-apply.test.ts	packages/harness/plugins/fs/fs-patch/tests/fs-patch-apply.test.ts	锚点和文件末尾限定匹配位置	通过
+src/agents/tests/fs-patch-apply.test.ts	packages/harness/plugins/fs/fs-patch/tests/fs-patch-apply.test.ts	插入、删除和缺少末尾换行的文本遵循 LF 输出规则	通过
+src/agents/tests/fs-patch-apply.test.ts	packages/harness/plugins/fs/fs-patch/tests/fs-patch-apply.test.ts	不匹配返回结构化失败且不暴露部分修改	通过
+src/agents/tests/fs-patch-parse.test.ts	packages/harness/plugins/fs/fs-patch/tests/fs-patch-parse.test.ts	补丁解析保留文件操作顺序、重复路径和移动目标	通过
+src/agents/tests/fs-patch-parse.test.ts	packages/harness/plugins/fs/fs-patch/tests/fs-patch-parse.test.ts	补丁解析支持多个片段、文件末尾标记和 CRLF	通过
+src/agents/tests/fs-patch-parse.test.ts	packages/harness/plugins/fs/fs-patch/tests/fs-patch-parse.test.ts	补丁解析保留路径原文和内容空白，不解释包装中的文本	通过
+src/agents/tests/fs-patch-parse.test.ts	packages/harness/plugins/fs/fs-patch/tests/fs-patch-parse.test.ts	补丁解析拒绝无效语法并报告原始输入行号	通过
+src/agents/tests/fs-sandbox-assembly.test.ts	packages/agents/tests/fs-sandbox-assembly.test.ts	只读拒绝修改，可信可写策略允许工作区并拒绝非授权兄弟目录	通过
+src/agents/tests/fs-sandbox-assembly.test.ts	packages/agents/tests/fs-sandbox-assembly.test.ts	缺少策略时拒绝装配文件后端	通过
+src/agents/tests/fs-sandbox-assembly.test.ts	packages/agents/tests/fs-sandbox-assembly.test.ts	观察版本保护与修改授权组合时，拒绝越界且保留文件内容	通过
+src/agents/tests/fs-sandbox-assembly.test.ts	packages/agents/tests/fs-sandbox-assembly.test.ts	两个 Agent 的真实后端分别限制根目录，销毁一方不影响另一方	通过
+src/agents/tests/fs-sandbox-assembly.test.ts	packages/agents/tests/fs-sandbox-assembly.test.ts	Agent 销毁等待沙箱后端已启动的修改	通过
+src/agents/tests/fs-sandbox-boundary.test.ts	packages/harness/plugins/fs/fs-sandbox/tests/fs-sandbox-boundary.test.ts	写入、编辑、补丁、删除在工作区内成功，根外逐项拒绝	通过
+src/agents/tests/fs-sandbox-boundary.test.ts	packages/harness/plugins/fs/fs-sandbox/tests/fs-sandbox-boundary.test.ts	移动检查源和目标，拒绝时保留两端内容	通过
+src/agents/tests/fs-sandbox-boundary.test.ts	packages/harness/plugins/fs/fs-sandbox/tests/fs-sandbox-boundary.test.ts	只读模式拒绝所有修改，但保留后端读取行为	通过
+src/agents/tests/fs-sandbox-boundary.test.ts	packages/harness/plugins/fs/fs-sandbox/tests/fs-sandbox-boundary.test.ts	绝对路径、父目录、相邻前缀和缺失祖先按最终目标判断	通过
+src/agents/tests/fs-sandbox-boundary.test.ts	packages/harness/plugins/fs/fs-sandbox/tests/fs-sandbox-boundary.test.ts	目录链接指向工作区外时拒绝，包括检查前替换链接	通过
+src/agents/tests/fs-sandbox-boundary.test.ts	packages/harness/plugins/fs/fs-sandbox/tests/fs-sandbox-boundary.test.ts	检查前目录链接改指向另一个根内目标时拒绝使用旧身份	通过
+src/agents/tests/fs-sandbox-boundary.test.ts	packages/harness/plugins/fs/fs-sandbox/tests/fs-sandbox-boundary.test.ts	上游平台临时根可写，未授权的仓库邻目录不因临时目录而放行	通过
+src/agents/tests/fs-sandbox-boundary.test.ts	packages/harness/plugins/fs/fs-sandbox/tests/fs-sandbox-boundary.test.ts	受信任配置显式附加目录后可写，缺省配置不包含该授权	通过
+src/agents/tests/fs-sandbox-boundary.test.ts	packages/harness/plugins/fs/fs-sandbox/tests/fs-sandbox-boundary.test.ts	有效根内保持后端的过期版本和取消语义	通过
+src/agents/tests/fs-sandbox-boundary.test.ts	packages/harness/plugins/fs/fs-sandbox/tests/fs-sandbox-boundary.test.ts	允许路径移动时保留后端源删除失败的部分成功语义	通过
+src/agents/tests/fs-sandbox-boundary.test.ts	packages/harness/plugins/fs/fs-sandbox/tests/fs-sandbox-boundary.test.ts	作用域释放等待已开始的修改，释放后拒绝新修改	通过
+src/agents/tests/fs-service-lifecycle.test.ts	packages/agents/tests/fs-service-lifecycle.test.ts	同一作用域不能重复注册文件服务，释放后可以重新注册	通过
+src/agents/tests/fs-service-lifecycle.test.ts	packages/agents/tests/fs-service-lifecycle.test.ts	未装配文件后端的 Agent 不继承根文件服务	通过
+src/agents/tests/fs-service-lifecycle.test.ts	packages/agents/tests/fs-service-lifecycle.test.ts	Harness 装配的文件服务按 Agent 隔离并随作用域释放	通过
+src/agents/tests/fs-service-lifecycle.test.ts	packages/agents/tests/fs-service-lifecycle.test.ts	缺少文件服务依赖时创建失败且不留下服务	通过
+src/agents/tests/fs-service-lifecycle.test.ts	packages/agents/tests/fs-service-lifecycle.test.ts	后续插件启动失败时清理已经装配的文件服务	通过
+src/agents/tests/fs-service-lifecycle.test.ts	packages/agents/tests/fs-service-lifecycle.test.ts	已初始化监听句柄由调用方关闭	通过
+src/agents/tests/fs-service-lifecycle.test.ts	packages/agents/tests/fs-service-lifecycle.test.ts	默认监听拒绝不支持，并传播已经取消的信号	通过
+src/agents/tests/fs-service-lifecycle.test.ts	packages/agents/tests/fs-service-lifecycle.test.ts	意图事件支持继续调用和短路，观察事件同步通知	通过
+src/agents/tests/fs-service-lifecycle.test.ts	packages/agents/tests/fs-service-lifecycle.test.ts	多个意图监听器依次委派，短路阻止后续监听器和默认处理	通过
+src/agents/tests/fs-service-lifecycle.test.ts	packages/agents/tests/fs-service-lifecycle.test.ts	观察事件传播同步异常，并在监听器作用域销毁后注销	通过
+src/agents/tests/fs-service-lifecycle.test.ts	packages/agents/tests/fs-service-lifecycle.test.ts	文件事件共用 Cordis 总线，监听器随各自 Agent 作用域注销	通过
+src/agents/tests/generic-subagent.test.ts	packages/agents/tests/generic-subagent.test.ts	可信代码通过正式 Spawn 创建通用子 Agent 并接收结果	通过
+src/agents/tests/generic-subagent.test.ts	packages/agents/tests/generic-subagent.test.ts	通用子 Agent 缺少模型配置或预先取消时不留下实例	通过
+src/agents/tests/harness.test.ts	packages/agents/tests/harness.test.ts	通过外部注册的 Preset 装配角色和导演 Agent	通过
+src/agents/tests/harness.test.ts	packages/agents/tests/harness.test.ts	LLM 插件由 Preset 选择，实例路由隔离并随 Agent 销毁	通过
+src/agents/tests/harness.test.ts	packages/agents/tests/harness.test.ts	LLM 插件调用真实模型	跳过（未启用真实模型）
+src/agents/tests/harness.test.ts	packages/agents/tests/harness.test.ts	LLM 插件拒绝空配置和无效路由，失败后 Agent ID 可重新创建	通过
+src/agents/tests/harness.test.ts	packages/agents/tests/harness.test.ts	每个 Agent 的插件服务和状态独立，销毁后服务被移除	通过
+src/agents/tests/harness.test.ts	packages/agents/tests/harness.test.ts	初始化失败时清理已启动插件并释放 Agent ID	通过
+src/agents/tests/harness.test.ts	packages/agents/tests/harness.test.ts	Cordis 按 inject 声明等待后装配的服务插件	通过
+src/agents/tests/harness.test.ts	packages/agents/tests/harness.test.ts	链式依赖的插件启动失败时清理并拒绝创建 Agent	通过
+src/agents/tests/harness.test.ts	packages/agents/tests/harness.test.ts	插件依赖缺失时拒绝创建 Agent	通过
+src/agents/tests/harness.test.ts	packages/agents/tests/harness.test.ts	拒绝缺少 loop 的 Preset、重复注册和并发创建同名 Agent	通过
+src/agents/tests/harness.test.ts	packages/agents/tests/harness.test.ts	清理 Manager 会等待正在初始化的 Agent 并销毁它	通过
+src/agents/tests/harness.test.ts	packages/agents/tests/harness.test.ts	整体关闭期间父 Agent 的清理可以等待同一 Manager 释放子 Agent	通过
+src/agents/tests/harness.test.ts	packages/agents/tests/harness.test.ts	整体关闭期间父 Agent 可等待 Driver 通过同一 Manager 释放子 Agent	通过
+src/agents/tests/harness.test.ts	packages/agents/tests/harness.test.ts	同一 Agent 的并发清理共享结果，清理期间不能复用 ID	通过
+src/agents/tests/history-format.test.ts	packages/agents/plugins/history/tests/history-format.test.ts	历史格式保留时间基准、不确定性、独立引用与公开及隐藏内容	通过
+src/agents/tests/history-format.test.ts	packages/agents/plugins/history/tests/history-format.test.ts	真实目录中的事件支持同名、多上级及留白，拒绝缺失、跨世界和层级环并保留旧文件	通过
+src/agents/tests/history-store.test.ts	packages/agents/plugins/history/tests/history-store.test.ts	历史文件支持多上级、双向关联查询、版本冲突和完整性保护	通过
+src/agents/tests/history-store.test.ts	packages/agents/plugins/history/tests/history-store.test.ts	时间线不把约略、未知或多基准排成确定先后，时间搜索保留无法判断项	通过
+src/agents/tests/history-store.test.ts	packages/agents/plugins/history/tests/history-store.test.ts	不同纪年即使均为精确时间也不能形成完整排序	通过
+src/agents/tests/history-store.test.ts	packages/agents/plugins/history/tests/history-store.test.ts	已确认事件只能创建候选，候选不覆盖正文并保护基线	通过
+src/agents/tests/history-store.test.ts	packages/agents/plugins/history/tests/history-store.test.ts	未确认事件若已有候选则拒绝更新并保留候选原文	通过
+src/agents/tests/history-store.test.ts	packages/agents/plugins/history/tests/history-store.test.ts	取消和发布结果不确定时保留已发布成果并报告核查路径	通过
+src/agents/tests/history-store.test.ts	packages/agents/plugins/history/tests/history-store.test.ts	受损、未知版本、跨世界及失效引用均明确拒绝，不修改文件	通过
+src/agents/tests/history-store.test.ts	packages/agents/plugins/history/tests/history-store.test.ts	关闭等待已受理操作，同世界不能重复打开，关闭后可重新打开	通过
+src/agents/tests/history-store.test.ts	packages/agents/plugins/history/tests/history-store.test.ts	引用解析器返回其他世界时拒绝写入及核验	通过
+src/agents/tests/history-tools.test.ts	packages/agents/plugins/history/tests/history-tools.test.ts	历史插件在作用域内提供只读或读写工具，并按可信身份执行	通过
+src/agents/tests/initial-situation-store.test.ts	packages/agents/plugins/initial-situation/tests/initial-situation-store.test.ts	世界只有一个起点，多个方案分别维护各自的局势	通过
+src/agents/tests/initial-situation-store.test.ts	packages/agents/plugins/initial-situation/tests/initial-situation-store.test.ts	确认资料只能准备候选并保留基线，损坏或跨世界文件不会被覆盖	通过
+src/agents/tests/initial-situation-store.test.ts	packages/agents/plugins/initial-situation/tests/initial-situation-store.test.ts	取消和不确定发布不会盲目重复创建	通过
+src/agents/tests/initial-situation-tools.test.ts	packages/agents/plugins/initial-situation/tests/initial-situation-tools.test.ts	局势工具绑定身份并支持方案、条目、查询和版本检查	通过
+src/agents/tests/map-query.test.ts	packages/agents/plugins/map/tests/map-query.test.ts	多父级地点查询和逐层坐标保留同一 ID 与其他父级	通过
+src/agents/tests/map-query.test.ts	packages/agents/plugins/map/tests/map-query.test.ts	区域搜索按实际范围，连通查询区分单向并拒绝过期分页	通过
+src/agents/tests/map-query.test.ts	packages/agents/plugins/map/tests/map-query.test.ts	范围未知和取消不会冒充完整查询结果	通过
+src/agents/tests/map-query.test.ts	packages/agents/plugins/map/tests/map-query.test.ts	地图工具在包内定义并绑定身份，只读模式不暴露写工具	通过
+src/agents/tests/map-query.test.ts	packages/agents/plugins/map/tests/map-query.test.ts	工具服务注册地图工具并通过真实调用读取资料	通过
+src/agents/tests/map-query.test.ts	packages/agents/plugins/map/tests/map-query.test.ts	地图工具发布结果不确定时返回可核查路径，不重复创建	通过
+src/agents/tests/map-query.test.ts	packages/agents/plugins/map/tests/map-query.test.ts	分离矩形的空隙不命中，边缘接触单独报告	通过
+src/agents/tests/map-query.test.ts	packages/agents/plugins/map/tests/map-query.test.ts	不同父级路径画布位置冲突时拒绝选择，分页条件变化也拒绝	通过
+src/agents/tests/map-store.test.ts	packages/agents/plugins/map/tests/map-store.test.ts	地图 JSON 拒绝重复键、未知版本、无效坐标与重复父关联	通过
+src/agents/tests/map-store.test.ts	packages/agents/plugins/map/tests/map-store.test.ts	真实文件保存多父级地点和连通，按版本更新并保护旧数据	通过
+src/agents/tests/map-store.test.ts	packages/agents/plugins/map/tests/map-store.test.ts	拒绝未知层面、缺失和未展开父级及跨世界数据，不改写文件	通过
+src/agents/tests/map-store.test.ts	packages/agents/plugins/map/tests/map-store.test.ts	损坏文档、重复 ID 和父级环被拒绝并保留原文	通过
+src/agents/tests/map-store.test.ts	packages/agents/plugins/map/tests/map-store.test.ts	未知版本和非法 JSON 被拒绝且保留原文件	通过
+src/agents/tests/map-store.test.ts	packages/agents/plugins/map/tests/map-store.test.ts	只读和身份占用不允许写入，关闭后可重新打开	通过
+src/agents/tests/map-store.test.ts	packages/agents/plugins/map/tests/map-store.test.ts	读取大小受限且不截断、修改已有地图文件	通过
+src/agents/tests/map-store.test.ts	packages/agents/plugins/map/tests/map-store.test.ts	发布结果不确定时保留核查路径及实际成果	通过
+src/agents/tests/map-store.test.ts	packages/agents/plugins/map/tests/map-store.test.ts	取消未发布的写入不创建文件，关闭等待已受理操作	通过
+src/agents/tests/map-store.test.ts	packages/agents/plugins/map/tests/map-store.test.ts	拒绝将地点目录中的符号链接作为地图文档	通过
+src/agents/tests/organization-query.test.ts	packages/agents/plugins/organization/tests/organization-query.test.ts	角色分级过滤组织正文、秘密成员及双端关系	通过
+src/agents/tests/organization-query.test.ts	packages/agents/plugins/organization/tests/organization-query.test.ts	同名、成员双向查询、多上级及可见路径	通过
+src/agents/tests/organization-query.test.ts	packages/agents/plugins/organization/tests/organization-query.test.ts	未授权秘密内容变化不改变分页版本，授权或可见数据变化会使旧页失效	通过
+src/agents/tests/organization-query.test.ts	packages/agents/plugins/organization/tests/organization-query.test.ts	授权身份、世界及查询期间授权变化均被拒绝	通过
+src/agents/tests/organization-query.test.ts	packages/agents/plugins/organization/tests/organization-query.test.ts	插件注册和注销组织工具，角色无法写入或通过参数冒用身份	通过
+src/agents/tests/organization-query.test.ts	packages/agents/plugins/organization/tests/organization-query.test.ts	规划者写工具报告未确定提交的实际路径	通过
+src/agents/tests/organization-store.test.ts	packages/agents/plugins/organization/tests/organization-store.test.ts	组织 JSON 拒绝重复键、未知版本、无效权限与错误结构	通过
+src/agents/tests/organization-store.test.ts	packages/agents/plugins/organization/tests/organization-store.test.ts	同名组织、多父级统属及未关联成员分别建档并按版本更新	通过
+src/agents/tests/organization-store.test.ts	packages/agents/plugins/organization/tests/organization-store.test.ts	跨模块引用必须由可信解析器核验，允许未关联线索	通过
+src/agents/tests/organization-store.test.ts	packages/agents/plugins/organization/tests/organization-store.test.ts	损坏、重复身份、其他世界或未知版本拒绝并保留原文	通过
+src/agents/tests/organization-store.test.ts	packages/agents/plugins/organization/tests/organization-store.test.ts	只读、占用、大小上限与文件链接都受控	通过
+src/agents/tests/organization-store.test.ts	packages/agents/plugins/organization/tests/organization-store.test.ts	取消未发布的写入并在关闭时等待已受理操作	通过
+src/agents/tests/organization-store.test.ts	packages/agents/plugins/organization/tests/organization-store.test.ts	提交结果不确定时提供核查路径并保留实际成果	通过
+src/agents/tests/sandbox-policy.test.ts	packages/agents/tests/sandbox-policy.test.ts	可信配置默认只读并拒绝无效模式、相对路径或缺少可写根	通过
+src/agents/tests/sandbox-policy.test.ts	packages/agents/tests/sandbox-policy.test.ts	未显式装配策略的 Agent 不继承根作用域策略	通过
+src/agents/tests/sandbox-policy.test.ts	packages/agents/tests/sandbox-policy.test.ts	无效配置导致 Agent 初始化失败且不留下实例	通过
+src/agents/tests/sandbox-policy.test.ts	packages/agents/tests/sandbox-policy.test.ts	各 Agent 的配置独立且不可被原始参数修改	通过
+src/agents/tests/sandbox-roots.test.ts	packages/harness/plugins/sandbox/sandbox/tests/sandbox-roots.test.ts	文件模式决定工作区、附加根和平台临时根	通过
+src/agents/tests/sandbox-roots.test.ts	packages/harness/plugins/sandbox/sandbox/tests/sandbox-roots.test.ts	附加根不存在或不是目录时明确拒绝	通过
+src/agents/tests/session-persistence-acceptance.test.ts	packages/agents/tests/session-persistence-acceptance.test.ts	真实文件工具结果经 JSONL 保存后在重建的 Agent 中恢复并继续运行	通过
+src/agents/tests/session-persistence-jsonl.test.ts	packages/harness/src/plugins/session-persistence-jsonl/tests/session-persistence-jsonl.test.ts	JSONL 后端持久化事件并拒绝无效会话	通过
+src/agents/tests/session-persistence-recovery.test.ts	packages/harness/src/plugins/session-persistence-jsonl/tests/session-persistence-recovery.test.ts	Session 事件写入真实 JSONL 并恢复模型历史	通过
+src/agents/tests/session-persistence-recovery.test.ts	packages/harness/src/plugins/session-persistence-jsonl/tests/session-persistence-recovery.test.ts	异步写入失败后保留事件并在下次 flush 重试	通过
+src/agents/tests/session-persistence-recovery.test.ts	packages/harness/src/plugins/session-persistence-jsonl/tests/session-persistence-recovery.test.ts	关闭期间拒绝追加并等待待写事件	通过
+src/agents/tests/session-persistence.test.ts	packages/harness/plugins/session-persistence/tests/session-persistence.test.ts	Session 持久化服务创建、打开、读取、追加和关闭	通过
+src/agents/tests/session.test.ts	packages/agents/tests/session.test.ts	通过 Preset 装配 Agent 隔离的 Session Manager，并在 Agent 销毁时关闭所有会话	通过
+src/agents/tests/session.test.ts	packages/harness/plugins/session/tests/session.test.ts	用事件类型区分运行记录、用户消息和插件扩展事件	通过
+src/agents/tests/session.test.ts	packages/harness/plugins/session/tests/session.test.ts	按追加顺序读取事件，支持游标和数量限制	通过
+src/agents/tests/session.test.ts	packages/harness/plugins/session/tests/session.test.ts	通过 Surface 按消息事件顺序导出模型上下文并忽略运行事件	通过
+src/agents/tests/session.test.ts	packages/harness/plugins/session/tests/session.test.ts	派生历史时拒绝未配对、重复或错配的工具结果	通过
+src/agents/tests/session.test.ts	packages/harness/plugins/session/tests/session.test.ts	派生消息只保留最新的系统提示快照并将其放在历史开头	通过
+src/agents/tests/session.test.ts	packages/harness/plugins/session/tests/session.test.ts	Surface 不导出空助手消息	通过
+src/agents/tests/session.test.ts	packages/harness/plugins/session/tests/session.test.ts	拒绝无效读取参数，关闭后清空历史并拒绝读写	通过
+src/agents/tests/session.test.ts	packages/harness/plugins/session/tests/session.test.ts	创建、查询、列举和关闭多个 Session	通过
+src/agents/tests/skill-service.test.ts	packages/agents/tests/skill-service.test.ts	Skill 插件在各 Agent 中装配并随 Agent 销毁清理	通过
+src/agents/tests/skill-service.test.ts	packages/harness/plugins/skill-filesystem/tests/skill-filesystem.test.ts	发现只解析元信息，正文错误只在加载对应 Skill 时报告	通过
+src/agents/tests/skill-service.test.ts	packages/harness/plugins/skill-filesystem/tests/skill-filesystem.test.ts	Skill 文件符号链接不能指向自身目录外	跳过（符号链接权限）
+src/agents/tests/skill-service.test.ts	packages/harness/plugins/skill-filesystem/tests/skill-filesystem.test.ts	文件系统发现摘要、按需加载及检查文件和目录边界	通过
+src/agents/tests/skill-service.test.ts	packages/harness/plugins/skill/tests/skill-service.test.ts	服务注册来源，按名称查询，并拒绝重名与不完整结果	通过
+src/agents/tests/skill-service.test.ts	packages/harness/plugins/skill/tests/skill-service.test.ts	查询期间注销来源不会返回过时结果	通过
+src/agents/tests/subagent-contract.test.ts	packages/harness/tests/subagent-contract.test.ts	模拟 Provider 通过公开契约返回独立运行和结果	通过
+src/agents/tests/subagent-driver-contract.test.ts	packages/harness/tests/subagent-driver-contract.test.ts	创建方契约可携带任务请求并返回模拟 Agent 与清理句柄	通过
+src/agents/tests/subagent-driver-create.test.ts	packages/harness/plugins/subagent/subagent-in-process-driver/tests/subagent-driver-create.test.ts	创建前取消不调用创建方，创建成功交付原句柄且不执行任务	通过
+src/agents/tests/subagent-driver-create.test.ts	packages/harness/plugins/subagent/subagent-in-process-driver/tests/subagent-driver-create.test.ts	创建失败原样传播，由创建方处理未交付资源	通过
+src/agents/tests/subagent-driver-create.test.ts	packages/harness/plugins/subagent/subagent-in-process-driver/tests/subagent-driver-create.test.ts	创建中取消等待迟到句柄和异步回滚，再拒绝启动	通过
+src/agents/tests/subagent-driver-create.test.ts	packages/harness/plugins/subagent/subagent-in-process-driver/tests/subagent-driver-create.test.ts	服务关闭期间 Driver 回滚失败同时报告启动和关闭调用方	通过
+src/agents/tests/subagent-driver-create.test.ts	packages/harness/plugins/subagent/subagent-in-process-driver/tests/subagent-driver-create.test.ts	服务关闭期间普通启动失败不伪装成回滚失败	通过
+src/agents/tests/subagent-driver-create.test.ts	packages/harness/plugins/subagent/subagent-in-process-driver/tests/subagent-driver-create.test.ts	服务关闭期间创建方自行回滚失败也报告给关闭调用方	通过
+src/agents/tests/subagent-driver-integration.test.ts	packages/agents/tests/subagent-driver-integration.test.ts	真实 Factory 与 Manager 完成模拟委派、结果交付和移除	通过
+src/agents/tests/subagent-driver-integration.test.ts	packages/agents/tests/subagent-driver-integration.test.ts	真实 Agent Loop 的模型错误经 Driver 返回并在释放后移除 Agent	通过
+src/agents/tests/subagent-driver-integration.test.ts	packages/agents/tests/subagent-driver-integration.test.ts	取消真实 Agent Loop 的运行并释放 Manager 中的子 Agent	通过
+src/agents/tests/subagent-driver-integration.test.ts	packages/agents/tests/subagent-driver-integration.test.ts	创建失败不在 Manager 中留下子 Agent	通过
+src/agents/tests/subagent-driver-integration.test.ts	packages/agents/tests/subagent-driver-integration.test.ts	父 Agent 关闭时等待真实 Manager 的延迟创建并回滚子 Agent	通过
+src/agents/tests/subagent-driver-lifecycle.test.ts	packages/harness/plugins/subagent/subagent-in-process-driver/tests/subagent-driver-lifecycle.test.ts	并发释放共享清理，等待 Agent 释放与任务结算	通过
+src/agents/tests/subagent-driver-lifecycle.test.ts	packages/harness/plugins/subagent/subagent-in-process-driver/tests/subagent-driver-lifecycle.test.ts	两个运行的取消与监听器互相独立	通过
+src/agents/tests/subagent-driver-lifecycle.test.ts	packages/harness/plugins/subagent/subagent-in-process-driver/tests/subagent-driver-lifecycle.test.ts	取消入口抛错仍释放 Agent，同时保留取消和清理错误	通过
+src/agents/tests/subagent-driver-run.test.ts	packages/harness/plugins/subagent/subagent-in-process-driver/tests/subagent-driver-run.test.ts	提交原始任务并先返回运行句柄，再返回子 Agent 的输出	通过
+src/agents/tests/subagent-driver-run.test.ts	packages/harness/plugins/subagent/subagent-in-process-driver/tests/subagent-driver-run.test.ts	空输出仍是成功结果，完成后的取消不改变结果	通过
+src/agents/tests/subagent-driver-run.test.ts	packages/harness/plugins/subagent/subagent-in-process-driver/tests/subagent-driver-run.test.ts	已知 LLM 任务失败保留错误码，不暴露异常消息	通过
+src/agents/tests/subagent-driver-run.test.ts	packages/harness/plugins/subagent/subagent-in-process-driver/tests/subagent-driver-run.test.ts	运行中取消传给 Agent，明确的 ABORTED 结果映射为取消	通过
+src/agents/tests/subagent-driver-run.test.ts	packages/harness/plugins/subagent/subagent-in-process-driver/tests/subagent-driver-run.test.ts	未知异常和包含持久化失败的聚合异常由结果 Promise 原样拒绝	通过
+src/agents/tests/subagent-driver-run.test.ts	packages/harness/plugins/subagent/subagent-in-process-driver/tests/subagent-driver-run.test.ts	取消时如果任务和持久化共同失败，不把聚合异常隐藏为取消	通过
+src/agents/tests/subagent-driver-run.test.ts	packages/harness/plugins/subagent/subagent-in-process-driver/tests/subagent-driver-run.test.ts	任务结果拒绝与句柄释放失败分别可观察	通过
+src/agents/tests/subagent-fork-comparison.test.ts	packages/agents/tests/subagent-fork-comparison.test.ts	同一父会话对照 Spawn 与不同类型 Fork 的历史、隔离和结果	通过
+src/agents/tests/subagent-fork-comparison.test.ts	packages/agents/tests/subagent-fork-comparison.test.ts	正式 Fork 拒绝父历史中的模型私有重放状态	通过
+src/agents/tests/subagent-fork-lifecycle.test.ts	packages/agents/tests/subagent-fork-lifecycle.test.ts	Fork 启动前取消与持久化配置拒绝不创建子实例或改写父历史	通过
+src/agents/tests/subagent-fork-lifecycle.test.ts	packages/agents/tests/subagent-fork-lifecycle.test.ts	Fork 创建中取消等待迟到实例回滚，父历史保持不变	通过
+src/agents/tests/subagent-fork-lifecycle.test.ts	packages/agents/tests/subagent-fork-lifecycle.test.ts	父 Session 关闭后 Fork 快照失败，不启动创建方	通过
+src/agents/tests/subagent-fork-lifecycle.test.ts	packages/agents/tests/subagent-fork-lifecycle.test.ts	已交付 Fork 在父 Agent 关闭后由调用方取消并重复释放	通过
+src/agents/tests/subagent-fork-lifecycle.test.ts	packages/agents/tests/subagent-fork-lifecycle.test.ts	父关闭等待未交付 Fork，和 disposeAll 并发时完成回滚	通过
+src/agents/tests/subagent-fork-lifecycle.test.ts	packages/agents/tests/subagent-fork-lifecycle.test.ts	Fork 创建回滚失败同时告知启动方和父关闭方	通过
+src/agents/tests/subagent-fork-lifecycle.test.ts	packages/agents/tests/subagent-fork-lifecycle.test.ts	Fork 子任务错误与释放错误分别可观察	通过
+src/agents/tests/subagent-fork-lifecycle.test.ts	packages/agents/tests/subagent-fork-lifecycle.test.ts	Fork 会话初始化失败回滚子实例，不改写父历史	通过
+src/agents/tests/subagent-fork-lifecycle.test.ts	packages/agents/tests/subagent-fork-lifecycle.test.ts	Fork 基础设施异常和资源释放失败分别交给持有者	通过
+src/agents/tests/subagent-fork-plugin.test.ts	packages/agents/tests/subagent-fork-plugin.test.ts	Fork Provider 捕获父历史并通过 Driver 运行和释放角色 Agent	通过
+src/agents/tests/subagent-fork-plugin.test.ts	packages/agents/tests/subagent-fork-plugin.test.ts	Fork 拒绝伪造父身份、无效类型与未配置的 Preset	通过
+src/agents/tests/subagent-fork-plugin.test.ts	packages/agents/tests/subagent-fork-plugin.test.ts	Fork 不使用从根 Context 继承的 SubAgent 服务	通过
+src/agents/tests/subagent-fork-public-integration.test.ts	packages/agents/tests/subagent-fork-public-integration.test.ts	公开包入口装配正式 Fork，启动后继承历史并交付结果	通过
+src/agents/tests/subagent-persistent-in-process.test.ts	packages/agents/tests/subagent-persistent-in-process.test.ts	persistent 与 spawn 并存，首次创建后恢复且运行期间独占	通过
+src/agents/tests/subagent-persistent-in-process.test.ts	packages/agents/tests/subagent-persistent-in-process.test.ts	启动中取消会释放迟到实例，之后恢复已创建会话	通过
+src/agents/tests/subagent-persistent-in-process.test.ts	packages/agents/tests/subagent-persistent-in-process.test.ts	释放失败保留身份占用，避免继续使用未知资源状态	通过
+src/agents/tests/subagent-persistent-in-process.test.ts	packages/agents/tests/subagent-persistent-in-process.test.ts	同一 Provider 可以按可信绑定路由不同的持续身份	通过
+src/agents/tests/subagent-plugin.test.ts	packages/agents/tests/subagent-plugin.test.ts	未装配 Subagent 插件的 Agent 销毁时不关闭继承的根服务	通过
+src/agents/tests/subagent-plugin.test.ts	packages/agents/tests/subagent-plugin.test.ts	Agent 的 Subagent 插件和 Provider 共享作用域，各实例独立	通过
+src/agents/tests/subagent-plugin.test.ts	packages/agents/tests/subagent-plugin.test.ts	销毁 Agent 等待尚未交付的启动和迟到句柄的清理	通过
+src/agents/tests/subagent-plugin.test.ts	packages/agents/tests/subagent-plugin.test.ts	Agent 销毁时迟到句柄清理失败会报告给调用方	通过
+src/agents/tests/subagent-registry.test.ts	packages/harness/plugins/subagent/subagent/tests/subagent-registry.test.ts	Provider 按名称注册、查询与注销，旧注销函数不影响重新注册	通过
+src/agents/tests/subagent-registry.test.ts	packages/harness/plugins/subagent/subagent/tests/subagent-registry.test.ts	注销与服务关闭不撤销调用方已持有的运行	通过
+src/agents/tests/subagent-spawn-assembly.test.ts	packages/agents/tests/subagent-spawn-assembly.test.ts	可信创建函数可使用独立配置创建新 Agent 和会话	通过
+src/agents/tests/subagent-spawn-lifecycle.test.ts	packages/agents/tests/subagent-spawn-lifecycle.test.ts	创建前取消不会创建子 Agent	通过
+src/agents/tests/subagent-spawn-lifecycle.test.ts	packages/agents/tests/subagent-spawn-lifecycle.test.ts	创建期间取消等待初始化结束并回滚迟到的 Agent	通过
+src/agents/tests/subagent-spawn-lifecycle.test.ts	packages/agents/tests/subagent-spawn-lifecycle.test.ts	并发任务中仅取消目标运行，完成后可重复并发释放	通过
+src/agents/tests/subagent-spawn-lifecycle.test.ts	packages/agents/tests/subagent-spawn-lifecycle.test.ts	任务完成后取消不改变结果，并发释放移除子 Agent	通过
+src/agents/tests/subagent-spawn-lifecycle.test.ts	packages/agents/tests/subagent-spawn-lifecycle.test.ts	父 Agent 关闭后已交付运行仍由调用方取消和释放	通过
+src/agents/tests/subagent-spawn-lifecycle.test.ts	packages/agents/tests/subagent-spawn-lifecycle.test.ts	父 Agent 关闭等待未交付创建，且与 disposeAll 交错不死锁	通过
+src/agents/tests/subagent-spawn-lifecycle.test.ts	packages/agents/tests/subagent-spawn-lifecycle.test.ts	关闭时创建回滚失败会同时通知启动和关闭方	通过
+src/agents/tests/subagent-spawn-plugin.test.ts	packages/agents/tests/subagent-spawn-plugin.test.ts	Spawn Provider 在各 Agent 作用域注册并传递类型和任务	通过
+src/agents/tests/subagent-spawn-plugin.test.ts	packages/agents/tests/subagent-spawn-plugin.test.ts	Spawn 插件拒绝缺少创建函数的配置	通过
+src/agents/tests/subagent-spawn-public-integration.test.ts	packages/agents/tests/subagent-spawn-public-integration.test.ts	公开包入口装配正式 Spawn，启动句柄早于任务完成	通过
+src/agents/tests/subagent-spawn-real.test.ts	packages/agents/tests/subagent-spawn-real.test.ts	正式 Spawn 按 Preset 创建独立子 Agent，任务与父历史隔离	通过
+src/agents/tests/subagent-spawn-real.test.ts	packages/agents/tests/subagent-spawn-real.test.ts	选择和初始化失败不会向 Manager 留下子 Agent	通过
+src/agents/tests/subagent-spawn-real.test.ts	packages/agents/tests/subagent-spawn-real.test.ts	子 Agent ID 冲突时不会释放已有 Agent	通过
+src/agents/tests/subagent-start.test.ts	packages/harness/plugins/subagent/subagent/tests/subagent-start.test.ts	启动路由返回运行句柄而不等待结果，注销不影响已交付运行	通过
+src/agents/tests/subagent-start.test.ts	packages/harness/plugins/subagent/subagent/tests/subagent-start.test.ts	启动失败、任务失败与基础设施失败分别传播	通过
+src/agents/tests/subagent-start.test.ts	packages/harness/plugins/subagent/subagent/tests/subagent-start.test.ts	关闭期间等待未交付的启动并释放迟到的句柄	通过
+src/agents/tests/subagent-start.test.ts	packages/harness/plugins/subagent/subagent/tests/subagent-start.test.ts	请求取消与并发运行相互独立	通过
+src/agents/tests/subagent-start.test.ts	packages/harness/plugins/subagent/subagent/tests/subagent-start.test.ts	已取消的请求不启动 Provider，交付后取消信号仍传递给运行	通过
+src/agents/tests/subagent-start.test.ts	packages/harness/plugins/subagent/subagent/tests/subagent-start.test.ts	迟到句柄的释放失败同时报告给启动和关闭调用方	通过
+src/agents/tests/subprocess-contract.test.ts	packages/harness/plugins/subprocess/subprocess/tests/subprocess-contract.test.ts	子进程默认环境过滤凭据和保留命名空间	通过
+src/agents/tests/subprocess-local.test.ts	packages/agents/tests/subprocess-local.test.ts	执行参数不经过 Shell，输出保留上限与非零退出状态	通过
+src/agents/tests/subprocess-local.test.ts	packages/agents/tests/subprocess-local.test.ts	启动失败和已取消请求明确失败	通过
+src/agents/tests/subprocess-local.test.ts	packages/agents/tests/subprocess-local.test.ts	正常退出后重复终止无副作用，等待可由调用方取消	通过
+src/agents/tests/subprocess-local.test.ts	packages/agents/tests/subprocess-local.test.ts	子进程环境缺省过滤凭据且支持可信覆盖	通过
+src/agents/tests/subprocess-local.test.ts	packages/agents/tests/subprocess-local.test.ts	取消与作用域销毁等待已启动的直接进程退出	通过
+src/agents/tests/subprocess-local.test.ts	packages/agents/tests/subprocess-local.test.ts	不同 Agent 的进程归各自作用域，销毁一方不终止另一方	通过
+src/agents/tests/subprocess-local.test.ts	packages/agents/tests/subprocess-local.test.ts	取消时尝试终止仍属于直接进程的后代	通过
+src/agents/tests/subprocess-timeout.test.ts	packages/harness/plugins/subprocess/timeout/tests/subprocess-timeout.test.ts	期限终止子进程并保留原因，释放期限后不再触发	通过
+src/agents/tests/subprocess-timeout.test.ts	packages/harness/plugins/subprocess/timeout/tests/subprocess-timeout.test.ts	上游取消先发生时保留其原因	通过
+src/agents/tests/system-prompt.test.ts	packages/agents/tests/system-prompt.test.ts	Cordis plugin isolates SystemPrompt per Agent and disposes it with the Agent	通过
+src/agents/tests/system-prompt.test.ts	packages/harness/plugins/system-prompt/tests/system-prompt.test.ts	SystemPrompt registers and reads named sections	通过
+src/agents/tests/system-prompt.test.ts	packages/harness/plugins/system-prompt/tests/system-prompt.test.ts	SystemPrompt rejects duplicate names and invalid section definitions	通过
+src/agents/tests/system-prompt.test.ts	packages/harness/plugins/system-prompt/tests/system-prompt.test.ts	section disposer unregisters only the registration that created it	通过
+src/agents/tests/system-prompt.test.ts	packages/harness/plugins/system-prompt/tests/system-prompt.test.ts	assemble sorts sections by order and then by name	通过
+src/agents/tests/system-prompt.test.ts	packages/harness/plugins/system-prompt/tests/system-prompt.test.ts	renderPrompt skips empty text and returns an empty string for no sections	通过
+src/agents/tests/system-prompt.test.ts	packages/harness/plugins/system-prompt/tests/system-prompt.test.ts	assemble returns a snapshot unaffected by later registration changes	通过
+src/agents/tests/system-prompt.test.ts	packages/harness/plugins/system-prompt/tests/system-prompt.test.ts	dynamic section text is evaluated during assembly and remains in its snapshot	通过
+src/agents/tests/system-prompt.test.ts	packages/harness/plugins/system-prompt/tests/system-prompt.test.ts	variables are resolved during assembly and interpolated during rendering	通过
+src/agents/tests/system-prompt.test.ts	packages/harness/plugins/system-prompt/tests/system-prompt.test.ts	interpolate false preserves variable syntax literally	通过
+src/agents/tests/system-prompt.test.ts	packages/harness/plugins/system-prompt/tests/system-prompt.test.ts	variable registration validates names and rejects duplicate names	通过
+src/agents/tests/system-prompt.test.ts	packages/harness/plugins/system-prompt/tests/system-prompt.test.ts	renderPrompt rejects malformed, unknown, and undefined variables	通过
+src/agents/tests/system-prompt.test.ts	packages/harness/plugins/system-prompt/tests/system-prompt.test.ts	scoped sections shadow globals without affecting other scopes	通过
+src/agents/tests/system-prompt.test.ts	packages/harness/plugins/system-prompt/tests/system-prompt.test.ts	variables are isolated by scope and scoped providers shadow globals	通过
+src/agents/tests/system-prompt.test.ts	packages/harness/plugins/system-prompt/tests/system-prompt.test.ts	complete section replaces other active sections only in its scope	通过
+src/agents/tests/system-prompt.test.ts	packages/harness/plugins/system-prompt/tests/system-prompt.test.ts	assembly rejects multiple effective complete sections	通过
+src/agents/tests/tool-fs-loop-integration.test.ts	packages/agents/tests/tool-fs-loop-integration.test.ts	真实 Loop 调用文件工具并隔离两个 Agent 的读取和修改范围	通过
+src/agents/tests/tool-fs-loop-integration.test.ts	packages/agents/tests/tool-fs-loop-integration.test.ts	组合插件初始化失败时清理已注册工具	通过
+src/agents/tests/tool-fs-mutation.test.ts	packages/agents/tests/tool-fs-mutation.test.ts	真实工具链按观察与沙箱执行写入、编辑并拒绝越界	通过
+src/agents/tests/tool-fs-mutation.test.ts	packages/agents/tests/tool-fs-mutation.test.ts	普通无沙箱后端不能装配修改工具	通过
+src/agents/tests/tool-fs-patch.test.ts	packages/agents/tests/tool-fs-patch.test.ts	多文件补丁预检后按顺序创建、更新、删除，未观察更新被拒绝	通过
+src/agents/tests/tool-fs-patch.test.ts	packages/agents/tests/tool-fs-patch.test.ts	第二项提交失败时报告第一项成功和后续跳过	通过
+src/agents/tests/tool-fs-patch.test.ts	packages/agents/tests/tool-fs-patch.test.ts	取消在第一项完成后保留已提交及跳过报告	通过
+src/agents/tests/tool-fs-patch.test.ts	packages/agents/tests/tool-fs-patch.test.ts	提交后的观察监听器报错仍报告已修改路径	通过
+src/agents/tests/tool-fs-patch.test.ts	packages/agents/tests/tool-fs-patch.test.ts	补丁拒绝读取根外目标，不执行其他操作	通过
+src/agents/tests/tool-fs-patch.test.ts	packages/agents/tests/tool-fs-patch.test.ts	移动目标已提交而源删除失败时报告已修改目标	通过
+src/agents/tests/tool-fs-patch.test.ts	packages/agents/tests/tool-fs-patch.test.ts	同一目标连续新增和更新按实际提交顺序执行	通过
+src/agents/tests/tool-fs-patch.test.ts	packages/agents/tests/tool-fs-patch.test.ts	操作启动后取消时报告结果未知，后续操作未执行	通过
+src/agents/tests/tool-fs-patch.test.ts	packages/agents/tests/tool-fs-patch.test.ts	补丁语法无效时拒绝执行	通过
+src/agents/tests/tool-fs-read-access.test.ts	packages/harness/plugins/fs/tool-fs/tests/tool-fs-read-access.test.ts	读取目标限制到可信根，允许根内缺失路径并拒绝邻目录	通过
+src/agents/tests/tool-fs-read-access.test.ts	packages/harness/plugins/fs/tool-fs/tests/tool-fs-read-access.test.ts	根内目录链接指向外部时禁止读取目标解析	通过
+src/agents/tests/tool-fs-read-render.test.ts	packages/harness/plugins/fs/tool-fs/tests/tool-fs-read-render.test.ts	跨块读取保留行号并限制选中行、行长度和输出字节	通过
+src/agents/tests/tool-fs-read-render.test.ts	packages/harness/plugins/fs/tool-fs/tests/tool-fs-read-render.test.ts	超出文件末尾的偏移以文件错误拒绝	通过
+src/agents/tests/tool-fs-read-tool.test.ts	packages/agents/tests/tool-fs-read-tool.test.ts	真实工具服务读取成功才记录版本，读取期间变化拒绝且不记录	通过
+src/agents/tests/tool-fs-search-core.test.ts	packages/harness/plugins/fs/tool-fs-search/tests/tool-fs-search-core.test.ts	受控执行使用实际打包 ripgrep，在读取根内搜索并拒绝根外目标	通过
+src/agents/tests/tool-fs-search-loop.test.ts	packages/agents/tests/tool-fs-search-loop.test.ts	真实 Loop 搜索后读取，两个 Agent 仅访问各自视图	通过
+src/agents/tests/tool-fs-search-tools.test.ts	packages/agents/tests/tool-fs-search-tools.test.ts	真实工具服务搜索文件并拒绝越界目录与链接	通过
+src/agents/tests/tool-subagent.test.ts	packages/agents/tests/tool-subagent.test.ts	父 Agent 通过正式委派工具运行通用子 Agent 并接收结果	通过
+src/agents/tests/tool-subagent.test.ts	packages/agents/tests/tool-subagent.test.ts	可信装配可为委派工具选择专用子 Agent Preset	通过
+src/agents/tests/tool-subagent.test.ts	packages/agents/tests/tool-subagent.test.ts	通用委派工具拒绝空任务，并按 Agent 作用域隔离	通过
+src/agents/tests/tool-subagent.test.ts	packages/agents/tests/tool-subagent.test.ts	没有 spawn Provider 时拒绝装配通用委派工具	通过
+src/agents/tests/tool-subagent.test.ts	packages/agents/tests/tool-subagent.test.ts	同一 Agent 中委派工具名称冲突时拒绝初始化	通过
+src/agents/tests/tool-subagent.test.ts	packages/agents/tests/tool-subagent.test.ts	模型错误作为工具失败返回并释放子 Agent	通过
+src/agents/tests/tool-subagent.test.ts	packages/agents/tests/tool-subagent.test.ts	工具调用取消传递给正在执行的子 Agent 并释放实例	通过
+src/agents/tests/tools-definition.test.ts	packages/harness/plugins/tools/tests/tools-definition.test.ts	工具定义编译参数并在执行前校验，不受原始声明的后续修改影响	通过
+src/agents/tests/tools-execution.test.ts	packages/harness/tests/tools-execution.test.ts	工具服务执行真实 read_file 并返回与调用 ID 关联的文件内容	通过
+src/agents/tests/tools-execution.test.ts	packages/harness/tests/tools-execution.test.ts	工具服务解析参数、执行工具并返回关联的规范值和模型内容	通过
+src/agents/tests/tools-execution.test.ts	packages/harness/tests/tools-execution.test.ts	工具服务拒绝无效输出并传递取消信号	通过
+src/agents/tests/tools-execution.test.ts	packages/harness/tests/tools-execution.test.ts	工具执行中的取消信号传给工具并等待其结束	通过
+src/agents/tests/tools-execution.test.ts	packages/harness/tests/tools-execution.test.ts	声明报告的工具在取消后保留已校验的部分结果，未开始调用仍被取消	通过
+src/agents/tests/tools-execution.test.ts	packages/harness/tests/tools-execution.test.ts	取消后的报告仍须通过输出校验	通过
+src/agents/tests/tools-service.test.ts	packages/agents/tests/tools-service.test.ts	Tools 服务注册、投影和注销在 Agent 之间隔离，随 Agent 清理	通过
+src/agents/tests/world-basics-system-prompt.test.ts	packages/agents/src/world/world-basics/tests/world-basics-system-prompt.test.ts	世界基础信息 Preset 将职责注入模型请求并随作用域清理	通过
+src/agents/tests/world-development.test.ts	packages/agents/plugins/world-development/tests/world-development.test.ts	候选局势条件互不串用，未知与通用分开，条目错配拒绝	通过
+src/agents/tests/world-development.test.ts	packages/agents/plugins/world-development/tests/world-development.test.ts	同人物只有一条成长线，线索绑定冲突不破坏原文	通过
+src/agents/tests/world-development.test.ts	packages/agents/plugins/world-development/tests/world-development.test.ts	多故事线引用同一事件，反向查询保留原始方向	通过
+src/agents/tests/world-development.test.ts	packages/agents/plugins/world-development/tests/world-development.test.ts	已确认候选、损坏、跨世界及旧版本均保留原数据	通过
+src/agents/tests/world-development.test.ts	packages/agents/plugins/world-development/tests/world-development.test.ts	取消及结果不确定保留可核查的实际成果	通过
+src/agents/tests/world-development.test.ts	packages/agents/plugins/world-development/tests/world-development.test.ts	插件按可信身份注册读写工具并释放	通过
+src/agents/tests/world-development.test.ts	packages/agents/plugins/world-development/tests/world-development.test.ts	外部引用可比较版本并拒绝缺失人物	通过
+src/agents/tests/world-development.test.ts	packages/agents/plugins/world-development/tests/world-development.test.ts	未配置、权限失败及跨世界引用不能当作无结果	通过
+src/agents/tests/world-initialization-main-agent.test.ts	packages/agents/src/world/world-initialization/tests/world-initialization-main-agent.test.ts	通过内置 Preset 创建世界初始化主 Agent，装配提示词与 Skill 并隔离实例	通过
+src/agents/tests/world-initialization-main-agent.test.ts	packages/agents/src/world/world-initialization/tests/world-initialization-main-agent.test.ts	主 Agent 创建失败释放 ID，模型失败向调用方传播	通过
+src/agents/tests/world-initialization-system-prompt.test.ts	packages/agents/src/world/world-initialization/tests/world-initialization-system-prompt.test.ts	世界初始化提示词进入模型请求，按 Agent 隔离并随作用域清理	通过
+src/agents/tests/world-specific-store.test.ts	packages/agents/plugins/world-specific/tests/world-specific-store.test.ts	独立内容可同时关联多个主题，同名主题和世界身份不混同	通过
+src/agents/tests/world-specific-store.test.ts	packages/agents/plugins/world-specific/tests/world-specific-store.test.ts	确认内容使用候选，损坏、未知版本及跨世界拒绝并保留原文	通过
+src/agents/tests/world-specific-store.test.ts	packages/agents/plugins/world-specific/tests/world-specific-store.test.ts	取消和结果不确定时保留实际成果	通过
+src/agents/tests/world-specific-store.test.ts	packages/agents/plugins/world-specific/tests/world-specific-store.test.ts	只读存储拒绝写入并保留现有文件	通过
+src/agents/tests/world-specific-tools.test.ts	packages/agents/plugins/world-specific/tests/world-specific-tools.test.ts	主题搜索含同名候选，多个主题查询相同正文及全部归属	通过
+src/agents/tests/world-specific-tools.test.ts	packages/agents/plugins/world-specific/tests/world-specific-tools.test.ts	外部引用版本、缺失、未配置和权限失败分开报告	通过
+src/agents/tests/world-specific-tools.test.ts	packages/agents/plugins/world-specific/tests/world-specific-tools.test.ts	插件按身份注册和释放工具，只读不暴露写操作	通过
+src/agents/tests/writer-agent.test.ts	packages/agents/src/writing/writer/tests/writer-agent.test.ts	写作 Agent 使用传入模型和写作提示词生成草稿	通过
+src/agents/tests/writer-system-prompt.test.ts	packages/agents/src/writing/writer/tests/writer-system-prompt.test.ts	写作 Preset 使用完整写作提示词并与角色和导演隔离	通过
+src/app/tests/agents.test.ts	packages/agents/tests/agents.test.ts	导演应用入口传递故事背景并在使用后释放实例	通过
+src/app/tests/agents.test.ts	packages/agents/tests/agents.test.ts	导演应用入口传播模型失败并允许释放实例	通过
+src/app/tests/agents.test.ts	packages/agents/tests/agents.test.ts	导演应用入口取消活动请求并释放实例	通过
+src/app/tests/agents.test.ts	packages/agents/tests/agents.test.ts	各 Agent 创建函数自行读取配置并创建独立实例	通过
+src/app/tests/agents.test.ts	packages/agents/tests/agents.test.ts	世界初始化 Agent 的模型配置读取失败时明确报错	通过
+src/app/tests/agents.test.ts	packages/agents/tests/agents.test.ts	所有工具注册失败时记录各自错误，Agent 仍可创建和运行	通过
+src/app/tests/agents.test.ts	packages/agents/tests/agents.test.ts	一个工具注册失败不会影响已成功注册的其他工具	通过
+src/app/tests/catalog-alignment-e2e.test.ts	packages/agents/src/world/tests/catalog-alignment-e2e.test.ts	真实主子 Agent 从检查到委派及复查，重建后恢复 Session 并撤销旧凭据	通过
+src/app/tests/catalog-alignment-e2e.test.ts	packages/agents/src/world/tests/catalog-alignment-e2e.test.ts	负责人未配置时主 Agent 保留已完成项并报告未处理项	通过
+src/app/tests/catalog-assembly.test.ts	packages/agents/src/world/tests/catalog-assembly.test.ts	世界入口共享目录服务给主子 Agent，子任务结束及父实例重建后保留记录	通过
+src/app/tests/catalog-assembly.test.ts	packages/agents/src/world/tests/catalog-assembly.test.ts	父 Agent 取消角色任务时等待目录操作并释放服务	通过
+src/app/tests/catalog-two-worlds.test.ts	packages/agents/src/world/tests/catalog-two-worlds.test.ts	目录链接不能用于跨世界登记	通过
+src/app/tests/catalog-two-worlds.test.ts	packages/agents/src/world/tests/catalog-two-worlds.test.ts	两个世界的主 Agent、角色 Agent 和测试特殊 Agent 分别登记并隔离资料	通过
+src/app/tests/character-creator-integration.test.ts	packages/agents/src/world/tests/character-creator-integration.test.ts	主子 Agent 经持久化会话创建角色、按名称查找并准备待审修改	通过
+src/app/tests/character-creator-integration.test.ts	packages/agents/src/world/tests/character-creator-integration.test.ts	子 Agent 读取缺失资料失败后向主 Agent 报告缺口	通过
+src/app/tests/character-creator-integration.test.ts	packages/agents/src/world/tests/character-creator-integration.test.ts	修仙世界方案整合实际角色建议并保留待审状态	通过
+src/app/tests/character-creator.test.ts	packages/agents/src/world/character-creator/tests/character-creator.test.ts	独立角色创建 Agent 使用资料工具并在销毁重建后恢复会话	通过
+src/app/tests/character-creator.test.ts	packages/agents/src/world/character-creator/tests/character-creator.test.ts	Session 不存在或已存在时拒绝创建并释放身份	通过
+src/app/tests/character-creator.test.ts	packages/agents/src/world/character-creator/tests/character-creator.test.ts	取消正在运行的任务后可关闭并恢复会话	通过
+src/app/tests/character-relationships-assembly.test.ts	packages/agents/src/world/tests/character-relationships-assembly.test.ts	角色创建 Agent 装配人物关系及可信跨模块只读工具并释放资源	通过
+src/app/tests/character-relationships-assembly.test.ts	packages/agents/src/world/tests/character-relationships-assembly.test.ts	主 Agent 委派角色创建并保存可重新读取的人物关系	通过
+src/app/tests/character-relationships-assembly.test.ts	packages/agents/src/world/tests/character-relationships-assembly.test.ts	人物、地图和组织 Agent 可在同一世界同时运行并释放各自身份	通过
+src/app/tests/character-relationships-e2e.test.ts	packages/agents/src/world/tests/character-relationships-e2e.test.ts	修仙与城邦世界从主 Agent 委派到人物关系文件、双向查询及目录核对	通过
+src/app/tests/character-relationships-real.test.ts	packages/agents/src/world/character-creator/tests/character-relationships-real.test.ts	真实模型创建人物及初始化时已有关系	跳过（未启用真实模型）
+src/app/tests/credentials-cli.test.ts	apps/cli/tests/credentials-cli.test.ts	圆点回显支持粘贴、退格、光标编辑和取消，不泄露输入	通过
+src/app/tests/first-world-delivery.test.ts	packages/agents/src/world/tests/first-world-delivery.test.ts	第一版总览读取实际来源，区分候选局势、未来方向与留白	通过
+src/app/tests/history-agent-e2e.test.ts	packages/agents/src/world/tests/history-agent-e2e.test.ts	修仙与城邦世界通过主 Agent 委派并核对历史事件	通过
+src/app/tests/history-agent-real.test.ts	packages/agents/src/world/history/tests/history-agent-real.test.ts	真实模型保存城邦历史及子事件	跳过（未启用真实模型）
+src/app/tests/history-agent.test.ts	packages/agents/src/world/tests/history-agent.test.ts	独立历史 Agent 创建事件，重建后恢复会话并保留事件	通过
+src/app/tests/history-agent.test.ts	packages/agents/src/world/tests/history-agent.test.ts	主 Agent 可委派历史 Agent 创建成果	通过
+src/app/tests/history-agent.test.ts	packages/agents/src/world/tests/history-agent.test.ts	缺失历史目录启动失败后释放身份，修复后可以启动	通过
+src/app/tests/history-agent.test.ts	packages/agents/src/world/tests/history-agent.test.ts	关闭主 Agent 取消历史任务并释放身份	通过
+src/app/tests/history-character-knowledge.test.ts	packages/agents/tests/history-character-knowledge.test.ts	角色初始化保留不同及错误的历史认知，修改世界历史不会覆盖角色认知	通过
+src/app/tests/history-references.test.ts	packages/agents/src/world/history/tests/history-references.test.ts	历史引用只借用同世界和正确负责人持有的地图、组织和人物服务	通过
+src/app/tests/init-encryption-key.test.ts	apps/cli/tests/init-encryption-key.test.ts	首次初始化创建目录及合法的 32 字节密钥，不输出密钥或创建凭据	通过
+src/app/tests/init-encryption-key.test.ts	apps/cli/tests/init-encryption-key.test.ts	再次初始化拒绝覆盖且保留原密钥和虚构凭据，不输出密钥	通过
+src/app/tests/initial-situation-agent-e2e.test.ts	packages/agents/src/world/tests/initial-situation-agent-e2e.test.ts	修仙与城邦世界经主 Agent 委派并核对多个局势方案	通过
+src/app/tests/initial-situation-agent-real.test.ts	packages/agents/src/world/initial-situation/tests/initial-situation-agent-real.test.ts	真实模型保存城邦初始局势	跳过（未启用真实模型）
+src/app/tests/initial-situation-agent.test.ts	packages/agents/src/world/tests/initial-situation-agent.test.ts	独立局势 Agent 保存成果并恢复同一 Session	通过
+src/app/tests/initial-situation-agent.test.ts	packages/agents/src/world/tests/initial-situation-agent.test.ts	主 Agent 委派局势 Agent，写工具不暴露给主 Agent	通过
+src/app/tests/initial-situation-agent.test.ts	packages/agents/src/world/tests/initial-situation-agent.test.ts	启动失败后释放局势身份，修复目录即可重新启动	通过
+src/app/tests/initial-situation-agent.test.ts	packages/agents/src/world/tests/initial-situation-agent.test.ts	关闭主 Agent 取消局势任务并释放身份	通过
+src/app/tests/initial-situation-references.test.ts	packages/agents/src/world/initial-situation/tests/initial-situation-references.test.ts	局势引用借用同世界负责人资料并取得实际版本	通过
+src/app/tests/map-agent-e2e.test.ts	packages/agents/src/world/tests/map-agent-e2e.test.ts	修仙世界和城邦群通过主 Agent 委派并核对地图成果	通过
+src/app/tests/map-agent-real.test.ts	packages/agents/src/world/map/tests/map-agent-real.test.ts	真实模型使用地图 Agent 规划并保存城邦地图	跳过（未启用真实模型）
+src/app/tests/map-agent-real.test.ts	packages/agents/src/world/map/tests/map-agent-real.test.ts	真实地图 Agent 遵守单地点范围并使用工具生成的正式 ID	跳过（未启用真实模型）
+src/app/tests/map-agent.test.ts	packages/agents/src/world/tests/map-agent.test.ts	外部引用持有地图存储时地图 Agent 不能重复打开，释放后可启动	通过
+src/app/tests/map-agent.test.ts	packages/agents/src/world/tests/map-agent.test.ts	地图存储不同访问模式均独占同一世界和目录	通过
+src/app/tests/map-agent.test.ts	packages/agents/src/world/tests/map-agent.test.ts	共享地图可并发借用，地图 Agent 退出后仍可读取	通过
+src/app/tests/map-agent.test.ts	packages/agents/src/world/tests/map-agent.test.ts	不同世界共享地图互不占用，关闭后可重新打开	通过
+src/app/tests/map-agent.test.ts	packages/agents/src/world/tests/map-agent.test.ts	跨模块任务不读取人物资料时不依赖尚未初始化的人物存储	通过
+src/app/tests/map-agent.test.ts	packages/agents/src/world/tests/map-agent.test.ts	实际读取未初始化的人物或关系时报告错误，不返回空结果	通过
+src/app/tests/map-agent.test.ts	packages/agents/src/world/tests/map-agent.test.ts	主 Agent 委派地图、组织和人物时共用地图并只暴露查询工具	通过
+src/app/tests/map-agent.test.ts	packages/agents/src/world/tests/map-agent.test.ts	历史、局势、发展规划和专有内容共用地图核验真实地点	通过
+src/app/tests/map-agent.test.ts	packages/agents/src/world/tests/map-agent.test.ts	独立地图 Agent 使用地图工具、资料目录和可恢复会话	通过
+src/app/tests/map-agent.test.ts	packages/agents/src/world/tests/map-agent.test.ts	地图 Agent 步数上限保留成果，调整限制后恢复同一会话	通过
+src/app/tests/map-agent.test.ts	packages/agents/src/world/tests/map-agent.test.ts	委派达到步数上限时报告错误并保留地图，继续时复用会话	通过
+src/app/tests/map-agent.test.ts	packages/agents/src/world/tests/map-agent.test.ts	主 Agent 同时装配地图、角色和基础信息委派，地图共享目录并隔离身份	通过
+src/app/tests/map-agent.test.ts	packages/agents/src/world/tests/map-agent.test.ts	未配置不暴露地图委派，关闭父 Agent 时取消任务并释放地图身份	通过
+src/app/tests/map-agent.test.ts	packages/agents/src/world/tests/map-agent.test.ts	地图目录缺失或身份冲突时拒绝装配，不占用 Agent 身份	通过
+src/app/tests/map-agent.test.ts	packages/agents/src/world/tests/map-agent.test.ts	资料目录不可用时地图 Agent 拒绝启动，修复配置后可启动	通过
+src/app/tests/novel-workbench.test.ts	apps/cli/tests/novel-workbench.test.ts	终端和操作 Agent 交叉创建、确认、推进和读取同一份小说资料	通过
+src/app/tests/novel-workbench.test.ts	apps/cli/tests/novel-workbench.test.ts	取消操作 Agent 的创建任务会取消嵌套写作 Agent，小说仍可重新打开	通过
+src/app/tests/organization-agent-e2e.test.ts	packages/agents/src/world/tests/organization-agent-e2e.test.ts	修仙与城邦世界通过主 Agent 委派并核对组织、成员和外部引用	通过
+src/app/tests/organization-agent-real.test.ts	packages/agents/src/world/organization/tests/organization-agent-real.test.ts	真实模型依据世界背景创建组织、关系和未关联成员	跳过（未启用真实模型）
+src/app/tests/organization-agent.test.ts	packages/agents/src/world/tests/organization-agent.test.ts	独立组织 Agent 使用工具保存资料并恢复会话	通过
+src/app/tests/organization-agent.test.ts	packages/agents/src/world/tests/organization-agent.test.ts	主 Agent 委派组织并与其他专用 Agent 共存，身份不能伪造	通过
+src/app/tests/organization-agent.test.ts	packages/agents/src/world/tests/organization-agent.test.ts	未配置不暴露委派，组织目录缺失及身份冲突拒绝装配	通过
+src/app/tests/organization-agent.test.ts	packages/agents/src/world/tests/organization-agent.test.ts	组织委派使用共享目录登记实际文件	通过
+src/app/tests/organization-agent.test.ts	packages/agents/src/world/tests/organization-agent.test.ts	未装配外部引用时报告核验失败并允许未关联线索	通过
+src/app/tests/organization-agent.test.ts	packages/agents/src/world/tests/organization-agent.test.ts	关闭主 Agent 取消组织任务并释放组织身份	通过
+src/app/tests/organization-references.test.ts	packages/world-init/tests/organization-references.test.ts	组织引用复用同世界真实地图和角色服务，并拒绝跨世界绑定	通过
+src/app/tests/persistent-character-creator.test.ts	packages/agents/src/world/character-creator/tests/persistent-character-creator.test.ts	persistent 使用角色创建 Agent 自己的会话继续委派	通过
+src/app/tests/shared-world-storage-real.test.ts	packages/agents/src/world/tests/shared-world-storage-real.test.ts	真实地图与组织 Agent 共享存储并引用地点	跳过（未启用真实模型）
+src/app/tests/web-chapter-batches.test.ts	apps/server/tests/web-chapter-batches.test.ts	Web 章节批次保留选择、到期补齐、逐章保存和失败或取消后的续写	通过
+src/app/tests/web-chapter-edit.test.ts	apps/server/tests/web-chapter-edit.test.ts	Web 只写获准的章稿，保留旧稿和旧评估，并以新版本重新送评	通过
+src/app/tests/web-novels.test.ts	apps/server/tests/web-novels.test.ts	Web 打开已有小说、定位同章评估，并从正式结算创建独立工作区	通过
+src/app/tests/web-storage-settings.test.ts	packages/workbench/tests/web-storage-settings.test.ts	切换单一数据根目录会校验副本、转换旧路径绑定并保留原资料	通过
+src/app/tests/web-story-runs.test.ts	apps/server/tests/web-story-runs.test.ts	选定交付后可审阅、重开和推进，且只有正式结算交给小说工作区	通过
+src/app/tests/web-world-initialization.test.ts	apps/server/tests/web-world-initialization.test.ts	Web 初始化保留人工确认、发布和不可变交付的边界	通过
+src/app/tests/web-world-resources.test.ts	packages/workbench/src/world/tests/web-world-resources.test.ts	目录和详情只读取指定世界交付，且相同资料目标的链接不能跨世界复用	通过
+src/app/tests/world-basics-delegation.test.ts	packages/agents/src/world/tests/world-basics-delegation.test.ts	主 Agent 同时装配两个专用委派，基础信息保存、登记并恢复会话	通过
+src/app/tests/world-basics-delegation.test.ts	packages/agents/src/world/tests/world-basics-delegation.test.ts	未配置时不暴露基础信息委派；子任务失败和父 Agent 关闭后释放身份	通过
+src/app/tests/world-basics-e2e.test.ts	packages/agents/src/world/tests/world-basics-e2e.test.ts	主 Agent 委派两个世界并读取实际待审成果	通过
+src/app/tests/world-basics.test.ts	packages/agents/src/world/world-basics/tests/world-basics.test.ts	独立 Agent 读取世界资料并保存独立建议，恢复 Session 和保护其他目录	通过
+src/app/tests/world-basics.test.ts	packages/agents/src/world/world-basics/tests/world-basics.test.ts	资料目录按可信身份登记独立成果	通过
+src/app/tests/world-basics.test.ts	packages/agents/src/world/world-basics/tests/world-basics.test.ts	保存结果不确定时返回可核查路径并保留已写入成果	通过
+src/app/tests/world-basics.test.ts	packages/agents/src/world/world-basics/tests/world-basics.test.ts	目录未初始化时启动失败并释放身份，不覆盖已有目录数据	通过
+src/app/tests/world-basics.test.ts	packages/agents/src/world/world-basics/tests/world-basics.test.ts	拒绝无效世界、身份和重叠 Session 目录，并在取消后释放身份	通过
+src/app/tests/world-development-agent-e2e.test.ts	packages/agents/src/world/tests/world-development-agent-e2e.test.ts	修仙与城邦世界通过主 Agent 委派并核对三类规划	通过
+src/app/tests/world-development-agent-real.test.ts	packages/agents/src/world/world-development/tests/world-development-agent-real.test.ts	真实模型保存三类世界发展规划	跳过（未启用真实模型）
+src/app/tests/world-development-agent.test.ts	packages/agents/src/world/tests/world-development-agent.test.ts	独立规划 Agent 创建成果并恢复会话	通过
+src/app/tests/world-development-agent.test.ts	packages/agents/src/world/tests/world-development-agent.test.ts	主 Agent 委派规划 Agent，主 Agent 不持有规划写工具	通过
+src/app/tests/world-development-agent.test.ts	packages/agents/src/world/tests/world-development-agent.test.ts	世界发展规划和初始局势专用 Agent 可以同时装配并各写所属目录	通过
+src/app/tests/world-development-agent.test.ts	packages/agents/src/world/tests/world-development-agent.test.ts	启动失败及关闭主 Agent 后释放规划身份	通过
+src/app/tests/world-development-references.test.ts	packages/agents/src/world/world-development/tests/world-development-references.test.ts	规划引用真实局势方案并拒绝错配及跨世界绑定	通过
+src/app/tests/world-discussion-e2e.test.ts	packages/agents/src/world/tests/world-discussion-e2e.test.ts	多轮问答、候选修改、切换和重启保留各自状态	通过
+src/app/tests/world-discussion-integration.test.ts	packages/agents/src/world/tests/world-discussion-integration.test.ts	双世界地点、人物与成员候选独立保存并拒绝直接写入	通过
+src/app/tests/world-discussion-isolation.test.ts	packages/agents/src/world/tests/world-discussion-isolation.test.ts	讨论入口只读当前世界，不能使用初始化写入工具	通过
+src/app/tests/world-discussion-isolation.test.ts	packages/agents/src/world/tests/world-discussion-isolation.test.ts	讨论委派使用专用身份，但不能调用初始化写工具	通过
+src/app/tests/world-discussion-isolation.test.ts	packages/agents/src/world/tests/world-discussion-isolation.test.ts	讨论父 Agent 关闭会取消子任务并释放身份	通过
+src/app/tests/world-discussion-isolation.test.ts	packages/agents/src/world/tests/world-discussion-isolation.test.ts	主 Agent 候选工具绑定讨论目标并保留当前正文	通过
+src/app/tests/world-discussion-real.test.ts	packages/agents/src/world/tests/world-discussion-real.test.ts	真实模型围绕已有地点进行两轮待审修改	跳过（未启用真实模型）
+src/app/tests/world-initialization-files-debug.test.ts	apps/cli/src/debug/tests/world-initialization-files-debug.test.ts	调试入口保留已有文件并显示真实工具链的调用状态	通过
+src/app/tests/world-initialization-files-e2e.test.ts	packages/agents/src/world/tests/world-initialization-files-e2e.test.ts	真实主子 Agent 搜索、修改草稿并保护已确认资料	通过
+src/app/tests/world-initialization-files-e2e.test.ts	packages/agents/src/world/tests/world-initialization-files-e2e.test.ts	受控入口的子任务失败和取消后释放子 Agent	通过
+src/app/tests/world-initialization-files-e2e.test.ts	packages/agents/src/world/tests/world-initialization-files-e2e.test.ts	第一版总览创建独立待审文件，保存结果不确定时保留核查路径	通过
+src/app/tests/world-initialization-full-example.test.ts	examples/tests/world-initialization-full-example.test.ts	真实模型样例的分步流程使用模拟确认、保存候选并交付	通过
+src/app/tests/world-initialization-full-example.test.ts	examples/tests/world-initialization-full-example.test.ts	示例确认字符串不匹配时不会进入讨论或交付	通过
+src/app/tests/world-initialization-full-example.test.ts	examples/tests/world-initialization-full-example.test.ts	候选审阅字符串不匹配时保留候选且不改写正文	通过
+src/app/tests/world-initialization-full-example.test.ts	examples/tests/world-initialization-full-example.test.ts	第一版中断后复用原任务与会话，保留已有模块资料并继续到交付	通过
+src/app/tests/world-initialization-full-example.test.ts	examples/tests/world-initialization-full-example.test.ts	续跑发现第一版总览时保留记录并拒绝推断第一版完整	通过
+src/app/tests/world-initialization-full-example.test.ts	examples/tests/world-initialization-full-example.test.ts	确认已保存后中断，续跑复用候选与审阅并继续发布	通过
+src/app/tests/world-initialization-full-example.test.ts	examples/tests/world-initialization-full-example.test.ts	发布成功后响应丢失，续跑核对已发布正文且不重复发布	通过
+src/app/tests/world-initialization-full-example.test.ts	examples/tests/world-initialization-full-example.test.ts	发布状态不确定时续跑停止并保留记录	通过
+src/app/tests/world-initialization-full-example.test.ts	examples/tests/world-initialization-full-example.test.ts	存在最终审阅但交付结果不明时不自动重复完成	通过
+src/app/tests/world-initialization-full-example.test.ts	examples/tests/world-initialization-full-example.test.ts	续跑遇到不完整的 Session 尾行时拒绝并保留原文件	通过
+src/app/tests/world-initialization-full-example.test.ts	examples/tests/world-initialization-full-example.test.ts	第一版中断后在新进程续跑同一任务	通过
+src/app/tests/world-initialization-persistent-delegation.test.ts	packages/agents/src/world/tests/world-initialization-persistent-delegation.test.ts	未装配角色 Agent 时主 Agent 可读取资料并自行规划	通过
+src/app/tests/world-initialization-persistent-delegation.test.ts	packages/agents/src/world/tests/world-initialization-persistent-delegation.test.ts	主 Agent 通过 persistent 委派角色创建，第二次恢复子 Session	通过
+src/app/tests/world-initialization-persistent-delegation.test.ts	packages/agents/src/world/tests/world-initialization-persistent-delegation.test.ts	角色创建失败作为工具错误返回主 Agent，并释放角色身份	通过
+src/app/tests/world-initialization-persistent-delegation.test.ts	packages/agents/src/world/tests/world-initialization-persistent-delegation.test.ts	可信装配拒绝角色目录与主 Agent 草稿根重叠	通过
+src/app/tests/world-initialization-persistent-delegation.test.ts	packages/agents/src/world/tests/world-initialization-persistent-delegation.test.ts	父 Agent 销毁会取消持续子任务并释放角色 Agent	通过
+src/app/tests/world-initialization-progress.test.ts	packages/workbench/src/world/tests/world-initialization-progress.test.ts	进度提示显示委派等待和失败，结束后不再监听或输出	通过
+src/app/tests/world-initialization-workspace.test.ts	packages/agents/src/world/world-initialization/tests/world-initialization-workspace.test.ts	可信目录必须存在、位于同一视图且确认资料不在可写根内	通过
+src/app/tests/world-initialization-workspace.test.ts	packages/agents/src/world/world-initialization/tests/world-initialization-workspace.test.ts	草稿文件后端额外拒绝修改已确认目录和上游允许的系统临时根	通过
+src/app/tests/world-initialization-workspace.test.ts	packages/agents/src/world/world-initialization/tests/world-initialization-workspace.test.ts	上游允许的系统临时目录不能作为已确认资料根	通过
+src/app/tests/world-initialization-workspace.test.ts	packages/agents/src/world/world-initialization/tests/world-initialization-workspace.test.ts	显式工作区入口装配文件与委派工具，不注册旧的 read_file	通过
+src/app/tests/world-integration-real.test.ts	packages/agents/src/world/tests/world-integration-real.test.ts	真实主 Agent 委派地图与组织、保存总览并恢复会话	跳过（未启用真实模型）
+src/app/tests/world-modules-integration.test.ts	packages/agents/src/world/tests/world-modules-integration.test.ts	两个世界联合装配八类 Agent，读取成果并保存待审总览	通过
+src/app/tests/world-review-e2e.test.ts	packages/agents/src/world/tests/world-review-e2e.test.ts	固定模型讨论、跨世界隔离、审阅选择和版本变化	通过
+src/app/tests/world-review-real.test.ts	packages/agents/src/world/tests/world-review-real.test.ts	真实模型生成地点候选并检查，可信测试应用审阅后发布	跳过（未启用真实模型）
+src/app/tests/world-specific-agent-e2e.test.ts	packages/agents/src/world/tests/world-specific-agent-e2e.test.ts	修仙与航海世界经主 Agent 委派读取背景并保存专有内容	通过
+src/app/tests/world-specific-agent-real.test.ts	packages/agents/src/world/world-specific/tests/world-specific-agent-real.test.ts	真实模型读取背景并自主补充世界专有内容	跳过（未启用真实模型）
+src/app/tests/world-specific-agent.test.ts	packages/agents/src/world/tests/world-specific-agent.test.ts	独立专有 Agent 创建主题，重建后恢复会话	通过
+src/app/tests/world-specific-agent.test.ts	packages/agents/src/world/tests/world-specific-agent.test.ts	读取现有主题后可以结束而不新建主题	通过
+src/app/tests/world-specific-agent.test.ts	packages/agents/src/world/tests/world-specific-agent.test.ts	已有主题可以按版本继续完善，不新增重复主题	通过
+src/app/tests/world-specific-agent.test.ts	packages/agents/src/world/tests/world-specific-agent.test.ts	主 Agent 委派专有 Agent，主 Agent 不持有专有写工具	通过
+src/app/tests/world-specific-agent.test.ts	packages/agents/src/world/tests/world-specific-agent.test.ts	专有内容和世界发展规划 Agent 可同时装配，各写所属目录	通过
+src/app/tests/world-specific-agent.test.ts	packages/agents/src/world/tests/world-specific-agent.test.ts	启动失败及取消后释放专有 Agent 身份	通过
+src/app/tests/world-specific-references.test.ts	packages/agents/src/world/world-specific/tests/world-specific-references.test.ts	专有内容引用核验真实局势与规划的世界和负责人	通过
+src/app/tests/world-workspace-assembly.test.ts	packages/agents/src/world/tests/world-workspace-assembly.test.ts	目录链接不能扩大读写范围	通过
+src/app/tests/world-workspace-assembly.test.ts	packages/agents/src/world/tests/world-workspace-assembly.test.ts	可信世界配置装配主 Agent 和第二个特殊 Agent 的真实文件工具边界	通过
+src/app/tests/world-workspace-lifecycle.test.ts	packages/agents/src/world/tests/world-workspace-lifecycle.test.ts	步数上限保留已写草稿，恢复同一会话后读取再继续	通过
+src/app/tests/world-workspace-lifecycle.test.ts	packages/agents/src/world/tests/world-workspace-lifecycle.test.ts	世界身份在启动到释放期间独占，失败后可重建并保留目录成果	通过
+src/app/tests/world-workspace-lifecycle.test.ts	packages/agents/src/world/tests/world-workspace-lifecycle.test.ts	父 Agent 销毁取消角色任务，保留已创建资料并释放身份和 Session	通过
+src/app/tests/world-workspace-lifecycle.test.ts	packages/agents/src/world/tests/world-workspace-lifecycle.test.ts	主 Agent 失败后恢复同一 Session，由新输入继续并读取已保存成果	通过
+src/app/tests/world-workspace-lifecycle.test.ts	packages/agents/src/world/tests/world-workspace-lifecycle.test.ts	角色创建后子任务失败，恢复会话并核对已有角色后完成总览	通过
+src/config/tests/credentials.test.ts	packages/config/src/tests/credentials.test.ts	加解密仅接收字符串和密钥，直接返回字符串	通过
+src/config/tests/credentials.test.ts	packages/config/src/tests/credentials.test.ts	拒绝无效密钥、被篡改的密文及无效格式	通过
+src/config/tests/model-credentials.test.ts	packages/config/src/tests/model-credentials.test.ts	新增两个供应商遵循同一配置文件格式，单独更新凭据保留其他记录	通过
+src/config/tests/model-credentials.test.ts	packages/config/src/tests/model-credentials.test.ts	拒绝不合法的地址、重复引用和缺失的加密密钥，保留现有凭据	通过
+src/config/tests/settings.test.ts	packages/config/src/tests/settings.test.ts	普通设置使用固定路径，每次读取配置且不解密凭据	通过
+src/config/tests/settings.test.ts	packages/config/src/tests/settings.test.ts	一次读取多个提供商及全部密文，不依赖加密密钥文件	通过
+src/llm/tests/content-error.test.ts	packages/llm/tests/content-error.test.ts	嵌套工具结果中的附件按模型能力投影，原消息保持不变	通过
+src/llm/tests/content-error.test.ts	packages/llm/tests/content-error.test.ts	失败快照保留供应商信息，拒绝错误的卸载数量，不调用 failure 访问器	通过
+src/llm/tests/deepseek.test.ts	packages/llm/tests/deepseek.test.ts	DeepSeek 通过运行时接收统一参数并输出文本、推理、统计和结束块	通过
+src/llm/tests/deepseek.test.ts	packages/llm/tests/deepseek.test.ts	DeepSeek 转换工具定义、历史调用和结果，并保留原始参数字符串	通过
+src/llm/tests/deepseek.test.ts	packages/llm/tests/deepseek.test.ts	DeepSeek 将 HTTP、网络和无效响应交给运行时归一化，并隐藏请求内容	通过
+src/llm/tests/deepseek.test.ts	packages/llm/tests/deepseek.test.ts	DeepSeek 区分空文本与无文本，预先取消不发送请求	通过
+src/llm/tests/deepseek.test.ts	packages/llm/tests/deepseek.test.ts	DeepSeek 对每次请求独立计时，读取响应正文也受时限约束	通过
+src/llm/tests/message.test.ts	packages/llm/tests/message.test.ts	创建消息时生成唯一标识并冻结消息快照	通过
+src/llm/tests/message.test.ts	packages/llm/tests/message.test.ts	用户和助手消息工厂固定消息标签并保留来源数据	通过
+src/llm/tests/message.test.ts	packages/llm/tests/message.test.ts	freezeMessage 保留已有消息标识	通过
+src/llm/tests/message.test.ts	packages/llm/tests/message.test.ts	系统消息工厂固定插件来源并为空提示生成空内容	通过
+src/llm/tests/message.test.ts	packages/llm/tests/message.test.ts	工具结果工厂保留调用关联、结果内容和错误状态	通过
+src/llm/tests/runtime.test.ts	packages/llm/tests/runtime.test.ts	适配器未返回结束块时明确失败，不把截断响应当作成功	通过
+src/llm/tests/runtime.test.ts	packages/llm/tests/runtime.test.ts	路由注册拒绝重复，批量失败不留下部分注册，重复清理不删除新注册	通过
+src/llm/tests/runtime.test.ts	packages/llm/tests/runtime.test.ts	解析模型默认参数，保留显式参数并拒绝不支持的推理强度	通过
+src/llm/tests/runtime.test.ts	packages/llm/tests/runtime.test.ts	适配器迭代失败会转换为结束块并关闭迭代器	通过
+src/llm/tests/runtime.test.ts	packages/llm/tests/runtime.test.ts	结束块后不继续读取，消费者提前停止会释放流，预先取消不调用适配器	通过
+src/llm/tests/runtime.test.ts	packages/llm/tests/runtime.test.ts	中间件可继续或短路，插件错误不转换为供应商失败	通过
+src/novel-writing/tests/chapter-batch.test.ts	packages/workbench/src/novel/tests/chapter-batch.test.ts	默认一章，超时只补风格，保留跨重开的主角多选和候选顺序	通过
+src/novel-writing/tests/chapter-batch.test.ts	packages/workbench/src/novel/tests/chapter-batch.test.ts	指定两章，超时保留风格并默认首位主角，第二章失败后从已完成进度续写	通过
+src/novel-writing/tests/chapter-batch.test.ts	packages/workbench/src/novel/tests/chapter-batch.test.ts	无效章数和素材不足时在生成风格之前失败	通过
+src/novel-writing/tests/chapter.test.ts	packages/novel-writing/src/chapter/tests/chapter-store.test.ts	Windows 短暂占用章节目录文件时重试原子替换	通过
+src/novel-writing/tests/chapter.test.ts	packages/novel-writing/src/chapter/tests/chapter-store.test.ts	目录更新中断时保留正文和报告，重开可核查待提交记录及缺失文件	通过
+src/novel-writing/tests/chapter.test.ts	packages/novel-writing/src/chapter/tests/chapter-store.test.ts	拒绝未知目录版本和以章节 ID 冒用的正文路径	通过
+src/novel-writing/tests/chapter.test.ts	packages/novel-writing/src/chapter/tests/chapter-store.test.ts	旧 UUID 文件仍可读取，继续写作沿用目录章序并清理标题中的文件名非法字符	通过
+src/novel-writing/tests/chapter.test.ts	packages/novel-writing/src/chapter/tests/chapter-store.test.ts	阻止把 Markdown 分隔线作为章节正文保存	通过
+src/novel-writing/tests/chapter.test.ts	packages/workbench/src/novel/tests/chapter.test.ts	评估子 Agent 核对结算场景和前文，改稿后重新送评并保存新版报告	通过
+src/novel-writing/tests/title.test.ts	packages/agents/src/writing/writer/tests/title.test.ts	题目任务通过工具读取素材，接受更正后的书名并拒绝重复提交	通过
+src/novel-writing/tests/title.test.ts	packages/agents/src/writing/writer/tests/title.test.ts	只提交空书名时返回明确错误	通过
+src/novel-writing/tests/title.test.ts	packages/agents/src/writing/writer/tests/title.test.ts	聊天正文中的书名不计入业务提交	通过
+src/novel-writing/tests/workspace.test.ts	packages/novel-writing/tests/workspace.test.ts	两个小说目录共享只读来源，文件创建和状态相互独立	通过
+src/novel-writing/tests/workspace.test.ts	packages/novel-writing/tests/workspace.test.ts	已绑定来源失效时报告具体来源和路径	通过
+src/novel-writing/tests/workspace.test.ts	packages/workbench/src/novel/tests/workspace.test.ts	写作 Agent 可自行调用当前工作区的读取工具	通过
+src/novel-writing/tests/workspace.test.ts	packages/workbench/src/novel/tests/workspace.test.ts	给定书名后可独立生成简介，并读取已保存的 Markdown 简介	通过
+src/novel-writing/tests/workspace.test.ts	packages/workbench/src/novel/tests/workspace.test.ts	empty	通过
+src/novel-writing/tests/workspace.test.ts	packages/workbench/src/novel/tests/workspace.test.ts	missing	通过
+src/novel-writing/tests/workspace.test.ts	packages/workbench/src/novel/tests/workspace.test.ts	provider	通过
+src/novel-writing/tests/workspace.test.ts	packages/workbench/src/novel/tests/workspace.test.ts	简介生成错误能区分原因并保留已有资料	通过
+src/novel-writing/tests/workspace.test.ts	packages/workbench/src/novel/tests/workspace.test.ts	创建小说可重开读取书名、简介和空目录，并拒绝并发和重复创建	通过
+src/novel-writing/tests/workspace.test.ts	packages/workbench/src/novel/tests/workspace.test.ts	简介生成失败时尚无初始化写入	通过
+src/novel-writing/tests/workspace.test.ts	packages/workbench/src/novel/tests/workspace.test.ts	保存中途失败保留已发布文件，重试指出冲突路径	通过
+src/story-workflow/tests/scene-execution.test.ts	packages/workbench/src/story/tests/scene-execution.test.ts	已领取场景可只读查询开场，未领取场景与错误归属被拒绝	通过
+src/story-workflow/tests/scene-execution.test.ts	packages/workbench/src/story/tests/scene-execution.test.ts	变更尚未返回时，结束请求立即指出需要补齐的操作；完成后可正常结算	通过
+src/story-workflow/tests/scene-execution.test.ts	packages/workbench/src/story/tests/scene-execution.test.ts	结算领取先阻止新变更，发布结果后丢失回执可重开核对	通过
+src/story-workflow/tests/scene-execution.test.ts	packages/workbench/src/story/tests/scene-execution.test.ts	独立入口竞争同一记录序号，重开时核对身份并拒绝旧格式	通过
+src/story-workflow/tests/scene-execution.test.ts	packages/workbench/src/story/tests/scene-execution.test.ts	开侧门的决定经过可信依据确认，同一请求只核对一次	通过
+src/story-workflow/tests/scene-execution.test.ts	packages/workbench/src/story/tests/scene-execution.test.ts	导演运行期间完成场景变更和结算，退出后两个业务入口读到同一结果	通过
+src/story-workflow/tests/scene-runtime-manager.test.ts	packages/workbench/src/story/tests/scene-runtime-manager.test.ts	正常演绎两场北门交接，守卫答复经第一场传给第二场书记员	通过
+src/story-workflow/tests/scene-runtime-manager.test.ts	packages/workbench/src/story/tests/scene-runtime-manager.test.ts	首轮规划拒绝空列表，同一轮补交首场后可以演绎和结束	通过
+src/story-workflow/tests/scene-runtime-manager.test.ts	packages/workbench/src/story/tests/scene-runtime-manager.test.ts	导演在第 1 场后结束	通过
+src/story-workflow/tests/scene-runtime-manager.test.ts	packages/workbench/src/story/tests/scene-runtime-manager.test.ts	导演在第 3 场后结束	通过
+src/story-workflow/tests/scene-runtime-manager.test.ts	packages/workbench/src/story/tests/scene-runtime-manager.test.ts	同一类子故事可按导演的决定演一场或三场	通过
+src/story-workflow/tests/scene-runtime-manager.test.ts	packages/workbench/src/story/tests/scene-runtime-manager.test.ts	第一场自动结算并启动第二场，取消后重开接续第二场的导演会话	通过
+src/story-workflow/tests/scene-runtime-manager.test.ts	packages/workbench/src/story/tests/scene-runtime-manager.test.ts	两个进程不能同时执行，持有者异常退出后继续原场景并复用领取	通过
+src/story-workflow/tests/scene-runtime-manager.test.ts	packages/workbench/src/story/tests/scene-runtime-manager.test.ts	中断恢复重用角色和世界回执，只首次分派检查点证明未开始的调用	通过
+src/story-workflow/tests/scene-runtime-manager.test.ts	packages/workbench/src/story/tests/scene-runtime-manager.test.ts	续场设置已保存后取消，重开直接使用原第二场身份与设置	通过
+src/story-workflow/tests/scene-runtime-manager.test.ts	packages/workbench/src/story/tests/scene-runtime-manager.test.ts	冻结的结算请求在重开后继续发布，导演和结算输入均不重复运行	通过
+src/story-workflow/tests/scene-runtime-manager.test.ts	packages/workbench/src/story/tests/scene-runtime-manager.test.ts	排期许可按角色交付经历，导演在本次运行内询问上级，重开只补排期回执	通过
+src/story-workflow/tests/scene-runtime-manager.test.ts	packages/workbench/src/story/tests/scene-runtime-manager.test.ts	正式证据诊断关联排期、场景、世界回执和阅读稿，反复读取保持文件原样	通过
+src/story-workflow/tests/scene-runtime-manager.test.ts	packages/workbench/src/story/tests/scene-runtime-manager.test.ts	每个最小子故事连续完成两场，默认五个子故事暂停并可指定下一批数量	通过
+src/story-workflow/tests/scene-runtime.test.ts	packages/workbench/src/story/tests/scene-runtime.test.ts	故事树启动独立场景导演，重开后读取初始设置、运行状态及独立 Session	通过
+src/story-workflow/tests/scene-runtime.test.ts	packages/workbench/src/story/tests/scene-runtime.test.ts	同一场景跨运行入口只能领取一次，取消后保留现场	通过
+src/story-workflow/tests/scene-runtime.test.ts	packages/workbench/src/story/tests/scene-runtime.test.ts	两个独立入口同时发布同一场景领取，只有发布成功的一方启动导演	通过
+src/story-workflow/tests/scene-runtime.test.ts	packages/workbench/src/story/tests/scene-runtime.test.ts	导演失败后重开入口可查询退出状态和领取时的 Session	通过
+src/story-workflow/tests/scene-runtime.test.ts	packages/workbench/src/story/tests/scene-runtime.test.ts	已有场景结果时，查询和启动均拒绝重新领取	通过
+src/story-workflow/tests/scene-runtime.test.ts	packages/workbench/src/story/tests/scene-runtime.test.ts	拒绝旧场景记录，保留原文件和导演会话目录	通过
+src/story-workflow/tests/scene-runtime.test.ts	packages/workbench/src/story/tests/scene-runtime.test.ts	退出记录缺少对应领取时，查询和启动均报错并保留记录	通过
+src/story-workflow/tests/scene-tools.test.ts	packages/workbench/src/story/tests/scene-tools.test.ts	场景导演用已有委派工具请求角色创建，并收到独立子会话的结果	通过
+src/story-workflow/tests/scene-tools.test.ts	packages/workbench/src/story/tests/scene-tools.test.ts	场景导演通过角色工具收到自然语言原文，非法和越权请求不会运行角色	通过
+src/story-workflow/tests/scene-tools.test.ts	packages/workbench/src/story/tests/scene-tools.test.ts	撤回角色或本场信息授权后，导演继续调用时角色使用干净的会话	通过
+src/story-workflow/tests/scene-tools.test.ts	packages/workbench/src/story/tests/scene-tools.test.ts	角色描述和实际行动使用独立记录，处理器确认后才出现业务变化	通过
+src/story-workflow/tests/scene-tools.test.ts	packages/workbench/src/story/tests/scene-tools.test.ts	同场角色延续自己的对话，两名角色互相隔离并随场景退出释放	通过
+src/story-workflow/tests/scene-tools.test.ts	packages/workbench/src/story/tests/scene-tools.test.ts	同一个工具调用重提时返回原文而不重复运行角色	通过
+src/story-workflow/tests/scene-tools.test.ts	packages/workbench/src/story/tests/scene-tools.test.ts	取消传给角色并留下明确的调用结果	通过
+src/story-workflow/tests/story-execution.test.ts	packages/workbench/src/story/tests/story-execution.test.ts	故事工具由导演工厂注册，并按当前任务校验和保存决定	通过
+src/story-workflow/tests/story-execution.test.ts	packages/workbench/src/story/tests/story-execution.test.ts	仅分派已保存且获准直接演绎的子故事，保留场景执行状态	通过
+src/story-workflow/tests/story-execution.test.ts	packages/workbench/src/story/tests/story-execution.test.ts	回报输入从持久化结算重建，并拒绝与实际场景不符的结果	通过
+src/story-workflow/tests/story-execution.test.ts	packages/workbench/src/story/tests/story-execution.test.ts	continue	通过
+src/story-workflow/tests/story-execution.test.ts	packages/workbench/src/story/tests/story-execution.test.ts	adjust	通过
+src/story-workflow/tests/story-execution.test.ts	packages/workbench/src/story/tests/story-execution.test.ts	terminate	通过
+src/story-workflow/tests/story-execution.test.ts	packages/workbench/src/story/tests/story-execution.test.ts	场景向直接上级求助，复用相同裁决并按终止决定收尾	通过
+src/story-workflow/tests/story-execution.test.ts	packages/workbench/src/story/tests/story-execution.test.ts	已完成 3 个故事导演请求	通过
+src/story-workflow/tests/story-execution.test.ts	packages/workbench/src/story/tests/story-execution.test.ts	已完成 4 个故事导演请求	通过
+src/story-workflow/tests/story-execution.test.ts	packages/workbench/src/story/tests/story-execution.test.ts	已完成 5 个故事导演请求	通过
+src/story-workflow/tests/story-execution.test.ts	packages/workbench/src/story/tests/story-execution.test.ts	结算后中断只补未完成的子故事回报、接收或父级评估	通过
+src/story-workflow/tests/story-execution.test.ts	packages/workbench/src/story/tests/story-execution.test.ts	中断的同一批保留计数，下一批可以指定新的数量	通过
+src/story-workflow/tests/story-execution.test.ts	packages/workbench/src/story/tests/story-execution.test.ts	同一规划的两个执行入口只有一个进入故事树演绎	通过
+src/story-workflow/tests/story-next-round.test.ts	packages/workbench/src/story/tests/story-next-round.test.ts	下一轮在规划已写入而关联未完成时重开，复用原规划并保留上一轮	通过
+src/story-workflow/tests/story-next-round.test.ts	packages/workbench/src/story/tests/story-next-round.test.ts	下一轮拒绝未核验的世界效果，回执变化后拒绝复用原请求	通过
+src/story-workflow/tests/story-review.test.ts	packages/workbench/src/story/tests/story-review.test.ts	根故事按所选顺序推进，嵌套父故事可等待、重开并取消	通过
+src/story-workflow/tests/story-review.test.ts	packages/workbench/src/story/tests/story-review.test.ts	限时审阅在原期限结算，两个管理器不能保存不同决定	通过
+src/story-workflow/tests/story-review.test.ts	packages/workbench/src/story/tests/story-review.test.ts	审阅依据变化后拒绝提交原决定	通过
+src/story-workflow/tests/story-runtime.test.ts	packages/workbench/src/story/tests/story-runtime.test.ts	故事导演从同一会话接续已保存的模拟输入	通过
+src/story-workflow/tests/story-runtime.test.ts	packages/workbench/src/story/tests/story-runtime.test.ts	场景管理器在原结算基础上补齐缺少的模拟输入	通过
+src/story-workflow/tests/story-runtime.test.ts	packages/workbench/src/story/tests/story-runtime.test.ts	结果未知	通过
+src/story-workflow/tests/story-runtime.test.ts	packages/workbench/src/story/tests/story-runtime.test.ts	确认未开始	通过
+src/story-workflow/tests/story-runtime.test.ts	packages/workbench/src/story/tests/story-runtime.test.ts	原调用仅凭未开始检查点补执行，结果未知的调用保留待核查	通过
+src/story-workflow/tests/story-runtime.test.ts	packages/workbench/src/story/tests/story-runtime.test.ts	同一故事导演轮取得两场结算并提交回报，父导演在独立会话提供回执	通过
+src/story-workflow/tests/story-runtime.test.ts	packages/workbench/src/story/tests/story-runtime.test.ts	故事任务按已保存的子故事装配导演，只保存本任务的演绎决定	通过
+src/story-workflow/tests/story-runtime.test.ts	packages/workbench/src/story/tests/story-runtime.test.ts	已结算的终止场景按已保存裁决补写评估和回报	通过
+src/story-workflow/tests/story-runtime.test.ts	packages/workbench/src/story/tests/story-runtime.test.ts	受控故事树通过工具规划、拆分和评估，接续补充故事并保存上级终止裁决	通过
+src/story-workflow/tests/story-runtime.test.ts	packages/workbench/src/story/tests/story-runtime.test.ts	受控运行入口沿用已启动故事的执行方式	通过
+src/story-workflow/tests/story-runtime.test.ts	packages/workbench/src/story/tests/story-runtime.test.ts	正式管理器关闭时取消场景并释放执行权，重开后继续同一场景	通过
+src/story-workflow/tests/story-runtime.test.ts	packages/workbench/src/story/tests/story-runtime.test.ts	review	通过
+src/story-workflow/tests/story-runtime.test.ts	packages/workbench/src/story/tests/story-runtime.test.ts	claim	通过
+src/story-workflow/tests/story-runtime.test.ts	packages/workbench/src/story/tests/story-runtime.test.ts	version	通过
+src/story-workflow/tests/story-runtime.test.ts	packages/workbench/src/story/tests/story-runtime.test.ts	旧审阅暂停和没有场景设置的旧领取保留为只读诊断	通过
+src/story-workflow/tests/story-runtime.test.ts	packages/workbench/src/story/tests/story-runtime.test.ts	故事导演的结束文本不能替代业务决定，根故事不能开启此任务	通过
+src/story-workflow/tests/story-runtime.test.ts	packages/workbench/src/story/tests/story-runtime.test.ts	工具失败后正常返回时，受管故事树报告阻塞步骤和工具调用位置	通过
+src/story-workflow/tests/story-runtime.test.ts	packages/workbench/src/story/tests/story-runtime.test.ts	缺少决定	通过
+src/story-workflow/tests/story-runtime.test.ts	packages/workbench/src/story/tests/story-runtime.test.ts	已有决定	通过
+src/story-workflow/tests/story-runtime.test.ts	packages/workbench/src/story/tests/story-runtime.test.ts	导演步数耗尽时只根据已保存的决定判定子任务完成	通过
+src/story-workflow/tests/story-runtime.test.ts	packages/workbench/src/story/tests/story-runtime.test.ts	不一致的场景引用及评估回报提供可定位的核查原因	通过
+src/story-workflow/tests/story-runtime.test.ts	packages/workbench/src/story/tests/story-runtime.test.ts	取消故事任务会等待模型退出并释放已创建的导演	通过
+src/story-workflow/tests/story-runtime.test.ts	packages/workbench/src/story/tests/story-runtime.test.ts	导演装配失败后仍释放已创建的实例	通过
+src/tools/tests/catalog-tools.test.ts	packages/agents/src/world/shared/tests/catalog-tools.test.ts	目录工具绑定实例身份和业务身份，按负责人隔离修改并允许查询	通过
+src/tools/tests/catalog-tools.test.ts	packages/agents/src/world/shared/tests/catalog-tools.test.ts	检查取消后工具保留已完成范围	通过
+src/tools/tests/catalog-tools.test.ts	packages/agents/src/world/shared/tests/catalog-tools.test.ts	发布结果不确定且信号取消时保留结构化结果	通过
+src/tools/tests/character-delegation.test.ts	packages/agents/src/story/tests/character-delegation.test.ts	父 Agent 通过模型工具调用角色工具并获得结果	通过
+src/tools/tests/character-delegation.test.ts	packages/agents/src/story/tests/character-delegation.test.ts	独立角色工具将不同 ID 传给各自子 Agent，并等待结果和释放	通过
+src/tools/tests/character-delegation.test.ts	packages/agents/src/story/tests/character-delegation.test.ts	角色工具拒绝无效 ID；不支持创建参数的 Provider 不能静默忽略	通过
+src/tools/tests/character-delegation.test.ts	packages/agents/src/story/tests/character-delegation.test.ts	角色工具同时保留执行和释放失败	通过
+src/tools/tests/character-delegation.test.ts	packages/agents/src/story/tests/character-delegation.test.ts	执行期间注销角色工具不影响已启动任务，结束后释放子 Agent	通过
+src/tools/tests/character-delegation.test.ts	packages/agents/src/story/tests/character-delegation.test.ts	取消角色委派会取消子任务并释放实例	通过
+src/tools/tests/delegate-character-creator.test.ts	packages/agents/src/shared/tools/tests/delegate-character-creator.test.ts	角色创建委派拒绝缺失 Provider、空任务和错误父身份	通过
+src/tools/tests/delegate-character-creator.test.ts	packages/agents/src/shared/tools/tests/delegate-character-creator.test.ts	角色任务和释放同时失败时保留两个原因	通过
+src/tools/tests/delegate-character-creator.test.ts	packages/agents/src/shared/tools/tests/delegate-character-creator.test.ts	固定专用工具只能路由自己的可信绑定，第二种职责由测试装配	通过
+src/tools/tests/read-file.test.ts	packages/harness/src/tools/tests/read-file.test.ts	read_file 读取 UTF-8 文件并拒绝越界和无效文件	通过
+src/tools/tests/read-file.test.ts	packages/harness/src/tools/tests/read-file.test.ts	read_file 拒绝指向授权目录外的符号链接	跳过（符号链接权限）
+src/tools/tests/skill-binding.test.ts	packages/agents/tests/skill-binding.test.ts	可信装配为不同 Agent 实例隔离来源与加载工具	通过
+src/tools/tests/skill-binding.test.ts	packages/agents/tests/skill-binding.test.ts	没有装配 Skill 和工具的 Agent 不继承根 Context 的注册	通过
+src/tools/tests/skill-catalog.test.ts	packages/agents/tests/skill-catalog.test.ts	模型只看到本实例的可调用摘要，目录变化和空目录会替换旧内容	通过
+src/tools/tests/skill-catalog.test.ts	packages/agents/tests/skill-catalog.test.ts	来源发现失败时不发送模型请求，修复后可重试	通过
+src/tools/tests/skill-integration.test.ts	packages/agents/tests/skill-integration.test.ts	Skill 从实例来源发布摘要、按需加载正文并记录 Session，其他 Agent 无法猜测加载	通过
+src/tools/tests/skill.test.ts	packages/agents/tests/skill.test.ts	通过 Tools 服务按名称加载世界初始化 Skill 并注销工具	通过
+src/tools/tests/skill.test.ts	packages/agents/tests/skill.test.ts	Skill 加载拒绝缺失、无效元信息、禁用模型调用和目录越界	通过
+src/tools/tests/skill.test.ts	packages/agents/tests/skill.test.ts	Skill 工具调用在取消时不加载内容	通过
+src/tools/tests/skill.test.ts	packages/agents/tests/skill.test.ts	Skill 资源由读取工具的工作目录独立授权	通过
+src/tools/tests/subagent-delivery.test.ts	packages/agents/src/story/tests/subagent-delivery.test.ts	公开入口装配两种工具，父 Agent 连续接收各自子任务结果	通过
+src/util/tests/deep-freeze.test.ts	packages/util/tests/deep-freeze.test.ts	深度冻结支持循环引用，取消信号仍可更新	通过
+src/util/tests/register-all.test.ts	packages/util/tests/register-all.test.ts	按顺序批量注册，失败时停止并保留已完成的注册	通过
+src/util/tests/world-access.test.ts	packages/util/tests/world-access.test.ts	世界访问在模块队列之前串行化，嵌套访问不死锁	通过
+src/util/tests/world-access.test.ts	packages/util/tests/world-access.test.ts	活动的未绑定操作阻止注册，关闭等待操作并拒绝新任务	通过
+src/util/tests/world-access.test.ts	packages/util/tests/world-access.test.ts	跨世界嵌套或跨世界文件操作被拒绝	通过
+src/util/tests/world-access.test.ts	packages/util/tests/world-access.test.ts	未等待的嵌套协调操作完成之前不释放世界占用	通过
+src/world-init/tests/batch-process-recovery.test.ts	packages/world-init/tests/batch-process-recovery.test.ts	进程在正文发布后退出，重启后按实际版本和用户选择恢复	通过
+src/world-init/tests/catalog-format.test.ts	packages/world-init/src/workspace/catalog/tests/catalog-format.test.ts	目录格式往返且允许成果暂时缺失，拒绝损坏、重复字段和无效记录	通过
+src/world-init/tests/catalog-format.test.ts	packages/world-init/src/workspace/catalog/tests/catalog-format.test.ts	初始化只创建不存在的目录文件，读取损坏文件失败并保留数据	通过
+src/world-init/tests/catalog-path.test.ts	packages/world-init/src/workspace/catalog/tests/catalog-path.test.ts	仅解析所属 Agent 的现有普通文件，链接别名归一且越权拒绝	通过
+src/world-init/tests/catalog-service.test.ts	packages/world-init/src/workspace/catalog/tests/catalog-service.test.ts	读取凭据绑定实例和版本，变化、关闭及重复使用均拒绝	通过
+src/world-init/tests/catalog-service.test.ts	packages/world-init/src/workspace/catalog/tests/catalog-service.test.ts	删除重建或并发更新后旧读取凭据不能覆盖新记录	通过
+src/world-init/tests/catalog-service.test.ts	packages/world-init/src/workspace/catalog/tests/catalog-service.test.ts	世界服务关闭重开后旧凭据失效	通过
+src/world-init/tests/catalog-service.test.ts	packages/world-init/src/workspace/catalog/tests/catalog-service.test.ts	凭据上限、过期、文件过大和不支持的编码均明确拒绝	通过
+src/world-init/tests/catalog-service.test.ts	packages/world-init/src/workspace/catalog/tests/catalog-service.test.ts	有效凭据达到上限时拒绝新凭据	通过
+src/world-init/tests/catalog-service.test.ts	packages/world-init/src/workspace/catalog/tests/catalog-service.test.ts	完整读取期间成果变化时不签发凭据	通过
+src/world-init/tests/catalog-service.test.ts	packages/world-init/src/workspace/catalog/tests/catalog-service.test.ts	共享成果读取拒绝过大、损坏及读取期间变化，不提供修改凭据	通过
+src/world-init/tests/catalog-service.test.ts	packages/world-init/src/workspace/catalog/tests/catalog-service.test.ts	简介发布后成果变化时保留更新并报告过期	通过
+src/world-init/tests/catalog-service.test.ts	packages/world-init/src/workspace/catalog/tests/catalog-service.test.ts	清理失败保留世界占用，避免不安全重开	通过
+src/world-init/tests/catalog-service.test.ts	packages/world-init/src/workspace/catalog/tests/catalog-service.test.ts	可信配置的目录大小上限在打开时生效	通过
+src/world-init/tests/catalog-service.test.ts	packages/world-init/src/workspace/catalog/tests/catalog-service.test.ts	同世界并发登记不丢失，跨身份拒绝，更新删除检查 revision	通过
+src/world-init/tests/catalog-service.test.ts	packages/world-init/src/workspace/catalog/tests/catalog-service.test.ts	关闭等待已开始的发布并拒绝新操作	通过
+src/world-init/tests/catalog-service.test.ts	packages/world-init/src/workspace/catalog/tests/catalog-service.test.ts	成果在检查期间变化时拒绝登记，发布结果不明时保留错误	通过
+src/world-init/tests/catalog-service.test.ts	packages/world-init/src/workspace/catalog/tests/catalog-service.test.ts	目录发布后成果发生变化时返回已登记的过期状态	通过
+src/world-init/tests/catalog-service.test.ts	packages/world-init/src/workspace/catalog/tests/catalog-service.test.ts	分页检测目录变化，文件变化和缺失保留记录与真实状态	通过
+src/world-init/tests/catalog-service.test.ts	packages/world-init/src/workspace/catalog/tests/catalog-service.test.ts	全量检查分页保留各项状态并拒绝跨版本翻页	通过
+src/world-init/tests/catalog-service.test.ts	packages/world-init/src/workspace/catalog/tests/catalog-service.test.ts	检查取消时保留已完成项和未检查位置	通过
+src/world-init/tests/catalog-service.test.ts	packages/world-init/src/workspace/catalog/tests/catalog-service.test.ts	检查期间目录变化或损坏时不返回有效页	通过
+src/world-init/tests/catalog-service.test.ts	packages/world-init/src/workspace/catalog/tests/catalog-service.test.ts	检查分别报告不可读和失效负责人	通过
+src/world-init/tests/catalog-service.test.ts	packages/world-init/src/workspace/catalog/tests/catalog-service.test.ts	检查期间成果变化时逐项报告 changing	通过
+src/world-init/tests/catalog-service.test.ts	packages/world-init/src/workspace/catalog/tests/catalog-service.test.ts	成果读取失败单独报告，不伪装成缺失或空结果	通过
+src/world-init/tests/catalog-service.test.ts	packages/world-init/src/workspace/catalog/tests/catalog-service.test.ts	取消和外部修改时不覆盖目录	通过
+src/world-init/tests/commit-service.test.ts	packages/world-init/tests/commit-service.test.ts	可信确认只发布一次地点候选并保留可核查记录	通过
+src/world-init/tests/discussion-extended.test.ts	packages/world-init/tests/discussion-extended.test.ts	局势、规划和专有内容候选保留原文并拒绝旧候选	通过
+src/world-init/tests/discussion-service.test.ts	packages/world-init/tests/discussion-service.test.ts	讨论候选独占、版本保护、放弃及重启读取	通过
+src/world-init/tests/discussion-service.test.ts	packages/world-init/tests/discussion-service.test.ts	未知或损坏候选使创建失败并保留原文件	通过
+src/world-init/tests/discussion-service.test.ts	packages/world-init/tests/discussion-service.test.ts	候选发布结果不确定时可按讨论核查实际结果	通过
+src/world-init/tests/discussion-service.test.ts	packages/world-init/tests/discussion-service.test.ts	地点和人物使用所属模块校验，已有角色候选不得覆盖	通过
+src/world-init/tests/impact-service.test.ts	packages/workbench/src/world/tests/impact-service.test.ts	影响检查记录真实正文与范围，新增关联使原报告过期	通过
+src/world-init/tests/initialization-delivery-e2e.test.ts	packages/workbench/src/world/tests/initialization-delivery-e2e.test.ts	双世界隔离发布并交付初始化资料，进程中断后恢复	通过
+src/world-init/tests/initialization-delivery-real.test.ts	packages/workbench/src/world/tests/initialization-delivery-real.test.ts	真实模型在隔离世界讨论、发布并保存最终交付	跳过（未启用真实模型）
+src/world-init/tests/recovery-discovery.test.ts	packages/world-init/src/recovery/tests/recovery-discovery.test.ts	只读发现区分有效记录、未知版本、身份冲突和损坏，并保持分页版本	通过
+src/world-init/tests/recovery-orchestrator.test.ts	packages/workbench/src/world/tests/recovery-orchestrator.test.ts	恢复先展示现状，过期记录被拒绝，中断批次不继续发布	通过
+src/world-init/tests/recovery-orchestrator.test.ts	packages/workbench/src/world/tests/recovery-orchestrator.test.ts	正式应用装配失败后清理已打开服务，重新装配并关闭	通过
+src/world-init/tests/recovery-task-store.test.ts	packages/world-init/tests/recovery-task-store.test.ts	任务与第一版判断可重启复核，旧世界不自动产生判断	通过
+src/world-init/tests/shared-resource.test.ts	packages/world-init/src/storage/tests/shared-resource.test.ts	并发借用只打开一次，关闭等待打开且拒绝新借用	通过
+src/world-init/tests/shared-resource.test.ts	packages/world-init/src/storage/tests/shared-resource.test.ts	普通打开失败可重试，清理失败保留错误且禁止盲目重试	通过
+src/world-init/tests/world-workspace-config.test.ts	packages/world-init/src/workspace/tests/world-workspace-config.test.ts	两个世界各自绑定主 Agent 和两个特殊 Agent，同名身份独立且配置快照不可修改	通过
+src/world-init/tests/world-workspace-config.test.ts	packages/world-init/src/workspace/tests/world-workspace-config.test.ts	拒绝身份冲突、目录越界、目录重叠和缺失，保留现有文件	通过
+src/world-init/tests/world-workspace-config.test.ts	packages/world-init/src/workspace/tests/world-workspace-config.test.ts	拒绝符号链接或 junction 作为配置目录，并按实际平台检查大小写别名	通过

@@ -1,6 +1,6 @@
 # Fly Novel 第一阶段整体架构与代码布局迁移计划
 
-**总体方案、A～D 和测试分级规则已确认，执行情况见[进度记录](platform-architecture-refactoring-progress.md)。** 本计划细化[后续开发计划](../development-plan.md)的第一阶段。分析基点为 `feature/agent-workbench` 分支的 `d0ee6b5`。下文的 M1 至 M9 都属于第一阶段，按顺序执行。现行结构见[项目目录架构](../architecture.md)。
+**总体方案、A～D 和测试分级规则已确认，执行情况见[进度记录](platform-architecture-refactoring-progress.md)和[用例对照表](platform-architecture-refactoring-tests.tsv)。** 本计划细化[后续开发计划](../development-plan.md)的第一阶段。分析基点为 `feature/agent-workbench` 分支的 `d0ee6b5`。下文的 M1 至 M9 都属于第一阶段，按顺序执行。现行结构见[项目目录架构](../architecture.md)。
 
 按三个应用组织入口，保留三个业务模块和全部 42 个现有子包。先拆开通用执行框架与领域注册，再让业务模块提供公开入口，最后把现有应用服务归入工作台，切换 HTTP、终端和浏览器入口。以“同一本小说准备批次、确认、创作、编辑、送评、重开”为贯穿验收场景。
 
@@ -324,7 +324,7 @@ packages/agents/src/story/scene-director/
 2. 按直接使用者分配根依赖与开发依赖，工作区引用使用 `workspace:*`，在同一提交更新 [锁文件](../../pnpm-lock.yaml) 并以冻结安装复验。检查实际导入、类型扩展、动态加载和测试依赖。例如 [Session 清单](../../packages/harness/plugins/session/package.json) 仅声明 LLM，[会话实现](../../packages/harness/plugins/session/session.ts) 使用 Util，[插件](../../packages/harness/plugins/session/plugin.ts) 引用 Cordis 类型，迁移时补齐对应声明。根项目只保留工程和根级检查所需依赖。
 3. 保留 CommonJS、NodeNext、ES2022、严格类型和 Cordis 动态加载。用 [根 tsconfig](../../tsconfig.json) 做免构建的源码及测试检查，移除单一 `rootDir: src` 限制，源码映射只指向显式公开入口。子包构建清空源码映射，收窄 `include` 到自身源码，生成本包 `dist/` 和声明。父包不编译插件、测试或其他包。检查 [Agents 构建配置](../../packages/agents/tsconfig.build.json) 等所有相对 `extends`、`paths` 和排除项。
 4. 保留 [浏览器配置](../../apps/web/tsconfig.json) 的 ES2022 模块、Bundler、DOM 和 `types: []`。Contracts 使用平台无关类型，类型检查可解析源码，构建时先生成声明。Web 用 `import type` 消除运行时包引用，浏览器构建中不得出现 Node 内置模块、凭据实现或无法解析的裸包导入。
-5. 保持根命令和参数透传。调整 `build:packages` 只构建库及插件，`build` 再按依赖构建 Node 应用及样例，`build:web` 单独生成 `apps/web/dist/`。禁止根递归调用自身或 Web 混入 Node 编译。切换期间 [根构建配置](../../tsconfig.build.json) 只负责剩余旧代码，最后一个调用方迁出后再移除。清理只针对明确归属的生成目录。
+5. 保持根命令和参数透传。调整 `build:packages` 只构建库及插件，`build` 再按依赖构建 Node 应用及样例，`build:web` 单独生成 `apps/web/dist/`。禁止根递归调用自身或 Web 混入 Node 编译。切换期间基点的 `tsconfig.build.json` 只负责剩余旧代码，最后一个调用方迁出后再移除。清理只针对明确归属的生成目录。
 6. `web` 从根目录启动 `apps/server` 的正式产物，静态目录按服务产物位置解析。所有 CLI、样例和调试脚本也从仓库根调用对应产物，保持原工作目录。同步 `credentials`、`init-encryption-key`、`novel-workbench`、`agent-harness-debug`、`world-initialization-debug`、`world-initialization-files-debug`、`writer-agent-example`、`world-initialization-full-example` 及所有 `test:*`。根清单中同名重复的 `world-initialization-files-debug` 只保留一条等效定义。
 7. 在 `scripts/` 增加小型依赖检查，接入根检查入口。按最近的包清单判定归属，核对显式导出、直接依赖、跨包相对导入、循环和禁止方向，包含类型导入、再导出以及字面量动态加载。对嵌套插件单独判定。用反向导入、内部路径、缺失声明和循环样例验证拒绝路径。迁移中只对已迁移范围强制执行，收尾覆盖全部源码，测试依赖单独核查。
 
@@ -346,7 +346,7 @@ packages/agents/src/story/scene-director/
 
 #### 5.2.2 M1 先验证构建与发现
 
-[根构建配置](../../tsconfig.build.json)目前排除 `src/*/tests/**`，[默认测试命令](../../package.json)匹配 `.test-dist/*/tests/**/*.test.js`。二者都限定了 `tests/` 之前的层级。M1 在移动首批测试前完成以下检查，新包和应用接入时复用同一验收。
+迁移前的根 `tsconfig.build.json` 排除 `src/*/tests/**`，原默认测试命令匹配 `.test-dist/*/tests/**/*.test.js`。二者都限定了 `tests/` 之前的层级。M1 在移动首批测试前完成以下检查，新包和应用接入时复用同一验收。
 
 1. **编译与隔离**。根类型检查和所属测试配置覆盖模块、公共父级、包根、应用及按需建立的项目根测试。Node 与浏览器按各自运行环境编译。根、子包、插件和 Web 正式构建均排除 `**/tests/**`，同时检查生产导入和资源复制。干净构建后检查 JS、声明、源码映射及静态资源中没有测试、夹具或辅助代码。
 2. **测试发现**。根 `build:tests` 显式构建前置产物。按最近工作区清单划分编译范围，父包不得再次编译嵌套插件。根 `test` 汇总各层级的自动测试及过渡期旧测试，按源码与编译输出清单核对每项只收集一次。避免扫描依赖、缓存和旧产物，不把夹具、辅助文件、手工脚本或独立产物验收当作默认用例。
@@ -354,7 +354,7 @@ packages/agents/src/story/scene-director/
 
 #### 5.2.3 迁移期间和收尾
 
-- [根测试配置](../../tsconfig.test.json)在过渡期间编译剩余旧测试。各 Node 项目将测试编译到各自的 `.test-dist/`。若项目根已有端到端测试，保留其独立编译归属。仅在没有消费者后移除旧配置。跨包生产能力通过公开入口加载，避免同一进程加载两份服务。
+- 基点的 `tsconfig.test.json` 在过渡期间编译剩余旧测试。各 Node 项目将测试编译到各自的 `.test-dist/`。若项目根已有端到端测试，保留其独立编译归属。仅在没有消费者后移除旧配置。跨包生产能力通过公开入口加载，避免同一进程加载两份服务。
 - 更新 [批次恢复](../../packages/world-init/tests/batch-process-recovery.test.ts)、[交付集成](../../packages/workbench/src/world/tests/initialization-delivery-e2e.test.ts)、[完整样例](../../examples/tests/world-initialization-full-example.test.ts)中的 `.test-dist` 引用和[故事正式产物测试](../../packages/workbench/src/story/tests/story-workflow-release.cjs)中的 `dist/app` 引用。同步所有专项脚本和聚焦命令，检查 `require.resolve`、`createRequire`、相对夹具路径与 CommonJS 模型替身确实命中目标模块。
 - `test:story-workflow-release` 保持先构建再加载 Workbench 正式产物。`test:deepseek`、`test:scene-runtime-real`、`test:story-workflow-real` 属于手工验收。`test:scene-runtime` 包含真实模型步骤，离线聚焦验证只运行其中的自动测试部分。保留 `FLY_NOVEL_REAL_LLM_TEST` 等现有开关。
 

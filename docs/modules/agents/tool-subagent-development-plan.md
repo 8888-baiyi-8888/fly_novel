@@ -13,7 +13,7 @@
 
 工具名称、字段名和输出结构在设计步骤确定。角色 ID 是业务对象标识，与 Agent 实例 ID、运行 ID 及 Preset ID 不同。工具按父 Agent 职责装配，一类工具可以服务多个角色，每次调用按需创建实例；不为具体角色预建工具或 Agent。
 
-工具按职责分开：`packages/harness/plugins/subagent/tool-subagent/` 只提供通用委派工具与确需共用的委派能力；角色专用工具属于 [`src/tools/`](../../../packages/agents/TOOLS.md) 下的具体业务工具，通过可信应用或适当的作用域装配机制注册。两者都复用 SubAgent 服务、Spawn 和 Driver；不在通用包中注册或实现角色专用工具。具体文件路径、必要的共享接口和依赖方向在实现时核实，避免 Agent 包反向依赖应用层工具。
+工具按职责分开：`packages/harness/plugins/subagent/tool-subagent/` 只提供通用委派工具与确需共用的委派能力；角色专用工具属于 [`packages/agents/src/story/character/tools/`](../../../packages/agents/src/story/character/tools/) 下的具体业务工具，通过可信应用或适当的作用域装配机制注册。两者都复用 SubAgent 服务、Spawn 和 Driver；不在通用包中注册或实现角色专用工具。具体文件路径、必要的共享接口和依赖方向在实现时核实，避免 Agent 包反向依赖应用层工具。
 
 ## 二、官方参考与项目现状
 
@@ -133,7 +133,7 @@ Agent Factory 为实例提供的插件服务建立隔离作用域；在同一父
 
 **如何验证 ID：** 本阶段验证 ID 到达正确实例的创建参数，不能把这个结果描述为角色 Agent 已根据 ID 读取资料或改变行为；实际检索、权限与任务影响留待角色 Agent 优化时验证。
 
-**父作用域与注册：** 在 `packages/harness/plugins/subagent/tool-subagent/` 建立工作区包，提供通用工具与作用域注册；角色工具将放在 `src/tools/`，不由通用包依赖或注册。通用插件依赖同一父 Agent 作用域的 `tools`、`subagents` 和 `agent` 身份；由该可信作用域的身份构造核心请求需要的最小父身份视图，模型不提供父身份。前台工具内部选择 `spawn` 与 `generic-subagent`；可信应用提供 Spawn 创建函数及可用配置。身份快照本身不证明外部授权。装配顺序、依赖接口和注册失败传播在第 4 步用真实 Cordis 验证，不能仅凭声明推断插件已启动。
+**父作用域与注册：** 在 `packages/harness/plugins/subagent/tool-subagent/` 建立工作区包，提供通用工具与作用域注册；角色工具将放在 `packages/agents/src/story/character/tools/`，不由通用包依赖或注册。通用插件依赖同一父 Agent 作用域的 `tools`、`subagents` 和 `agent` 身份；由该可信作用域的身份构造核心请求需要的最小父身份视图，模型不提供父身份。前台工具内部选择 `spawn` 与 `generic-subagent`；可信应用提供 Spawn 创建函数及可用配置。身份快照本身不证明外部授权。装配顺序、依赖接口和注册失败传播在第 4 步用真实 Cordis 验证，不能仅凭声明推断插件已启动。
 
 当前核心没有 Provider 变更事件：安装时明确检查 `spawn` 存在，缺失则初始化失败；执行时再次通过当前作用域的服务启动，若 Provider 已注销则返回启动失败，不能声称工具会自动随 Provider 动态注销。工具注册者负责作用域注销：插件使用 Cordis Effect，应用装配使用对应的注册清理函数及 Agent 生命周期；同一个父 Agent 的同名注册冲突必须明确报错。检查缺失依赖与激活顺序时，以实际装配测试为准。
 
@@ -180,11 +180,11 @@ Agent Factory 为实例提供的插件服务建立隔离作用域；在同一父
 
 ### 5. 设计并建立角色专用委派工具
 
-**问题与使用方式：** 角色工具需要任务说明和角色 ID，并使用现有 `character-agent`。本步将 ID 传到子 Agent 创建参数，角色 Agent 后续再根据 ID 检索资料；角色工具属于 `src/tools/`，共用已有 SubAgent 底层。
+**问题与使用方式：** 角色工具需要任务说明和角色 ID，并使用现有 `character-agent`。本步将 ID 传到子 Agent 创建参数，角色 Agent 后续再根据 ID 检索资料；角色工具属于 `packages/agents/src/story/character/tools/`，共用已有 SubAgent 底层。
 
 1. 核查当前角色 Agent 的输入、提示词和可用资料来源，区分“传递 ID”“获取角色资料”和“模型按角色资料工作”；记录尚未实现的能力。
 2. 将 ID 作为每次委派的创建参数传入现有 Agent 实例信息；区分业务输入与可信插件配置，不新增只保存 ID 的作用域服务。后续角色 Agent 再实现实际检索与消费。
-3. 在 `src/tools/` 实现角色专用委派工具，接收任务和必填角色 ID，内部选择 `character-agent`；由可信装配将它注册给需要的父 Agent。对缺失、格式无效和不能确定存在性的输入，按已确定的契约处理，不虚构角色数据或授权。
+3. 在 `packages/agents/src/story/character/tools/` 实现角色专用委派工具，接收任务和必填角色 ID，内部选择 `character-agent`；由可信装配将它注册给需要的父 Agent。对缺失、格式无效和不能确定存在性的输入，按已确定的契约处理，不虚构角色数据或授权。
 4. 用至少两个不同角色 ID 验证各自进入正确子实例的创建参数，同时检查隔离、任务原文、错误、取消与释放。该验证不能证明资料已被检索或角色行为已按 ID 区分。
 5. 同步角色工具及受影响模块说明、注册入口、测试和必要的 Agent Note；不改变通用包只提供通用工具的职责。
 
@@ -192,7 +192,7 @@ Agent Factory 为实例提供的插件服务建立隔离作用域；在同一父
 
 #### 第 5 步实现与验证
 
-用户明确角色 Agent 后续会根据角色 ID 检索资料，本步不实现检索。角色专用工具位于 [src/tools/subagent-character](../../../packages/agents/src/story/character/tools/delegate-character.ts)，不依赖通用工具包；可信应用在需要的父 Agent 注册它。工具接收任务和角色 ID，直接通过 SubAgent 服务选择 `character-agent`，把 ID 作为每次创建参数传入 `Agent.info.parameters.characterId`，等待结果并释放运行。角色 Agent 目前不读取该 ID，调用方需在任务中提供当前模型所需的角色资料。
+用户明确角色 Agent 后续会根据角色 ID 检索资料，本步不实现检索。角色专用工具位于 [packages/agents/src/story/character/tools/delegate-character.ts](../../../packages/agents/src/story/character/tools/delegate-character.ts)，不依赖通用工具包；可信应用在需要的父 Agent 注册它。工具接收任务和角色 ID，直接通过 SubAgent 服务选择 `character-agent`，把 ID 作为每次创建参数传入 `Agent.info.parameters.characterId`，等待结果并释放运行。角色 Agent 目前不读取该 ID，调用方需在任务中提供当前模型所需的角色资料。
 
 [角色工具测试](../../../packages/agents/src/story/tests/character-delegation.test.ts)以固定模型替身验证父 Agent 工具调用、两个 ID 对应的独立实例、任务原文、输入拒绝、取消及释放；测试不代表角色资料已被查询或角色行为已按 ID 区分。`parameters` 在 Spawn 创建方验证为无损 JSON 并复制，未声明支持参数的 Provider 会拒绝请求。
 

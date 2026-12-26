@@ -6,7 +6,7 @@
 
 ```powershell
 pnpm run build:tests
-node --test --test-concurrency=1 packages/agents/.test-dist/src/world/tests/character-relationships-e2e.test.js packages/agents/.test-dist/src/world/tests/character-relationships-assembly.test.js packages/agents/plugins/character/.test-dist/tests/character-relationship-store.test.js packages/agents/plugins/character/.test-dist/tests/character-store.test.js
+node --conditions=fly-novel-test --test --test-concurrency=1 packages/agents/.test-dist/src/world/tests/character-relationships-e2e.test.js packages/agents/.test-dist/src/world/tests/character-relationships-assembly.test.js packages/agents/plugins/character/.test-dist/tests/character-relationship-store.test.js packages/agents/plugins/character/.test-dist/tests/character-store.test.js
 ```
 
 双世界测试检查主 Agent 委派、实际关系文件、两端查询、目录过期、跨世界读取拒绝及旧角色待审候选保留。其他聚焦测试覆盖只读跨模块绑定、身份、恢复、取消、写入结果不确定和资源释放。
@@ -15,7 +15,7 @@ node --test --test-concurrency=1 packages/agents/.test-dist/src/world/tests/char
 
 ```powershell
 $env:FLY_NOVEL_REAL_LLM_TEST='1'
-node --test packages/agents/.test-dist/src/world/character-creator/tests/character-relationships-real.test.js
+node --conditions=fly-novel-test --test packages/agents/.test-dist/src/world/character-creator/tests/character-relationships-real.test.js
 Remove-Item Env:FLY_NOVEL_REAL_LLM_TEST
 ```
 

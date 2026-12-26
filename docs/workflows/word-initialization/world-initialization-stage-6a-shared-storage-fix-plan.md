@@ -23,13 +23,13 @@
 | --- | --- |
 | [`packages/agents/src/world/world-initialization/runtime.ts`](../../../packages/agents/src/world/world-initialization/runtime.ts) | 世界入口创建可信共享所有者，按世界配置连接专用 Agent；主 Agent 关闭时先结束子运行，再释放共享资源与目录服务。 |
 | `packages/world-init/src/storage/`（计划新增） | 世界资料共享存储装配：管理同一世界按需获取、去重打开、失败回滚及统一关闭；从已校验的世界和负责人目录构造存储，明确底层文件后端归属。该目录不放 Agent 定义。 |
-| [`src/app/agents/`](../../../src/app/agents/) 各专用 Agent 入口 | 在可信装配中区分自有与借用存储，将已有只读工具或引用解析器绑定到正确实例。独立入口的创建和释放契约同步验证。引用解析位于世界存储目录，继续核验世界、负责人和目录。 |
-| [`src/agents/plugins/`](../../../packages/agents/src/plugins) 各业务插件 | 保留数据格式、业务规则、存储和工具定义。仅在现有公开接口不足时做最小修改；不将 Agent 专用工具拆到插件外，也不删除防止不安全重复写入的占用检查。 |
-| [`src/app/tests/`](../../../src/app/tests/) | 覆盖真实工作区、主子 Agent、共享存储、引用权限和生命周期；测试使用固定模型替身验证执行路径。 |
+| [`packages/agents/src/world/`](../../../packages/agents/src/world/) 各专用 Agent 入口 | 在可信装配中区分自有与借用存储，将已有只读工具或引用解析器绑定到正确实例。独立入口的创建和释放契约同步验证。引用解析位于世界存储目录，继续核验世界、负责人和目录。 |
+| [`packages/agents/plugins/`](../../../packages/agents/plugins/) 各业务插件 | 保留数据格式、业务规则、存储和工具定义。仅在现有公开接口不足时做最小修改；不将 Agent 专用工具拆到插件外，也不删除防止不安全重复写入的占用检查。 |
+| [`packages/agents/src/world/tests/`](../../../packages/agents/src/world/tests/) | 覆盖真实工作区、主子 Agent、共享存储、引用权限和生命周期；测试使用固定模型替身验证执行路径。 |
 | [`packages/agents/tests/`](../../../packages/agents/tests/) | 若业务插件接口或底层行为变化，在所属测试中覆盖实际读写、错误和拒绝路径。 |
 | [`apps/README.md`](../../../apps/README.md)、[`docs/architecture.md`](../../architecture.md) 及相关插件 README | 实现后记录实际装配、生命周期、授权和限制；涉及新的源码路径时同步根目录 `AGENTS.md` 与源码目录说明。 |
 
-共享所有者放在 `packages/world-init/src/` 下的独立目录，由可信应用创建并持有；`src/app/agents/` 只保留 Agent 创建与装配入口，不把跨模块存储管理器放入其中，也不把跨模块装配逻辑放入地图等单一业务插件。该能力可以供后续其他流程复用，但本次只实现初始化所需行为；各业务存储是否支持世界演化仍需各自设计。可参考已有目录服务的世界级持有与身份绑定模式，但不要求复制其实现或构造没有实际用途的通用框架。
+共享所有者放在 `packages/world-init/src/` 下的独立目录，由可信应用创建并持有；`packages/agents/src/world/` 只保留 Agent 创建与装配入口，不把跨模块存储管理器放入其中，也不把跨模块装配逻辑放入地图等单一业务插件。该能力可以供后续其他流程复用，但本次只实现初始化所需行为；各业务存储是否支持世界演化仍需各自设计。可参考已有目录服务的世界级持有与身份绑定模式，但不要求复制其实现或构造没有实际用途的通用框架。
 
 计划从 `packages/world-init/src/storage/` 的管理入口开始，负责共享存储的获取和关闭；地图、人物、组织等存储的装配适配代码根据实际职责和代码量拆分到该目录内。不要提前建立无实际用途的空文件。各业务存储及工具仍由所属插件维护，Agent 入口仅接收可信应用提供的能力。
 

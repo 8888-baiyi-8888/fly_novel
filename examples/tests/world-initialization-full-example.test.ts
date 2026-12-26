@@ -244,8 +244,9 @@ test('第一版中断后在新进程续跑同一任务', { timeout: 40000 }, asy
   assert.ok(root); t.after(() => rm(root, { recursive: true, force: true }))
   const taskFile = (await readdir(join(root, 'task', 'tasks')))[0]!
   const script = `
-    const { LlmAdapter } = require('@fly-novel/llm');
-    const configured = require('@fly-novel/agents/model'); let calls = 0;
+    const load = require('node:module').createRequire(process.argv[2]);
+    const { LlmAdapter } = load('@fly-novel/llm');
+    const configured = load('@fly-novel/agents/model'); let calls = 0;
     class Fake extends LlmAdapter {
       constructor(discussion) { super(); this.discussion = discussion; this.step = 0 }
       async *stream() {
@@ -261,7 +262,7 @@ test('第一版中断后在新进程续跑同一任务', { timeout: 40000 }, asy
     const {runWorldInitializationFullExample,sampleInput} = require('./examples/.test-dist/src/world-initialization-full-example.js');
     runWorldInitializationFullExample(sampleInput,()=>{}, {resumeRoot:process.argv[1]}).then(result=>process.stdout.write(JSON.stringify({taskId:result.taskId,deliveryId:result.deliveryId}))).catch(error=>{process.stderr.write(String(error));process.exitCode=1});`
   const childResult = await new Promise<{ code: number | null; output: string; error: string }>((resolve, reject) => {
-    const child = spawn(process.execPath, ['-e', script, root], { cwd: process.cwd(), stdio: ['ignore', 'pipe', 'pipe'] })
+    const child = spawn(process.execPath, ['-e', script, root, __filename], { cwd: process.cwd(), stdio: ['ignore', 'pipe', 'pipe'] })
     let text = ''; let error = ''
     child.stdout.setEncoding('utf8'); child.stdout.on('data', chunk => { text += String(chunk) })
     child.stderr.setEncoding('utf8'); child.stderr.on('data', chunk => { error += String(chunk) })

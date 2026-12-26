@@ -124,7 +124,7 @@ JSON 和一份内容关联多个主题已由用户确认；具体总览文件、
 
 ## 专用 Agent 和可信装配
 
-建议参照已完成的地图、历史与世界发展规划 Agent，创建世界专有内容 Agent 的 Preset、SystemPrompt、独立应用入口和 `src/tools/subagent-world-specific/` 中的专用委派工具；其业务工具仍集中在上述插件中。名称仅为提案，具体导出和目录在实施时与现有项目惯例核对。
+建议参照已完成的地图、历史与世界发展规划 Agent，创建世界专有内容 Agent 的 Preset、SystemPrompt、独立应用入口和 `packages/agents/src/shared/tools/delegate-world-specific.ts` 中的专用委派工具；其业务工具仍集中在上述插件中。名称仅为提案，具体导出和目录在实施时与现有项目惯例核对。
 
 独立运行或主 Agent 委派时，可信应用绑定当前世界、稳定 Agent 身份、负责人工作目录、持久 Session、模型与已有资料的只读能力；内容 Agent 自己的目录可写，其他模块仅按授权读取。若目录服务已由主 Agent 持有，应使用该 Agent 自己的可信身份绑定；借用的地图、组织、人物、历史、局势及规划句柄由提供方负责保持有效和关闭，不能假定会自动共享或重复打开被占用的同世界存储。
 

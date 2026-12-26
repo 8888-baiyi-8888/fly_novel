@@ -27,7 +27,6 @@ docs/               开发文档
 examples/           示例应用与手工验收
 packages/           独立能力包
 scripts/            工作区依赖、构建和测试检查
-src/                源码、应用入口与测试
 .gitignore          Git 忽略规则
 AGENTS.md           项目协作规则与根目录结构
 CHANGELOG.md        用户可见的未发布变更与版本变更记录
@@ -37,8 +36,6 @@ pnpm-lock.yaml      依赖锁文件
 pnpm-workspace.yaml 工作区成员清单
 README.md           项目介绍与入口
 tsconfig.json       源码及测试类型检查配置
-tsconfig.build.json 正式构建配置
-tsconfig.test.json  测试编译配置
 ```
 
 承载多个不同功能模块或规划主题的目录，建立目录级 `AGENTS.md`，在“仓库结构”中说明各重要直接子项的职责；其他目录在需要说明专属规则或定位重要入口时建立，避免只写占位内容。各级结构说明只记录本目录的直接子目录和重要文件，未设置 `AGENTS.md` 的目录遵循上级规则。

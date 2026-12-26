@@ -15,7 +15,7 @@ pnpm run build:tests
 ## 2. 单独运行 LLM 装配测试
 
 ```powershell
-node --test --test-name-pattern="LLM 插件由 Preset 选择" packages/agents/.test-dist/tests/harness.test.js
+node --conditions=fly-novel-test --test --test-name-pattern="LLM 插件由 Preset 选择" packages/agents/.test-dist/tests/harness.test.js
 ```
 
 预期结果是 `tests 1`、`pass 1`、`fail 0`。该测试在运行时注册 `llm-debug` Preset，并使用固定适配器验证每个 Agent 的 LLM 路由隔离。
@@ -35,7 +35,7 @@ VS Code 的“继续”跳到下一个断点，“单步跳入”进入当前函
 ## 4. 单独检查配置失败与清理
 
 ```powershell
-node --test --test-name-pattern="LLM 插件拒绝空配置" packages/agents/.test-dist/tests/harness.test.js
+node --conditions=fly-novel-test --test --test-name-pattern="LLM 插件拒绝空配置" packages/agents/.test-dist/tests/harness.test.js
 ```
 
 预期结果同样是 `tests 1`、`pass 1`、`fail 0`。在[失败路径用例](../../packages/agents/tests/harness.test.ts)的两次 `manager.create(...)`、[LLM 插件](../../packages/harness/src/plugins/llm/index.ts)的配置检查和路由注册、[Agent 实例](../../packages/harness/src/core/agent.ts)的异常清理处下断点：空 `adapters` 被拒绝；第二条路由的适配器元数据错误使创建失败；`manager.list()` 为空，同一 ID 随后可用有效配置创建。要观察第一条路由的注销，可在 [LLM 运行时](../../packages/llm/runtime.ts)的 `registerAdapter()` 返回的清理函数中下断点，跟进失败后的作用域销毁。
@@ -43,7 +43,7 @@ node --test --test-name-pattern="LLM 插件拒绝空配置" packages/agents/.tes
 ## 5. 检查内置真实 Loop Preset
 
 ```powershell
-node --test --test-name-pattern="通过外部注册的 Preset" packages/agents/.test-dist/tests/harness.test.js
+node --conditions=fly-novel-test --test --test-name-pattern="通过外部注册的 Preset" packages/agents/.test-dist/tests/harness.test.js
 ```
 
 预期结果仍是 `tests 1`、`pass 1`、`fail 0`。测试使用固定 LLM 适配器创建角色和导演 Agent，检查两个实例都有隔离的 `llm` 服务，并由真实 Loop 返回适配器生成的响应。
@@ -51,7 +51,7 @@ node --test --test-name-pattern="通过外部注册的 Preset" packages/agents/.
 ## 6. 运行整个 Harness 测试文件
 
 ```powershell
-node --test packages/agents/.test-dist/tests/harness.test.js
+node --conditions=fly-novel-test --test packages/agents/.test-dist/tests/harness.test.js
 ```
 
 此命令运行 Harness 测试文件，真实模型用例会被跳过。若想重新验证刚修改的源码，先执行第 1 步编译，再运行本步。
@@ -66,7 +66,7 @@ node --test packages/agents/.test-dist/tests/harness.test.js
 
 ```powershell
 $env:FLY_NOVEL_REAL_LLM_TEST = '1'
-node --test --test-name-pattern="LLM 插件调用真实模型" packages/agents/.test-dist/tests/harness.test.js
+node --conditions=fly-novel-test --test --test-name-pattern="LLM 插件调用真实模型" packages/agents/.test-dist/tests/harness.test.js
 Remove-Item Env:\FLY_NOVEL_REAL_LLM_TEST
 ```
 
@@ -109,7 +109,7 @@ Remove-Item Env:\FLY_NOVEL_REAL_LLM_TEST
 
 ```powershell
 $env:FLY_NOVEL_REAL_LLM_TEST = '1'
-node --test --test-isolation=none --test-name-pattern="真实 Agent Loop 调用 DeepSeek 模型" packages/agents/.test-dist/tests/agent-loop.test.js
+node --conditions=fly-novel-test --test --test-isolation=none --test-name-pattern="真实 Agent Loop 调用 DeepSeek 模型" packages/agents/.test-dist/tests/agent-loop.test.js
 Remove-Item Env:\FLY_NOVEL_REAL_LLM_TEST
 ```
 

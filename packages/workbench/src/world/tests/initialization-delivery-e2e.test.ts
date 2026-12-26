@@ -84,9 +84,10 @@ test('双世界隔离发布并交付初始化资料，进程中断后恢复', { 
     await opened.close()
     if (world.worldId === names[0]) {
       const script = `
-        const { Context } = require('@deepseek-ai/cordis'); const { LocalFileSystem } = require('@fly-novel/fs-local');
-        const { openWorldInitializationWorkflow } = require('@fly-novel/workbench');
-        const { withFileDiscussionAdapter } = require('@fly-novel/world-init');
+        const load = require('node:module').createRequire(process.argv[2]);
+        const { Context } = load('@deepseek-ai/cordis'); const { LocalFileSystem } = load('@fly-novel/fs-local');
+        const { openWorldInitializationWorkflow } = load('@fly-novel/workbench');
+        const { withFileDiscussionAdapter } = load('@fly-novel/world-init');
         const x = JSON.parse(process.argv[1]);
         (async () => {
           const ctx = new Context(); await ctx.plugin(LocalFileSystem, {cwd:x.root});
@@ -98,7 +99,7 @@ test('双世界隔离发布并交付初始化资料，进程中断后恢复', { 
         })().catch(error => {process.stderr.write(String(error));process.exit(3)});`
       const childInput = JSON.stringify({ root, world, worlds, roots, sessions: [join(base, 'session')], input: interruptedInput })
       const result = await new Promise<{ code: number | null; error: string }>((resolve, reject) => {
-        const child = spawn(process.execPath, ['-e', script, childInput], { cwd: process.cwd(), stdio: ['ignore', 'ignore', 'pipe'] })
+        const child = spawn(process.execPath, ['-e', script, childInput, __filename], { cwd: process.cwd(), stdio: ['ignore', 'ignore', 'pipe'] })
         let error = ''; child.stderr.setEncoding('utf8'); child.stderr.on('data', chunk => { error += String(chunk) })
         const timer = setTimeout(() => child.kill(), 20000)
         child.once('error', cause => { clearTimeout(timer); reject(cause) }); child.once('exit', code => { clearTimeout(timer); resolve({ code, error }) })

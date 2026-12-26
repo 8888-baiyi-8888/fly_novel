@@ -6,7 +6,7 @@
 
 ```powershell
 pnpm run build:tests
-node --test --test-concurrency=1 packages/agents/.test-dist/src/world/tests/organization-agent-e2e.test.js packages/agents/.test-dist/src/world/tests/organization-agent.test.js packages/world-init/.test-dist/tests/organization-references.test.js packages/agents/plugins/organization/.test-dist/tests/organization-query.test.js packages/agents/plugins/organization/.test-dist/tests/organization-store.test.js
+node --conditions=fly-novel-test --test --test-concurrency=1 packages/agents/.test-dist/src/world/tests/organization-agent-e2e.test.js packages/agents/.test-dist/src/world/tests/organization-agent.test.js packages/world-init/.test-dist/tests/organization-references.test.js packages/agents/plugins/organization/.test-dist/tests/organization-query.test.js packages/agents/plugins/organization/.test-dist/tests/organization-store.test.js
 ```
 
 双世界走查通过主 Agent 委派组织 Agent，检查组织、关系、已关联人物和地点、未关联成员、成员双向查询、目录登记和更新、跨世界读取拒绝；其他测试覆盖等级过滤、版本冲突、保存结果不确定、恢复及资源释放。固定替身不证明真实模型能够正确规划或选择工具。
@@ -15,7 +15,7 @@ node --test --test-concurrency=1 packages/agents/.test-dist/src/world/tests/orga
 
 ```powershell
 $env:FLY_NOVEL_REAL_LLM_TEST='1'
-node --test packages/agents/.test-dist/src/world/organization/tests/organization-agent-real.test.js
+node --conditions=fly-novel-test --test packages/agents/.test-dist/src/world/organization/tests/organization-agent-real.test.js
 Remove-Item Env:FLY_NOVEL_REAL_LLM_TEST
 ```
 

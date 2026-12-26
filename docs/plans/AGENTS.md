@@ -6,3 +6,4 @@
 
 - [整体架构与代码布局迁移计划](platform-architecture-refactoring.md) 说明第一阶段的包边界、迁移对照、提交顺序、回归与回退。
 - [第一阶段架构迁移进度](platform-architecture-refactoring-progress.md) 记录提交、验收结果和接续任务。
+- [第一阶段用例对照表](platform-architecture-refactoring-tests.tsv) 保存基点与 M9 的逐项映射、验收结果和跳过条件，作为历史快照。

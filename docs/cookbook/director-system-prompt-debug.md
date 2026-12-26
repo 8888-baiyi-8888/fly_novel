@@ -8,7 +8,7 @@
 
 ```powershell
 pnpm run build:tests
-node --test packages/agents/.test-dist/src/story/story-director/tests/director-system-prompt.test.js
+node --conditions=fly-novel-test --test packages/agents/.test-dist/src/story/story-director/tests/director-system-prompt.test.js
 ```
 
 本机没有启动配置时，可在 `.vscode/launch.json` 的 `configurations` 中添加：

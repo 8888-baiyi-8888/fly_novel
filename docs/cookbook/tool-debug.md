@@ -9,7 +9,7 @@
 ```powershell
 pnpm run build:tests
 $env:FLY_NOVEL_REAL_LLM_TEST = '1'
-node --test --test-name-pattern="真实 DeepSeek 模型调用 read_file" packages/agents/.test-dist/tests/agent-loop-tools.test.js
+node --conditions=fly-novel-test --test --test-name-pattern="真实 DeepSeek 模型调用 read_file" packages/agents/.test-dist/tests/agent-loop-tools.test.js
 Remove-Item Env:\FLY_NOVEL_REAL_LLM_TEST
 ```
 
@@ -23,7 +23,7 @@ Remove-Item Env:\FLY_NOVEL_REAL_LLM_TEST
 
 ```powershell
 pnpm run build:tests
-node --test packages/harness/.test-dist/src/tools/tests/read-file.test.js
+node --conditions=fly-novel-test --test packages/harness/.test-dist/src/tools/tests/read-file.test.js
 ```
 
 测试检查 UTF-8 内容、路径边界、文件类型、大小限制和无效编码。Windows 若缺少创建符号链接的权限，符号链接测试会报告跳过。

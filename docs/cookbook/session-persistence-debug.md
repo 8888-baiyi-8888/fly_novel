@@ -6,7 +6,7 @@
 
 ```powershell
 pnpm run build:tests
-node --test packages/agents/.test-dist/tests/session-persistence-acceptance.test.js
+node --conditions=fly-novel-test --test packages/agents/.test-dist/tests/session-persistence-acceptance.test.js
 ```
 
 若本机没有该启动配置，可在 `.vscode/launch.json` 的 `configurations` 中添加：
@@ -33,7 +33,7 @@ node --test packages/agents/.test-dist/tests/session-persistence-acceptance.test
 
 ```powershell
 pnpm run build:tests
-node --test packages/agents/.test-dist/tests/agent-loop-interrupted.test.js
+node --conditions=fly-novel-test --test packages/agents/.test-dist/tests/agent-loop-interrupted.test.js
 ```
 
 ## 调试 Agent Loop 会话恢复
@@ -42,7 +42,7 @@ node --test packages/agents/.test-dist/tests/agent-loop-interrupted.test.js
 
 ```powershell
 pnpm run build:tests
-node --test packages/agents/.test-dist/tests/agent-loop-persistence.test.js
+node --conditions=fly-novel-test --test packages/agents/.test-dist/tests/agent-loop-persistence.test.js
 ```
 
 ## 调试 Session 保存与历史恢复
@@ -51,7 +51,7 @@ node --test packages/agents/.test-dist/tests/agent-loop-persistence.test.js
 
 ```powershell
 pnpm run build:tests
-node --test packages/harness/.test-dist/src/plugins/session-persistence-jsonl/tests/session-persistence-recovery.test.js
+node --conditions=fly-novel-test --test packages/harness/.test-dist/src/plugins/session-persistence-jsonl/tests/session-persistence-recovery.test.js
 ```
 
 ## 调试 JSONL 后端
@@ -60,7 +60,7 @@ node --test packages/harness/.test-dist/src/plugins/session-persistence-jsonl/te
 
 ```powershell
 pnpm run build:tests
-node --test packages/harness/.test-dist/src/plugins/session-persistence-jsonl/tests/session-persistence-jsonl.test.js
+node --conditions=fly-novel-test --test packages/harness/.test-dist/src/plugins/session-persistence-jsonl/tests/session-persistence-jsonl.test.js
 ```
 
 在 VS Code 的“运行和调试”中选择“调试 Session 持久化契约”并按 F5。启动配置先编译测试；测试使用内存后端，不写入文件，不需要网络。
@@ -71,7 +71,7 @@ node --test packages/harness/.test-dist/src/plugins/session-persistence-jsonl/te
 
 ```powershell
 pnpm run build:tests
-node --test packages/harness/plugins/session-persistence/.test-dist/tests/session-persistence.test.js
+node --conditions=fly-novel-test --test packages/harness/plugins/session-persistence/.test-dist/tests/session-persistence.test.js
 ```
 
 本机没有启动配置时，可在 `.vscode/launch.json` 的 `configurations` 中添加：

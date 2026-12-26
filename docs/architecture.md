@@ -20,22 +20,20 @@ Story Workflow 的 Scene Runtime 提供已保存场景的独立启动和状态�
 | --- | --- |
 | [packages](../packages/AGENTS.md) | 共享能力和独立工作区包。 |
 | [scripts](../scripts/AGENTS.md) | 工作区依赖校验与测试发现。 |
-| `src/` | 项目源码与所属模块的测试，包含应用入口、Agent 和工具。详见[源码目录说明](../src/README.md)。 |
-| `apps/` | [HTTP 服务](../apps/server/AGENTS.md)和浏览器端，浏览器端的应用接入边界见 [Web 工作台说明](../apps/web/README.md)。 |
+| `apps/` | [HTTP 服务](../apps/server/AGENTS.md)、[命令行](../apps/cli/AGENTS.md)与浏览器端。使用方式见 [Web 工作台说明](../apps/web/README.md)。 |
 | `packages/agents/` | [领域装配](../packages/agents/src/bootstrap.ts)选择角色和插件。[角色目录](../packages/agents/src/AGENTS.md)按领域组织，跨角色协作只使用目标角色的入口。注册清单直接读取预设与插件定义。共享层不能依赖角色或装配。类型检查同时检查这些方向及包内文件环。文件后端、观察策略与修改策略由可信调用方显式装配。[七个独立资料插件](../packages/agents/plugins/AGENTS.md)提供各自的格式、存储、查询与工具。业务模块按包名直接使用资料能力，插件不反向依赖工作流或领域装配。世界初始化入口和 Session 装配见[应用说明](../apps/README.md)和 [Agent 包说明](../packages/agents/README.md)。 |
 | `packages/world-init/` | 通过 `@fly-novel/world-init` 使用世界工作区配置、进程内身份占用及资料目录服务。应用入口为主子 Agent 绑定目录权限，见[模块说明](../packages/world-init/README.md)和[应用说明](../apps/README.md)。 |
 | `packages/contracts/` | [通信契约](../packages/contracts/AGENTS.md) 仅生成声明。服务端校验输出形状，浏览器保留运行时校验。工作台仅以类型方式引用世界和资源视图。 |
 | `packages/workbench/` | [可信工作台](../packages/workbench/README.md) 装配业务操作，应用负责请求校验和显示。工作台管理三个服务及切换时的释放，任务返回业务标识。服务端管理活动请求、链接编码和排序。 |
 | `packages/novel-writing/` | [小说工作区](../packages/novel-writing/ARCHITECTURE.md)、章节和创作批次。读取交付和正式结算，按稿件版本核验评估。 |
 | `packages/story-workflow/` | 故事级规划、多层模拟演绎、分批推进和整轮结果核查。导演由可信应用装配，见[模块说明](../packages/story-workflow/README.md)。 |
+| [examples](../examples/AGENTS.md) | 通过能力包运行写作、初始化和故事样例。 |
 | `docs/` | 面向开发者的项目架构、模块设计、业务工作流和工程决策文档。详见[文档协作规则](AGENTS.md)。 |
 | `.agents/` | Agent 开发协作中的重要工程决策记录，说明问题、决定、影响与验证。 |
 | `.fly-novel/` | 应用配置样例、本机配置和加密凭据；仅配置样例提交 Git。 |
 | `.vscode/` | 本机 VS Code 调试与任务配置，受 Git 忽略规则保护。 |
 | `.git/` | Git 管理的版本历史、索引和仓库元数据。 |
 | `node_modules/` | 包管理器安装的第三方依赖，由依赖安装过程生成。 |
-| `dist/` | 应用源码编译后的构建产物，由应用构建过程生成。 |
-| `.test-dist/` | 测试及其依赖源码的编译产物，由测试编译过程生成。 |
 | `tmp/` | 本地开发和验证过程中使用的临时文件，受 Git 忽略规则保护。 |
 | [README.md](../README.md) | 项目介绍、环境要求、常用命令和开发文档入口。 |
 | [AGENTS.md](../AGENTS.md) | 项目开发协作规则，规定代码、文档、测试与工程变更的约束。 |
@@ -44,8 +42,6 @@ Story Workflow 的 Scene Runtime 提供已保存场景的独立启动和状态�
 | [pnpm-workspace.yaml](../pnpm-workspace.yaml) | pnpm 工作区配置，登记由仓库统一管理的子包。 |
 | [pnpm-lock.yaml](../pnpm-lock.yaml) | pnpm 生成的依赖锁文件，记录依赖解析结果，保证安装版本一致。 |
 | [tsconfig.json](../tsconfig.json) | TypeScript 基础配置，供编辑器和源码、测试的类型检查使用，默认不生成编译产物。 |
-| [tsconfig.build.json](../tsconfig.build.json) | 应用正式构建配置，继承基础配置，将应用编译到 `dist/`，排除测试和独立包源码。 |
-| [tsconfig.test.json](../tsconfig.test.json) | 测试编译配置，继承基础配置，将源码与测试编译到 `.test-dist/`。 |
 
 ## 工作区依赖
 
@@ -53,7 +49,17 @@ Story Workflow 的 Scene Runtime 提供已保存场景的独立启动和状态�
 
 [Harness](../packages/harness/README.md) 负责 Cordis 执行、会话隔离、取消及实例清理，只依赖通用能力。Agents 选择角色和插件，保留独立的 Deep Agents 路径。故事运行通过 Harness 的 Agent 契约使用导演，实例由可信调用方提供。
 
-应用可依赖能力包，包不得依赖应用。工作区直接依赖在消费方声明，类型与运行时导入使用目标包显式公开的入口。禁止跨包相对路径、内部路径和循环。根类型检查从源码解析，子包产物按依赖顺序构建。依赖检查按最近清单区分宿主和嵌套插件，覆盖迁入工作区新布局的代码。
+应用可依赖能力包，包不得依赖应用。工作区直接依赖在消费方声明，类型与运行时导入使用目标包显式公开的入口。禁止跨包相对路径、内部路径和循环。根类型检查从源码解析，子包产物按依赖顺序构建。依赖检查按最近清单区分宿主和嵌套插件，覆盖所有工作区的 TypeScript 生产及测试源码。公开边界和生产依赖方向由[依赖检查](../scripts/check-dependencies.mjs)验证。
+
+| 调用方 | 依赖边界 |
+| --- | --- |
+| Web | 只从 Contracts 引用通信类型，通过 HTTP 操作工作台。浏览器资源和页面路由由 Web 管理。 |
+| Server、CLI、示例 | 分别负责协议、命令和独立运行装配。使用 Workbench 及所需的公开能力，不互相导入。 |
+| Workbench | 装配 Agents、业务包和基础能力，只借用 Contracts 的共享视图类型。不得依赖应用、浏览器或 HTTP 路由。 |
+| Agents | 调用 Harness、独立插件、提示词和业务包。角色专属实现随角色维护，领域内复用放在该领域，跨领域复用放在包内共享目录。 |
+| World Init、Story Workflow、Novel Writing | 业务包持有执行、持久化与恢复规则。写作读取世界和故事产物，故事使用框架契约。三个包可直接使用独立资料插件，禁止依赖 Agents 主包、Workbench 和应用。 |
+| Harness 与独立插件 | 通用能力不加载小说实现。插件之间通过声明的独立入口协作，不回读宿主。资料与提示词各自维护，禁止反向导入角色装配。 |
+| Util、Config、LLM、Contracts | Util、Config 和 Contracts 无其他工作区依赖。LLM 只使用 Util。Contracts 只提供类型声明。 |
 
 [通用插件](../packages/harness/plugins/AGENTS.md)通过各自的包入口提供会话、提示词、工具、执行循环及 Skill 服务。宿主注册表负责选择和装配，插件不加载领域预设。Session 事件与业务恢复记录各自维护。
 
@@ -62,3 +68,7 @@ Story Workflow 的 Scene Runtime 提供已保存场景的独立启动和状态�
 [SubAgent 插件](../packages/harness/plugins/subagent/AGENTS.md)提供进程内驱动和委派工具。Spawn 创建独立实例，Fork 传递已结束轮次快照，Persistent 按可信绑定恢复。宿主控制身份、授权和会话，插件负责各自运行的取消和释放。
 
 [独立领域提示词](../packages/agents/prompts/AGENTS.md)按原有插件 ID 由角色预设装配。通用 SystemPrompt 只管理片段注册和渲染。
+
+## 构建和验证
+
+Node 应用、样例与库分别构建到自己的 `dist/`，浏览器单独构建。按[测试文件组织](../AGENTS.md#测试文件组织)确定范围，[测试脚本](../scripts/tests.mjs)按最近工作区把 TypeScript 测试编译到对应的 `.test-dist/`，对照源码逐项核验输出，并直接运行自动测试脚本。依赖真实模型的手工入口与正式产物验证单独运行。运行命令见[项目说明](../README.md)。

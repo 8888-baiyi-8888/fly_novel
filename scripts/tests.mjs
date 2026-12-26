@@ -20,7 +20,7 @@ export function testPlan(files, packages) {
       continue
     }
     if (!file.endsWith('.ts')) continue
-    const dir = file.startsWith('src/') ? 'src' : owner(packages, file)?.dir ?? '.'
+    const dir = owner(packages, file)?.dir ?? '.'
     if (!groups.has(dir)) groups.set(dir, [])
     groups.get(dir).push(file)
     if (file.endsWith('.test.ts')) {
@@ -30,7 +30,7 @@ export function testPlan(files, packages) {
   return { groups, expected }
 }
 
-const output = dir => path.join(dir === 'src' ? '.' : dir, '.test-dist')
+const output = dir => path.join(dir, '.test-dist')
 
 export function verifyTests(expected, actual, filters = []) {
   const remaining = new Set(expected)
@@ -54,10 +54,6 @@ function compile(groups, packages) {
     mkdirSync(dir, { recursive: true })
   }
   for (const [dir, files] of [...groups].sort(([a], [b]) => Number(fixtures.has(b)) - Number(fixtures.has(a)))) {
-    if (dir === 'src') {
-      run([tsc, '-p', 'tsconfig.test.json'])
-      continue
-    }
     // 只将归本包所有的测试和夹具作为根文件，跨包依赖从正式入口加载。
     const outDir = output(dir)
     const config = path.join(outDir, 'tsconfig.test.json')
@@ -77,7 +73,7 @@ if (import.meta.main) {
   const [command, ...filters] = process.argv.slice(2)
   const packages = workspace()
   if (command === 'check-build') {
-    for (const dir of ['dist', ...packages.map(pkg => pkg.dir + '/dist')]) checkOutput(dir)
+    for (const dir of packages.map(pkg => pkg.dir + '/dist')) checkOutput(dir)
   } else {
     const { groups, expected } = testPlan(sources(), packages)
     if (command === 'build') compile(groups, packages)

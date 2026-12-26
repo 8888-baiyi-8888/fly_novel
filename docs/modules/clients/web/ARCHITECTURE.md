@@ -72,11 +72,12 @@ apps/web/
    │     └─ material-binding/ # 素材绑定
    └─ styles/                 # 全局样式和主题
 
-src/app/
-├─ web/                       # HTTP 服务启动、请求校验及工作区绑定
-├─ world-initialization-entry.ts
-├─ story-workflow.ts
-└─ novel-workbench.ts
+apps/server/src/              # HTTP 请求、响应、静态资源与跳转链接
+packages/workbench/src/       # 业务操作和任务管理
+├─ world/
+├─ story/
+├─ novel/
+└─ storage/
 ```
 
 `app/` 通过页面的 `index.ts` 装配路由。页面入口、该页专用的组件、表单状态、样式和类型跟随页面目录维护。以 `pages/novel/writing/` 为例，主角选择、风格选择和批次进度都放在这里。演绎详情的 Tab 与审阅面板放在 `story-run-detail/`。当另一个页面实际复用某个界面组件时，再将该组件提取为共用组件。
