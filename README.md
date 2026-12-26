@@ -55,7 +55,7 @@ pnpm run web --config .fly-novel/web.local.json
 
 Fly Novel 将保持独立运行，支持**人工操作、AI 自主操作和人机协同操作**。用户可以直接操作可视化工作台，也可以用自然语言指挥 DeepSeek Harness（DSH）、Codex 等外部 Agent，实时查看页面变化和任务进度，随时暂停或接管。
 
-1. 先梳理现有架构，明确工作台、后端、内部 Agent Harness 和业务模块的职责。
+1. 在第一阶段架构分工基础上，按[工作台产品设计](docs/plans/web-workbench-product-design.md)打通从空白世界开始的手动创作，并用模拟指令验证人机交接。
 2. 以已有的[章节创作](apps/web/README.md#章节创作)为例，依次验证工作台交互、统一业务操作、Fly Novel MCP Server 和 DSH 小说创作模式插件。用户接管并修改内容后，Agent 应能根据最新状态继续创作。
 3. 人机协同验证通过后，重新开发故事演绎模块，逐项优化各业务模块，再扩展到更多外部 Agent 并完善产品体验。
 

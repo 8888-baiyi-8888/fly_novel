@@ -75,10 +75,10 @@
 - `AGENTS.md`：本目录结构和适用规则。
 - `cookbook/`：可重复执行的本地调试与验证步骤。
 - `decisions/`：工程决策记录。
-- [后续开发计划](development-plan.md) 记录目标架构、开发阶段和人机协同验证主线。
+- [后续开发计划](development-plan.md) 记录目标架构、八阶段安排、手动创作与 AI 章节协同验证主线。
 - [历史文档](history/AGENTS.md) 收录已归档的项目计划。
 - `imgs/`：项目文档使用的截图和图片。
 - `modules/`：模块设计与接口说明。
-- [专项计划](plans/AGENTS.md) 收录各开发阶段的实施范围、依赖顺序和验收条件。
+- [专项计划](plans/AGENTS.md) 收录架构迁移记录、工作台产品决策、技术评审及阶段验收条件。
 - [`release-versioning.md`](release-versioning.md)：产品版本号、Git 标签和 GitHub 发布约定。
 - `workflows/`：核心业务工作流及其规划。
