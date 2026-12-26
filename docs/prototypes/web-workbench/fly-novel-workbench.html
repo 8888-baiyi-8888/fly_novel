@@ -486,6 +486,7 @@ body.flying>*:not(#sky),body.inside>*:not(#desk):not(dialog){visibility:hidden}b
 #bar9 i.pass9{background:#7de4cd}
 #desk #msg9{flex:1;line-height:1.6}
 #desk #bar9 button{font-size:13px}
+#desk #next9:disabled,#desk #launch9:disabled{opacity:.48;cursor:not-allowed;box-shadow:none}
 #desk.run9{grid-template-rows:66px auto minmax(0,1fr) 35px}
 #desk.run9 .writer .left8,#desk.run9 .writer .right8,#desk.run9 .writer .paper8{height:calc(100dvh - 202px)}
 #desk .lit9{outline:1px solid #83cfef;outline-offset:3px;box-shadow:0 0 22px #63bffa35;border-radius:8px}
@@ -502,7 +503,7 @@ body.flying>*:not(#sky),body.inside>*:not(#desk):not(dialog){visibility:hidden}b
 </style><section id="desk" hidden>
 <canvas id="dust"></canvas>
 <div class="top"><div class="line"><button id="menuD" class="menuBtn" title="空间菜单"></button><button id="logoD" class="brand" title="返回星图"></button><i class="split"></i><button id="worldD" title="切换世界"></button></div><div class="spaces" id="spaces"></div><div class="line end"><button id="backStar" title="返回星图"></button><button id="searchD" title="查找页面"></button><button id="sideD" title="辅助面板"></button></div></div>
-<div id="bar9" hidden><strong id="phase9"></strong><div id="line9" class="meter9"></div><span id="msg9" aria-live="polite"></span><button id="hold9" class="outline">人工接管</button><button id="next9" class="cta">继续生成</button><button id="stop9">停止演示</button></div><div class="body" id="bodyD"><nav class="nav" id="nav"></nav><div class="main"><div class="tabs" id="tabs"></div><div id="page"></div></div><div id="inspector" hidden></div></div>
+<div id="bar9" hidden><strong id="phase9"></strong><div id="line9" class="meter9"></div><span id="msg9" aria-live="polite"></span><button id="pause9" class="outline">暂停助手</button><button id="hold9" class="outline">人工接管</button><button id="next9" class="cta">继续生成</button><button id="stop9">停止演示</button></div><div class="body" id="bodyD"><nav class="nav" id="nav"></nav><div class="main"><div class="tabs" id="tabs"></div><div id="page"></div></div><div id="inspector" hidden></div></div>
 <div class="foot"><span><i class="dot"></i>人工操作</span><span class="extra">外部助手未连接</span><span id="statusD">本地原型</span><span id="locD"></span></div>
 </section>
 <dialog id="changeWorld"><button class="square close" title="关闭" id="xD">✕</button><h2 id="dialogTitle"></h2><input id="filterD" placeholder="输入名称查找"><div id="pickD"></div></dialog>
@@ -526,7 +527,7 @@ const word=()=>people[ix]||'未设定',placeName=()=>places[ix]||'未设定';
 function seedRows(kind){let data=S.releases?.[0]?.data;if(data?.[kind])return [data[kind].split('\n')[0]||kind];if(!world[3])return [];let d=ix===0;return ({'人物与关系':d?['林玄','苏清月','陆长老','叶无尘']:[word()],'地图与空间':d?['青云山','试炼山谷','藏书阁']:[placeName()],'势力与组织':d?['青云宗','云海商会']:[org[ix]],'故事线路':seedTitles()})[kind]||[]}
 function remember(){if(!S)return;let g=S.groups[S.space];g.scroll[g.active]=pane.scrollTop;let ed=$('write');if(ed){let ch=current();if(!ch)return;ch.cursor=ed.selectionStart;ch.end8=ed.selectionEnd;ch.top=ed.scrollTop}}
 function current(){let bits=active.split(':');return S.books[+bits[1]]?.chapters[+bits[2]]}
-function title(t){if(t.startsWith('快照:'))return '交付 · '+t.slice(3);let [name,a,b]=t.split(':');return name==='稿'?S.books[a].chapters[b].title:name==='书'?S.books[a].title:name==='演'?runTitles()[a]:t}
+function title(t){if(t.startsWith('快照:'))return '交付 · '+t.slice(3);let [name,a,b]=t.split(':');return name==='稿'?(S.books[a].chapters[b].title||'未命名章节'):name==='书'?S.books[a].title:name==='演'?runTitles()[a]:t}
 function go(s,t){if(demo&&!intern9&&demo.phase!==0)stopDemo9(false);stop7();remember();if(s===1&&t==='演绎工作台'&&plays7().length)t='演:'+S.run;if(s===1&&t?.startsWith('演:'))plays7()[+t.split(':')[1]].look=null;if(s===0&&t&&!types6.includes(t)&&[word(),placeName()].includes(t)){let c=catalog(),o=c.list.find(x=>x.data.name===t);if(o){view6(c,o.t).id=o.id;t=o.t}}S.space=s;let g=S.groups[s];if(t){if(t==='交付快照'&&S.releases?.length)t='快照:'+S.releases[0].name;if(s===2&&['AI 创作','稿件审阅','素材管理'].includes(t)&&S.books[S.book]?.chapters.length){S.writer??={font:18,left:innerWidth>700};S.writer.right=true;S.writer.tab={'AI 创作':2,'稿件审阅':3,'素材管理':0}[t];t='写作工作台'}if(t==='写作工作台'&&S.books[S.book]?.chapters.length)t='稿:'+S.book+':'+(S.pos[S.book]||0);if(!g.tabs.includes(t))g.tabs.push(t);g.active=t}if(mobile()){body.classList.add('navClosed');aux.hidden=true}render()}
 function close(t){stop7();remember();let g=S.groups[sector],j=g.tabs.indexOf(t);g.tabs.splice(j,1);if(t===active)g.active=g.tabs[max(0,j-1)];render()}
 function row(p,k,n,sub,fn,color='var(--ac)'){return btn(p,'<span class="badgeIcon" style="color:'+color+'">'+ico(k)+'</span><span class="stretch">'+safe(n)+'<small>'+safe(sub)+'</small></span>'+ico('right'),fn)}
@@ -598,7 +599,7 @@ function studio(root,modules,version){
  stages.forEach((t,j)=>{if(j)el('i',route);el('span',route,'<b>'+(j<step?'✓':'0'+(j+1))+'</b>'+t,j<step?'past':j===step?'now':'')});
  let layout=el('div',root,'','stageGrid'),main=el('div',layout,'','paper'),rail=el('div',layout,'','rail');
  const h=t=>el('h3',main,t),p=t=>el('p',main,t),actions=()=>el('div',main,'','actions'),block=()=>el('div',rail,'','paper');
- function jump(n){f.step=n;f.held=owner9;f.left=60000;f.expired=false;f.end=Date.now()+60000;S.groups[0].scroll[initName]=0;render()}
+ function jump(n){f.step=n;f.held=false;f.left=60000;f.expired=false;f.end=Date.now()+60000;S.groups[0].scroll[initName]=0;render()}
  function choice(t,d,on,fn){let b=btn(main,'<i class="radio"></i><span>'+safe(t)+'<small>'+safe(d)+'</small></span>',fn,'pick'+(on?' on':''));b.setAttribute('aria-pressed',on)}
  function planet(){let c=el('div',rail,'','cover heroLite');cover(c);el('small',c,version?'已有交付 · '+version:'尚未交付');el('b',c,safe(world[0]))}
  function log(){let c=block();el('h3',c,'执行记录');f.log.slice(0,4).forEach(x=>el('div',c,safe(x),'log'))}
@@ -636,7 +637,7 @@ $('cancelShip').onclick=()=>$('ship').close();
 $('confirmShip').onclick=()=>{
  let f=S.init;if(f.step!==3)return;
  catalog();S.releases??=[];S.releases.unshift({name:'v'+((ix<4?2:1)+S.releases.length)+'.0',data:{...f.data}});
- S.concept=world[2]=f.data['基础信息'];if(ix>=5)world[1]='自建世界';world.delivered=true;persist();f.step=4;record('已确认交付');$('ship').close();redraw()
+ S.concept=world[2]=f.data['基础信息'];if(ix>=5)world[1]='自建世界';world.delivered=true;tags();persist();f.step=4;record('已确认交付');$('ship').close();redraw()
 };
 
 // 每个世界按交付版本保留独立的本地工作副本。
@@ -915,6 +916,7 @@ function init8(b){
 function source8(key){let [i,j]=key.split(':').map(Number),r=plays7()[i];return {r,e:r?.events[j],i,j}}
 function usable8(b,c){return (c.refs||[]).filter(x=>{let {i,e}=source8(x);return b.links.includes(i)&&e})}
 function record8(c){
+ if(!c.title.trim()||!c.body.trim())return;
  c.history??=[];let old=c.history[0];
  if(!old||old.body!==c.body||old.title!==c.title||old.refs.join(',')!==c.refs.join(',')){
  let sources=evidence9(c.refs),used=(c.batches||[]).flatMap(x=>x.used9||[]);
@@ -944,7 +946,7 @@ function showConflict8(){
 }
 
 function writer8(root,b,j){
- init8(b);let c=b.chapters[j];prepare9(b,c);let bid=S.book,all=plays7();c.refs??=[];c.vol??=0;c.history??=[];if(!c.history.length)record8(c);
+ init8(b);let c=b.chapters[j];prepare9(b,c);let bid=S.book,all=plays7();c.refs??=[];c.vol??=0;c.history??=[];
  let ui=S.writer??={font:18,left:innerWidth>700,right:true,tab:0};
  let side=ui.tab,refs=usable8(b,c),jump=i=>go(2,'稿:'+bid+':'+i);
  root.classList.add('writer');root.classList.toggle('noleft8',!ui.left);root.classList.toggle('noright8',!ui.right);
@@ -958,7 +960,7 @@ function writer8(root,b,j){
  link(h,'新建卷',()=>{let field,box=modal8('新建卷',()=>{if(!field.value.trim()){field.focus();return false}b.volumes.push(field.value.trim())});field=el('input',box);field.placeholder='卷名';field.maxLength=40;field.focus()});
  let list=el('div',left,'','over8'),activeCount;
  b.volumes.forEach((v,n)=>{let head=bar(list);heading(head,v);link(head,'＋',()=>createItem(true,n)).title='在本卷建章';
- b.chapters.forEach((ch,i)=>{if((ch.vol||0)!==n)return;let button=btn(list,ico(i===j?'edit':'file')+'<span>'+safe(ch.title)+'<small>'+words8(ch.body)+' 字</small></span>',()=>jump(i),'chapter8'+(i===j?' chosen':''));if(i===j)activeCount=button.querySelector('small')})});
+ b.chapters.forEach((ch,i)=>{if((ch.vol||0)!==n)return;let button=btn(list,ico(i===j?'edit':'file')+'<span>'+safe(ch.title||'未命名章节')+'<small>'+words8(ch.body)+' 字</small></span>',()=>jump(i),'chapter8'+(i===j?' chosen':''));if(i===j)activeCount=button.querySelector('small')})});
  list.scrollTop=b.scroll8||0;list.onscroll=()=>b.scroll8=list.scrollTop;
  rule(left);outline(left,'＋ 新建章节',()=>createItem(true,c.vol));link(left,'管理本书素材',()=>bind8(b));
  let top=bar(paper);top.classList.add('tools8');let a=flex(top);
@@ -966,20 +968,31 @@ function writer8(root,b,j){
  btn(a,ico('pane')+(!ui.left&&!ui.right?'退出专注':'专注'),()=>{let full=!ui.left&&!ui.right;ui.left=full;ui.right=full;aux.hidden=true;redraw()});
  let end=flex(top);btn(end,ico('star')+'AI 创作',()=>switch8(2),'outline');btn(end,ui.right?'收起侧栏':'展开侧栏',()=>{ui.right=!ui.right;redraw()});
  let doc=el('div',paper,'','doc8'),cap=bar(doc);hint(cap,b.title+'　 /　'+b.volumes[c.vol]);let ver=hint(cap,'');
- let name=el('input',doc);name.value=c.title;name.maxLength=65;name.setAttribute('aria-label','章节标题');name.onchange=()=>{c.title=name.value.trim()||c.title;name.value=c.title;changed();activeCount.parentNode.firstChild.textContent=c.title;$('tabs').querySelector('.live button').lastChild.textContent=c.title};
+ let name=el('input',doc);name.value=c.title;name.maxLength=65;name.setAttribute('aria-label','章节标题');name.placeholder='章节标题';name.oninput=()=>{
+ c.title=name.value.trim();changed();
+ let label=c.title||'未命名章节';
+ activeCount.parentNode.firstChild.textContent=label;
+ $('tabs').querySelector('.live button').lastChild.textContent=label
+ };
  let ed=el('textarea',doc);ed.id='write';ed.placeholder='在这里写下故事的第一句…';ed.value=c.body;ed.setAttribute('aria-label','章节正文');ed.spellcheck=false;
  function resize(delta){ui.font=Math.min(28,Math.max(14,ui.font+delta));ed.style.fontSize=ui.font+'px';save()}
  ed.style.fontSize=ui.font+'px';ed.setSelectionRange(c.cursor||0,c.end8??c.cursor??0);ed.scrollTop=c.top||0;
  let foot=bar(paper);foot.classList.add('foot8');let count=hint(foot,''),controls=flex(foot),status=hint(controls,'','ok8');
  btn(controls,'导出',()=>{let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([c.title+'\n\n'+c.body],{type:'text/plain;charset=utf-8'}));a.download=c.title+'.txt';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)},'plain8','导出本章 TXT');btn(controls,'保存版本',()=>checkpoint(),'cta','Ctrl + S');
- function counts(){count.textContent=words8(c.body)+' 字　·　'+refs.length+' 条引用';activeCount.textContent=words8(c.body)+' 字';total.textContent=b.chapters.length+' 章　·　'+count8(b).toLocaleString()+' 字';ver.textContent='稿件 v'+c.history.length}
+ function counts(){count.textContent=words8(c.body)+' 字　·　'+refs.length+' 条引用';activeCount.textContent=words8(c.body)+' 字';total.textContent=b.chapters.length+' 章　·　'+count8(b).toLocaleString()+' 字';ver.textContent=c.history.length?'稿件 v'+c.history.length:'草稿 · 未存版本'}
  function flag(t,bad=false){status.textContent=t;status.className='sub8 '+(bad?'warn8':'ok8')}
- function checkpoint(){clearTimeout(saveTimer8);remember();record8(c);counts();let ok=save();flag(ok?'已保存 v'+c.history.length:'保存失败 · 请复制正文',!ok);if(side===3)redraw()}
+ function validDraft(){
+ clearTimeout(saveTimer8);
+ if(c.title.trim()&&c.body.trim())return true;
+ save();flag('请填写标题和正文',true);
+ (c.title.trim()?ed:name).focus();return false
+ }
+ function checkpoint(){if(!validDraft())return;remember();record8(c);counts();let ok=save();flag(ok?'已保存 v'+c.history.length:'保存失败 · 请复制正文',!ok);if(side===3)redraw()}
  function changed(){
  c.body=ed.value;counts();remember();
  if(side===3){right.querySelectorAll('.report9').forEach(x=>{x.textContent=x.textContent.replace('当前稿','旧稿');x.classList.remove('ok8')});right.querySelectorAll('.locate9').forEach(x=>x.remove())}
  flag('未保存',true);clearTimeout(saveTimer8);
- saveTimer8=setTimeout(()=>{flag('保存中…');let ok=save();setTimeout(()=>flag(ok?'草稿已保存':'保存失败 · 请复制正文',!ok),140)},330)
+ saveTimer8=setTimeout(()=>{flag('保存中…');let ok=save();saveTimer8=setTimeout(()=>flag(ok?'草稿已保存':'保存失败 · 请复制正文',!ok),140)},330)
  }
  counts();flag('本地草稿');ed.oninput=changed;ed.onkeydown=e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'){e.preventDefault();checkpoint()}};
  ed.onblur=()=>{if(ed.isConnected){c.cursor=ed.selectionStart;c.end8=ed.selectionEnd;c.top=ed.scrollTop}};ed.onselect=()=>{if(ed.isConnected){c.cursor=ed.selectionStart;c.end8=ed.selectionEnd}};
@@ -1010,33 +1023,63 @@ function writer8(root,b,j){
  if(!catalog().list.some(o=>o.t===kinds[0]))link(box,'缺少人物 → 查阅档案',()=>go(0,kinds[0]));hint(box,'模型和权限 · 演示环境未验证')
  }else{
  let src=refs.map(source8),leads=[...new Set(src.flatMap(x=>x.r.cast.slice(0,2)))],styles=['古典细腻','简洁冷峻','第一人称'];
- f=c.ai8??={lead:leads[0],style:styles[0],ok:{},held:owner9,left:60000,end:Date.now()+60000};if(c.expired9)el('div',right,'素材已更换，旧准备已失效。请重新确认本批参数。','notice9');
+ f=c.ai8??={lead:leads[0],style:styles[0],ok:{},held:false,left:60000,end:Date.now()+60000};if(c.expired9)el('div',right,'素材已更换，旧准备已失效。请重新确认本批参数。','notice9');
  if(f.used!==refs.join(',')){f.used=refs.join(',');f.ok={}}
  if(!leads.includes(f.lead)){f.lead=leads[0];f.ok.lead=false}
  let box=card(right);hint(box,src.map(x=>x.r.name+' · '+x.e.name).join('、'));hint(box,'使用以上 '+refs.length+' 个已选场景','ok8');
- for(let [t,key,arr] of [['主角','lead',leads],['风格','style',styles]]){
- let h=bar(right);el('b',h,t);link(h,f.ok[key]?'已确认 ✓':'确认当前选择',()=>{f.ok[key]=true;redraw()});select(right,arr,arr.indexOf(f[key]),i=>{f[key]=arr[i];f.ok[key]=false;redraw()},t)}
+ const fields=[['主角','lead',leads],['风格','style',styles]];
+ const expired=remain(f)===0;
+ const pending=()=>fields.filter(([,key])=>!f.ok[key]);
+ const changedChoice=([,key,arr])=>f[key]!==arr[0]||f.edited?.[key];
+ for(let [t,key,arr] of fields){
+ let h=bar(right);el('b',h,t);
+ link(h,f.ok[key]?'已确认 ✓':'确认当前选择',()=>{f.ok[key]=true;redraw()});
+ select(right,arr,arr.indexOf(f[key]),i=>{
+ f[key]=arr[i];f.ok[key]=false;(f.edited??={})[key]=true;redraw()
+ },t)
+ }
  let timing=bar(right);el('span',timing,stamp(remain(f)),'clock8').id='timer8';link(timing,f.held?'交还控制':'人工接管',toggleControl);
- hint(right,f.held?'计时已冻结，可改选。':'到时保留选择。点击开始时采用当前值，锁定本批参数。');
- let launch=wide(right,'开始创作 · 1 章',()=>{if(f.locked||usable8(b,c).join(',')!==f.used)return;delete c.expired9;if(demo){clearTimeout(job9);demo.phase=7}
+ $('timer8').dataset.expired=String(expired);
+ if(expired&&pending().length){
+ hint(right,'已到期。主动开始时，未确认项将采用以下默认候选。');
+ for(let field of pending()){
+ let [label,key,options]=field;
+ hint(right,label+'默认值 · '+options[0]);
+ if(!changedChoice(field))continue;
+ let choice=card(right);
+ hint(choice,'保留未确认的'+label+'「'+f[key]+'」，还是放弃并使用默认值？','warn8');
+ link(choice,'保留并确认',()=>{f.ok[key]=true;redraw()});
+ link(choice,'放弃修改',()=>{f[key]=options[0];if(f.edited)delete f.edited[key];redraw()})
+ }
+ }else hint(right,(f.held?'计时已冻结。':'')+(pending().length?'开始前请确认主角和风格。':'已确认，开始前仍可改选。'));
+ const ready=()=>!pending().length||(expired&&!pending().some(changedChoice));
+ let launch=wide(right,'开始创作 · 1 章',()=>{
+ if(current()!==c||conflict8||c.ai8!==f||f.locked||!ready()||usable8(b,c).join(',')!==f.used)return;
+ for(let [,key,options] of pending()){f[key]=options[0];f.ok[key]=true}
+ delete c.expired9;if(demo){clearTimeout(job9);demo.phase=7}
  f.locked=true;f.base=c.body;f.proof=evidence9(refs);f.sources=f.proof.map(describe9);
  let who=f.style===styles[2]?'我':f.lead;
  f.text='　　'+src.map((x,i)=>{let action=x.e.lines.find(a=>a[0]===f.lead)?.[2]||x.e.choice;
- if(i)return '\n\n　　在另一条线索中，'+x.e.result;return (i?'\n\n　　':'')+(f.style===styles[1]?who+'停了下来。':who+'在'+x.r.cast[2]+'停下脚步，听着渐远的回声。')+'“'+action+'”'+x.e.result}).join('');redraw()});launch.id='launch9'
+ if(i)return '\n\n　　在另一条线索中，'+x.e.result;return (i?'\n\n　　':'')+(f.style===styles[1]?who+'停了下来。':who+'在'+x.r.cast[2]+'停下脚步，听着渐远的回声。')+'“'+action+'”'+x.e.result}).join('');redraw()});launch.id='launch9';launch.disabled=!ready()||conflict8
  }
  }else{
  heading(right,'稿件审阅');hint(right,'本地规则检查 · 每份报告对应一个保存版本。');
- outline(right,'保存当前版本并评估',()=>{record8(c);let version=c.history.length,lines=c.body.split('\n'),long=lines.find(l=>l.length>100);(c.reports??=[]).unshift({version,msg:!c.body.trim()?'正文为空，请补充内容。':long?'发现超过 100 字的长段，可考虑拆分。':'未发现超过 100 字的长段。',index:long?c.body.indexOf(long):-1});redraw()});
+ outline(right,'保存当前版本并评估',()=>{if(!validDraft())return;record8(c);let version=c.history.length,lines=c.body.split('\n'),long=lines.find(l=>l.length>100);(c.reports??=[]).unshift({version,msg:long?'发现超过 100 字的长段，可考虑拆分。':'未发现超过 100 字的长段。',index:long?c.body.indexOf(long):-1});redraw()});
  (c.reports||[]).forEach(t=>{let box=card(right),same=t.version===c.history.length&&c.history[0].body===c.body&&c.history[0].title===c.title;hint(box,'v'+t.version+(same?' · 当前稿':' · 旧稿'),'report9 '+(same?'ok8':''));el('p',box,safe(t.msg));if(t.index>=0&&same)link(box,'定位段落',()=>{if(c.history[0].body!==ed.value||c.history[0].title!==c.title){redraw();return}ed.focus();ed.setSelectionRange(t.index,t.index+100)}).classList.add('locate9')});
  heading(right,'稿件版本');c.history.forEach((v,i)=>{let det=el('details',right,'','card8');el('summary',det,'v'+(c.history.length-i)+'　'+words8(v.body)+' 字');hint(det,v.time);el('p',det,safe(v.body||'空白稿件'));hint(det,'保存时勾选 · '+(v.sources?.map(describe9).join('、')||'无'));hint(det,'截至此版曾采用的批次来源 · '+(v.used?.map(describe9).join('、')||'无已知记录'),'ok8')});
  heading(right,'已采用的创作批次');if(!c.batches?.length)hint(right,'本章尚无采用记录。');(c.batches||[]).forEach(t=>{let det=el('details',right,'','card8');el('summary',det,safe(t.lead+' · '+t.style));hint(det,t.sources.join('、'));el('p',det,safe(t.text))})
  }
 }
-setInterval(()=>{let el=$('timer8');if(el&&S&&active?.startsWith('稿:')){let f=current()?.ai8;if(f)el.textContent=stamp(remain(f))}},300);
+setInterval(()=>{
+ let clock=$('timer8'),f=clock&&S&&current()?.ai8;
+ if(!f||f.locked)return;
+ let left=remain(f);clock.textContent=stamp(left);
+ if(!left&&clock.dataset.expired==='false')redraw()
+},300);
 
 
-// 工作台控制权覆盖本窗口全部确认任务。已受理的构建继续运行。
-let owner9=false,demo=null,job9=0,intern9=false;
+// 工作台只控制当前目标。批次自行保存冻结时的剩余时长。
+let demo=null,job9=0,intern9=false;
 function tasks9(){
  let arr=[];
  for(let state of Object.values(states)){
@@ -1046,35 +1089,47 @@ function tasks9(){
  }
  return arr
 }
-function sync9(){
- for(let {f,timed} of tasks9()){
- if(owner9&&!f.held){if(timed)f.left=remain(f);f.held=true}
- if(!owner9&&f.held){if(timed)f.end=Date.now()+(f.left??60000);f.held=false}
- }
+function controlTarget9(){
+ if(demo)return demo.c?.ai8||demo;
+ if(active===initName&&S.init?.auto&&[1,2].includes(S.init.step))return S.init;
+ if(active.startsWith('稿:'))return current()?.ai8
 }
 function toggleControl(){
- owner9=!owner9;sync9();
- if(demo){clearTimeout(job9);if(demo.phase===5&&!owner9)demo.phase=6}
- redraw();if(demo&&!owner9)queue9()
+ let target=controlTarget9();
+ if(!target||target.locked||conflict8)return;
+ if(target.held){
+ if(target!==demo&&target.step!==2)target.end=Date.now()+target.left;
+ target.held=false
+ }else{
+ if(target!==demo&&target.step!==2)target.left=remain(target);
+ target.held=true
+ }
+ if(demo){
+ clearTimeout(job9);
+ // 进入候选页后，交还只读取选择，不再自动填写或启动。
+ if(demo.phase===4)demo.phase=5
+ }
+ redraw();if(demo)queue9()
 }
 function showTasks9(){
  let box=modal8('工作台任务 · 本地模拟',()=>true);
  tasks9().forEach(t=>{
  let i=worlds.findIndex((w,i)=>states[JSON.stringify([i,w[0],w[5]?.seed])]===t.state);
  if(i<0)return;
- btn(box,safe(worlds[i][0]+' · '+t.title+'　'+(t.timed?(owner9?'冻结 ':'待确认 ')+stamp(remain(t.f)):'构建中')),()=>{
+ btn(box,safe(worlds[i][0]+' · '+t.title+'　'+(t.timed?(t.f.held?'冻结 ':'待确认 ')+stamp(remain(t.f)):'构建中')),()=>{
  $('bind8').close();stopDemo9(false);if(ix!==i)openDesk(i);
  if(t.i===undefined)go(0,initName);else{S.writer.tab=2;S.writer.right=true;go(2,'稿:'+t.i+':'+t.j)}
  },'line9')
  })
 }
 function controlBar(){
- sync9();let group=tasks9(),foot=D.querySelector('.foot'),task=group.find(t=>t.state===S&&(t.i===undefined?active===initName:active==='稿:'+t.i+':'+t.j))||group.find(t=>t.state===S);
- foot.firstElementChild.innerHTML='<i class="dot"></i>'+(owner9?'人工接管中':demo?'模拟助手':'人工操作');
- foot.querySelector('.extra').textContent=(demo?'本地演示':'助手未连接')+(task?' · '+task.title+' · '+(task.timed?(owner9?'已冻结':'待确认'):'构建中'):'');
+ let group=tasks9(),foot=D.querySelector('.foot'),target=controlTarget9();
+ let task=group.find(t=>t.f===target),held=target?.held;
+ foot.firstElementChild.innerHTML='<i class="dot"></i>'+(held?'人工接管中':demo?'模拟助手':'人工操作');
+ foot.querySelector('.extra').textContent=(demo?'本地演示':'助手未连接')+(task?' · '+task.title+' · '+(task.timed?(held?'已冻结':'待确认'):'构建中'):'');
  $('controlD')?.remove();$('tasks9')?.remove();
  if(group.length){let b=btn(foot,'任务 '+group.length,showTasks9);b.id='tasks9';foot.insertBefore(b,$('statusD'))}
- if(group.length||owner9||demo){let b=btn(foot,owner9?'交还控制':'人工接管',toggleControl);b.id='controlD';foot.insertBefore(b,$('statusD'))}
+ if(target&&!target.locked&&(!demo||demo.phase<7)){let b=btn(foot,held?'交还控制':'人工接管',toggleControl);b.id='controlD';foot.insertBefore(b,$('statusD'))}
 }
 function evidence9(keys){
  return keys.map(key=>{let {r,e,i,j}=source8(key);return {key,run:r.name,branch:r.parent==null?'':S.plays[r.parent].name+' / 节点 '+r.origin,node:j+1,scene:e.name,v:r.v,result:e.result}})
@@ -1102,9 +1157,9 @@ function demoStart9(){
 }
 function fail9(){clearTimeout(job9);if(demo){demo.phase=9;paint9()}}
 function queue9(){
- clearTimeout(job9);if(!demo||owner9||[5,7,8,9].includes(demo.phase))return;
+ clearTimeout(job9);if(!demo||demo.paused||controlTarget9()?.held||demo.phase>=5)return;
  job9=setTimeout(()=>{
- if(!demo||owner9)return;
+ if(!demo||demo.paused||controlTarget9()?.held)return;
  if(S!==demo.home||conflict8||document.querySelector('dialog[open]'))return fail9();
  intern9=true;
  try{
@@ -1120,8 +1175,15 @@ function queue9(){
  if(current()!==d.c)return fail9();
  if(p===3){let inputs=[...pane.querySelectorAll('.field8 input')];if(!inputs.length)return fail9();inputs[0].click()}
  if(p===4){S.writer.tab=2;redraw()}
- if(p===5){let f=d.c.ai8;if(!f||f.locked)return fail9();f.ok.lead=true;f.style='简洁冷峻';redraw()}
- if(p===7){let action=$('launch9');if(!action||!d.c.ai8||d.c.ai8.used!==usable8(d.b,d.c).join(','))return fail9();action.click()}
+ if(p===5){
+ let f=d.c.ai8;
+ if(!f||f.locked)return fail9();
+ // 参数页已经被人工操作时，保留现场，等待新指令。
+ if(!f.edited&&!f.ok.lead&&!f.ok.style){
+ f.ok.lead=true;f.style='简洁冷峻'
+ }
+ redraw()
+ }
  }
  paint9();queue9()
  }catch(e){fail9()}finally{intern9=false}
@@ -1130,12 +1192,25 @@ function queue9(){
 function paint9(){
  if(!demo)return;
  let d=demo,p=d.phase,f=d.c?.ai8;
- let msgs=['定位苍穹界 · 读取已交付世界','切换小说空间 · 定位《山门夜话》演示书','打开独立演示章节 · 不改动已有作品','已勾选「山门外的回声」 · 准备候选参数','已打开 AI 创作 · 读取主角和风格','主角已确认，风格待确认。可接管改选，或继续生成。','读取最新选择 · '+(f?.lead||'')+' / '+(f?.style||''),'候选稿已生成 · 请在右侧决定是否采用','已追加到演示章 · 可在审阅中核对本批来源','演示已暂停，目标或素材不可用。请检查任务、关闭弹窗后重试。'];
- D.classList.add('run9');$('bar9').hidden=false;$('msg9').textContent=owner9?(p>=4&&p<=6?'已接管 · 计时冻结。调整主角或风格后交还，助手将读取最新选择。':'已接管 · 自动操作已暂停'):msgs[p];
+ let held=controlTarget9()?.held,action=$('launch9');
+ let selection=f?[f.lead,f.style].join(' / '):'';
+ let msgs=['定位苍穹界 · 读取已交付世界','切换小说空间 · 定位《山门夜话》演示书','打开独立演示章节 · 不改动已有作品','已勾选「山门外的回声」 · 准备候选参数','已打开 AI 创作 · 读取主角和风格','当前选择 · '+selection+(action?.disabled?' · 请处理待确认项':' · 等待主动开始'),'','候选稿已生成 · 请在右侧决定是否采用','已追加到演示章 · 可在审阅中核对本批来源','演示已暂停，目标或素材不可用。请检查任务、关闭弹窗后重试。'];
+ D.classList.add('run9');$('bar9').hidden=false;
+ $('msg9').textContent=held?(f?'已接管 · 计时冻结，交还后仍需主动开始。':'已接管 · 自动操作已暂停'):d.paused&&p<7?(f?'助手已暂停 · 确认计时继续':'助手已暂停'):msgs[p];
  $('phase9').textContent='助手演示　'+Math.min(7,p+1)+'/7';$('line9').innerHTML=Array.from({length:7},(_,i)=>'<i class="'+(i<=p?'pass9':'')+'"></i>').join('');
- let next=$('next9');next.hidden=(!owner9&&![5,8,9].includes(p))||p===7;next.textContent=owner9?'交还控制':p===5?'继续生成':p===8?'完成':'重试';
- next.onclick=()=>{if(owner9)toggleControl();else if(p===5){d.phase=6;paint9();queue9()}else if(p===8)stopDemo9();else demoStart9()};
- $('hold9').hidden=owner9||p>=7;
+ let next=$('next9');next.hidden=(!held&&![5,8,9].includes(p))||p===7;next.textContent=held?'交还控制':p===5?'继续生成':p===8?'完成':'重试';
+ next.disabled=!held&&p===5&&(d.paused||!action||action.disabled);
+ let pause=$('pause9');pause.hidden=held||p>=7;
+ pause.textContent=d.paused?'恢复助手':'暂停助手';
+ pause.onclick=()=>{d.paused=!d.paused;paint9();queue9()};
+ next.onclick=()=>{
+ if(held)return toggleControl();
+ if(p===5){
+ if(d!==demo||d.paused||current()!==d.c||!action||action.disabled)return;
+ action.click()
+ }else if(p===8)stopDemo9();else demoStart9()
+ };
+ $('hold9').hidden=held||p>=7;
  D.querySelectorAll('.lit9').forEach(x=>x.classList.remove('lit9'));let elem=pane.querySelector(['.cover','.panel','.doc8','.right8 .card8','.right8 select','.right8 select:last-of-type','.right8 .card8','.right8 .card8','.right8'][p]||'.crumb');
  if(elem){elem.classList.add('lit9');if(innerWidth<=1050&&p>=3)elem.scrollIntoView({block:'center'})}
 }
@@ -1143,7 +1218,7 @@ $('demo9').onclick=demoStart9;$('hold9').onclick=toggleControl;$('stop9').onclic
 D.addEventListener('click',e=>{
  if(!demo||intern9||e.target.closest('#bar9,#controlD,#tasks9'))return;
  if(e.target.closest('#launch9,#accept9,#drop9'))return;
- if(e.target.closest('.right8')&&demo.phase>=5&&e.target.closest('select,.plain8'))return;
+ if(e.target.closest('.right8')&&demo.phase>=4&&e.target.closest('select,.plain8'))return;
  if(e.target.closest('button,input,select'))stopDemo9()
 },true);
 D.addEventListener('input',e=>{if(demo&&!intern9&&e.target.matches('textarea,input'))stopDemo9()},true);
@@ -1248,7 +1323,7 @@ $('enter').onclick=()=>{
  let zoom=sky.animate([{transform:'none'},{transform:'translate('+(W/2-p.x)+'px,'+(H/2-p.y)+'px) scale('+max(2,max(W,H)/max(12,p.r)*.68)+')'}],{duration:ms,easing:'cubic-bezier(.48,.04,.65,1)',fill:'forwards'});
  setTimeout(()=>{try{openDesk(i)}finally{zoom.cancel();document.body.classList.remove('flying');flying=false}},ms)
 };
-owner9=tasks9().some(x=>x.f.held);const initialIdeas=worlds.map(w=>w[2]);worlds.forEach((w,i)=>{let d=states[JSON.stringify([i,w[0],w[5]?.seed])];if(d){if(d.plays)w[3]=d.plays.length;if(d.releases?.length){w.delivered=true;if(i>=5)w[1]='自建世界'}w[4]=d.books.length;w[2]=d.concept??w[2]}});last();
+const initialIdeas=worlds.map(w=>w[2]);worlds.forEach((w,i)=>{let d=states[JSON.stringify([i,w[0],w[5]?.seed])];if(d){if(d.plays)w[3]=d.plays.length;if(d.releases?.length){w.delivered=true;if(i>=5)w[1]='自建世界'}w[4]=d.books.length;w[2]=d.concept??w[2]}});tags();
 window.addEventListener('pagehide',()=>{if(S){remember();save()}});
 window.addEventListener('resize',()=>body.classList.toggle('navClosed',writing8||mobile()));
 })();</script></html>
