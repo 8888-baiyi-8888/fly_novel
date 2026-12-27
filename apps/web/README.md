@@ -7,3 +7,10 @@ M1 仅提供首页和 `/workbench` 工程预览，尚未接入创作数据。现
 根目录先运行 `pnpm run build` 构建服务端。构建所选前端后运行 `pnpm run web --web new` 或 `pnpm run web --web legacy`（默认旧版）。仅加载所选版本，新版按 Vite 清单预载入口、分块、样式和图像。缺少产物时启动失败。设置与数据路径参数见[旧版说明](../web-legacy/README.md)。
 
 本机 Web 服务通过命名管道或 Unix 套接字独占受管子目录及显式可写小说目录，切换时先预留目标。切换版本前先关闭原进程。此保护不协调其他主机、CLI 或外部文件写入，测试必须指定隔离的三个数据目录。
+
+## 自动验证
+
+在根目录运行 `pnpm test`，需要兼容已锁定依赖的 Node.js（本次使用 24.20）和可用的浏览器。Windows 优先使用默认安装位置的 Chrome，其他情况使用 Playwright 管理的 Chromium，缺少时运行 `pnpm --filter @fly-novel/web exec playwright install chromium`。
+
+- Node 执行工程与服务测试。新版模块的 `tests/**/*.test.ts(x)` 由 Vitest 执行。浏览器入口测试使用 `apps/web/tests/**/*.spec.mjs`，由 Playwright 在独立浏览器上下文中通过正式服务验证，三个受管目录均指向临时工作区。
+- 根脚本核对各组文件清单。聚焦验证先运行 `pnpm run build:tests`，浏览器用例还需要构建服务和两个 Web 入口，再运行 `node scripts/tests.mjs run App.test.tsx entry.spec.mjs`。正式构建禁止夹带测试模块。工程预览不建立页面视觉基准。

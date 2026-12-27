@@ -19,7 +19,7 @@
     "web": "node apps/server/dist/index.js",
     "init-encryption-key": "pnpm run build && node apps/cli/dist/init-encryption-key.js",
     "typecheck": "tsc -p tsconfig.json && tsc -p apps/web/tsconfig.check.json && tsc -p apps/web-legacy/tsconfig.check.json && node scripts/check-dependencies.mjs && pnpm --filter @fly-novel/web run lint",
-    "test": "pnpm run build:tests && node scripts/tests.mjs run",
+    "test": "pnpm run build:tests && pnpm --filter @fly-novel/server run build && pnpm run build:web && pnpm run build:web-legacy && node scripts/tests.mjs run",
     "test:deepseek": "pnpm run build:tests && node examples/.test-dist/tests/deepseek.manual.js",
     "test:scene-runtime": "pnpm run build:tests && node --conditions=fly-novel-test --test packages/workbench/.test-dist/src/story/tests/scene-runtime-manager.test.js packages/workbench/.test-dist/src/story/tests/scene-runtime.test.js packages/workbench/.test-dist/src/story/tests/scene-execution.test.js packages/workbench/.test-dist/src/story/tests/scene-tools.test.js packages/workbench/.test-dist/src/story/tests/story-execution.test.js packages/agents/.test-dist/tests/agent-loop-interrupted.test.js packages/harness/plugins/loop/.test-dist/tests/agent-loop-interrupted.test.js packages/agents/.test-dist/tests/agent-loop-tool-recovery.test.js && node --conditions=fly-novel-test packages/workbench/.test-dist/src/story/tests/scene-runtime-manager-real.manual.js",
     "test:scene-runtime-real": "pnpm run build:tests && node --conditions=fly-novel-test packages/workbench/.test-dist/src/story/tests/scene-runtime-manager-real.manual.js",

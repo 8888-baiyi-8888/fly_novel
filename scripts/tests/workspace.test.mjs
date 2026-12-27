@@ -7,7 +7,7 @@ import { test } from 'node:test'
 import { checkOutput } from '../workspace.mjs'
 import { API } from 'typescript/unstable/sync'
 import { checkDependencies, checkWebPaths, imports } from '../check-dependencies.mjs'
-import { verifyTests } from '../tests.mjs'
+import { testPlan, verifyTests } from '../tests.mjs'
 
 function fixture(t) {
   const root = mkdtempSync(join(tmpdir(), 'fly-workspace-'))
@@ -110,4 +110,14 @@ test('TSX 类型、动态与别名引用遵守新版源码和公开入口边界'
     assert.throws(() => check('@/app/tests/helper'), /引用测试/)
     assert.throws(() => check('node:fs'), /内置模块/)
   } finally { api.close() }
+})
+
+test('三类测试独立归属，拒绝重复登记和未归属文件', () => {
+  const files = ['scripts/tests/root.test.mjs', 'apps/web/src/app/tests/view.test.tsx', 'apps/web/tests/page.spec.mjs']
+  const plan = testPlan(files, [])
+  assert.deepEqual(plan.expected, [files[0]])
+  assert.deepEqual(plan.vitest, [files[1]])
+  assert.deepEqual(plan.playwright, [files[2]])
+  assert.throws(() => testPlan(['apps/web/src/missed.test.tsx'], []), /未归属/)
+  assert.throws(() => verifyTests(files.concat(files[0]), files), /重复登记/)
 })

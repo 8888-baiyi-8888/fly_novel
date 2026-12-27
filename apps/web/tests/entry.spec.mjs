@@ -1,0 +1,91 @@
+import { expect, test } from '@playwright/test'
+import { spawn } from 'node:child_process'
+import { once } from 'node:events'
+import { mkdtemp, rm } from 'node:fs/promises'
+import { get } from 'node:http'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+const entry = fileURLToPath(new URL('../../server/dist/index.js', import.meta.url))
+
+async function start(cwd, web) {
+  const child = spawn(process.execPath, [entry, '--web', web, '--port', '0',
+    '--world-root', 'worlds', '--story-root', 'stories', '--novel-root', 'novels'],
+  { cwd, stdio: ['ignore', 'pipe', 'pipe'] })
+  let errors = ''
+  child.stderr.setEncoding('utf8').on('data', text => { errors += text })
+  const closed = once(child, 'close')
+  const stop = async () => { child.kill(); await closed }
+  const timeout = setTimeout(() => child.kill(), 15000)
+  try {
+    const base = await new Promise((resolve, reject) => {
+      let output = ''
+      child.stdout.on('data', chunk => {
+        output += chunk
+        const url = output.match(/http:\/\/127\.0\.0\.1:\d+\//)
+        if (url) resolve(url[0])
+      })
+      closed.then(() => reject(new Error(errors || '启动失败')), reject)
+    })
+    return { base, stop }
+  } finally { clearTimeout(timeout) }
+}
+
+async function withService(web, run) {
+  const cwd = await mkdtemp(join(tmpdir(), 'fly-web-'))
+  try {
+    const service = await start(cwd, web)
+    try { await run(service.base, cwd) }
+    finally { await service.stop() }
+  } finally { await rm(cwd, { recursive: true, force: true }) }
+}
+
+function raw(base, path, host = new URL(base).host) {
+  return new Promise((resolve, reject) => {
+    get({ hostname: '127.0.0.1', port: new URL(base).port, path, headers: { host } }, response => {
+      response.resume()
+      resolve(response.statusCode)
+    }).on('error', reject)
+  })
+}
+
+test('新版正式入口、深链刷新及静态资源隔离', async ({ page, request }) => {
+  await withService('new', async (base, cwd) => {
+    const errors = []
+    page.on('pageerror', error => errors.push(error.message))
+    await page.goto(base)
+    await page.getByRole('link', { name: '进入工作台' }).click()
+    await expect(page).toHaveURL(base + 'workbench')
+    await page.reload()
+    await expect(page.getByRole('heading')).toHaveText('新版工作台')
+    await page.getByRole('link', { name: '返回首页' }).click()
+    await expect(page.getByRole('heading')).toHaveText('Fly Novel')
+    expect(errors).toEqual([])
+    for (const [selector, attr, type] of [['script', 'src', 'text/javascript'], ['link[rel=stylesheet]', 'href', 'text/css']]) {
+      const url = await page.locator(selector).getAttribute(attr)
+      const asset = await request.get(new URL(url, base).href)
+      expect(asset.status()).toBe(200)
+      expect(asset.headers()['content-type']).toContain(type)
+      expect(asset.headers()['x-content-type-options']).toBe('nosniff')
+    }
+    for (const path of ['/unknown', '/workbench/other', '/app/index.js', '/api/index.js', '/.vite/manifest.json',
+      '/assets/missing.js', '/assets/../workbench', '/%2e%2e/workbench', '/api/missing']) {
+      expect(await raw(base, path), path).toBe(404)
+    }
+    expect(await raw(base, '/workbench?q=1')).toBe(200)
+    expect(await raw(base, '/', 'invalid.local')).toBe(403)
+    expect((await request.post(base + 'workbench')).status()).toBe(405)
+    expect((await request.get(base + 'api/worlds')).headers()['content-type']).toContain('application/json')
+    expect((await request.post(base + 'api/settings/storage', { headers: { origin: 'http://invalid.local' } })).status()).toBe(403)
+    await expect(start(cwd, 'legacy').then(async other => other.stop())).rejects.toThrow(/独占/)
+  })
+})
+
+test('旧版单独启动，不提供新版深链', async () => {
+  await withService('legacy', async base => {
+    expect(await raw(base, '/')).toBe(200)
+    expect(await raw(base, '/app/index.js')).toBe(200)
+    expect(await raw(base, '/workbench')).toBe(404)
+  })
+})

@@ -7,6 +7,7 @@
 - `index.html` 是新版入口。
 - `vite.config.mjs` 控制独立构建与资源清单。
 - `tsconfig.json` 与 `tsconfig.check.json` 维护浏览器类型与别名。
+- `tests/` 通过正式服务验证入口与浏览器导航，`playwright.config.mjs` 选择独立浏览器上下文与输出位置。
 - `eslint.config.mjs` 检查浏览器源码。
 
 ## 新版执行规则

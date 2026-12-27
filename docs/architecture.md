@@ -81,4 +81,4 @@ Web 是浏览器应用入口，页面及其组装归 `apps/web`。星图 `univer
 
 ## 构建和验证
 
-Node 应用、样例与库分别构建到自己的 `dist/`，新版和旧版浏览器各自独立构建，见[Web 说明](../apps/web/README.md)。按[测试文件组织](../AGENTS.md#测试文件组织)确定范围，[测试脚本](../scripts/tests.mjs)按最近工作区把 TypeScript 测试编译到对应的 `.test-dist/`，对照源码逐项核验输出，并直接运行自动测试脚本。依赖真实模型的手工入口与正式产物验证单独运行。运行命令见[项目说明](../README.md)。
+Node 应用、样例与库分别构建到自己的 `dist/`，新版和旧版浏览器各自独立构建，见[Web 说明](../apps/web/README.md)。按[测试文件组织](../AGENTS.md#测试文件组织)确定范围，[测试脚本](../scripts/tests.mjs)按最近工作区把 Node TypeScript 测试编译到对应的 `.test-dist/`，并将 Node 产物及脚本、Vitest 和 Playwright 各自发现的文件与源码清单核对后分组执行。依赖真实模型的手工入口与正式产物验证单独运行。运行命令见[项目说明](../README.md)。

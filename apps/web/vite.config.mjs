@@ -13,6 +13,7 @@ export default defineConfig({
       return null
     },
   }],
+  test: { include: ['**/tests/**/*.test.{ts,tsx}'] },
   publicDir: false,
   resolve: { tsconfigPaths: true },
   build: { manifest: true },

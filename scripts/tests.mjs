@@ -1,11 +1,11 @@
 import { globSync, mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import { spawnSync } from 'node:child_process'
-import { posix as path, resolve } from 'node:path'
+import { posix as path, relative, resolve } from 'node:path'
 import { createRequire } from 'node:module'
 import { checkOutput, owner, slash, sources, workspace } from './workspace.mjs'
 
-function run(args) {
-  const child = spawnSync(process.execPath, args, { stdio: 'inherit' })
+function run(args, cwd) {
+  const child = spawnSync(process.execPath, args, { cwd, stdio: 'inherit' })
   if (child.error) throw child.error
   if (child.status !== 0) process.exit(child.status ?? 1)
 }
@@ -13,8 +13,18 @@ function run(args) {
 export function testPlan(files, packages) {
   const groups = new Map()
   const expected = []
+  const vitest = []
+  const playwright = []
   for (const file of files) {
-    if (!file.split('/').includes('tests')) continue
+    const inTests = file.split('/').includes('tests')
+    if (file.startsWith('apps/web/')) {
+      if (inTests && /\.test\.tsx?$/.test(file)) vitest.push(file)
+      else if (file.startsWith('apps/web/tests/') && file.endsWith('.spec.mjs')) playwright.push(file)
+      else if (/\.(test|spec)\./.test(file)) throw new Error('未归属的 Web 测试 ' + file)
+      continue
+    }
+    if (!inTests) continue
+    if (/\.spec\.|\.test\.tsx$/.test(file)) throw new Error('未归属的测试 ' + file)
     if (file.endsWith('.test.mjs') || file.endsWith('.test.cjs')) {
       expected.push(file)
       continue
@@ -27,13 +37,14 @@ export function testPlan(files, packages) {
       expected.push(path.join(output(dir), path.relative(dir, file).replace(/\.ts$/, '.js')))
     }
   }
-  return { groups, expected }
+  return { groups, expected, vitest, playwright }
 }
 
 const output = dir => path.join(dir, '.test-dist')
 
 export function verifyTests(expected, actual, filters = []) {
   const remaining = new Set(expected)
+  if (remaining.size !== expected.length) throw new Error('重复登记测试')
   for (const file of actual) {
     if (!remaining.delete(file)) throw new Error('多余或重复收集 ' + file)
   }
@@ -69,20 +80,51 @@ function compile(groups, packages) {
   }
 }
 
+const web = 'apps/web'
+const webRequire = createRequire(resolve(web, 'package.json'))
+
+function list(args) {
+  const result = spawnSync(process.execPath, args, { cwd: web, encoding: 'utf8' })
+  if (result.error) throw result.error
+  if (result.status !== 0) throw new Error(result.stderr + result.stdout)
+  return JSON.parse(result.stdout)
+}
+
+function webSuites(vitest, playwright) {
+  const unit = resolve(webRequire.resolve('vitest/package.json'), '../vitest.mjs')
+  const browser = webRequire.resolve('@playwright/test/cli')
+  const components = list([unit, 'list', '--filesOnly', '--json']).map(item => slash(relative('.', item.file)))
+  const pages = list([browser, 'test', '--list', '--reporter=json']).suites.map(item => path.join(web, 'tests', slash(item.file)))
+  return [
+    { name: 'Vitest', files: verifyTests(vitest, components), args: [unit, 'run'] },
+    { name: 'Playwright', files: verifyTests(playwright, pages), args: [browser, 'test'] },
+  ]
+}
+
 if (import.meta.main) {
   const [command, ...filters] = process.argv.slice(2)
   const packages = workspace()
   if (command === 'check-build') {
     for (const dir of packages.map(pkg => pkg.dir + '/dist')) checkOutput(dir)
   } else {
-    const { groups, expected } = testPlan(sources(), packages)
+    const { groups, expected, vitest, playwright } = testPlan(sources(), packages)
     if (command === 'build') compile(groups, packages)
     const outputs = [...new Set([...groups.keys()].map(output))]
     const actual = outputs.flatMap(dir => globSync('**/tests/**/*.test.js', { cwd: dir })
       .map(file => path.join(dir, slash(file))))
-    const files = verifyTests(expected, [...actual, ...expected.filter(file => !file.endsWith('.js'))], filters)
-    if (command === 'run') run(['--conditions=fly-novel-test', '--test', ...(process.platform === 'win32' ? ['--test-concurrency=1'] : []), ...files])
-    else if (command === 'build') console.log('已核对自动测试文件', files.length)
-    else throw new Error('未知测试命令 ' + command)
+    const node = verifyTests(expected, [...actual, ...expected.filter(file => !file.endsWith('.js'))])
+    const suites = [{ name: 'Node', files: node, args: ['--conditions=fly-novel-test', '--test',
+      ...(process.platform === 'win32' ? ['--test-concurrency=1'] : [])] }]
+    if (packages.some(pkg => pkg.dir === web)) suites.push(...webSuites(vitest, playwright))
+    const all = suites.flatMap(suite => suite.files)
+    const selected = new Set(verifyTests([...expected, ...vitest, ...playwright], all, filters))
+    if (!['build', 'run'].includes(command)) throw new Error('未知测试命令 ' + command)
+    for (const suite of suites) {
+      const files = suite.files.filter(file => selected.has(file))
+      console.log(suite.name, '测试文件', files.length, '/', suite.files.length)
+      if (command === 'build' || !files.length) continue
+      if (suite.name === 'Node') run([...suite.args, ...files])
+      else run([...suite.args, ...files.map(file => path.relative(web, file))], web)
+    }
   }
 }
