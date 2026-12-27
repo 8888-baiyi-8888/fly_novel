@@ -18,3 +18,7 @@
 
 - Node 执行工程与服务测试。新版模块的 `tests/**/*.test.ts(x)` 由 Vitest 执行。浏览器入口测试使用 `apps/web/tests/**/*.spec.mjs`，由 Playwright 在独立浏览器上下文中通过正式服务验证，三个受管目录均指向临时工作区。
 - 根脚本核对各组文件清单。聚焦验证先运行 `pnpm run build:tests`，浏览器用例还需要构建服务和两个 Web 入口，再运行 `node scripts/tests.mjs run App.test.tsx art.test.ts entry.spec.mjs`。正式构建禁止夹带测试模块。页面经用户逐页验收后才建立视觉基准。
+
+## 首屏视觉复验
+
+验收版本 `6f8f536` 的空状态、五世界星图及列表基准在 `tests/entry.spec.mjs-snapshots/`。使用 Windows 中文字体环境、Chrome 159、SwiftShader、1440 × 900、像素比 1、固定时间及固定 ID，开启减少动态。完成正式构建后在仓库根运行 `pnpm --filter @fly-novel/web exec playwright test entry.spec.mjs -g 首屏视觉基准`。其他系统跳过这组图像比较。默认不写基准，复核差异并经用户验收后才能显式追加 `--update-snapshots=all`。

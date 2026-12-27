@@ -18,7 +18,7 @@ async function start(cwd, web, config) {
   child.stderr.setEncoding('utf8').on('data', text => { errors += text })
   const closed = once(child, 'close')
   const stop = async () => { child.kill(); await closed }
-  const timeout = setTimeout(() => child.kill(), 15000)
+  const timeout = setTimeout(() => child.kill(), 30000)
   try {
     const base = await new Promise((resolve, reject) => {
       let output = ''
@@ -192,4 +192,34 @@ test('浏览器没有 WebGL 时仍可从列表进入世界',async({page,request}
   await page.getByRole('link',{name:'进入世界'}).click()
   await expect(page.getByRole('heading')).toHaveText('水镜')
  })
+})
+
+test.describe('首屏视觉基准', () => {
+  test.use({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1,
+    reducedMotion: 'reduce', locale: 'zh-CN' })
+  test('空状态、五世界星图与列表', async ({ page, request }) => {
+    test.setTimeout(60000)
+    test.skip(process.platform !== 'win32', '已验收基准使用 Windows 字体和 Chrome')
+    await withService('new', async base => {
+      await page.clock.setFixedTime(new Date('2026-12-27T00:00:00Z'))
+      const check = async name => {
+        await page.evaluate(() => document.fonts.ready)
+        await expect(page).toHaveScreenshot(name + '.png', { animations: 'disabled', maxDiffPixelRatio: 0.001 })
+      }
+      await page.goto(base)
+      await expect(page.getByText('创建你的第一个世界')).toBeVisible()
+      await check('empty')
+      for (const [i, name] of ['苍穹界', '烬日荒原', '雾隐星海', '潮汐之境', '绯月庭'].entries()) {
+        const id = '11111111-2222-4333-8444-' + String([6, 10, 11, 16, 17][i]).padStart(12, '0')
+        expect((await request.post(base + 'api/worlds', { data: { id, name } })).status()).toBe(201)
+      }
+      await page.reload()
+      await expect(page.getByRole('button', { name: /苍穹界/ })).toBeVisible()
+      await expect(page.getByTitle('恢复动态')).toBeVisible()
+      await check('atlas')
+      await page.getByRole('button', { name: '列表', exact: true }).click()
+      await expect(page.getByRole('region', { name: '世界列表' }).getByRole('button')).toHaveCount(5)
+      await check('list')
+    })
+  })
 })
