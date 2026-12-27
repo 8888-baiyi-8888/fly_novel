@@ -2,6 +2,10 @@
 
 首页读取受管世界及外部交付。按 `/` 搜索名称或标识，选择世界可查看详情，进入 `/workbench?world=…` 查看该世界的基本信息。可仅填写名称创建世界，暂不提供完整创建与外观配置页。现有创作功能见[旧版说明](../web-legacy/README.md)。
 
+星图按世界标识生成地表。拖动旋转，右键拖动平移，滚轮或双指缩放。点选星球查看详情，搜索后回车可聚焦，继续靠近即可进入世界。底部提供复位、暂停及操作说明。星图使用 Three.js 和 React Three Fiber，三维不可用时自动改用列表。列表与星图共用真实世界数据，不填充示例世界。
+
+`POST /api/worlds` 接受 `name`、可选 `idea` 和可选的 UUID v4 `id`。客户端在重试同一提交时复用标识。空构想可通过 `POST /api/worlds/{id}/idea` 提交非空 `idea` 补录。记录兼容与初始化校验见[工作台服务](../../packages/workbench/README.md#世界)。
+
 在根目录运行 `pnpm run build:web` 独立构建新版，`pnpm run build:web-legacy` 构建旧版。新版使用 React、TypeScript、Vite 和 CSS Modules。浏览器类型检查只读取 Contracts 的公开类型，组件不导入旧版源码。Web 本地 TypeScript 6 满足 ESLint 解析器的版本范围，根工程沿用 TypeScript 7 的依赖检查。
 
 根目录先运行 `pnpm run build` 构建服务端。构建所选前端后运行 `pnpm run web --web new` 或 `pnpm run web --web legacy`（默认旧版）。仅加载所选版本，新版按 Vite 清单预载入口、分块、样式和图像。缺少产物时启动失败。设置与数据路径参数见[旧版说明](../web-legacy/README.md)。
@@ -13,4 +17,4 @@
 在根目录运行 `pnpm test`，需要兼容已锁定依赖的 Node.js（本次使用 24.20）和可用的浏览器。Windows 优先使用默认安装位置的 Chrome，其他情况使用 Playwright 管理的 Chromium，缺少时运行 `pnpm --filter @fly-novel/web exec playwright install chromium`。
 
 - Node 执行工程与服务测试。新版模块的 `tests/**/*.test.ts(x)` 由 Vitest 执行。浏览器入口测试使用 `apps/web/tests/**/*.spec.mjs`，由 Playwright 在独立浏览器上下文中通过正式服务验证，三个受管目录均指向临时工作区。
-- 根脚本核对各组文件清单。聚焦验证先运行 `pnpm run build:tests`，浏览器用例还需要构建服务和两个 Web 入口，再运行 `node scripts/tests.mjs run App.test.tsx entry.spec.mjs`。正式构建禁止夹带测试模块。工程预览不建立页面视觉基准。
+- 根脚本核对各组文件清单。聚焦验证先运行 `pnpm run build:tests`，浏览器用例还需要构建服务和两个 Web 入口，再运行 `node scripts/tests.mjs run App.test.tsx art.test.ts entry.spec.mjs`。正式构建禁止夹带测试模块。页面经用户逐页验收后才建立视觉基准。

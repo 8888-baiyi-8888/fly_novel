@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from "react";
+import { Sky, Thumbnail, Universe } from "@/capabilities/universe";
+import { useMemo, useCallback, useEffect, useRef, useState } from "react";
 import type { WorldList, WorldSummary } from "@fly-novel/contracts";
 import {
   ArrowRight,
@@ -6,6 +7,7 @@ import {
   Check,
   Globe2,
   List,
+  Crosshair,
   Orbit,
   Plus,
   Search,
@@ -147,6 +149,33 @@ export function Atlas({ inside }: { inside?: string }) {
   const [searching, setSearching] = useState(false);
   const [selected, select] = useState<string | null>(null);
   const search = useRef<HTMLInputElement>(null);
+  const [map, showMap] = useState(true);
+  const [failed, setFailed] = useState(false);
+  const [focus, setFocus] = useState<{ id: string } | null>(null);
+  const fail = useCallback(() => {
+    setFailed(true);
+    showMap(false);
+  }, []);
+  const points = useMemo(
+    () =>
+      data?.worlds.map((w) => ({
+        id: w.id,
+        name: w.name,
+        subtitle: status(w),
+      })) ?? [],
+    [data],
+  );
+  function locate(id: string) {
+    choose(id);
+    if (!failed) {
+      showMap(true);
+      setFocus({ id });
+    }
+  }
+  function enter(id: string) {
+    visit(id);
+    location.assign("/workbench?world=" + encodeURIComponent(id));
+  }
   const [recent] = useState(lastVisit);
   useEffect(() => {
     const controller = new AbortController();
@@ -202,7 +231,10 @@ export function Atlas({ inside }: { inside?: string }) {
     <>
       <small>{active.managed ? "受管世界" : "外部世界"}</small>
       <h2>{active.name}</h2>
-      <p>{active.description || "尚未填写世界构想"}</p>
+      <p>
+        {active.description ||
+          (active.managed ? "尚未填写世界构想" : "暂无世界说明")}
+      </p>
       <dl>
         <dt>初始化</dt>
         <dd>
@@ -230,6 +262,18 @@ export function Atlas({ inside }: { inside?: string }) {
     );
   return (
     <main className={s.atlas}>
+      <Sky />
+      {points.length > 0 && !failed && (
+        <Universe
+          points={points}
+          active={map && !creating && !searching}
+          selected={selected}
+          focus={focus}
+          onSelect={select}
+          onEnter={enter}
+          onFailure={fail}
+        />
+      )}
       <header>
         <div className={s.brand}>
           <Orbit />
@@ -253,7 +297,7 @@ export function Atlas({ inside }: { inside?: string }) {
               setSearching(true);
             }}
             onKeyDown={(e) => {
-              if (e.key === "Enter" && visible[0]) choose(visible[0].id);
+              if (e.key === "Enter" && visible[0]) locate(visible[0].id);
             }}
           />
           {query ? (
@@ -273,7 +317,7 @@ export function Atlas({ inside }: { inside?: string }) {
             <section>
               {visible.length ? (
                 visible.map((w) => (
-                  <button key={w.id} onClick={() => choose(w.id)}>
+                  <button key={w.id} onClick={() => locate(w.id)}>
                     {w.name}
                     <span>{status(w)}</span>
                   </button>
@@ -295,12 +339,34 @@ export function Atlas({ inside }: { inside?: string }) {
           世界星图 <span>/ {String(worlds.length).padStart(2, "0")}</span>
         </h1>
         <div className={s.tabs}>
-          <button aria-pressed="true">
+          <button
+            aria-pressed={map}
+            disabled={failed}
+            onClick={() => {
+              showMap(true);
+              if (selected) setFocus({ id: selected });
+            }}
+          >
+            <Orbit />
+            星图
+          </button>
+          <button
+            aria-pressed={!map}
+            onClick={() => {
+              showMap(false);
+              select(null);
+            }}
+          >
             <List />
             列表
           </button>
         </div>
       </div>
+      {failed && (
+        <div className={s.fallback} role="status">
+          三维不可用，已切换至列表
+        </div>
+      )}
       {data?.issues.length ? (
         <div role="alert" className={s.warn}>
           {data.issues.length} 个来源无法读取 · {data.issues[0].reason}
@@ -308,40 +374,49 @@ export function Atlas({ inside }: { inside?: string }) {
       ) : null}
       {issue || !worlds.length ? (
         <section className={s.center}>
-          {issue ?? (
-            <>
-              <Globe2 />
-              <h2>创建你的第一个世界</h2>
-              <p>给世界起个名字，让第一颗星球在这里亮起。</p>
-              <button className={s.primary} onClick={() => setCreating(true)}>
-                <Plus />
-                创建世界
-              </button>
-            </>
-          )}
+          {issue ??
+            (data?.issues.length ? (
+              <>
+                <h2>暂时没有可读取的世界</h2>
+                <p>请检查世界记录或交付文件，再刷新列表。</p>
+                <button onClick={() => setRefresh((x) => x + 1)}>重试</button>
+              </>
+            ) : (
+              <>
+                <Globe2 />
+                <h2>创建你的第一个世界</h2>
+                <p>给世界起个名字，让第一颗星球在这里亮起。</p>
+                <button className={s.primary} onClick={() => setCreating(true)}>
+                  <Plus />
+                  创建世界
+                </button>
+              </>
+            ))}
         </section>
       ) : (
-        <section className={s.list} aria-label="世界列表">
-          {visible.map((w) => (
-            <button
-              key={w.id}
-              onClick={() => choose(w.id)}
-              aria-pressed={w === active}
-            >
-              <span className={s.planet} />
-              <span>
-                <b>{w.name}</b>
-                <em>{w.managed ? "受管世界" : "外部世界"}</em>
-              </span>
-              <span>{status(w)}</span>
-              {w === active ? <Check /> : <ArrowUpRight />}
-            </button>
-          ))}
-          {!visible.length && <p>没有匹配的世界</p>}
-        </section>
+        !map && (
+          <section className={s.list} aria-label="世界列表">
+            {visible.map((w) => (
+              <button
+                key={w.id}
+                onClick={() => choose(w.id)}
+                aria-pressed={w === active}
+              >
+                <Thumbnail id={w.id} />
+                <span>
+                  <b>{w.name}</b>
+                  <em>{w.managed ? "受管世界" : "外部世界"}</em>
+                </span>
+                <span>{status(w)}</span>
+                {w === active ? <Check /> : <ArrowUpRight />}
+              </button>
+            ))}
+            {!visible.length && <p>没有匹配的世界</p>}
+          </section>
+        )
       )}
       {last && (
-        <button className={s.recent} onClick={() => choose(last.id)}>
+        <button className={s.recent} onClick={() => locate(last.id)}>
           最近访问　{last.name}
           <ArrowUpRight />
         </button>
@@ -356,6 +431,12 @@ export function Atlas({ inside }: { inside?: string }) {
             <X />
           </button>
           {details}
+          {!failed && (
+            <button onClick={() => locate(active.id)}>
+              <Crosshair />
+              聚焦星球
+            </button>
+          )}
           <a
             className={s.primary}
             href={"/workbench?world=" + encodeURIComponent(active.id)}
@@ -371,7 +452,7 @@ export function Atlas({ inside }: { inside?: string }) {
           close={() => setCreating(false)}
           created={(id) => {
             setCreating(false);
-            choose(id);
+            locate(id);
             setRefresh((x) => x + 1);
           }}
         />

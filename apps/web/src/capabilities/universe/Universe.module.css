@@ -1,0 +1,142 @@
+.sky,
+.space {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.sky {
+  object-fit: cover;
+}
+.space {
+  top: 80px;
+  height: calc(100% - 80px);
+  touch-action: none;
+}
+.space .tag {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: block;
+  max-width: 160px;
+  padding: 4px 10px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 16px;
+  letter-spacing: 0.06em;
+  text-shadow:
+    0 1px 6px #000,
+    0 0 12px #040816,
+    1px 1px 3px black;
+  background: transparent;
+}
+.space .tag[hidden],
+.space .tag:not([style]) {
+  display: none;
+}
+.tag span {
+  display: block;
+  color: #bbd1e8;
+  font-size: 11px;
+  margin-top: 6px;
+  letter-spacing: 0.06em;
+}
+.space .tag[aria-pressed="true"] {
+  background: #163151cc;
+  box-shadow: 0 0 0 1px #84d4ff80;
+}
+.thumb {
+  width: 50px;
+  height: 50px;
+  flex: none;
+  border-radius: 50%;
+  box-shadow: 0 0 16px #85c7ff16;
+}
+.nav,
+.loading {
+  position: absolute;
+  left: 50%;
+  bottom: 3%;
+  transform: translateX(-50%);
+  text-align: center;
+  color: #b9cfe7;
+}
+.tip {
+  font-size: 12px;
+  margin-bottom: 12px;
+  white-space: nowrap;
+}
+.nav .tools,
+.help[title],
+.guide {
+  background: #0c1526dc;
+  border: 1px solid #97b3d63b;
+  border-radius: 12px;
+  backdrop-filter: blur(12px);
+}
+.tools {
+  display: inline-flex;
+  align-items: center;
+  padding: 5px;
+}
+.tools button {
+  padding: 9px 13px;
+}
+.tools button[aria-pressed="true"] {
+  background: #314563;
+  color: white;
+}
+.tools span {
+  font: 12px monospace;
+  color: #e4f2ff;
+  width: 45px;
+}
+.tools i {
+  height: 17px;
+  width: 1px;
+  background: #a4caff38;
+  margin: 0 5px;
+}
+.help[title] {
+  position: absolute;
+  right: 4%;
+  bottom: 3%;
+  padding: 11px;
+}
+.guide {
+  position: absolute;
+  right: 4%;
+  bottom: 11%;
+  padding: 17px;
+  max-width: min(320px, 90vw);
+  line-height: 1.8;
+}
+@media (max-width: 820px) {
+  .space {
+    top: 67px;
+    height: calc(100% - 67px);
+  }
+  .space .tag {
+    font-size: 14px;
+    max-width: 115px;
+  }
+  .tip {
+    display: none;
+  }
+  .nav {
+    bottom: 6%;
+  }
+  .tools button {
+    padding: 8px;
+  }
+  .thumb {
+    width: 40px;
+    height: 40px;
+  }
+  .help[title] {
+    bottom: 1%;
+    padding: 6px;
+  }
+}

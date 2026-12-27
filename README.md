@@ -28,7 +28,7 @@ pnpm run web
 
 ![Fly Novel 启动后的宇宙星图首页，已载入青河谷和春风崖](docs/imgs/homepage.webp)
 
-默认启动旧版。新版工程预览请改用 `pnpm run build:web` 构建前端，再按[新版说明](apps/web/README.md)选择入口。
+默认启动旧版。体验新版三维星图与世界列表请改用 `pnpm run build:web` 构建前端，再按[新版说明](apps/web/README.md)选择入口。
 
 要打开通过本机配置登记的世界或小说，请用以下命令启动。配置文件的写法见 [Web 工作台说明](apps/web-legacy/README.md#绑定已有世界)。
 

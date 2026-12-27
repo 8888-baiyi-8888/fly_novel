@@ -3,6 +3,7 @@
 ## 仓库结构
 
 - `app/` 装配 React 入口、页面入口和深链。
+- `capabilities/universe/` 由 `index.tsx` 公开星空、缩略图与交互星图，接收展示数据和事件回调，独立管理渲染资源。
 - `api/` 校验世界请求响应。
 - `modules/platform/` 管理世界列表、搜索、选择与创建入口。
 

@@ -1,6 +1,6 @@
 # 应用配置与依赖组装
 
-[新版 Web](web/README.md) 提供独立工程预览。旧版工作台通过 `apps/server/src/index.ts` 提供星图、世界资料、初始化、交付和故事演绎。Web 创建的世界使用受管工作区，演绎保存在独立的运行目录。构建、启动和配置见 [Web 工作台使用说明](web-legacy/README.md)。
+[新版 Web](web/README.md) 提供三维星图、世界列表与仅名称创建入口。旧版工作台通过 `apps/server/src/index.ts` 提供星图、世界资料、初始化、交付和故事演绎。Web 创建的世界使用受管工作区，演绎保存在独立的运行目录。构建、启动和配置见 [Web 工作台使用说明](web-legacy/README.md)。
 
 世界初始化可信部署可用 `mainMaxSteps` 设置主 Agent 每轮最大步数，各专用 Agent 配置可用 `maxSteps` 设置各自每轮上限；省略时使用 Agent Loop 默认的 10 步，提供的值必须是正整数。达到上限时报告 `MAX_STEPS`，已保存资料保留；恢复同一 Session 后可根据实际成果继续，不自动重试或证明任务完成。
 

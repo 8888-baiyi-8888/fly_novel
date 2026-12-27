@@ -137,3 +137,59 @@ test('切换时拒绝已占用目标，释放后可打开并交回旧目录', as
     await rm(cwd, { recursive: true, force: true })
   }
 })
+
+test('三维星图可暂停、缩放、复位、检索聚焦及切换列表', async ({page,request})=>{
+ await withService('new',async base=>{
+  const errors=[]
+  page.on('pageerror',e=>errors.push(e.message))
+  const worlds=[]
+  for(const name of ['澄海','星河']){
+    const response=await request.post(base+'api/worlds',{data:{name}})
+    expect(response.status()).toBe(201)
+    worlds.push(await response.json())
+  }
+  await page.goto(base)
+  const canvas=page.getByLabel('三维世界星图')
+  await expect(canvas).toBeVisible({timeout:12000})
+  await page.getByTitle('暂停动态').click()
+  await expect(page.getByTitle('恢复动态')).toBeVisible()
+  await page.getByTitle('放大').click()
+  await expect(page.getByText('128%')).toBeVisible()
+  await page.getByTitle('复位视角').click()
+  await expect(page.getByText('100%')).toBeVisible()
+  await page.getByTitle('平移模式').click()
+  await expect(page.getByTitle('平移模式')).toHaveAttribute('aria-pressed','true')
+  await page.getByTitle('恢复动态').click()
+  await page.getByRole('button',{name:'列表',exact:true}).click()
+  await expect(page.getByRole('region',{name:'世界列表'}).getByRole('button')).toHaveCount(2)
+  await page.keyboard.press('/')
+  await page.getByLabel('搜索世界').fill('星河')
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('complementary')).toContainText('星河')
+  await expect(page.getByRole('link',{name:'进入世界'})).toHaveAttribute('href','/workbench?world='+worlds[1].id)
+  await expect(canvas).toBeVisible()
+  await expect(page.getByText('100%')).toHaveCount(0)
+  await canvas.evaluate(el=>el.getContext('webgl2').getExtension('WEBGL_lose_context').loseContext())
+  await expect(page.getByRole('status')).toContainText('三维不可用')
+  await expect(page.getByRole('region',{name:'世界列表'})).toContainText('澄海')
+  expect(errors).toEqual([])
+ })
+})
+
+test('浏览器没有 WebGL 时仍可从列表进入世界',async({page,request})=>{
+ await withService('new',async base=>{
+  const r=await request.post(base+'api/worlds',{data:{name:'水镜'}})
+  expect(r.status()).toBe(201)
+  await page.addInitScript(()=>{
+   const get=HTMLCanvasElement.prototype.getContext
+   HTMLCanvasElement.prototype.getContext=function(kind,...args){
+     return kind==='webgl2'?null:get.call(this,kind,...args)
+   }
+  })
+  await page.goto(base)
+  await expect(page.getByRole('status')).toContainText('三维不可用')
+  await page.getByRole('button',{name:/水镜/}).click()
+  await page.getByRole('link',{name:'进入世界'}).click()
+  await expect(page.getByRole('heading')).toHaveText('水镜')
+ })
+})
