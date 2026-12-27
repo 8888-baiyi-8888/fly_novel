@@ -54,7 +54,7 @@ flowchart TD
 
 **目标是打通真实手动创作和 AI 一章创作，并用模拟外部 Agent 指令验证工作台交接。**
 
-按[工作台产品信息架构](plans/web-workbench-product-design.md)推进。2.1 现状分析已完成，2.2 产品信息架构与可行性评审已确认。2.3 [页面布局与视觉原型](prototypes/web-workbench/fly-novel-workbench.html)已通过[交互复验](plans/reviews/web-workbench-prototype-review.md#修订与复验)，本阶段原型工作已结束。2.4 [前端技术选型与工程架构](plans/web-workbench-technical-design.md)设计完成，B1～B5 见[最终评审结论](plans/reviews/web-workbench-technical-design-review.md#最终评审结论)。2.5 详细计划与实施尚未启动，2.6 单列前端统一操作与协同模拟验证。
+按[工作台产品信息架构](plans/web-workbench-product-design.md)推进。2.1 现状分析已完成，2.2 产品信息架构与可行性评审已确认。2.3 [页面布局与视觉原型](prototypes/web-workbench/fly-novel-workbench.html)已通过[交互复验](plans/reviews/web-workbench-prototype-review.md#修订与复验)，本阶段原型工作已结束。2.4 [前端技术选型与工程架构](plans/web-workbench-technical-design.md)设计完成，B1～B5 见[最终评审结论](plans/reviews/web-workbench-technical-design-review.md#最终评审结论)。2.5.1 [实施计划](plans/web-workbench-implementation-plan.md)已批准。八个节点依次覆盖工程隔离、星图建世界、导航恢复、无来源建书建章、手写验收 A、AI 准备、真实流式创作验收 B 和整体回归。执行状态见[实施进度](plans/web-workbench-implementation-progress.md)。2.6 单列前端统一操作与协同模拟验证。
 
 - 保留宇宙星辰风格的世界入口，重新规划页面布局、功能模块和页面跳转关系。
 - 统一前端状态管理和页面操作接口，支持页面跳转、表单填写、组件操作、内容定位及高亮。
