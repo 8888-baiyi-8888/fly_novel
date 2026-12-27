@@ -8,7 +8,7 @@ export async function findWorldDeliveries(storage: ManagedWorldStorage, bindings
   if (managed) {
     const deliveries = await storage.deliveries(worldId, managed.directory)
     return {
-      world: { id: worldId, name: managed.value.name, description: managed.value.idea, managed: true, deliveryId: deliveries[0]?.id },
+      world: { id: worldId, appearance: managed.value.appearance, name: managed.value.name, description: managed.value.idea, managed: true, deliveryId: deliveries[0]?.id },
       deliveries,
     }
   }

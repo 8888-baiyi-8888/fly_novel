@@ -1,4 +1,21 @@
+export interface PlanetStyle {
+  color: string
+  land: number
+  cloud: number
+  size: number
+  ring: boolean
+  angle: number
+}
+
+export interface PlanetAppearance extends PlanetStyle {
+  seed: number
+  longitude: number
+  /** 384 × 192、RGB8 行优先像素的 Base64，不含原始文件或 URL。 */
+  texture?: string
+}
+
 export interface CreateWorldInput {
+  appearance?: PlanetAppearance
   name: string
   idea?: string
   /** 客户端可预分配 UUID，网络重试必须复用。 */
@@ -6,6 +23,7 @@ export interface CreateWorldInput {
 }
 
 export interface WorldSummary {
+  appearance?: PlanetAppearance
   id: string
   name: string
   description?: string

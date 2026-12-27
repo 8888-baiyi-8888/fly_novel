@@ -1,3 +1,5 @@
+import { isDeepStrictEqual } from 'node:util'
+import { planetSchema } from './planet.js'
 import { randomUUID } from 'node:crypto'
 import { lstat, mkdir, readFile, readdir, realpath, rename, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
@@ -17,7 +19,9 @@ const original = z.object({
 const current = original.extend({
   formatVersion: z.literal(2), name: z.string().trim().min(1).max(120), idea: z.string().trim().max(12000),
 })
-const manifestSchema = z.discriminatedUnion('formatVersion', [original, current])
+const styled = current.extend({ formatVersion: z.literal(3), appearance: planetSchema })
+const manifestSchema = z.discriminatedUnion('formatVersion', [original, current, styled])
+const maxBytes = 384 * 1024
 
 export class WorldConflict extends Error {}
 
@@ -35,8 +39,10 @@ export class ManagedWorldStorage {
 
   private readonly updating = new Set<string>()
 
-  async create(name: string, idea = '', id: string = randomUUID()): Promise<ManagedWorld> {
-    const value = current.parse({ formatVersion: 2, id, name, idea, createdAt: new Date().toISOString() })
+  async create(name: string, idea = '', id: string = randomUUID(), appearance?: ManagedWorld['appearance']): Promise<ManagedWorld> {
+    const fields = { id, name, idea, createdAt: new Date().toISOString() }
+    const value: ManagedWorld = appearance === undefined ? current.parse({ ...fields, formatVersion: 2 })
+      : styled.parse({ ...fields, formatVersion: 3, appearance })
     await mkdir(this.root, { recursive: true })
     await requireDirectory(this.root)
     const directory = join(this.root, value.id)
@@ -44,7 +50,8 @@ export class ManagedWorldStorage {
     catch (error) {
       if (!(error instanceof Error && 'code' in error && error.code === 'EEXIST')) throw error
       const existing = (await this.get(id))?.value
-      if (existing?.formatVersion === 2 && existing.name === value.name && existing.idea === value.idea) return existing
+      if (existing?.formatVersion === value.formatVersion && existing.name === value.name && existing.idea === value.idea &&
+        isDeepStrictEqual(existing.appearance, value.appearance)) return existing
       throw new WorldConflict('世界标识已占用，请刷新列表核对创建结果。')
     }
     for (const subdir of initializationDirectories) await mkdir(join(directory, subdir), { recursive: true })
@@ -58,7 +65,7 @@ export class ManagedWorldStorage {
   private async publish(directory: string, value: ManagedWorld) {
     const pending = join(directory, randomUUID() + '.tmp')
     const json = JSON.stringify(value)
-    if (Buffer.byteLength(json) > 64 * 1024) throw new WorldConflict('世界记录过大，请精简构想。')
+    if (Buffer.byteLength(json) > maxBytes) throw new WorldConflict('世界记录过大，请精简构想。')
     await writeFile(pending, json, { flag: 'wx' })
     try { await rename(pending, join(directory, 'web.json')) }
     catch (error) { await rm(pending, { force: true }); throw error }
@@ -70,8 +77,8 @@ export class ManagedWorldStorage {
     this.updating.add(id)
     try {
       const entry = await this.get(id)
-      if (!entry || entry.value.formatVersion !== 2 || entry.value.idea) throw new WorldConflict('仅可补录尚无构想的受管世界。')
-      const value = current.parse({ ...entry.value, idea: z.string().trim().min(1).parse(idea) })
+      if (!entry || entry.value.formatVersion === 1 || entry.value.idea) throw new WorldConflict('仅可补录尚无构想的受管世界。')
+      const value = manifestSchema.parse({ ...entry.value, idea: z.string().trim().min(1).parse(idea) })
       await this.publish(entry.directory, value)
       return value
     } finally { this.updating.delete(id) }
@@ -85,7 +92,7 @@ export class ManagedWorldStorage {
       await requireDirectory(directory)
       const file = join(directory, 'web.json')
       const info = await lstat(file)
-      if (!info.isFile() || info.size > 64 * 1024) throw new Error('无法读取世界工作区记录')
+      if (!info.isFile() || info.size > maxBytes) throw new Error('无法读取世界工作区记录')
       value = manifestSchema.parse(JSON.parse(await readFile(file, 'utf8')))
     } catch (error) {
       if (isMissing(error)) return undefined
@@ -126,7 +133,7 @@ export class ManagedWorldStorage {
         const [delivery] = await this.deliveries(id, entry.directory)
         const initializationStarted = await lstat(join(entry.directory, 'task', 'tasks', id + '.json'))
           .then(info => info.isFile()).catch(error => { if (isMissing(error)) return false; throw error })
-        worlds.push({ id, createdAt: entry.value.createdAt, initializationStarted, name: entry.value.name, description: entry.value.idea, managed: true, deliveryId: delivery?.id })
+        worlds.push({ id, appearance: entry.value.appearance, createdAt: entry.value.createdAt, initializationStarted, name: entry.value.name, description: entry.value.idea, managed: true, deliveryId: delivery?.id })
       } catch (error) {
         console.error('Web 世界读取失败', error)
         issues.push({ source: id, reason: '世界工作区或交付不可读取。' })

@@ -33,3 +33,4 @@ export { createNovel, prepareChapterBatch, advanceChapterBatch, generateNovelCha
 export { StorageError, WebStorage } from './storage/storage-settings.js'
 export { openWorkspaceServices } from './storage/workspace.js'
 export { listWorkspaceTasks, type WorkspaceTask } from './tasks.js'
+export { planetSchema, recommendPlanet } from './world/planet.js'

@@ -8,6 +8,8 @@ import {
   type WorldBinding,
   InitializationConflict,
   WorldConflict,
+  planetSchema,
+  recommendPlanet,
   type WebWorldInitialization,
   listWorlds,
   projectWorldResources,
@@ -42,23 +44,24 @@ const createSchema = z.object({
   name: z.string().trim().min(1).max(120),
   idea: z.string().trim().max(12000).optional(),
   id: z.uuidv4().optional(),
+  appearance: planetSchema.optional(),
 }).strict()
 
 export function isWorldApi(path: string): boolean {
-  return path === '/api/worlds' || path === '/api/tasks' || worldApi.test(path)
+  return path === '/api/planet-recommendations' || path === '/api/worlds' || path === '/api/tasks' || worldApi.test(path)
 }
 
 export function json(response: ServerResponse, status: number, data: unknown): void {
   response.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8' }).end(JSON.stringify(data))
 }
 
-async function body(request: IncomingMessage): Promise<unknown> {
+async function body(request: IncomingMessage, limit = 128 * 1024): Promise<unknown> {
   if (request.headers['content-type']?.split(';')[0].trim() !== 'application/json') throw new RequestError(415, '请求必须使用 JSON。')
   const chunks: Buffer[] = []
   let length = 0
   for await (const chunk of request.iterator({ destroyOnReturn: false }) as AsyncIterable<Buffer>) {
     length += chunk.length
-    if (length > 128 * 1024) { request.resume(); throw new RequestError(413, '请求内容过长。') }
+    if (length > limit) { request.resume(); throw new RequestError(413, '请求内容过长。') }
     chunks.push(chunk)
   }
   try { return JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(Buffer.concat(chunks))) }
@@ -135,6 +138,22 @@ async function handle(request: IncomingMessage, response: ServerResponse, path: 
     }
     return json(response, 200, await listWebTasks(bindings, initialization, storyRuns, novels))
   }
+  if (path === '/api/planet-recommendations') {
+    if (request.method !== 'POST') throw new RequestError(405, '请使用 POST 请求推荐。')
+    if (request.headers.origin !== 'http://' + request.headers.host) throw new RequestError(403, '请从当前工作台发起推荐。')
+    const data = z.strictObject({ name: z.string().trim().max(120), idea: z.string().trim().max(12000) }).safeParse(await body(request))
+    if (!data.success || !(data.data.name || data.data.idea)) throw new RequestError(400, '请先填写世界名称或构想。')
+    const controller = new AbortController()
+    const abort = () => controller.abort()
+    response.once('close', abort)
+    try {
+      const style = await recommendPlanet(data.data, AbortSignal.any([controller.signal, AbortSignal.timeout(60000)]))
+      return json(response, 200, style)
+    } catch {
+      if (!response.destroyed) throw new RequestError(503, '推荐不可用，请检查模型配置、凭据或稍后再试。仍可手动调整并创建。')
+      return
+    } finally { response.off('close', abort) }
+  }
   const route = worldApi.exec(path)
   const subpage = route?.[2]
   const allowPost = !route || (subpage === 'idea' && !route[3]) || subpage === 'story-runs' || (subpage === 'novels' && route[3] !== 'new') ||
@@ -148,10 +167,10 @@ async function handle(request: IncomingMessage, response: ServerResponse, path: 
   }
   if (!route) {
     if (request.method === 'POST') {
-      const data = createSchema.safeParse(await body(request))
-      if (!data.success) throw new RequestError(400, '请填写有效的世界名称（最多 120 字），构想可留空。')
+      const data = createSchema.safeParse(await body(request, 384 * 1024))
+      if (!data.success) throw new RequestError(400, '请检查世界名称（1 至 120 字）、构想或外观参数。')
       await markStorage()
-      const world = await storage.create(data.data.name, data.data.idea, data.data.id)
+      const world = await storage.create(data.data.name, data.data.idea, data.data.id, data.data.appearance)
       return json(response, 201, { id: world.id })
     }
     const external = await listWorlds(bindings)
