@@ -24,16 +24,16 @@
 
 | 步骤 | 已有页面、接口与可复用实现 | 前端缺口 | 必要后端变化与兼容风险 | 建议阶段 |
 | --- | --- | --- | --- | --- |
-| A1 建世界并进入总览 | [创建世界](../../../apps/web/src/pages/world/initialization/index.ts)调用 `POST /api/worlds`，返回 ID 后回星图预选。[总览](../../../apps/web/src/pages/world/overview/index.ts)读取 `GET W`，已有初始化和小说管理入口。 | 新建成功进入总览，突出手动建书。无资料时展示空态，允许返回正文。 | 保留名称和构想时可复用现有创建。若构想可空，须同时调整[请求校验](../../../apps/server/src/world-api.ts)、[世界清单](../../../packages/workbench/src/world/world-storage.ts)和[初始化输入](../../../packages/workbench/src/world/world-initialization.ts)，不能写虚构占位值。 | 二，优先复用现状 |
-| A2 手动建书，简介后补 | [小说管理](../../../apps/web/src/pages/world/novels/index.ts)读取 `GET W/novels`。[创建小说](../../../apps/web/src/pages/world/novel-create/index.ts)通过 `GET W/novels/new` 读取来源，`POST W/novels` 绑定后启动模型。 | 无来源也展示手动入口，录入书名，允许暂缺简介，区分手动保存与模型生成失败。 | 新增无模型建书、补写简介和无来源重开能力。校验所属世界存在，保留有来源建书原有校验。不能让手动创建失败后的重试启动模型。 | 二做原型，真实写入单列 |
-| A3 新建、保存并重开 | [目录](../../../apps/web/src/pages/novel/chapter-directory/index.ts)来自 `GET N`。[编辑页](../../../apps/web/src/pages/novel/chapter-editor/index.ts)通过 `GET/POST N/chapters/:chapterId` 读改已有章节。[章节存储](../../../packages/novel-writing/src/chapter/chapter-store.ts)能保存新章且报告可缺省。 | 区分新章草稿与已有章编辑，增加标题输入、首次保存和回读。未保存时不显示正式章号或评估结果。 | 现有路由拒绝缺少章节 ID 的章节集合请求，保存也先读取已有章。需提供受控新增操作，沿用目录顺序、写入互斥、正文校验、待提交核查。重试不得重复建章。 | 二做原型，真实写入同 A2 |
-| A4 查资料再返回 | [资料页](../../../apps/web/src/pages/world/resources/index.ts)读取 `GET W` 和 `GET W/resources/:resourceId`。[正文保存](../../../apps/web/src/api/novels.ts)携带稿件版本，冲突返回 409。 | 跨空间保留未提交正文、选区、滚动位置、基础版本。无交付时只能验证空态往返，另用有资料的世界验证人物和场景定位。 | 同窗口返回可复用读接口。冲突时分开展示本地文本和最新正文，禁止自动覆盖。数据根切换或对象失效后停止旧上下文写入。 | 二验证返回与冲突，三验证外部操作 |
-| A5 后补资料、按需评估 | [素材绑定](../../../apps/web/src/pages/novel/material-binding/index.ts)只读。[评估页](../../../apps/web/src/pages/novel/chapter-evaluation/index.ts)在同一章接口提交 `evaluate`，可停止。 | 区分尚未关联、来源失效、未配置模型和没有报告。关联与送评分别操作。 | 需支持给已有小说显式关联来源，保持原文和既有引用不变。[手动重评](../../../packages/workbench/src/novel/novel-workbench.ts)会重读结算，[评估执行](../../../packages/agents/src/writing/chapter-evaluator/runtime.ts)需要模型。无来源评估的范围须另定。 | 二展示条件。关联和评估扩展按依赖另验 |
+| A1 建世界并进入总览 | [创建世界](../../../apps/web-legacy/src/pages/world/initialization/index.ts)调用 `POST /api/worlds`，返回 ID 后回星图预选。[总览](../../../apps/web-legacy/src/pages/world/overview/index.ts)读取 `GET W`，已有初始化和小说管理入口。 | 新建成功进入总览，突出手动建书。无资料时展示空态，允许返回正文。 | 保留名称和构想时可复用现有创建。若构想可空，须同时调整[请求校验](../../../apps/server/src/world-api.ts)、[世界清单](../../../packages/workbench/src/world/world-storage.ts)和[初始化输入](../../../packages/workbench/src/world/world-initialization.ts)，不能写虚构占位值。 | 二，优先复用现状 |
+| A2 手动建书，简介后补 | [小说管理](../../../apps/web-legacy/src/pages/world/novels/index.ts)读取 `GET W/novels`。[创建小说](../../../apps/web-legacy/src/pages/world/novel-create/index.ts)通过 `GET W/novels/new` 读取来源，`POST W/novels` 绑定后启动模型。 | 无来源也展示手动入口，录入书名，允许暂缺简介，区分手动保存与模型生成失败。 | 新增无模型建书、补写简介和无来源重开能力。校验所属世界存在，保留有来源建书原有校验。不能让手动创建失败后的重试启动模型。 | 二做原型，真实写入单列 |
+| A3 新建、保存并重开 | [目录](../../../apps/web-legacy/src/pages/novel/chapter-directory/index.ts)来自 `GET N`。[编辑页](../../../apps/web-legacy/src/pages/novel/chapter-editor/index.ts)通过 `GET/POST N/chapters/:chapterId` 读改已有章节。[章节存储](../../../packages/novel-writing/src/chapter/chapter-store.ts)能保存新章且报告可缺省。 | 区分新章草稿与已有章编辑，增加标题输入、首次保存和回读。未保存时不显示正式章号或评估结果。 | 现有路由拒绝缺少章节 ID 的章节集合请求，保存也先读取已有章。需提供受控新增操作，沿用目录顺序、写入互斥、正文校验、待提交核查。重试不得重复建章。 | 二做原型，真实写入同 A2 |
+| A4 查资料再返回 | [资料页](../../../apps/web-legacy/src/pages/world/resources/index.ts)读取 `GET W` 和 `GET W/resources/:resourceId`。[正文保存](../../../apps/web-legacy/src/api/novels.ts)携带稿件版本，冲突返回 409。 | 跨空间保留未提交正文、选区、滚动位置、基础版本。无交付时只能验证空态往返，另用有资料的世界验证人物和场景定位。 | 同窗口返回可复用读接口。冲突时分开展示本地文本和最新正文，禁止自动覆盖。数据根切换或对象失效后停止旧上下文写入。 | 二验证返回与冲突，三验证外部操作 |
+| A5 后补资料、按需评估 | [素材绑定](../../../apps/web-legacy/src/pages/novel/material-binding/index.ts)只读。[评估页](../../../apps/web-legacy/src/pages/novel/chapter-evaluation/index.ts)在同一章接口提交 `evaluate`，可停止。 | 区分尚未关联、来源失效、未配置模型和没有报告。关联与送评分别操作。 | 需支持给已有小说显式关联来源，保持原文和既有引用不变。[手动重评](../../../packages/workbench/src/novel/novel-workbench.ts)会重读结算，[评估执行](../../../packages/agents/src/writing/chapter-evaluator/runtime.ts)需要模型。无来源评估的范围须另定。 | 二展示条件。关联和评估扩展按依赖另验 |
 
 ### D1、D7 的最小后端范围
 
 1. **确认世界存在与确认素材可用是两次判断。** [世界查询](../../../packages/workbench/src/world/world-deliveries.ts)能返回交付数组为空的受管世界，[资料投影](../../../packages/workbench/src/world/world-resources.ts)能返回空分类。此时小说列表可打开，但创建页在来源为空时提前返回。[建书请求](../../../apps/server/src/novel-action.ts)强制指定演绎、交付并确认，[WebNovels.create](../../../packages/workbench/src/novel/novels/index.ts)还核对正式结算。手写入口要独立校验世界归属，不能接受任意 URL 中的世界 ID。
-2. **必须验证重启后的读写。** [受管小说记录](../../../packages/workbench/src/novel/novels/types.ts)第 1 版固定一份交付和一次演绎。[小说服务](../../../packages/workbench/src/novel/novels/index.ts)的绑定、详情、章节、批次上下文和任务枚举都涉及来源。[工作区](../../../packages/novel-writing/src/workspace.ts)打开即校验小说目录、交付文件、演绎目录，[浏览器解析](../../../apps/web/src/api/novels.ts)也要求交付 ID。建议让作品自身的读写独立于素材读取。主动未绑定、绑定有效、绑定失效必须可区分，失效时不得自动换源或绕过授权。
+2. **必须验证重启后的读写。** [受管小说记录](../../../packages/workbench/src/novel/novels/types.ts)第 1 版固定一份交付和一次演绎。[小说服务](../../../packages/workbench/src/novel/novels/index.ts)的绑定、详情、章节、批次上下文和任务枚举都涉及来源。[工作区](../../../packages/novel-writing/src/workspace.ts)打开即校验小说目录、交付文件、演绎目录，[浏览器解析](../../../apps/web-legacy/src/api/novels.ts)也要求交付 ID。建议让作品自身的读写独立于素材读取。主动未绑定、绑定有效、绑定失效必须可区分，失效时不得自动换源或绕过授权。
 3. **简介后补是独立约束。** 当前初始化拒绝空简介，且先发布简介、最后发布小说元数据。[简介读取](../../../packages/novel-writing/src/synopsis/index.ts)拒绝空文件，已创建小说的总览会读取简介。建议明确表示“尚未填写”，支持后补，保留模型建书的非空要求及部分写入失败核查。旧数据缺失简介仍应报告异常。
 4. **空白编辑与正式章节分开。** 建议允许空白草稿，首次正式保存要求非空标题和正文，沿用[正文格式限制](../../../packages/novel-writing/src/chapter/chapter-evaluation.ts)。手写新章不要求报告，AI 批次仍按已登记章节及报告核对进度。手写与 AI 同时追加时须检查目录和前文是否变化，避免基于旧章尾续写。首批可暂不分卷，不承诺拖动改序、改标题或删除。
 
@@ -43,8 +43,8 @@
 
 | 步骤 | 已有页面、接口与可复用实现 | 前端缺口 | 必要后端变化与兼容风险 | 建议阶段 |
 | --- | --- | --- | --- | --- |
-| B1 选世界、小说、工作台 | 星图、小说列表及 `GET /api/worlds`、`GET W/novels`、`GET N` 可定位业务对象。[最近访问](../../../apps/web/src/app/recent.ts)只存浏览记录。 | 显示当前目标、连接和操作者。两窗口打开同一小说时明确区分，未绑定或绑定失效时不执行。 | 增加工作台身份、授权范围和绑定失效判断。刷新需重新核对，不能凭小说 ID 或最近访问改控其他窗口。 | 二模拟，三绑定，四 MCP，五 DSH |
-| B2 填表并准备候选 | [章节创作](../../../apps/web/src/pages/novel/writing/index.ts)通过 `POST N/batches` 准备，`GET N/batches` 查结果，取得新批次后跳转。[详情](../../../apps/web/src/pages/novel/batch-detail/index.ts)经 `GET B` 读取并 `POST B` 确认。 | 保留两页或分步呈现同一流程。明确准备中尚无风格候选。按批次保存两组草稿，确认一项不得清空另一项。 | 当前准备只收章数，202 不返回统一操作 ID，准备状态在内存。需关联发起动作、批次及实际来源，避免把旧准备结果当作新结果。 | 二保护草稿，三关联操作 |
+| B1 选世界、小说、工作台 | 星图、小说列表及 `GET /api/worlds`、`GET W/novels`、`GET N` 可定位业务对象。[最近访问](../../../apps/web-legacy/src/app/recent.ts)只存浏览记录。 | 显示当前目标、连接和操作者。两窗口打开同一小说时明确区分，未绑定或绑定失效时不执行。 | 增加工作台身份、授权范围和绑定失效判断。刷新需重新核对，不能凭小说 ID 或最近访问改控其他窗口。 | 二模拟，三绑定，四 MCP，五 DSH |
+| B2 填表并准备候选 | [章节创作](../../../apps/web-legacy/src/pages/novel/writing/index.ts)通过 `POST N/batches` 准备，`GET N/batches` 查结果，取得新批次后跳转。[详情](../../../apps/web-legacy/src/pages/novel/batch-detail/index.ts)经 `GET B` 读取并 `POST B` 确认。 | 保留两页或分步呈现同一流程。明确准备中尚无风格候选。按批次保存两组草稿，确认一项不得清空另一项。 | 当前准备只收章数，202 不返回统一操作 ID，准备状态在内存。需关联发起动作、批次及实际来源，避免把旧准备结果当作新结果。 | 二保护草稿，三关联操作 |
 | B3 人工接管 | 页面以 `deadline`、`serverTime` 和本地经过时间估算倒计时，等待确认时没有持续重读。 | 展示请求中、成功冻结、失败、结果未知。接管中先阻止本页自动输入，不能提前宣告成功。 | 增加服务端控制权核对和批次冻结。以受理时的权威剩余时间为准，拒绝迟到指令，重启后仍可查。 | 二模拟，三真实验证 |
 | B4 修改已确认项 | `POST B` 的 `confirm` 可提交一项或两项。[批次业务](../../../packages/novel-writing/src/create-chapters.ts)拒绝重复确认，页面禁用已确认组。 | 变更项展示新值与待确认标记，保留另一项原有确认或草稿。未保存改动不得被刷新覆盖。 | 需要可修订的选择和状态版本，修改使该项旧确认失效，旧请求不能把原值写回。原一次性确认记录不能直接覆盖。 | 二模拟，三业务规则 |
 | B5 交还并读取最新状态 | `GET B` 只有持久选择及进度，无法读取网页尚未提交的勾选。 | 交还前区分已保存选择、未确认意向和未同步草稿。交还失败时仍能人工继续。 | 明确用户授权共享的最新意向。未同步完成时阻止自动推进。交还成功才恢复计时并要求新控制方重新读取。原连接和旧快照失效。 | 三控制，四工具，五联调 |
@@ -65,7 +65,7 @@
 | 开始与接管竞争 | 由同一可信入口按受理顺序核对控制权、最新版本及权限。先接管则拒绝旧启动。先启动则先保存锁定结果，再报告受理。 | 先启动仍可接管后续操作，已受理任务默认继续。请求超时先重读，不能重复启动。 |
 | 启动失败、停止或恢复 | 受理前失败保持可修改，受理后失败或取消保留锁定，沿用同批次继续。 | 即使首章还没保存，也不能用“已保存 0 章”推断可以解锁。改变创作方向可另开批次。 |
 
-[浏览器批次校验](../../../apps/web/src/api/novel-batches.ts)、[任务索引](../../../packages/workbench/src/tasks.ts)和[终端](../../../apps/cli/src/novel-workbench-cli.ts)都会解释原截止时间。仅让页面停表会导致其他入口仍按过期处理。建议由小说业务统一判定可修改、冻结、到期和锁定，工作台协调授权与在途任务。冻结确认期不延长模型调用时限，也不改变故事安排审阅期限。
+[浏览器批次校验](../../../apps/web-legacy/src/api/novel-batches.ts)、[任务索引](../../../packages/workbench/src/tasks.ts)和[终端](../../../apps/cli/src/novel-workbench-cli.ts)都会解释原截止时间。仅让页面停表会导致其他入口仍按过期处理。建议由小说业务统一判定可修改、冻结、到期和锁定，工作台协调授权与在途任务。冻结确认期不延长模型调用时限，也不改变故事安排审阅期限。
 
 **建议明确“参数”的范围。** D5 确认的是主角和风格可改。[现有操作入口](../../../packages/workbench/src/novel/novel-workbench.ts)推进已有批次时禁止另传章数，角色和风格候选也来自准备时的素材。建议首批只在原候选内改选。若要换交付、换故事或改章数，重新准备并明确提示旧批次的处理方式，不把原确认套到新候选上。若准备后用户改了前章正文，启动前需核对前文版本，因为现有计划只记录前章 ID。
 
@@ -142,10 +142,10 @@ flowchart TD
 
 ### D4 与现有导航的衔接
 
-- [现有工作区](../../../apps/web/src/app/world.ts)按地址加载整页，全局页和小说页不一定已取得世界目录。建议将“始终显示当前世界”限定在已选择世界的空间。全局入口保留可用的返回上下文，直达设置或任务时不假定已选世界。世界无法读取时仍允许访问有效的已有小说或演绎。空间分组可先复用[既有深链](../../../apps/web/src/app/routes.ts)，避免已有任务和浏览器书签失效。
+- [现有工作区](../../../apps/web-legacy/src/app/world.ts)按地址加载整页，全局页和小说页不一定已取得世界目录。建议将“始终显示当前世界”限定在已选择世界的空间。全局入口保留可用的返回上下文，直达设置或任务时不假定已选世界。世界无法读取时仍允许访问有效的已有小说或演绎。空间分组可先复用[既有深链](../../../apps/web-legacy/src/app/routes.ts)，避免已有任务和浏览器书签失效。
 - 返回上下文需区分数据根、窗口、世界、空间与对象。切换世界时隔离旧请求、草稿和工作台授权，后台已受理任务仍属于原世界。切换数据根还要服从[服务切换与释放](../../../packages/workbench/src/storage/workspace.ts)的忙碌限制。
-- [演绎详情](../../../apps/web/src/pages/world/story-run-detail/index.ts)只按标签定位，世界资料默认取当前交付。建议区分“查看当前世界”和“查看该章引用的版本”，并给目标场景提供稳定定位。资料目录不能凭分类名称推断关联关系，暂不承诺人物关系跳转或所有资料可编辑。
-- 原稿 §4.1 的“可恢复任务”超出[现有任务契约](../../../packages/contracts/src/index.ts)。当前聚合仅有运行、待处理、失败，停止的批次可从历史进入。若扩展，需由业务判断可否继续，同步[链接投影](../../../apps/server/src/tasks.ts)、[浏览器校验](../../../apps/web/src/api/tasks.ts)和任务页。最近编辑章节也不能用目录最后一章代替。
+- [演绎详情](../../../apps/web-legacy/src/pages/world/story-run-detail/index.ts)只按标签定位，世界资料默认取当前交付。建议区分“查看当前世界”和“查看该章引用的版本”，并给目标场景提供稳定定位。资料目录不能凭分类名称推断关联关系，暂不承诺人物关系跳转或所有资料可编辑。
+- 原稿 §4.1 的“可恢复任务”超出[现有任务契约](../../../packages/contracts/src/index.ts)。当前聚合仅有运行、待处理、失败，停止的批次可从历史进入。若扩展，需由业务判断可否继续，同步[链接投影](../../../apps/server/src/tasks.ts)、[浏览器校验](../../../apps/web-legacy/src/api/tasks.ts)和任务页。最近编辑章节也不能用目录最后一章代替。
 
 ## 七、架构边界、兼容与验收归属
 
@@ -153,7 +153,7 @@ flowchart TD
 
 沿用[项目架构](../../architecture.md#工作区依赖)。Web 维护可见页面、局部草稿和动作反馈，Contracts 只承载跨应用类型，Server 校验协议与来源，Workbench 绑定可信工作区并协调任务，小说和故事业务包分别持有存储、锁定与恢复规则。工作台控制服务负责指定窗口和控制权。助手不得直接读取本机凭据或取得目录写权限，人工发布和交付确认仍走可信入口。
 
-[终端](../../../apps/cli/src/novel-workbench-cli.ts)和[内部小说操作 Agent](../../../packages/agents/src/writing/novel-operator/tools/)共享绑定后的小说操作，不能用它们替代外部工作台控制。HTTP 与未来 MCP 必须遵守同一写入协调、版本和权限规则。现有进程内任务表无法约束多个独立写进程，继续遵守[单目录写入约束](../../../apps/web/README.md#章节创作)。产品原稿中的独立运行和首版不内建聊天符合总计划。
+[终端](../../../apps/cli/src/novel-workbench-cli.ts)和[内部小说操作 Agent](../../../packages/agents/src/writing/novel-operator/tools/)共享绑定后的小说操作，不能用它们替代外部工作台控制。HTTP 与未来 MCP 必须遵守同一写入协调、版本和权限规则。现有进程内任务表无法约束多个独立写进程，继续遵守[单目录写入约束](../../../apps/web-legacy/README.md#章节创作)。产品原稿中的独立运行和首版不内建聊天符合总计划。
 
 ### 兼容风险与建议处置
 

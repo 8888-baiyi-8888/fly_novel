@@ -461,4 +461,4 @@ flowchart TD
 
 这些是页面及功能入口数量，不意味着每个功能都必须对应独立路由。
 
-这套结构可以直接作为 Codex 设计 `apps/web/` 的前端页面架构依据。
+本页仅供旧版布局核对，新版以[工作台产品设计](../../../plans/web-workbench-product-design.md)为准。

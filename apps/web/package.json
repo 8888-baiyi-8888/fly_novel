@@ -4,9 +4,26 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "tsc -p tsconfig.json && node copy-assets.mjs"
+    "build": "tsc -p tsconfig.check.json && vite build",
+    "lint": "eslint src && prettier --check src"
   },
   "dependencies": {
-    "@fly-novel/contracts": "workspace:*"
+    "@fly-novel/contracts": "workspace:*",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.60.0",
+    "@testing-library/dom": "^10.4.1",
+    "@testing-library/react": "^16.3.0",
+    "@types/react": "^19.2.0",
+    "@types/react-dom": "^19.2.0",
+    "@typescript-eslint/parser": "^8.60.0",
+    "eslint": "^10.0.0",
+    "jsdom": "^31.0.0",
+    "prettier": "^3.8.0",
+    "typescript": "~6.0.0",
+    "vite": "^8.0.0",
+    "vitest": "^5.0.0"
   }
 }

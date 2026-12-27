@@ -1,12 +1,18 @@
 {
-  "extends": "./tsconfig.json",
   "compilerOptions": {
+    "strict": true,
+    "noImplicitAny": true,
     "noEmit": true,
-    "rootDir": "../..",
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "jsx": "react-jsx",
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "types": ["vite/client"],
     "paths": {
-      "@fly-novel/contracts": [
-        "../../packages/contracts/src/index.ts"
-      ]
+      "@fly-novel/contracts": ["../../packages/contracts/src/index.ts"],
+      "@/*": ["./src/*"]
     }
-  }
+  },
+  "include": ["src/**/*.ts", "src/**/*.tsx"]
 }

@@ -171,7 +171,7 @@ flowchart TD
 
 ### 3.3 章节创作如何经过这些边界
 
-1. 浏览器沿用 [批次请求](../../apps/web/src/api/novel-batches.ts)，Server 在 [HTTP 入口](../../apps/server/src/world-api.ts) 校验来源、业务 ID 和输入。CLI 继续由可信调用方指定工作区。工作台核对绑定、写权限和当前操作。
+1. 浏览器沿用 [批次请求](../../apps/web-legacy/src/api/novel-batches.ts)，Server 在 [HTTP 入口](../../apps/server/src/world-api.ts) 校验来源、业务 ID 和输入。CLI 继续由可信调用方指定工作区。工作台核对绑定、写权限和当前操作。
 2. [批次服务](../../packages/workbench/src/novel/novels/batches.ts) 与终端调用同一套小说操作。准备、确认、推进和超时补选仍由[章节流程](../../packages/novel-writing/src/create-chapters.ts)判断。工作台组合写作与评估回调，Agents 通过 Harness 运行，稿件发布仍由原章节存储完成。
 3. 用户停止时沿现有取消信号结束当前执行，页面关闭只结束查询。重开时按批次 ID、确认记录和已发布目录恢复，任务中心重算展示。手动保存按原摘要检查冲突，重新送评只接受对应版本的结果。
 
@@ -306,7 +306,7 @@ packages/agents/src/story/scene-director/
 
 | 原位置 | 目标位置与保留项 |
 | --- | --- |
-| `clients/web/` | `apps/web/`，保持 HTML、CSS、路由、最近访问、API 校验、页面结构和静态文件名。更新 [copy-assets.mjs](../../apps/web/copy-assets.mjs) 与服务端白名单的对应关系 |
+| `clients/web/` | `apps/web/`，保持 HTML、CSS、路由、最近访问、API 校验、页面结构和静态文件名。更新 [copy-assets.mjs](../../apps/web-legacy/copy-assets.mjs) 与服务端白名单的对应关系 |
 | `src/app/web/{index,config,world-api}.ts` | `apps/server/src/`，保留本机监听、启动参数、配置文件相对路径、Host 与同源校验、请求体限制、错误映射、静态资源和工作区切换。设置页继续调用 Config 和现有模型供应商注册表 |
 | `src/app/{novel-workbench-cli,credentials-cli,init-encryption-key}.ts` | `apps/cli/src/`，保留原命令参数、退出状态、交互输入和中断处理。凭据与密钥命令独立启动，不隐式打开小说或初始化模型 |
 | `src/app/{agent_harness,world-initialization-debug,world-initialization-files-debug}.ts` | `apps/cli/src/debug/`，保留三个调试入口和工具观察能力，按现有脚本显式启动 |
@@ -323,7 +323,7 @@ packages/agents/src/story/scene-director/
 1. 在 [pnpm 工作区](../../pnpm-workspace.yaml)分批登记 `apps/*`、`packages/*`、`examples`、`packages/harness/plugins/*`、`packages/harness/plugins/*/*`、`packages/agents/plugins/*`、`packages/agents/prompts/*`。只匹配已有清单，移走一组就删除旧登记，清除失效的 `src/harness`。保留 `allowBuilds` 中的 `better-sqlite3` 和 `koffi`。
 2. 按直接使用者分配根依赖与开发依赖，工作区引用使用 `workspace:*`，在同一提交更新 [锁文件](../../pnpm-lock.yaml) 并以冻结安装复验。检查实际导入、类型扩展、动态加载和测试依赖。例如 [Session 清单](../../packages/harness/plugins/session/package.json) 仅声明 LLM，[会话实现](../../packages/harness/plugins/session/session.ts) 使用 Util，[插件](../../packages/harness/plugins/session/plugin.ts) 引用 Cordis 类型，迁移时补齐对应声明。根项目只保留工程和根级检查所需依赖。
 3. 保留 CommonJS、NodeNext、ES2022、严格类型和 Cordis 动态加载。用 [根 tsconfig](../../tsconfig.json) 做免构建的源码及测试检查，移除单一 `rootDir: src` 限制，源码映射只指向显式公开入口。子包构建清空源码映射，收窄 `include` 到自身源码，生成本包 `dist/` 和声明。父包不编译插件、测试或其他包。检查 [Agents 构建配置](../../packages/agents/tsconfig.build.json) 等所有相对 `extends`、`paths` 和排除项。
-4. 保留 [浏览器配置](../../apps/web/tsconfig.json) 的 ES2022 模块、Bundler、DOM 和 `types: []`。Contracts 使用平台无关类型，类型检查可解析源码，构建时先生成声明。Web 用 `import type` 消除运行时包引用，浏览器构建中不得出现 Node 内置模块、凭据实现或无法解析的裸包导入。
+4. 保留 [浏览器配置](../../apps/web-legacy/tsconfig.json) 的 ES2022 模块、Bundler、DOM 和 `types: []`。Contracts 使用平台无关类型，类型检查可解析源码，构建时先生成声明。Web 用 `import type` 消除运行时包引用，浏览器构建中不得出现 Node 内置模块、凭据实现或无法解析的裸包导入。
 5. 保持根命令和参数透传。调整 `build:packages` 只构建库及插件，`build` 再按依赖构建 Node 应用及样例，`build:web` 单独生成 `apps/web/dist/`。禁止根递归调用自身或 Web 混入 Node 编译。切换期间基点的 `tsconfig.build.json` 只负责剩余旧代码，最后一个调用方迁出后再移除。清理只针对明确归属的生成目录。
 6. `web` 从根目录启动 `apps/server` 的正式产物，静态目录按服务产物位置解析。所有 CLI、样例和调试脚本也从仓库根调用对应产物，保持原工作目录。同步 `credentials`、`init-encryption-key`、`novel-workbench`、`agent-harness-debug`、`world-initialization-debug`、`world-initialization-files-debug`、`writer-agent-example`、`world-initialization-full-example` 及所有 `test:*`。根清单中同名重复的 `world-initialization-files-debug` 只保留一条等效定义。
 7. 在 `scripts/` 增加小型依赖检查，接入根检查入口。按最近的包清单判定归属，核对显式导出、直接依赖、跨包相对导入、循环和禁止方向，包含类型导入、再导出以及字面量动态加载。对嵌套插件单独判定。用反向导入、内部路径、缺失声明和循环样例验证拒绝路径。迁移中只对已迁移范围强制执行，收尾覆盖全部源码，测试依赖单独核查。

@@ -57,11 +57,11 @@
 
 | 范围 | 可复用的现有能力 | 需调整或新增的能力 |
 | --- | --- | --- |
-| 第二阶段页面与世界 | [工作区入口](../../../apps/web/src/app/world.ts)、[路由](../../../apps/web/src/app/routes.ts)及[星图、资料和交付流程](../../../apps/web/README.md) | 保留深链、原有候选审阅与交付确认。补分空间返回、草稿与焦点保护。任意资料工作副本编辑不能直接当作正式发布 |
-| 2.5 手动专项 | [世界接口](../../../apps/server/src/world-api.ts)、[小说读写](../../../packages/workbench/src/novel/novels/index.ts)、[稿件操作](../../../apps/server/src/novel-action.ts)已有创建、改稿版本核对和送评基础 | 世界创建仍要求构想，[受管小说](../../../packages/workbench/src/novel/novels/types.ts)和[浏览器解析](../../../apps/web/src/api/novels.ts)依赖来源。拆开手动与 AI 校验，新增无来源工作区、资料维护与新章写入，按确认稿第 8 节验收 |
-| 2.5 真实创作与 2.6 模拟操作 | [批次请求](../../../apps/web/src/api/novel-batches.ts)支持准备、查询和推进，[批次业务](../../../packages/novel-writing/src/create-chapters.ts)有截止时间和选择记录 | 现行一次确认、到期拒绝改选与目标有差距。分别验证真实一章结果与模拟指令、草稿保护、交接和异常回执。不得照搬原型定时器、浏览器存储或直接操作控件的脚本 |
+| 第二阶段页面与世界 | [工作区入口](../../../apps/web-legacy/src/app/world.ts)、[路由](../../../apps/web-legacy/src/app/routes.ts)及[星图、资料和交付流程](../../../apps/web/README.md) | 保留深链、原有候选审阅与交付确认。补分空间返回、草稿与焦点保护。任意资料工作副本编辑不能直接当作正式发布 |
+| 2.5 手动专项 | [世界接口](../../../apps/server/src/world-api.ts)、[小说读写](../../../packages/workbench/src/novel/novels/index.ts)、[稿件操作](../../../apps/server/src/novel-action.ts)已有创建、改稿版本核对和送评基础 | 世界创建仍要求构想，[受管小说](../../../packages/workbench/src/novel/novels/types.ts)和[浏览器解析](../../../apps/web-legacy/src/api/novels.ts)依赖来源。拆开手动与 AI 校验，新增无来源工作区、资料维护与新章写入，按确认稿第 8 节验收 |
+| 2.5 真实创作与 2.6 模拟操作 | [批次请求](../../../apps/web-legacy/src/api/novel-batches.ts)支持准备、查询和推进，[批次业务](../../../packages/novel-writing/src/create-chapters.ts)有截止时间和选择记录 | 现行一次确认、到期拒绝改选与目标有差距。分别验证真实一章结果与模拟指令、草稿保护、交接和异常回执。不得照搬原型定时器、浏览器存储或直接操作控件的脚本 |
 | 第三至第五阶段 | [工作台批次协调](../../../packages/workbench/src/novel/novels/batches.ts)和[任务索引](../../../packages/workbench/src/tasks.ts)可提供业务状态 | 第三阶段验证授权、目标绑定、持久锁定、计时与并发裁决。第四阶段验证 MCP 工具，第五阶段独立 DSH 联调。均非本次原型缺陷 |
-| 第六阶段及多来源专项 | [演绎详情](../../../apps/web/src/pages/world/story-run-detail/index.ts)和[故事证据检查](../../../packages/story-workflow/src/story-workflow-manager/story-evidence.ts)提供回看与核对基础 | 原实例恢复不能代替历史派生。第六阶段验恢复证据与分支隔离。多来源按依赖另验来源版本、逐章授权、工具读取与历史追溯，不阻塞前五阶段 |
+| 第六阶段及多来源专项 | [演绎详情](../../../apps/web-legacy/src/pages/world/story-run-detail/index.ts)和[故事证据检查](../../../packages/story-workflow/src/story-workflow-manager/story-evidence.ts)提供回看与核对基础 | 原实例恢复不能代替历史派生。第六阶段验恢复证据与分支隔离。多来源按依赖另验来源版本、逐章授权、工具读取与历史追溯，不阻塞前五阶段 |
 
 建议保留当前原型作为视觉参考，待确认 R1～R4 的处置并完成复验后再结束 2.3。R5～R6 可列入后续核对清单。本次未修改原型，未作技术选型。
 

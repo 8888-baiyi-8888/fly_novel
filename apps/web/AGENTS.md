@@ -2,21 +2,16 @@
 
 ## 仓库结构
 
-- [`README.md`](README.md) 说明浏览器端职责和应用接入边界。
-- `index.html` 承载平台布局和首页入口。
-- `workspace.html` 承载世界工作区及其页面入口。
-- `tsconfig.json` 单独编译浏览器 TypeScript。
-- `tsconfig.check.json` 在没有已有产物时按源码解析共享类型。
-- `copy-assets.mjs` 将 HTML 和静态资源复制到浏览器构建输出。
-- `src/` 按启动入口、HTTP API 和页面分组维护浏览器代码。
-
-浏览器端源码采用独立编译配置。小说写作、工作区文件操作和模型凭据由 Node.js 应用层管理。
-
-只通过 `import type` 使用 `@fly-novel/contracts` 的共享响应。保留 HTTP 响应校验和页面专属类型。
+- [README.md](README.md) 说明新版构建和验证。
+- [src](src/AGENTS.md) 维护新版浏览器源码。
+- `index.html` 是新版入口。
+- `vite.config.mjs` 控制独立构建与资源清单。
+- `tsconfig.json` 与 `tsconfig.check.json` 维护浏览器类型与别名。
+- `eslint.config.mjs` 检查浏览器源码。
 
 ## 新版执行规则
 
-本节仅适用于未来新版。迁移时将本节留在新版 `apps/web/AGENTS.md`，不随旧版迁走。目录归属、拆分独立包的条件与旧版维护范围见[新版 Web 代码归属与隔离](../../docs/architecture.md#新版-web-代码归属与隔离)。
+目录归属、拆分独立包的条件与旧版维护范围见[新版 Web 代码归属与隔离](../../docs/architecture.md#新版-web-代码归属与隔离)。
 
 - 页面负责组装。星图和编辑器各自提供独立公开接口，通过显式输入接收数据，通过事件回调通知调用方，不依赖具体页面或全局路由。外部调用方只从公开入口导入，禁止深导入。测试就近放在各模块的 `tests/` 下。
 - 禁止跨版引用、别名绕行或照搬旧页面与原型实现。确需复用的纯函数经评审后方可提取。按新版需求验证深链与业务行为，不以旧页面或旧测试为验收标准。

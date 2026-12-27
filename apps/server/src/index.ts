@@ -85,14 +85,14 @@ async function main() {
     if (activeRequests) throw new StorageError('当前工作区正在读写或运行任务，请稍后再试。')
     await services.change(path, action)
   }
-  const dist = resolve(__dirname, '../../web/dist')
+  const dist = resolve(__dirname, '../../web-legacy/dist')
   const files = new Map<string, { body: Buffer; contentType: string }>()
   try {
     for (const [route, [file, contentType]] of assets) {
       files.set(route, { body: await readFile(resolve(dist, file)), contentType })
     }
   } catch (cause) {
-    throw new Error('无法读取浏览器构建产物，请先运行 pnpm run build:web', { cause })
+    throw new Error('无法读取浏览器构建产物，请先运行 pnpm run build:web-legacy', { cause })
   }
   const host = '127.0.0.1'
   const server = createServer((request, response) => {

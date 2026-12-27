@@ -20,7 +20,7 @@ pnpm install
 
 ```powershell
 pnpm run build
-pnpm run build:web
+pnpm run build:web-legacy
 pnpm run web
 ```
 
@@ -28,13 +28,13 @@ pnpm run web
 
 ![Fly Novel 启动后的宇宙星图首页，已载入青河谷和春风崖](docs/imgs/homepage.webp)
 
-要打开通过本机配置登记的世界或小说，请用以下命令启动。配置文件的写法见 [Web 工作台说明](apps/web/README.md#绑定已有世界)。
+要打开通过本机配置登记的世界或小说，请用以下命令启动。配置文件的写法见 [Web 工作台说明](apps/web-legacy/README.md#绑定已有世界)。
 
 ```powershell
 pnpm run web --config .fly-novel/web.local.json
 ```
 
-在 Web 的「设置 → 数据存储」可以查看和更改当前数据根目录。干净安装默认使用系统「文档」目录下的 `fly-novel`。如果仓库已有旧版受管数据，应用会继续读取原来的 `data/`，直到你确认迁移。详见[数据根目录说明](apps/web/README.md#数据根目录)。
+在 Web 的「设置 → 数据存储」可以查看和更改当前数据根目录。干净安装默认使用系统「文档」目录下的 `fly-novel`。如果仓库已有旧版受管数据，应用会继续读取原来的 `data/`，直到你确认迁移。详见[数据根目录说明](apps/web-legacy/README.md#数据根目录)。
 
 ## 3. 配置模型（按需）
 
@@ -56,7 +56,7 @@ pnpm run web --config .fly-novel/web.local.json
 Fly Novel 将保持独立运行，支持**人工操作、AI 自主操作和人机协同操作**。用户可以直接操作可视化工作台，也可以用自然语言指挥 DeepSeek Harness（DSH）、Codex 等外部 Agent，实时查看页面变化和任务进度，随时暂停或接管。
 
 1. 在第一阶段架构分工基础上，按[工作台产品设计](docs/plans/web-workbench-product-design.md)打通从空白世界开始的手动创作，并用模拟指令验证人机交接。
-2. 以已有的[章节创作](apps/web/README.md#章节创作)为例，依次验证工作台交互、统一业务操作、Fly Novel MCP Server 和 DSH 小说创作模式插件。用户接管并修改内容后，Agent 应能根据最新状态继续创作。
+2. 以已有的[章节创作](apps/web-legacy/README.md#章节创作)为例，依次验证工作台交互、统一业务操作、Fly Novel MCP Server 和 DSH 小说创作模式插件。用户接管并修改内容后，Agent 应能根据最新状态继续创作。
 3. 人机协同验证通过后，重新开发故事演绎模块，逐项优化各业务模块，再扩展到更多外部 Agent 并完善产品体验。
 
 详见[八阶段开发计划与目标架构](docs/development-plan.md)。

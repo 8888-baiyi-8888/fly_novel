@@ -43,6 +43,7 @@ export function checkCycles(graph) {
 
 // 独立插件与其宿主分别判定。业务模块只能使用资料包，不能加载 Agents。
 function layer(dir) {
+  if (dir === 'apps/web-legacy') return 'web'
   if (dir.startsWith('packages/harness/plugins/')) return 'plugin'
   if (dir.startsWith('packages/agents/plugins/')) return 'material'
   if (dir.startsWith('packages/agents/prompts/')) return 'prompt'
@@ -142,13 +143,15 @@ if (import.meta.main) {
   const api = new API()
   try {
     const packages = workspace()
-    const projects = api.updateSnapshot({ openProjects: [resolve('tsconfig.json'), resolve('apps/web/tsconfig.check.json')] }).getProjects()
+    const projects = api.updateSnapshot({ openProjects: [resolve('tsconfig.json'), resolve('apps/web/tsconfig.check.json'), resolve('apps/web-legacy/tsconfig.check.json')] }).getProjects()
     const files = new Map()
     for (const file of sources()) {
-      if (!/^(packages|apps|examples)\//.test(file) || !file.endsWith('.ts')) continue
+      if (!/^(packages|apps|examples)\//.test(file) || !/\.tsx?$/.test(file)) continue
       const source = projects.map(project => project.program.getSourceFile(resolve(file))).find(Boolean)
       if (!source) throw new Error('未纳入类型检查 ' + file)
-      files.set(file, imports(source))
+      files.set(file, imports(source).map(spec =>
+        file.startsWith('apps/web/') && spec.startsWith('@/')
+          ? './' + path.relative(path.dirname(file), 'apps/web/src/' + spec.slice(2)) : spec))
     }
     checkDependencies(packages, files)
     console.log('已检查工作区源码及测试', files.size)

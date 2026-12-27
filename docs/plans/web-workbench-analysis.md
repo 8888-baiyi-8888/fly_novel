@@ -21,8 +21,8 @@
 
 | 层次 | 当前实现 | 维护边界 |
 | --- | --- | --- |
-| 工程与构建 | Node.js 24、pnpm 12.4.1 工作区。Web 使用严格 TypeScript、ES2022、DOM 和原生 ES 模块。 | [根脚本](../../package.json)单独检查和构建 Web。[浏览器编译配置](../../apps/web/tsconfig.json)中的 Bundler 是模块解析方式，实际由 `tsc` 输出 JS，[复制脚本](../../apps/web/copy-assets.mjs)复制两份 HTML 和五份 CSS。 |
-| 浏览器 | 原生 DOM、Canvas 2D、CSS、Fetch、AbortController、localStorage。没有前端框架、客户端路由库或统一状态库。 | [Web 清单](../../apps/web/package.json)只依赖 Contracts。浏览器仅导入类型，不装配业务包、模型或文件系统。 |
+| 工程与构建 | Node.js 24、pnpm 12.4.1 工作区。Web 使用严格 TypeScript、ES2022、DOM 和原生 ES 模块。 | [根脚本](../../package.json)单独检查和构建 Web。[浏览器编译配置](../../apps/web-legacy/tsconfig.json)中的 Bundler 是模块解析方式，实际由 `tsc` 输出 JS，[复制脚本](../../apps/web-legacy/copy-assets.mjs)复制两份 HTML 和五份 CSS。 |
+| 浏览器 | 原生 DOM、Canvas 2D、CSS、Fetch、AbortController、localStorage。没有前端框架、客户端路由库或统一状态库。 | [Web 清单](../../apps/web-legacy/package.json)只依赖 Contracts。浏览器仅导入类型，不装配业务包、模型或文件系统。 |
 | 本机服务 | [Node HTTP 入口](../../apps/server/src/index.ts)监听回环地址，启动时载入白名单资源，为深链返回工作区 HTML。 | 校验 Host。[HTTP 适配](../../apps/server/src/world-api.ts)检查写入来源、JSON、请求大小、Zod 输入与资源归属。设置写入要求同源 Origin，业务写入在提供 Origin 时核对。 |
 | 工作台与业务 | [Workbench](../../packages/workbench/README.md)绑定可信目录、管理运行任务和服务切换。世界初始化、故事演绎、小说写作分别维护业务记录。 | [系统架构](../architecture.md#工作区依赖)约束包依赖。内部 Agents 和 Harness 负责模型执行与会话，业务恢复依赖保存的记录。 |
 
@@ -44,10 +44,10 @@ flowchart LR
 
 ### 组件和代码组织
 
-按 [Web 源码](../../apps/web/src/)统计，共 36 个 TypeScript 文件。`app/` 有 4 个，负责启动、导航、地址生成和最近访问。`api/` 有 9 个，负责请求、类型、校验和部分状态文案。`pages/` 有 23 个，包含 22 个页面目录的入口和设置页的模型凭据子模块。
+按 [Web 源码](../../apps/web-legacy/src/)统计，共 36 个 TypeScript 文件。`app/` 有 4 个，负责启动、导航、地址生成和最近访问。`api/` 有 9 个，负责请求、类型、校验和部分状态文案。`pages/` 有 23 个，包含 22 个页面目录的入口和设置页的模型凭据子模块。
 
-- [首页入口](../../apps/web/src/app/index.ts)挂载星图。[工作区入口](../../apps/web/src/app/world.ts)静态导入各页，匹配当前地址，装配导航和初始数据，再调用对应的 `mount…` 函数。正文、批次等子页通常先读小说详情，再取专属数据。
-- 页面函数用 `createElement`、`textContent`、事件监听和 `replaceChildren` 生成界面。复用集中在[链接与章号](../../apps/web/src/app/routes.ts)、[快照阅读](../../apps/web/src/pages/world/delivery-detail/index.ts)、API 和样式。初始化、交付审阅共用快照展示，设置页组合两个独立区域。
+- [首页入口](../../apps/web-legacy/src/app/index.ts)挂载星图。[工作区入口](../../apps/web-legacy/src/app/world.ts)静态导入各页，匹配当前地址，装配导航和初始数据，再调用对应的 `mount…` 函数。正文、批次等子页通常先读小说详情，再取专属数据。
+- 页面函数用 `createElement`、`textContent`、事件监听和 `replaceChildren` 生成界面。复用集中在[链接与章号](../../apps/web-legacy/src/app/routes.ts)、[快照阅读](../../apps/web-legacy/src/pages/world/delivery-detail/index.ts)、API 和样式。初始化、交付审阅共用快照展示，设置页组合两个独立区域。
 - 星图独立加载样式。工作区共同加载世界、小说、任务和设置样式，复用表单、列表与操作区的类名。世界资料和正文已有窄屏规则，星图支持减少动态效果的系统偏好。
 
 ## 三、现有页面结构与功能清单
@@ -71,46 +71,46 @@ flowchart TD
     Novel --> Reading["章节目录、正文与编辑、同章评估"]
 ```
 
-下表用 `W` 代表 `/worlds/:worldId`，用 `N` 代表 `W/novels/:novelId`。冒号表示业务标识占位符。`new` 是固定路径段。页面地址以[浏览器分发](../../apps/web/src/app/world.ts)、[服务端深链匹配](../../apps/server/src/index.ts)和两个 HTML 入口为准。
+下表用 `W` 代表 `/worlds/:worldId`，用 `N` 代表 `W/novels/:novelId`。冒号表示业务标识占位符。`new` 是固定路径段。页面地址以[浏览器分发](../../apps/web-legacy/src/app/world.ts)、[服务端深链匹配](../../apps/server/src/index.ts)和两个 HTML 入口为准。
 
 ### 平台与全局
 
 | 页面 | 地址 | 已有功能与限制 |
 | --- | --- | --- |
-| [宇宙星图](../../apps/web/src/pages/platform/world-list/index.ts) | `/` | 世界星点、悬停简介、名称或 ID 搜索高亮、回车选中、侧栏、重置、最近访问、任务摘要、空态与分来源重试。`?world=` 可预选。用户按钮仅提示未接入，侧栏最近活动、演绎和小说统计为占位。 |
-| [创建世界](../../apps/web/src/pages/world/initialization/index.ts) | `/create-world` | 填写名称和构想，创建受管工作区，成功返回星图并选中新世界。生成第一版需另行发起。 |
-| [任务中心](../../apps/web/src/pages/platform/tasks/index.ts) | `/tasks` | 按运行中、待处理、失败分组，显示来源问题、刷新并跳回原业务页。没有集中执行或完整历史列表。 |
-| [设置](../../apps/web/src/pages/platform/settings/index.ts) | `/settings` | 检查目标目录，确认迁移或打开已有根目录。显式目录启动会限制更改。[模型凭据](../../apps/web/src/pages/platform/settings/model-credentials.ts)支持添加、编辑、确认删除。可配置 DeepSeek 和 Qwen，现有 Web 创作流程使用 DeepSeek。 |
+| [宇宙星图](../../apps/web-legacy/src/pages/platform/world-list/index.ts) | `/` | 世界星点、悬停简介、名称或 ID 搜索高亮、回车选中、侧栏、重置、最近访问、任务摘要、空态与分来源重试。`?world=` 可预选。用户按钮仅提示未接入，侧栏最近活动、演绎和小说统计为占位。 |
+| [创建世界](../../apps/web-legacy/src/pages/world/initialization/index.ts) | `/create-world` | 填写名称和构想，创建受管工作区，成功返回星图并选中新世界。生成第一版需另行发起。 |
+| [任务中心](../../apps/web-legacy/src/pages/platform/tasks/index.ts) | `/tasks` | 按运行中、待处理、失败分组，显示来源问题、刷新并跳回原业务页。没有集中执行或完整历史列表。 |
+| [设置](../../apps/web-legacy/src/pages/platform/settings/index.ts) | `/settings` | 检查目标目录，确认迁移或打开已有根目录。显式目录启动会限制更改。[模型凭据](../../apps/web-legacy/src/pages/platform/settings/model-credentials.ts)支持添加、编辑、确认删除。可配置 DeepSeek 和 Qwen，现有 Web 创作流程使用 DeepSeek。 |
 
 ### 世界工作区
 
 | 页面 | 地址 | 已有功能与限制 |
 | --- | --- | --- |
-| [世界总览](../../apps/web/src/pages/world/overview/index.ts) | `W` | 名称、简介、分类数量、当前交付标识及各业务入口。`#delivery` 定位本页交付区域。 |
-| [世界初始化](../../apps/web/src/pages/world/initialization/index.ts) | `W/initialization` | 受管世界生成或续跑、查看记录、确认第一版、提出世界总览修改、检查影响、看差异、知悉未覆盖项、确认发布和准备交付。候选审阅在本页。 |
-| [交付审阅](../../apps/web/src/pages/world/delivery-review/index.ts) | `W/delivery-review` | 预览资料，逐项确认暂留候选及未覆盖范围，确认生成快照，成功后转交付列表。 |
-| [世界资料目录](../../apps/web/src/pages/world/resources/index.ts) | `W/resources` | 按 `?category=` 浏览当前交付中的人物、组织、地点、地图、关系、历史等[资料分类](../../packages/workbench/src/world/world-resources.ts)。 |
+| [世界总览](../../apps/web-legacy/src/pages/world/overview/index.ts) | `W` | 名称、简介、分类数量、当前交付标识及各业务入口。`#delivery` 定位本页交付区域。 |
+| [世界初始化](../../apps/web-legacy/src/pages/world/initialization/index.ts) | `W/initialization` | 受管世界生成或续跑、查看记录、确认第一版、提出世界总览修改、检查影响、看差异、知悉未覆盖项、确认发布和准备交付。候选审阅在本页。 |
+| [交付审阅](../../apps/web-legacy/src/pages/world/delivery-review/index.ts) | `W/delivery-review` | 预览资料，逐项确认暂留候选及未覆盖范围，确认生成快照，成功后转交付列表。 |
+| [世界资料目录](../../apps/web-legacy/src/pages/world/resources/index.ts) | `W/resources` | 按 `?category=` 浏览当前交付中的人物、组织、地点、地图、关系、历史等[资料分类](../../packages/workbench/src/world/world-resources.ts)。 |
 | 资料详情 | `W/resources/:resourceId` | 保留分类和列表，单独读取资料正文，有可读摘要或原始资料时展示，可返回所属分类。只读。 |
-| [世界交付](../../apps/web/src/pages/world/deliveries/index.ts) | `W/deliveries` | 列出版本标识、创建时间和资料数量。 |
-| [交付详情](../../apps/web/src/pages/world/delivery-detail/index.ts) | `W/deliveries/:deliveryId` | 折叠查看该版本各项原文，带版本新建演绎。没有跨版本差异比较。 |
-| [演绎列表](../../apps/web/src/pages/world/story-runs/index.ts) | `W/story-runs` | 名称、任务摘要、创建时间、状态、非运行时的完成数量、交付链接和新建入口。 |
-| [新建演绎](../../apps/web/src/pages/world/story-run-create/index.ts) | `W/story-runs/new` | 选择交付，可由 `?delivery=` 预选。填写名称、任务、已知事实和发展方向，保存并开始规划。 |
-| [演绎详情](../../apps/web/src/pages/world/story-run-detail/index.ts) | `W/story-runs/:runId` | 总览、故事规划、演绎过程、正式回报四个标签。查看故事树、场景、角色行动、结算、未决事项和回执。支持规划、分批推进、审阅安排、暂停与继续。 |
-| [小说管理](../../apps/web/src/pages/world/novels/index.ts) | `W/novels` | 列出受管与配置绑定的小说，显示书名、章数、创建或不可读状态，可进入创建页。 |
-| [创建小说](../../apps/web/src/pages/world/novel-create/index.ts) | `W/novels/new` | 选择交付与正式结算演绎的组合，支持 `?story=…&delivery=…` 预选。更换素材清除确认，提交后进入小说总览等待生成。 |
+| [世界交付](../../apps/web-legacy/src/pages/world/deliveries/index.ts) | `W/deliveries` | 列出版本标识、创建时间和资料数量。 |
+| [交付详情](../../apps/web-legacy/src/pages/world/delivery-detail/index.ts) | `W/deliveries/:deliveryId` | 折叠查看该版本各项原文，带版本新建演绎。没有跨版本差异比较。 |
+| [演绎列表](../../apps/web-legacy/src/pages/world/story-runs/index.ts) | `W/story-runs` | 名称、任务摘要、创建时间、状态、非运行时的完成数量、交付链接和新建入口。 |
+| [新建演绎](../../apps/web-legacy/src/pages/world/story-run-create/index.ts) | `W/story-runs/new` | 选择交付，可由 `?delivery=` 预选。填写名称、任务、已知事实和发展方向，保存并开始规划。 |
+| [演绎详情](../../apps/web-legacy/src/pages/world/story-run-detail/index.ts) | `W/story-runs/:runId` | 总览、故事规划、演绎过程、正式回报四个标签。查看故事树、场景、角色行动、结算、未决事项和回执。支持规划、分批推进、审阅安排、暂停与继续。 |
+| [小说管理](../../apps/web-legacy/src/pages/world/novels/index.ts) | `W/novels` | 列出受管与配置绑定的小说，显示书名、章数、创建或不可读状态，可进入创建页。 |
+| [创建小说](../../apps/web-legacy/src/pages/world/novel-create/index.ts) | `W/novels/new` | 选择交付与正式结算演绎的组合，支持 `?story=…&delivery=…` 预选。更换素材清除确认，提交后进入小说总览等待生成。 |
 
 ### 小说工作区
 
 | 页面 | 地址 | 已有功能与限制 |
 | --- | --- | --- |
-| [小说总览](../../apps/web/src/pages/novel/overview/index.ts) | `N` | 创建进度、受管创建重试、书名、简介、章数、最后一章及其他小说功能入口。 |
-| [素材绑定](../../apps/web/src/pages/novel/material-binding/index.ts) | `N/materials` | 查看目录管理方式、只读交付和结算来源。提供交付链接，有演绎 ID 时可回看演绎。没有重新绑定操作。 |
-| [章节创作](../../apps/web/src/pages/novel/writing/index.ts) | `N/writing` | 设置正整数章数，默认 1，准备或取消候选，查看已准备批次。需要小说已创建且可写。 |
-| [创作批次](../../apps/web/src/pages/novel/batch-history/index.ts) | `N/batches` | 按时间查看批次、状态与已保存章数，打开原批次，可写时可新建。 |
-| [批次详情](../../apps/web/src/pages/novel/batch-detail/index.ts) | `N/batches/:batchId` | 主角多选、风格单选、期限、分别确认、开始或继续、停止、原因、已保存章节和评估链接。 |
-| [章节目录](../../apps/web/src/pages/novel/chapter-directory/index.ts) | `N/chapters` | 依阅读顺序显示章号、标题、正文和已有报告链接。没有分卷管理或新建空白章。 |
-| [正文阅读与编辑](../../apps/web/src/pages/novel/chapter-editor/index.ts) | `N/chapters/:chapterId` | 上下章、目录、稿件版本、行号定位，可写时在本页编辑正文、保存或放弃，有离页提醒。标题和章序保持原值。 |
-| [同章评估](../../apps/web/src/pages/novel/chapter-evaluation/index.ts) | `N/chapters/:chapterId/evaluation` | 展示版本关系、原始报告和有效问题行。可写时能送评已保存稿件、停止或重评。没有历史报告选择器。 |
+| [小说总览](../../apps/web-legacy/src/pages/novel/overview/index.ts) | `N` | 创建进度、受管创建重试、书名、简介、章数、最后一章及其他小说功能入口。 |
+| [素材绑定](../../apps/web-legacy/src/pages/novel/material-binding/index.ts) | `N/materials` | 查看目录管理方式、只读交付和结算来源。提供交付链接，有演绎 ID 时可回看演绎。没有重新绑定操作。 |
+| [章节创作](../../apps/web-legacy/src/pages/novel/writing/index.ts) | `N/writing` | 设置正整数章数，默认 1，准备或取消候选，查看已准备批次。需要小说已创建且可写。 |
+| [创作批次](../../apps/web-legacy/src/pages/novel/batch-history/index.ts) | `N/batches` | 按时间查看批次、状态与已保存章数，打开原批次，可写时可新建。 |
+| [批次详情](../../apps/web-legacy/src/pages/novel/batch-detail/index.ts) | `N/batches/:batchId` | 主角多选、风格单选、期限、分别确认、开始或继续、停止、原因、已保存章节和评估链接。 |
+| [章节目录](../../apps/web-legacy/src/pages/novel/chapter-directory/index.ts) | `N/chapters` | 依阅读顺序显示章号、标题、正文和已有报告链接。没有分卷管理或新建空白章。 |
+| [正文阅读与编辑](../../apps/web-legacy/src/pages/novel/chapter-editor/index.ts) | `N/chapters/:chapterId` | 上下章、目录、稿件版本、行号定位，可写时在本页编辑正文、保存或放弃，有离页提醒。标题和章序保持原值。 |
+| [同章评估](../../apps/web-legacy/src/pages/novel/chapter-evaluation/index.ts) | `N/chapters/:chapterId/evaluation` | 展示版本关系、原始报告和有效问题行。可写时能送评已保存稿件、停止或重评。没有历史报告选择器。 |
 
 ## 四、现有跳转关系与主要操作流程
 
@@ -177,7 +177,7 @@ flowchart TD
 
 “逐章写作、评估和保存”和“保留已保存章节”是批次详情对应的后台过程及结果。其余节点表示页面。以下按[批次业务规则](../../packages/novel-writing/src/create-chapters.ts)和[Web 批次服务](../../packages/workbench/src/novel/novels/batches.ts)还原一次创作。
 
-1. **准备。** Web 创建的小说可写，外部登记小说默认只读，可通过[本机绑定](../../apps/web/README.md#章节创作)明确授权。已创建小说需要结算素材和交付中的角色候选。系统按交付顺序收集角色，用结算素材及可用前文生成风格。网页提交章数，素材范围由业务流程确定。
+1. **准备。** Web 创建的小说可写，外部登记小说默认只读，可通过[本机绑定](../../apps/web-legacy/README.md#章节创作)明确授权。已创建小说需要结算素材和交付中的角色候选。系统按交付顺序收集角色，用结算素材及可用前文生成风格。网页提交章数，素材范围由业务流程确定。
 2. **找到新批次。** 准备请求返回 202，创作页重读批次集合，结合本页请求和上次批次 ID 判断新结果。本页发起并识别到新 ID 时自动跳转。重新打开页面可通过已准备批次链接或历史记录进入，不能依赖页面内的请求变量恢复。
 3. **确认。** 候选齐备时确定截止时间，当前 Web 沿用默认 5 分钟。主角和风格可分别提交，已确认项固定。期限内缺项不能推进。到期后需要主动继续，服务端只为缺项取各自首项。倒计时结束不会自行开写。
 4. **推进。** 每章通过写作和对应稿件的评估后单独保存，再推进下一章。批次页显示已保存数和章链接。停止或失败后可打开已保存章节，从原批次继续剩余章数。恢复粒度是已登记的章节，未提交的半章没有可恢复编辑入口。
@@ -191,11 +191,11 @@ flowchart TD
 | --- | --- | --- |
 | 当前对象和视图 | URL 路径、查询参数、锚点。主要通过链接或 `location.assign` 整页跳转。 | 刷新可重建业务对象。选星、编辑态、焦点和待提交选项没有统一的可恢复表示。 |
 | 未提交输入 | 控件值、FormData、页面闭包中的 `busy`、`sending`、`request` 等。 | 能限制本页重复操作。其他标签页、服务端和外部 Agent 无法据此获知草稿或谁在修改。 |
-| 最近访问 | [浏览器存储](../../apps/web/src/app/recent.ts)分别保留最多 3 个世界和 3 本小说，存储不可用时仍可浏览。 | 适合快捷导航，不能确定活跃工作台或控制者。 |
+| 最近访问 | [浏览器存储](../../apps/web-legacy/src/app/recent.ts)分别保留最多 3 个世界和 3 本小说，存储不可用时仍可浏览。 | 适合快捷导航，不能确定活跃工作台或控制者。 |
 | 运行中操作 | 工作台按世界、演绎、小说、目录或章节维护进程内任务与取消信号。 | 页面关闭后后台可以继续。进程重启会失去内存中的操作、准备状态和手动送评状态。 |
 | 已保存业务状态 | 交付与审阅证据、演绎记录、批次计划与选择、章节目录、稿件与报告。Web 另存批次推进失败或取消的结果。 | 可重读、复核和续写。不能还原当时屏幕上的未提交内容，内部模型 Session 不能替代业务记录。 |
 
-[浏览器 API](../../apps/web/src/api/index.ts)以 Fetch 和 JSON 为主。世界列表直接请求，其他业务大多经过 `readWorldApi`，按模块检查响应。错误通常转为带消息的 `Error`，调用方无法统一按状态码区分版本冲突、忙碌和其他失败。[Contracts](../../packages/contracts/src/index.ts)共享世界、资料、交付和任务响应类型，初始化、演绎、小说和批次仍有[浏览器专属类型](../../apps/web/src/api/types.ts)。多个写操作参数只约束为 `object`，具体动作由服务端校验。
+[浏览器 API](../../apps/web-legacy/src/api/index.ts)以 Fetch 和 JSON 为主。世界列表直接请求，其他业务大多经过 `readWorldApi`，按模块检查响应。错误通常转为带消息的 `Error`，调用方无法统一按状态码区分版本冲突、忙碌和其他失败。[Contracts](../../packages/contracts/src/index.ts)共享世界、资料、交付和任务响应类型，初始化、演绎、小说和批次仍有[浏览器专属类型](../../apps/web-legacy/src/api/types.ts)。多个写操作参数只约束为 `object`，具体动作由服务端校验。
 
 ### 哪些变化能在页面看见
 
@@ -203,7 +203,7 @@ flowchart TD
 | --- | --- | --- |
 | 星图 | 初次加载、从浏览器往返缓存恢复时读取任务摘要 | 数量和分组提示。停留首页不能持续发现新任务。 |
 | 任务中心 | 首次、手动刷新。存在运行中任务时约 5 秒后再查，页面隐藏或焦点在任务内容内时顺延。 | 显示运行、等待、失败及来源问题。空闲后不能自动发现其他入口新发起的任务。 |
-| 初始化与交付审阅 | [初始化观察](../../apps/web/src/api/initialization.ts)在运行中约每秒重读 | 初始化页显示主 Agent 进度文本，服务端保留最近 30 条消息。交付审阅显示处理状态。没有子 Agent 全部步骤的实时流。 |
+| 初始化与交付审阅 | [初始化观察](../../apps/web-legacy/src/api/initialization.ts)在运行中约每秒重读 | 初始化页显示主 Agent 进度文本，服务端保留最近 30 条消息。交付审阅显示处理状态。没有子 Agent 全部步骤的实时流。 |
 | 演绎详情 | 运行中约每秒重读 | 运行时服务端返回简要状态，页面沿用上次保存视图。直接在运行中打开可能只有摘要，完成后再取故事树和场景。 |
 | 小说总览、候选准备、批次详情 | 创建、准备或推进运行中约每秒重读，动作提交后重查 | 看见创建结果、批次 ID、已保存章数和链接。等待确认时的 250 毫秒定时器仅用服务端时间和本地经过时间刷新倒计时，不读取他人选择。 |
 | 章节评估 | 运行中约每秒重查章节，读取失败会安排重试 | 可以看到评估终态和报告。正文编辑页、目录、批次列表没有持续订阅。 |
@@ -235,7 +235,7 @@ flowchart LR
 
 ### 已有 HTTP 接口
 
-下表按业务归并[服务端路由](../../apps/server/src/world-api.ts)与[浏览器调用](../../apps/web/src/api/)。`AW` 表示 `/api/worlds/:worldId`，`AN` 表示 `AW/novels/:novelId`。地址为接口模式，页面与接口并非逐一对应。
+下表按业务归并[服务端路由](../../apps/server/src/world-api.ts)与[浏览器调用](../../apps/web-legacy/src/api/)。`AW` 表示 `/api/worlds/:worldId`，`AN` 表示 `AW/novels/:novelId`。地址为接口模式，页面与接口并非逐一对应。
 
 | 业务 | GET 读取 | POST 操作与页面覆盖 |
 | --- | --- | --- |
@@ -274,13 +274,13 @@ flowchart LR
 
 ### 最容易影响章节创作的三个场景
 
-1. **选了两项，只确认了一项。** [批次详情](../../apps/web/src/pages/novel/batch-detail/index.ts)每次提交成功后重新读取并重建两组控件。勾选主角和风格后先确认主角，未提交的风格会随旧控件移除。业务记录只含已确认主角，后续接管时无法重建用户刚才的意图。
+1. **选了两项，只确认了一项。** [批次详情](../../apps/web-legacy/src/pages/novel/batch-detail/index.ts)每次提交成功后重新读取并重建两组控件。勾选主角和风格后先确认主角，未提交的风格会随旧控件移除。业务记录只含已确认主角，后续接管时无法重建用户刚才的意图。
 2. **用户停在待确认页，另一个入口提交了选择。** 本页只更新倒计时。其他入口已确认的值可能要到下一次请求才可见。若继续提交旧选择，服务端会拒绝重复确认。若跨过期限，原有未提交的勾选也不会自动成为最终选择。
 3. **用户在生成中要求改选。** 现有停止动作终止本次推进，已经保存的章节和原有确认仍有效。从原批次继续会沿用已确认的主角和风格。即使换用响应式框架，仍需先决定确认后能否变更、对已完成章节如何处理。
 
 ### 工程上的额外成本
 
-- URL 由浏览器链接函数、浏览器分发规则、服务端深链规则、任务链接投影和[任务响应校验](../../apps/web/src/api/tasks.ts)共同维护。新增路径时只改一处可能导致点击可用但刷新失败，或任务列表因链接校验失败而无法显示。
+- URL 由浏览器链接函数、浏览器分发规则、服务端深链规则、任务链接投影和[任务响应校验](../../apps/web-legacy/src/api/tasks.ts)共同维护。新增路径时只改一处可能导致点击可用但刷新失败，或任务列表因链接校验失败而无法显示。
 - 页面各自处理轮询、按钮禁用、错误和局部重绘。批次详情每次刷新时还会枚举全部批次和尝试记录，长篇小说中存在重复读取成本。未做负载实测，不能据此判断已出现性能瓶颈。
 - [批次测试](../../apps/server/tests/web-chapter-batches.test.ts)、[改稿测试](../../apps/server/tests/web-chapter-edit.test.ts)和[任务测试](../../apps/server/tests/web-tasks.test.ts)可作为业务回归依据。Web 源码下未见浏览器交互测试，现有服务测试无法证明焦点、未提交选择、整页跳转与接管过程正确。
 

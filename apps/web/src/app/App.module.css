@@ -1,0 +1,21 @@
+:global(body) {
+  margin: 0;
+  color: #edf4ff;
+  background: #080f20;
+  font-family: system-ui, sans-serif;
+}
+
+.panel {
+  max-width: 36rem;
+  margin: 20vh auto;
+  padding: 2rem;
+  border-left: 2px solid #85c9fa;
+}
+
+.panel p {
+  color: #b6c9df;
+}
+
+.panel a {
+  color: #92d4ff;
+}

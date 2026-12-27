@@ -1,6 +1,6 @@
 # Fly Novel Web 客户端代码架构
 
-Web 工作台在 `apps/web/` 组织浏览器代码，由 `apps/server/` 提供 HTTP 入口，工作台管理工作区绑定。页面层级、导航关系和界面交互形式见 [Web 页面信息架构](PAGE-ARCHITECTURE.md)。本文描述代码职责、运行流程和依赖边界，目录树用于后续实现。
+旧版 Web 工作台在 `apps/web-legacy/` 组织浏览器代码，由 `apps/server/` 提供 HTTP 入口，工作台管理工作区绑定。页面层级、导航关系和界面交互形式见 [Web 页面信息架构](PAGE-ARCHITECTURE.md)。本文描述代码职责、运行流程和依赖边界，目录树用于后续实现。
 
 ## 1. 功能实现逻辑
 
@@ -37,7 +37,7 @@ Node.js 启动入口负责读取配置、绑定获准的工作区并启动 HTTP 
 浏览器端以页面为维护单位。每个独立页面有自己的目录，再按平台、世界工作空间和小说工作空间分组。目录随对应页面实现建立。
 
 ```text
-apps/web/
+apps/web-legacy/
 ├─ index.html                 # 浏览器入口和平台首页布局
 ├─ workspace.html             # 世界工作区布局
 ├─ copy-assets.mjs            # 复制浏览器静态资源
@@ -82,7 +82,7 @@ packages/workbench/src/       # 业务操作和任务管理
 
 `app/` 通过页面的 `index.ts` 装配路由。页面入口、该页专用的组件、表单状态、样式和类型跟随页面目录维护。以 `pages/novel/writing/` 为例，主角选择、风格选择和批次进度都放在这里。演绎详情的 Tab 与审阅面板放在 `story-run-detail/`。当另一个页面实际复用某个界面组件时，再将该组件提取为共用组件。
 
-页面间通过路由和业务 ID 跳转，页面专用代码依赖本页组件和 `api/`。平台首页通过 `GET /api/worlds` 获取已绑定世界和逐来源读取问题。世界名与简介取自本地配置，世界和交付 ID 取自经校验的交付。星图背景使用 Canvas，世界节点和详情使用原生 DOM 控件，最近查看记录保存在浏览器。浏览器输出到 `apps/web/dist/`，HTTP 服务构建到 `apps/server/dist/`。启动与配置见 [Web 工作台使用说明](../../../../apps/web/README.md)。
+页面间通过路由和业务 ID 跳转，页面专用代码依赖本页组件和 `api/`。平台首页通过 `GET /api/worlds` 获取已绑定世界和逐来源读取问题。世界名与简介取自本地配置，世界和交付 ID 取自经校验的交付。星图背景使用 Canvas，世界节点和详情使用原生 DOM 控件，最近查看记录保存在浏览器。浏览器输出到 `apps/web-legacy/dist/`，HTTP 服务构建到 `apps/server/dist/`。启动与配置见 [Web 工作台使用说明](../../../../apps/web-legacy/README.md)。
 
 世界总览和资料目录共享 `GET /api/worlds/:worldId`，正文通过 `GET /api/worlds/:worldId/resources/:resourceId` 单独获取。世界 ID 匹配 Web 创建的工作区或应用显式绑定的交付。资源标识由世界 ID 和交付目标生成，正文直接从交付快照读取。资料分类保存在目录链接中，详情链接保留所属世界和资料标识。
 
