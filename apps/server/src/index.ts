@@ -1,5 +1,6 @@
 import { once } from 'node:events'
-import { readFile } from 'node:fs/promises'
+import { loadAssets } from './web-assets.js'
+import { reserveWriter } from './writer.js'
 import { createServer } from 'node:http'
 import { resolve } from 'node:path'
 import { parseArgs } from 'node:util'
@@ -7,55 +8,9 @@ import { handleModelCredentialsApi, handleStorageApi, handleWorldApi, isWorldApi
 import { openWorkspaceServices, StorageError, WebStorage } from '@fly-novel/workbench'
 import { loadWebConfig } from './config.js'
 
-const assets = new Map([
-  ['/', ['index.html', 'text/html']],
-  ['/workspace.html', ['workspace.html', 'text/html']],
-  ['/app/index.js', ['app/index.js', 'text/javascript']],
-  ['/app/world.js', ['app/world.js', 'text/javascript']],
-  ['/app/routes.js', ['app/routes.js', 'text/javascript']],
-  ['/app/recent.js', ['app/recent.js', 'text/javascript']],
-  ['/api/index.js', ['api/index.js', 'text/javascript']],
-  ['/api/initialization.js', ['api/initialization.js', 'text/javascript']],
-  ['/api/story-runs.js', ['api/story-runs.js', 'text/javascript']],
-  ['/api/novels.js', ['api/novels.js', 'text/javascript']],
-  ['/api/novel-batches.js', ['api/novel-batches.js', 'text/javascript']],
-  ['/api/tasks.js', ['api/tasks.js', 'text/javascript']],
-  ['/api/storage.js', ['api/storage.js', 'text/javascript']],
-  ['/api/model-credentials.js', ['api/model-credentials.js', 'text/javascript']],
-  ['/pages/platform/settings/model-credentials.js', ['pages/platform/settings/model-credentials.js', 'text/javascript']],
-  ['/pages/platform/settings/index.js', ['pages/platform/settings/index.js', 'text/javascript']],
-  ['/pages/platform/settings/styles.css', ['pages/platform/settings/styles.css', 'text/css']],
-  ['/pages/platform/tasks/index.js', ['pages/platform/tasks/index.js', 'text/javascript']],
-  ['/pages/platform/tasks/styles.css', ['pages/platform/tasks/styles.css', 'text/css']],
-  ['/pages/platform/world-list/index.js', ['pages/platform/world-list/index.js', 'text/javascript']],
-  ['/pages/platform/world-list/styles.css', ['pages/platform/world-list/styles.css', 'text/css']],
-  ['/pages/world/styles.css', ['pages/world/styles.css', 'text/css']],
-  ['/pages/world/overview/index.js', ['pages/world/overview/index.js', 'text/javascript']],
-  ['/pages/world/resources/index.js', ['pages/world/resources/index.js', 'text/javascript']],
-  ['/pages/world/initialization/index.js', ['pages/world/initialization/index.js', 'text/javascript']],
-  ['/pages/world/deliveries/index.js', ['pages/world/deliveries/index.js', 'text/javascript']],
-  ['/pages/world/delivery-review/index.js', ['pages/world/delivery-review/index.js', 'text/javascript']],
-  ['/pages/world/delivery-detail/index.js', ['pages/world/delivery-detail/index.js', 'text/javascript']],
-  ['/pages/world/story-runs/index.js', ['pages/world/story-runs/index.js', 'text/javascript']],
-  ['/pages/world/story-run-create/index.js', ['pages/world/story-run-create/index.js', 'text/javascript']],
-  ['/pages/world/story-run-detail/index.js', ['pages/world/story-run-detail/index.js', 'text/javascript']],
-  ['/pages/world/novels/index.js', ['pages/world/novels/index.js', 'text/javascript']],
-  ['/pages/world/novel-create/index.js', ['pages/world/novel-create/index.js', 'text/javascript']],
-  ['/pages/novel/overview/index.js', ['pages/novel/overview/index.js', 'text/javascript']],
-  ['/pages/novel/chapter-directory/index.js', ['pages/novel/chapter-directory/index.js', 'text/javascript']],
-  ['/pages/novel/chapter-editor/index.js', ['pages/novel/chapter-editor/index.js', 'text/javascript']],
-  ['/pages/novel/chapter-evaluation/index.js', ['pages/novel/chapter-evaluation/index.js', 'text/javascript']],
-  ['/pages/novel/material-binding/index.js', ['pages/novel/material-binding/index.js', 'text/javascript']],
-  ['/pages/novel/writing/index.js', ['pages/novel/writing/index.js', 'text/javascript']],
-  ['/pages/novel/batch-history/index.js', ['pages/novel/batch-history/index.js', 'text/javascript']],
-  ['/pages/novel/batch-detail/index.js', ['pages/novel/batch-detail/index.js', 'text/javascript']],
-  ['/pages/novel/styles.css', ['pages/novel/styles.css', 'text/css']],
-] as const)
-
-const worldPage = /^\/worlds\/[^/]+(?:\/(?:resources|deliveries|story-runs)(?:\/[^/]+)?|\/(?:initialization|delivery-review)|\/novels(?:\/[^/]+(?:\/(?:materials|writing|batches(?:\/[^/]+)?|chapters(?:\/[^/]+(?:\/evaluation)?)?))?)?)?\/?$/
-
 async function main() {
   const { values } = parseArgs({ options: {
+    web: { type: 'string', default: 'legacy' },
     config: { type: 'string' },
     'world-root': { type: 'string' },
     'story-root': { type: 'string' },
@@ -75,24 +30,31 @@ async function main() {
   if ([generation, discussion, storyTimeout, novelTimeout].some(timeout => !Number.isInteger(timeout) || timeout < 1 || timeout > 2147483647)) {
     throw new Error('后台运行超时必须为 1 到 2147483647 毫秒的整数')
   }
+  const lookup = await loadAssets(values.web, resolve(__dirname, '../..'))
   const config = await loadWebConfig(values.config)
   const absolute = (path?: string) => path === undefined ? undefined : resolve(path)
   const storage = await WebStorage.load(resolve(values.config ? values.config + '.storage.json' : '.fly-novel/web-storage.local.json'),
     resolve('data'), { worlds: absolute(values['world-root']), stories: absolute(values['story-root']), novels: absolute(values['novel-root']) })
+  let release = await reserveWriter(storage.roots)
+  const external = config.novels.filter(novel => novel.writable).map(novel => novel.novelDirectory)
+  const releaseBindings = await reserveWriter(external)
   const services = await openWorkspaceServices(storage, { novels: config.novels, generation, discussion, storyTimeout, novelTimeout })
   let activeRequests = 0
+  let switching = false
   async function change(path: string, action: 'move' | 'open') {
-    if (activeRequests) throw new StorageError('当前工作区正在读写或运行任务，请稍后再试。')
-    await services.change(path, action)
-  }
-  const dist = resolve(__dirname, '../../web-legacy/dist')
-  const files = new Map<string, { body: Buffer; contentType: string }>()
-  try {
-    for (const [route, [file, contentType]] of assets) {
-      files.set(route, { body: await readFile(resolve(dist, file)), contentType })
-    }
-  } catch (cause) {
-    throw new Error('无法读取浏览器构建产物，请先运行 pnpm run build:web-legacy', { cause })
+    if (activeRequests || switching) throw new StorageError('当前工作区正在读写或运行任务，请稍后再试。')
+    switching = true
+    try {
+      const target = await storage.inspect(path)
+      if (target.action !== action) throw new StorageError('目标目录状态已变化，请重新检查。')
+      const previous = storage.roots
+      const next = await reserveWriter(storage.rootsAt(target.path))
+      try { await services.change(target.path, action) }
+      finally {
+        if (storage.roots === previous) next()
+        else { release(); release = next }
+      }
+    } finally { switching = false }
   }
   const host = '127.0.0.1'
   const server = createServer((request, response) => {
@@ -112,7 +74,7 @@ async function main() {
       return
     }
     if (isWorldApi(path)) {
-      if (services.changing) return json(response, 503, { error: '正在切换数据目录，请稍后重试。' })
+      if (switching || services.changing) return json(response, 503, { error: '正在切换数据目录，请稍后重试。' })
       const workspace = services.current
       activeRequests++
       void handleWorldApi(request, response, path, config.worlds, workspace.initialization, workspace.stories, workspace.novels,
@@ -123,8 +85,9 @@ async function main() {
       response.writeHead(405, { Allow: 'GET' }).end()
       return
     }
-    const file = files.get(worldPage.test(path) || path === '/create-world' || path === '/tasks' || path === '/settings' ? '/workspace.html' : path)
-    if (file) response.writeHead(200, { 'Content-Type': `${file.contentType}; charset=utf-8` }).end(file.body)
+    const file = lookup(path)
+    if (file) response.writeHead(200, { 'Content-Type': file.contentType.startsWith('text/')
+      ? file.contentType + '; charset=utf-8' : file.contentType }).end(file.body)
     else response.writeHead(404).end()
   })
   server.listen(port, host)
@@ -134,8 +97,9 @@ async function main() {
   const authority = `${host}:${address.port}`
   console.log(`Fly Novel Web http://${authority}/`)
   const stop = () => {
-    server.close()
-    void services.close()
+    server.close(() => {
+      void services.close().then(() => { release(); releaseBindings() })
+    })
   }
   process.once('SIGINT', stop)
   process.once('SIGTERM', stop)

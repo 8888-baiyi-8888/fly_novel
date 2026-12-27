@@ -184,6 +184,11 @@ export class WebStorage {
     await publishRunFile(root, marker, { formatVersion: 1 })
   }
 
+  /** 供宿主在切换前预留已检查目标的受管目录。 */
+  rootsAt(path: string) {
+    return storageRoots(path, equalPath(path, this.legacy))
+  }
+
   async inspect(path: string) {
     if (this.fixed) throw new StorageError('目录由启动参数指定，请移除目录参数后在这里更改。')
     const target = await physicalFolder(absoluteFolder(path))
@@ -206,7 +211,7 @@ export class WebStorage {
     await writeFile(pending, JSON.stringify({ formatVersion: 1, root: result.path }) + '\n', { flag: 'wx' })
     try { await rename(pending, this.file) }
     catch (error) { await rm(pending, { force: true }); throw error }
-    this.roots = storageRoots(result.path, equalPath(result.path, this.legacy))
+    this.roots = this.rootsAt(result.path)
     this.marking = undefined
     return this.roots
   }
