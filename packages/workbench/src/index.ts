@@ -4,7 +4,7 @@ export { observeWorldInitializationProgress } from './world/world-initialization
 export { initializationDirectories, initializationOwners, initializationRoots, initializationWorld } from './world/world-initialization-layout.js'
 export { inspectInitialWorkspaceResume } from './world/world-initialization-resume.js'
 export { WebWorldInitialization, InitializationConflict } from './world/world-initialization.js'
-export { ManagedWorldStorage, isMissing, requireDirectory } from './world/world-storage.js'
+export { ManagedWorldStorage, WorldConflict, isMissing, requireDirectory } from './world/world-storage.js'
 export { type WorldBinding } from './world/types.js'
 export { listWorlds } from './world/world-list.js'
 export { projectWorldResources, openWorldResources } from './world/world-resources.js'

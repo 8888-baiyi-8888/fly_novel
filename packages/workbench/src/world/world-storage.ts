@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import { lstat, mkdir, readFile, readdir, realpath, writeFile } from 'node:fs/promises'
+import { lstat, mkdir, readFile, readdir, realpath, rename, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { z } from 'zod'
 import { readDeliveredWorldSnapshot, initializeCatalog } from '@fly-novel/world-init'
@@ -9,10 +9,17 @@ import type { WorldSummary } from '@fly-novel/contracts'
 import type { ManagedWorld } from './types.js'
 
 const uuid = z.uuid()
-const manifestSchema = z.object({
+const original = z.object({
   formatVersion: z.literal(1), id: uuid, name: z.string().min(1).max(120),
   idea: z.string().min(1).max(12000), createdAt: z.iso.datetime(),
 }).strict()
+
+const current = original.extend({
+  formatVersion: z.literal(2), name: z.string().trim().min(1).max(120), idea: z.string().trim().max(12000),
+})
+const manifestSchema = z.discriminatedUnion('formatVersion', [original, current])
+
+export class WorldConflict extends Error {}
 
 export function isMissing(error: unknown): boolean {
   return error instanceof Error && 'code' in error && error.code === 'ENOENT'
@@ -26,18 +33,48 @@ export async function requireDirectory(path: string): Promise<void> {
 export class ManagedWorldStorage {
   constructor(private readonly root: string) {}
 
-  async create(name: string, idea: string): Promise<ManagedWorld> {
-    const value = manifestSchema.parse({ formatVersion: 1, id: randomUUID(), name, idea, createdAt: new Date().toISOString() })
+  private readonly updating = new Set<string>()
+
+  async create(name: string, idea = '', id: string = randomUUID()): Promise<ManagedWorld> {
+    const value = current.parse({ formatVersion: 2, id, name, idea, createdAt: new Date().toISOString() })
     await mkdir(this.root, { recursive: true })
     await requireDirectory(this.root)
     const directory = join(this.root, value.id)
-    await mkdir(directory)
+    try { await mkdir(directory) }
+    catch (error) {
+      if (!(error instanceof Error && 'code' in error && error.code === 'EEXIST')) throw error
+      const existing = (await this.get(id))?.value
+      if (existing?.formatVersion === 2 && existing.name === value.name && existing.idea === value.idea) return existing
+      throw new WorldConflict('世界标识已占用，请刷新列表核对创建结果。')
+    }
     for (const subdir of initializationDirectories) await mkdir(join(directory, subdir), { recursive: true })
     const world = initializationWorld(directory, value.id)
     await validateWorldInitializationWorkspace({ viewRoot: world.readRoot, draftRoot: world.mainAgent.writableRoot, confirmedRoot: world.confirmedRoot })
     await initializeCatalog(world.catalogRoot, world.worldId)
-    await writeFile(join(directory, 'web.json'), JSON.stringify(value), { flag: 'wx' })
+    await this.publish(directory, value)
     return value
+  }
+
+  private async publish(directory: string, value: ManagedWorld) {
+    const pending = join(directory, randomUUID() + '.tmp')
+    const json = JSON.stringify(value)
+    if (Buffer.byteLength(json) > 64 * 1024) throw new WorldConflict('世界记录过大，请精简构想。')
+    await writeFile(pending, json, { flag: 'wx' })
+    try { await rename(pending, join(directory, 'web.json')) }
+    catch (error) { await rm(pending, { force: true }); throw error }
+  }
+
+  /** 仅补录空白构想，不能覆盖已有资料。宿主保证同一目录单写。 */
+  async supplyIdea(id: string, idea: string) {
+    if (this.updating.has(id)) throw new WorldConflict('正在补录构想，请刷新后核对。')
+    this.updating.add(id)
+    try {
+      const entry = await this.get(id)
+      if (!entry || entry.value.formatVersion !== 2 || entry.value.idea) throw new WorldConflict('仅可补录尚无构想的受管世界。')
+      const value = current.parse({ ...entry.value, idea: z.string().trim().min(1).parse(idea) })
+      await this.publish(entry.directory, value)
+      return value
+    } finally { this.updating.delete(id) }
   }
 
   async get(id: string) {
@@ -87,7 +124,9 @@ export class ManagedWorldStorage {
         const entry = await this.get(id)
         if (!entry) continue
         const [delivery] = await this.deliveries(id, entry.directory)
-        worlds.push({ id, name: entry.value.name, description: entry.value.idea, managed: true, deliveryId: delivery?.id })
+        const initializationStarted = await lstat(join(entry.directory, 'task', 'tasks', id + '.json'))
+          .then(info => info.isFile()).catch(error => { if (isMissing(error)) return false; throw error })
+        worlds.push({ id, createdAt: entry.value.createdAt, initializationStarted, name: entry.value.name, description: entry.value.idea, managed: true, deliveryId: delivery?.id })
       } catch (error) {
         console.error('Web 世界读取失败', error)
         issues.push({ source: id, reason: '世界工作区或交付不可读取。' })

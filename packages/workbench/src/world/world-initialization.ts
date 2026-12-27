@@ -198,6 +198,7 @@ export class WebWorldInitialization {
   }
 
   start(entry: Entry, action: Action): boolean {
+    if (action.action === 'generate' && !entry.value.idea.trim()) throw new InitializationConflict('请先补充世界构想再启动初始化。')
     if (this.closing || this.operations.get(entry.value.id)?.state.status === 'running') return false
     const controller = new AbortController()
     const state: OperationState = { status: 'running', action: action.action, messages: [] }
@@ -251,13 +252,13 @@ export class WebWorldInitialization {
     signal.throwIfAborted()
     if (action.action === 'generate') {
       if (state.first) throw new ActionError('已有待确认的总览，请先审阅。')
-      if (!state.taskExists) await workflow.createTask({ id: taskId, sessionIds: [initialSession, discussionSession], createdAt })
       progress('正在装配主 Agent 和专用 Agent。')
       const resuming = await sessionExists(workspace, initialSession, 'initialization')
       const prior = resuming ? await inspectInitialWorkspaceResume(entry.directory) : undefined
       const model = await loadConfiguredAdapter('deepseek').catch(() => {
         throw new ActionError('DeepSeek 模型配置或凭据无法读取，请检查本机模型配置。')
       })
+      if (!state.taskExists) await workflow.createTask({ id: taskId, sessionIds: [initialSession, discussionSession], createdAt })
       const enabled = (owner: typeof initializationOwners[number]) => !prior || prior.enabled.has(owner)
       const child = (agentId: typeof initializationOwners[number]) => ({ ...model, agentId, sessionRoot, sessionId: agentId, sessionMode: 'create' as const, maxSteps: 30 })
       signal.throwIfAborted()

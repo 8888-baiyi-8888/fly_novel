@@ -5,7 +5,7 @@ export interface WorldBinding {
 }
 
 export interface ManagedWorld {
-  formatVersion: 1
+  formatVersion: 1 | 2
   id: string
   name: string
   idea: string

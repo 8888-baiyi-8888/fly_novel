@@ -1,3 +1,10 @@
+export interface CreateWorldInput {
+  name: string
+  idea?: string
+  /** 客户端可预分配 UUID，网络重试必须复用。 */
+  id?: string
+}
+
 export interface WorldSummary {
   id: string
   name: string
@@ -5,6 +12,8 @@ export interface WorldSummary {
   deliveryId?: string
   managed?: boolean
   initializing?: boolean
+  initializationStarted?: boolean
+  createdAt?: string
 }
 
 export interface WorldList {

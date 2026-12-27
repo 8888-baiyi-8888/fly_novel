@@ -7,4 +7,4 @@
 - `world-review.ts` 汇总差异和审阅材料。
 - `world-storage.ts` 和 `world-initialization.ts` 绑定受管世界和操作任务。
 - `types.ts`、`world-list.ts`、`world-deliveries.ts`、`world-resources.ts` 定义世界及其交付和资料视图。
-- `tests/` 核对交付、进度观察、影响与恢复。
+- `tests/` 核对空白世界、记录版本、构想补录、交付、进度观察、影响与恢复。

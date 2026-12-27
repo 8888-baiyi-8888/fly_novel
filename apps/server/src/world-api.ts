@@ -7,6 +7,7 @@ import { z } from 'zod'
 import {
   type WorldBinding,
   InitializationConflict,
+  WorldConflict,
   type WebWorldInitialization,
   listWorlds,
   projectWorldResources,
@@ -26,7 +27,7 @@ import { ModelCredentialError, readModelCredentials, changeModelCredential } fro
 import { registeredModelProviders } from '@fly-novel/agents'
 
 const storageAction = z.object({ action: z.enum(['inspect', 'move', 'open']), path: z.string().trim().min(1).max(4096) }).strict()
-const worldApi = /^\/api\/worlds\/([^/]+)(?:\/(resources|initialization|deliveries|story-runs|novels)(?:\/([^/]+))?)?(?:\/(chapters|batches)(?:\/([^/]+))?)?\/?$/
+const worldApi = /^\/api\/worlds\/([^/]+)(?:\/(idea|resources|initialization|deliveries|story-runs|novels)(?:\/([^/]+))?)?(?:\/(chapters|batches)(?:\/([^/]+))?)?\/?$/
 const preparationSchema = z.discriminatedUnion('action', [
   z.object({ action: z.literal('prepare'), chapterCount: z.number().int().positive().optional() }).strict(),
   z.object({ action: z.literal('cancel') }).strict(),
@@ -39,7 +40,8 @@ const batchActionSchema = z.discriminatedUnion('action', [
 ])
 const createSchema = z.object({
   name: z.string().trim().min(1).max(120),
-  idea: z.string().trim().min(1).max(12000),
+  idea: z.string().trim().max(12000).optional(),
+  id: z.uuidv4().optional(),
 }).strict()
 
 export function isWorldApi(path: string): boolean {
@@ -135,7 +137,7 @@ async function handle(request: IncomingMessage, response: ServerResponse, path: 
   }
   const route = worldApi.exec(path)
   const subpage = route?.[2]
-  const allowPost = !route || subpage === 'story-runs' || (subpage === 'novels' && route[3] !== 'new') ||
+  const allowPost = !route || (subpage === 'idea' && !route[3]) || subpage === 'story-runs' || (subpage === 'novels' && route[3] !== 'new') ||
     (subpage === 'initialization' && (!route[3] || route[3] === 'cancel'))
   if (request.method !== 'GET' && (request.method !== 'POST' || !allowPost)) {
     response.setHeader('Allow', allowPost ? 'GET, POST' : 'GET')
@@ -147,9 +149,9 @@ async function handle(request: IncomingMessage, response: ServerResponse, path: 
   if (!route) {
     if (request.method === 'POST') {
       const data = createSchema.safeParse(await body(request))
-      if (!data.success) throw new RequestError(400, '填写世界名称和构想后再创建。')
+      if (!data.success) throw new RequestError(400, '请填写有效的世界名称（最多 120 字），构想可留空。')
       await markStorage()
-      const world = await storage.create(data.data.name, data.data.idea)
+      const world = await storage.create(data.data.name, data.data.idea, data.data.id)
       return json(response, 201, { id: world.id })
     }
     const external = await listWorlds(bindings)
@@ -172,6 +174,13 @@ async function handle(request: IncomingMessage, response: ServerResponse, path: 
   }
   if (novelSection && (subpage !== 'novels' || !recordId || recordId === 'new' || (novelSection === 'chapters' && !itemId))) {
     throw new RequestError(404, '找不到对应的小说入口。')
+  }
+  if (subpage === 'idea') {
+    if (recordId || request.method !== 'POST') throw new RequestError(405, '请使用 POST 补录构想。')
+    const data = z.object({ idea: z.string().trim().min(1).max(12000) }).strict().safeParse(await body(request))
+    if (!data.success) throw new RequestError(400, '请填写有效的世界构想。')
+    const value = await storage.supplyIdea(worldId, data.data.idea)
+    return json(response, 200, { id: value.id })
   }
   if (subpage === 'novels') {
     if (recordId === 'new') {
@@ -305,7 +314,7 @@ export async function handleWorldApi(request: IncomingMessage, response: ServerR
     await handle(request, response, path, bindings, initialization, storyRuns, novels, markStorage)
   } catch (error) {
     if (error instanceof RequestError) json(response, error.status, { error: error.message })
-    else if (error instanceof InitializationConflict) json(response, 409, { error: error.message })
+    else if (error instanceof InitializationConflict || error instanceof WorldConflict) json(response, 409, { error: error.message })
     else if (error instanceof StoryRunError) json(response, 409, { error: error.message })
     else if (error instanceof NovelBindingError) json(response, 409, { error: error.message })
     else if (error instanceof ChapterBatchError) json(response, 409, { error: error.message })

@@ -6,6 +6,8 @@
 
 使用 `openWorldInitializationWorkflow` 绑定初始化任务和持久化证据。进度观察返回清理函数。受管世界由 `ManagedWorldStorage` 和 `WebWorldInitialization` 绑定，外部资料沿用只读来源。恢复时根据[世界业务包](../world-init/README.md)的记录核查，不能用模型会话代替确认。
 
+受管世界 `web.json` 的第 1 版仍按原结构读取，不自动改写。第 2 版允许空构想，新建只需名称，同一 UUID 重试不得改写已有世界。仅可补录空构想，启动生成前要求有效构想，模型配置通过后才创建初始化任务。未知版本拒读写，列表单列异常。原服务不识别第 2 版，不可回退到旧写入方。
+
 ## 故事
 
 `createStoryPlan` 和 `openStoryExecution` 绑定可信导演及场景能力。`WebStoryRuns` 选择交付快照并管理任务和会话目录。执行权、审阅和正式结算以[故事工作流](../story-workflow/README.md)的记录为准。
