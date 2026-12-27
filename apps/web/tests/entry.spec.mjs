@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test'
 import { spawn } from 'node:child_process'
 import { once } from 'node:events'
-import { mkdtemp, rm } from 'node:fs/promises'
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { get } from 'node:http'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -9,9 +9,10 @@ import { fileURLToPath } from 'node:url'
 
 const entry = fileURLToPath(new URL('../../server/dist/index.js', import.meta.url))
 
-async function start(cwd, web) {
-  const child = spawn(process.execPath, [entry, '--web', web, '--port', '0',
-    '--world-root', 'worlds', '--story-root', 'stories', '--novel-root', 'novels'],
+async function start(cwd, web, config) {
+  const args = config ? ['--config', config]
+    : ['--world-root', 'worlds', '--story-root', 'stories', '--novel-root', 'novels']
+  const child = spawn(process.execPath, [entry, '--web', web, '--port', '0', ...args],
   { cwd, stdio: ['ignore', 'pipe', 'pipe'] })
   let errors = ''
   child.stderr.setEncoding('utf8').on('data', text => { errors += text })
@@ -88,4 +89,36 @@ test('旧版单独启动，不提供新版深链', async () => {
     expect(await raw(base, '/app/index.js')).toBe(200)
     expect(await raw(base, '/workbench')).toBe(404)
   })
+})
+
+test('切换时拒绝已占用目标，释放后可打开并交回旧目录', async ({ request }) => {
+  const cwd = await mkdtemp(join(tmpdir(), 'fly-switch-'))
+  const active = new Set()
+  async function open(name) {
+    const root = join(cwd, name)
+    const config = root + '.json'
+    await mkdir(root, { recursive: true })
+    await writeFile(join(root, 'fly-novel.json'), JSON.stringify({ formatVersion: 1 }))
+    await writeFile(config, '{}')
+    await writeFile(config + '.storage.json', JSON.stringify({ formatVersion: 1, root }))
+    const service = await start(cwd, 'new', config)
+    active.add(service)
+    return { ...service, root, close: async () => { await service.stop(); active.delete(service) } }
+  }
+  try {
+    const first = await open('a')
+    const second = await open('b')
+    const change = () => request.post(first.base + 'api/settings/storage', {
+      headers: { origin: new URL(first.base).origin }, data: { action: 'open', path: second.root },
+    })
+    expect((await change()).status()).toBe(409)
+    expect((await (await request.get(first.base + 'api/settings/storage')).json()).root).toBe(first.root)
+    await second.close()
+    expect((await change()).status()).toBe(200)
+    expect((await (await request.get(first.base + 'api/settings/storage')).json()).root).toBe(second.root)
+    await open('a')
+  } finally {
+    await Promise.all([...active].map(service => service.stop()))
+    await rm(cwd, { recursive: true, force: true })
+  }
 })

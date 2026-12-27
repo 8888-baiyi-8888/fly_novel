@@ -119,5 +119,7 @@ test('三类测试独立归属，拒绝重复登记和未归属文件', () => {
   assert.deepEqual(plan.vitest, [files[1]])
   assert.deepEqual(plan.playwright, [files[2]])
   assert.throws(() => testPlan(['apps/web/src/missed.test.tsx'], []), /未归属/)
+  assert.throws(() => testPlan(['apps/server/tests/unowned.test.js'], []), /未归属/)
+  assert.throws(() => testPlan(['apps/server/src/missed.test.ts'], []), /未归属/)
   assert.throws(() => verifyTests(files.concat(files[0]), files), /重复登记/)
 })

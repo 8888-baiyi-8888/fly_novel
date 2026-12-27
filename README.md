@@ -6,7 +6,7 @@ Fly Novel 是一个以虚拟世界为基础的小说创作工作台。你可以�
 
 ## 1. 安装依赖
 
-使用 **Node.js 24** 和 **pnpm 12.4.1**。打开终端，进入包含 `package.json` 的仓库根目录后执行以下命令。
+使用 **Node.js 24.15 或更高的 24.x 版本** 和 **pnpm 12.4.1**。打开终端，进入包含 `package.json` 的仓库根目录后执行以下命令。
 
 ```powershell
 node --version

@@ -70,7 +70,7 @@
 - **工作区**　运行 `git status --short --branch`，确认发布分支正确、工作区干净，待发布变更均已提交。
 - **依赖**　运行 `pnpm install --frozen-lockfile`，确认清单和锁文件一致。
 - **版本**　确认根包版本、变更记录标题和拟建标签使用同一版本号。检查本地及远端没有同名标签。
-- **构建和测试**　运行 `pnpm run typecheck`、`pnpm run build` 和 `pnpm run build:web`，按变更范围执行相关测试。整体验证使用 `pnpm test`。
+- **构建和测试**　运行 `pnpm run typecheck`、`pnpm run build`、`pnpm run build:web` 和 `pnpm run build:web-legacy`，按变更范围执行相关测试。整体验证使用 `pnpm test`。
 - **启动**　使用 `pnpm run web` 启动本次构建的产物，打开首页并验证本次发布涉及的主要操作。 [README 启动步骤](../README.md#2-构建并启动-web)
 - **数据兼容性**　涉及持久化变更时，使用数据副本验证兼容读取、迁移后重新打开和不支持版本的错误提示，并确认迁移失败时原数据仍可恢复。
 

@@ -94,17 +94,25 @@ export async function loadAssets(version: string, base: string) {
         for (const file of chunk.assets) await asset(file, 'image/')
         for (const ref of [...chunk.imports, ...chunk.dynamicImports]) pending.add(ref)
       }
-      const html = body.toString()
-      if (!html.includes('src="/' + entry.file + '"')) throw new Error('入口与清单不一致')
-      for (const [, tag, url] of html.matchAll(/<(script|link)\b[^>]*?\b(?:src|href)="([^"]+)"/g)) {
-        const type = files.get(url)?.contentType
-        if (!type || (tag === 'script' && type !== 'text/javascript')) throw new Error('入口引用无效')
+      // 校验 Vite 生成的外部引用，避免混合部署时把 JS 当成样式或漏载入口。
+      const styles = new Set(entry.css.map(file => '/' + file))
+      let foundEntry = false
+      for (const [tag, name] of body.toString().matchAll(/<(script|link)\b[^>]*>/gi)) {
+        const script = name.toLowerCase() === 'script'
+        const url = (script ? /\ssrc=["']([^"']+)["']/i : /\shref=["']([^"']+)["']/i).exec(tag)?.[1]
+        const rel = /\srel=["']([^"']+)["']/i.exec(tag)?.[1]
+        const expected = script || rel === 'modulepreload' ? 'text/javascript'
+          : rel === 'stylesheet' ? 'text/css' : 'image/'
+        if (!url || !files.get(url)?.contentType.startsWith(expected)) throw new Error('入口引用无效')
+        if (script && url === '/' + entry.file) foundEntry = true
+        if (rel === 'stylesheet') styles.delete(url)
       }
+      if (!foundEntry || styles.size) throw new Error('入口与清单不一致')
       for (const route of ['/', '/workbench']) files.set(route, { body, contentType: 'text/html' })
     }
   } catch (cause) {
     throw new Error('请检查浏览器构建产物并运行 pnpm run build:web' + (legacy ? '-legacy' : ''), { cause })
   }
-  return (path: string) => files.get(legacy && (worldPage.test(path) || ['/create-world', '/tasks', '/settings'].includes(path))
+  return (path: string) => files.get(legacy && !/(?:^|\/)\.{1,2}(?:\/|$)/.test(path) && (worldPage.test(path) || ['/create-world', '/tasks', '/settings'].includes(path))
     ? '/workspace.html' : path)
 }

@@ -25,7 +25,7 @@ export function owner(packages, file) {
 // 仅扫描受管理的源码、测试与工程脚本。
 export function sources() {
   return globSync(['packages', 'apps', 'examples', 'tests', 'scripts']
-    .map(root => root + '/**/*.{ts,tsx,mjs,cjs}'), {
+    .map(root => root + '/**/*.{ts,tsx,js,jsx,mjs,cjs}'), {
     exclude: ['**/node_modules/**', '**/dist/**', '**/.test-dist/**', '**/coverage/**'],
   }).map(slash)
 }

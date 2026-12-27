@@ -23,8 +23,8 @@ export function testPlan(files, packages) {
       else if (/\.(test|spec)\./.test(file)) throw new Error('未归属的 Web 测试 ' + file)
       continue
     }
-    if (!inTests) continue
-    if (/\.spec\.|\.test\.tsx$/.test(file)) throw new Error('未归属的测试 ' + file)
+    if (!inTests && !/\.(test|spec)\./.test(file)) continue
+    if (!inTests || /\.spec\.|\.test\.(tsx|jsx?)$/.test(file)) throw new Error('未归属的测试 ' + file)
     if (file.endsWith('.test.mjs') || file.endsWith('.test.cjs')) {
       expected.push(file)
       continue
@@ -124,7 +124,14 @@ if (import.meta.main) {
       console.log(suite.name, '测试文件', files.length, '/', suite.files.length)
       if (command === 'build' || !files.length) continue
       if (suite.name === 'Node') run([...suite.args, ...files])
-      else run([...suite.args, ...files.map(file => path.relative(web, file))], web)
+      else {
+        const paths = files.map(file => path.relative(web, file))
+        // Playwright 将路径参数解释为正则，避免聚焦执行匹配同名后缀。
+        const args = suite.name === 'Playwright'
+          ? paths.map(file => file.split('/').map(part => RegExp.escape(part)).join('[/\\\\]') + '$')
+          : paths
+        run([...suite.args, ...args], web)
+      }
     }
   }
 }

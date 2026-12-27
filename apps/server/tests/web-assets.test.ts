@@ -33,6 +33,9 @@ test('按入口加载延迟分块、样式和图片，拒绝缺失、越界与�
   assert.equal(lookup('/' + lazy)?.contentType, 'text/javascript')
   assert.equal(lookup('/' + css)?.contentType, 'text/css')
   assert.equal(lookup('/assets/unused-abcdefgh.js'), undefined)
+  await write('index.html', '<script src="/' + file + '"></script><link rel="stylesheet" href="/' + file + '">')
+  await assert.rejects(loadAssets('new', base), /build:web/)
+  await write('index.html', '<script src="/' + file + '"></script>')
   for (const invalid of [image, '../index.html', 'assets/../' + css]) {
     await save(invalid)
     await assert.rejects(loadAssets('new', base), /build:web/)
