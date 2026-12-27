@@ -76,12 +76,18 @@ importers:
       '@fly-novel/contracts':
         specifier: workspace:*
         version: link:../../packages/contracts
+      lucide-react:
+        specifier: ^1.96.0
+        version: 1.96.0(@types/react@19.3.4)(react@19.3.1)
       react:
         specifier: ^19.2.0
         version: 19.3.1
       react-dom:
         specifier: ^19.2.0
         version: 19.3.1(react@19.3.1)
+      zod:
+        specifier: ^4.6.7
+        version: 4.6.7
     devDependencies:
       '@playwright/test':
         specifier: ^1.60.0
@@ -2239,6 +2245,15 @@ packages:
     resolution: {integrity: sha512-i5hM0ZXY5JtjWdztpdosleuUR+K6aeGoSVFH/Z7lDjIqUnnBtE/2HtDUvlunLvWM1o/iGRUmjzV6mN1iDgtCyA==}
     engines: {node: 20 || >=22}
 
+  lucide-react@1.96.0:
+    resolution: {integrity: sha512-ctA7nWIg+xWPGZZDZbvoQuwelmaE0jFLu4NDujKRCLvIH49gV7K/IC0ed+B45YeKo3Gxkd7cEnbups/9k07hhw==}
+    peerDependencies:
+      '@types/react': '*'
+      react: ^16.5.1 || ^17.0.0 || ^18.0.0 || ^19.0.0
+    peerDependenciesMeta:
+      '@types/react':
+        optional: true
+
   lz-string@1.5.0:
     resolution: {integrity: sha512-h5bgJWpxJNswbU7qCrV0tIKQCaS3blPDrqKWx+QxzuzL1zGUzij9XCWLrSLsJPu5t+eWA/ycetzYAO5IOMcWAQ==}
     hasBin: true
@@ -2649,6 +2664,9 @@ packages:
   zod@4.6.5:
     resolution: {integrity: sha512-v5l/aFXZQeai4awLbOpSoHecE9UiMrnfx75tEXLjNonXVARxQ5mOeipTjROUchszUNCqnE+hqAMujRsRHsut2Q==}
 
+  zod@4.6.7:
+    resolution: {integrity: sha512-g8W2D2kU6a8untc053fX1uVBKzM7yqAxW/3zwk83+6RyF2+SKOuV+c0wBDhUwzV1PaGapmZH+rmcUzPf+3CGwg==}
+
 snapshots:
 
   '@babel/code-frame@7.29.20':
@@ -2801,6 +2819,22 @@ snapshots:
   '@koromix/koffi-win32-x64@3.1.1':
     optional: true
 
+  '@langchain/core@1.2.14(openai@7.27.0(undici@8.14.1)(zod@4.6.5))':
+    dependencies:
+      '@cfworker/json-schema': 4.1.1
+      '@standard-schema/spec': 1.1.0
+      js-tiktoken: 1.0.21
+      langsmith: 0.10.7(openai@7.27.0(undici@8.14.1)(zod@4.6.5))
+      mustache: 4.2.0
+      p-queue: 6.6.2
+      zod: 4.6.5
+    transitivePeerDependencies:
+      - '@opentelemetry/api'
+      - '@opentelemetry/exporter-trace-otlp-proto'
+      - '@opentelemetry/sdk-trace-base'
+      - openai
+      - ws
+
   '@langchain/core@1.2.14(openai@7.27.0(zod@4.6.5))':
     dependencies:
       '@cfworker/json-schema': 4.1.1
@@ -2846,7 +2880,7 @@ snapshots:
 
   '@langchain/openai@1.6.2(@langchain/core@1.2.14(openai@7.27.0(undici@8.14.1)(zod@4.6.5)))(undici@8.14.1)':
     dependencies:
-      '@langchain/core': 1.2.14(openai@7.27.0(zod@4.6.5))
+      '@langchain/core': 1.2.14(openai@7.27.0(undici@8.14.1)(zod@4.6.5))
       js-tiktoken: 1.0.21
       openai: 7.27.0(undici@8.14.1)(zod@4.6.5)
       zod: 4.6.5
@@ -3494,6 +3528,12 @@ snapshots:
       - react-dom
       - ws
 
+  langsmith@0.10.7(openai@7.27.0(undici@8.14.1)(zod@4.6.5)):
+    dependencies:
+      p-queue: 6.6.2
+    optionalDependencies:
+      openai: 7.27.0(undici@8.14.1)(zod@4.6.5)
+
   langsmith@0.10.7(openai@7.27.0(zod@4.6.5)):
     dependencies:
       p-queue: 6.6.2
@@ -3565,6 +3605,12 @@ snapshots:
       p-locate: 5.0.0
 
   lru-cache@11.6.8: {}
+
+  lucide-react@1.96.0(@types/react@19.3.4)(react@19.3.1):
+    dependencies:
+      react: 19.3.1
+    optionalDependencies:
+      '@types/react': 19.3.4
 
   lz-string@1.5.0: {}
 
@@ -3877,3 +3923,5 @@ snapshots:
   yocto-queue@0.1.0: {}
 
   zod@4.6.5: {}
+
+  zod@4.6.7: {}

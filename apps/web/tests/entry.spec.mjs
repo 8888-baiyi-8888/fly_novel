@@ -34,7 +34,9 @@ async function start(cwd, web, config) {
 }
 
 async function withService(web, run) {
-  const cwd = await mkdtemp(join(tmpdir(), 'fly-web-'))
+  const temp = fileURLToPath(new URL('../../../tmp/', import.meta.url))
+  await mkdir(temp, { recursive: true })
+  const cwd = await realpath(await mkdtemp(join(temp, 'fly-web-')))
   try {
     const service = await start(cwd, web)
     try { await run(service.base, cwd) }
@@ -56,12 +58,25 @@ test('新版正式入口、深链刷新及静态资源隔离', async ({ page, re
     const errors = []
     page.on('pageerror', error => errors.push(error.message))
     await page.goto(base)
-    await page.getByRole('link', { name: '进入工作台' }).click()
-    await expect(page).toHaveURL(base + 'workbench')
+    await expect(page.getByRole('heading', {name: /世界星图/})).toBeVisible()
+    await expect(page.getByText('创建你的第一个世界')).toBeVisible()
+    await page.getByRole('button', { name: '创建世界' }).first().click()
+    const dialog = page.getByRole('dialog')
+    await dialog.getByRole('button', {name: '确认创建'}).click()
+    await expect(dialog.getByRole('alert')).toContainText('名称')
+    await dialog.getByLabel('世界名称').fill('星落港')
+    await dialog.getByRole('button', {name: '确认创建'}).click()
+    await expect(page.getByRole('complementary')).toContainText('未初始化')
+    await page.getByRole('link', {name: '进入世界'}).click()
+    await page.waitForURL('**/workbench?world=*')
     await page.reload()
-    await expect(page.getByRole('heading')).toHaveText('新版工作台')
-    await page.getByRole('link', { name: '返回首页' }).click()
-    await expect(page.getByRole('heading')).toHaveText('Fly Novel')
+    await expect(page.getByRole('heading')).toHaveText('星落港')
+    await page.getByRole('link', {name: '返回星图'}).click()
+    await page.getByRole('button', {name:'列表',exact:true}).click()
+    await expect(page.getByRole('region',{name:'世界列表'})).toContainText('星落港')
+    await page.getByLabel('搜索世界').fill('落港')
+    await page.getByLabel('搜索世界').press('Enter')
+    await expect(page.getByRole('complementary')).toContainText('星落港')
     expect(errors).toEqual([])
     for (const [selector, attr, type] of [['script', 'src', 'text/javascript'], ['link[rel=stylesheet]', 'href', 'text/css']]) {
       const url = await page.locator(selector).getAttribute(attr)

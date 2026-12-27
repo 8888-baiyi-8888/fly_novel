@@ -1,15 +1,14 @@
+import { Atlas } from "@/modules/platform/Atlas";
 import styles from "./App.module.css";
 
 export function App() {
-  const inside = location.pathname === "/workbench";
+  if (location.pathname !== "/workbench") return <Atlas />;
+  const id = new URLSearchParams(location.search).get("world");
+  if (id) return <Atlas inside={id} />;
   return (
     <main className={styles.panel}>
-      <p>FLY NOVEL</p>
-      <h1>{inside ? "新版工作台" : "Fly Novel"}</h1>
-      <p>工程预览 · 创作功能请使用旧版</p>
-      <a href={inside ? "/" : "/workbench"}>
-        {inside ? "返回首页" : "进入工作台"}
-      </a>
+      <h1>新版工作台</h1>
+      <a href="/">返回首页</a>
     </main>
   );
 }
