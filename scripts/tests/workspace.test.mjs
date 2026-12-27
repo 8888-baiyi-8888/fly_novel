@@ -5,7 +5,8 @@ import { dirname, join, resolve } from 'node:path'
 import { tmpdir } from 'node:os'
 import { test } from 'node:test'
 import { checkOutput } from '../workspace.mjs'
-import { checkDependencies } from '../check-dependencies.mjs'
+import { API } from 'typescript/unstable/sync'
+import { checkDependencies, checkWebPaths, imports } from '../check-dependencies.mjs'
 import { verifyTests } from '../tests.mjs'
 
 function fixture(t) {
@@ -83,4 +84,30 @@ test('领域装配拒绝共享层回读、跨角色内部引用、注册运行�
   assert.throws(() => run(['bootstrap.ts', './story/character/index.js']), /注册清单/)
   assert.throws(() => run([runtime, '../../bootstrap.js'], ['bootstrap.ts', './story/scene-director/preset.js'],
     ['story/scene-director/preset.ts', './runtime.js']), /循环依赖/)
+})
+
+test('TSX 类型、动态与别名引用遵守新版源码和公开入口边界', t => {
+  const put = fixture(t)
+  const root = put('tsconfig.json', '{"compilerOptions":{"jsx":"react-jsx","types":[]}}')
+  put('tsconfig.check.json', '{"compilerOptions":{"paths":{"@/*":["../web-legacy/src/*"]}}}')
+  assert.throws(() => checkWebPaths(root), /未批准/)
+  const file = 'apps/web/src/app/page.tsx'
+  put(file, `import type { X } from '@/../../web-legacy/src/app'
+    export const view = <div onClick={() => import('@/capabilities/editor/private')} />`)
+  const api = new API()
+  try {
+    const [project] = api.updateSnapshot({ openProjects: [join(root, 'tsconfig.json')] }).getProjects()
+    const specs = imports(project.program.getSourceFile(join(root, file)))
+    assert.equal(specs.length, 2)
+    const packages = ['apps/web', 'apps/web-legacy'].map(dir => ({ dir, name: '@fly-novel/' + dir.slice(5) }))
+    const check = (spec, from = file) => checkDependencies(packages, [[from, [spec]]])
+    check('@/capabilities/editor')
+    check('@/capabilities/editor/index.ts')
+    assert.throws(() => check(specs[0]), /别名越界/)
+    assert.throws(() => check(specs[1]), /深导入/)
+    assert.throws(() => check('../../../web-legacy/src/app?raw'), /跨包/)
+    assert.throws(() => check('../../web/src/app', 'apps/web-legacy/src/app.ts'), /跨包/)
+    assert.throws(() => check('@/app/tests/helper'), /引用测试/)
+    assert.throws(() => check('node:fs'), /内置模块/)
+  } finally { api.close() }
 })

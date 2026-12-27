@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs'
+import { isDeepStrictEqual } from 'node:util'
 import { isBuiltin } from 'node:module'
 import { posix as path, resolve } from 'node:path'
 import { API } from 'typescript/unstable/sync'
@@ -93,6 +95,32 @@ function checkAgentImport(graph, file, spec, fail) {
   graph.get(from).add(to)
 }
 
+// 只开放与扫描器一致的源码别名，避免编译器把合法名称重定向到其他工程。
+export function checkWebPaths(dir) {
+  const read = file => JSON.parse(readFileSync(path.join(dir, file), 'utf8'))
+  const config = read('tsconfig.json')
+  const check = read('tsconfig.check.json')
+  const paths = { '@fly-novel/contracts': ['../../packages/contracts/src/index.ts'] }
+  const legacy = dir.endsWith('web-legacy')
+  if (!legacy) paths['@/*'] = ['./src/*']
+  if (!isDeepStrictEqual(paths, check.compilerOptions.paths) || config.compilerOptions?.paths
+    || config.compilerOptions?.baseUrl || check.compilerOptions.baseUrl
+    || (legacy ? check.extends !== './tsconfig.json' || config.extends
+      : config.extends !== './tsconfig.check.json' || check.extends)) throw new Error('未批准的 Web 别名 ' + dir)
+}
+
+function webImport(file, spec, fail) {
+  if (/[\\%]/.test(spec) || spec.startsWith('/') || /^[A-Za-z]:/.test(spec)) fail('非法 Web 路径', spec)
+  const source = spec.split(/[?#]/)[0]
+  if (file.startsWith('apps/web/') && source.startsWith('@/')) {
+    const target = path.join('apps/web/src', source.slice(2))
+    if (!target.startsWith('apps/web/src/')) fail('别名越界', spec)
+    return './' + path.relative(path.dirname(file), target)
+  }
+  if (!source.startsWith('.') && source.split('/').includes('..')) fail('非法包路径', spec)
+  return source
+}
+
 export function checkDependencies(packages, files) {
   const byName = new Map(packages.map(pkg => [pkg.name, pkg]))
   const graph = new Map()
@@ -103,11 +131,18 @@ export function checkDependencies(packages, files) {
     const test = file.includes('/tests/')
     const deps = { ...pkg.dependencies, ...pkg.peerDependencies, ...(test ? pkg.devDependencies : {}) }
     const fail = (reason, spec) => { throw new Error(file + ' ' + reason + ' ' + spec) }
-    for (const spec of specifiers) {
+    for (const raw of specifiers) {
+      const spec = layer(pkg.dir) === 'web' ? webImport(file, raw, fail) : raw
       checkAgentImport(agents, file, spec, fail)
       if (spec.startsWith('.')) {
         const target = path.join(path.dirname(file), spec)
         if (owner(packages, target) !== pkg) fail('跨包相对路径', spec)
+        if (layer(pkg.dir) === 'web') {
+          if (!target.startsWith(pkg.dir + '/src/')) fail('引用源码根之外的文件', raw)
+          const capability = target.match(/^apps\/web\/src\/capabilities\/[^/]+/)?.[0]
+          if (capability && !file.startsWith(capability + '/') && target !== capability
+            && !/^\/index(?:\.[jt]sx?)?$/.test(target.slice(capability.length))) fail('深导入能力内部实现', raw)
+        }
         if (!test && target.includes('/tests/')) fail('生产代码引用测试', spec)
         continue
       }
@@ -143,15 +178,14 @@ if (import.meta.main) {
   const api = new API()
   try {
     const packages = workspace()
+    for (const dir of ['apps/web', 'apps/web-legacy']) checkWebPaths(dir)
     const projects = api.updateSnapshot({ openProjects: [resolve('tsconfig.json'), resolve('apps/web/tsconfig.check.json'), resolve('apps/web-legacy/tsconfig.check.json')] }).getProjects()
     const files = new Map()
     for (const file of sources()) {
       if (!/^(packages|apps|examples)\//.test(file) || !/\.tsx?$/.test(file)) continue
       const source = projects.map(project => project.program.getSourceFile(resolve(file))).find(Boolean)
       if (!source) throw new Error('未纳入类型检查 ' + file)
-      files.set(file, imports(source).map(spec =>
-        file.startsWith('apps/web/') && spec.startsWith('@/')
-          ? './' + path.relative(path.dirname(file), 'apps/web/src/' + spec.slice(2)) : spec))
+      files.set(file, imports(source))
     }
     checkDependencies(packages, files)
     console.log('已检查工作区源码及测试', files.size)

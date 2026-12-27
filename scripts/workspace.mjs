@@ -33,7 +33,7 @@ export function sources() {
 export function checkOutput(dir) {
   if (!existsSync(dir)) return
   for (const file of globSync('**/*', { cwd: dir }).map(slash)) {
-    if (file.split('/').includes('tests') || /\.(test|manual)\./.test(file)) {
+    if (file.split('/').includes('tests') || /\.(test|spec|manual)\./.test(file)) {
       throw new Error('正式产物包含测试文件 ' + path.join(dir, file))
     }
   }
