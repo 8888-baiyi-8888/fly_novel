@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test'
 import { spawn } from 'node:child_process'
 import { once } from 'node:events'
-import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, realpath, rm, writeFile } from 'node:fs/promises'
 import { get } from 'node:http'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -92,7 +92,7 @@ test('旧版单独启动，不提供新版深链', async () => {
 })
 
 test('切换时拒绝已占用目标，释放后可打开并交回旧目录', async ({ request }) => {
-  const cwd = await mkdtemp(join(tmpdir(), 'fly-switch-'))
+  const cwd = await realpath(await mkdtemp(join(tmpdir(), 'fly-switch-')))
   const active = new Set()
   async function open(name) {
     const root = join(cwd, name)
