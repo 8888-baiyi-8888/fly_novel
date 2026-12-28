@@ -37,9 +37,16 @@ test("演绎摘要只取所属世界，拒绝重复标识、错根和损坏计�
 test("作品区分空集合、单本不可读与整个来源异常，取消不报空态", async () => {
   respond([]);
   expect((await readIndex(scope, "w", "novel", signal)).items).toEqual([]);
-  const row = { id: story.id, status: "unavailable", chapterCount: 0 };
+  const row = {
+    worldId: "w",
+    id: story.id,
+    status: "unavailable",
+    chapterCount: 0,
+  };
   respond([row]);
   expect((await readIndex(scope, "w", "novel", signal)).items).toEqual([row]);
+  respond([{ ...row, worldId: "other" }]);
+  expect((await readIndex(scope, "w", "novel", signal)).items).toBeNull();
   respond([{ ...row, status: "unknown" }]);
   expect((await readIndex(scope, "w", "novel", signal)).items).toBeNull();
   const aborted = AbortSignal.abort();

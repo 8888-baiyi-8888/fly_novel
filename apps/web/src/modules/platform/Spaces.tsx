@@ -1,8 +1,6 @@
 import { Link } from "react-router";
 import {
   ArrowRight,
-  BookOpen,
-  ChevronRight,
   CircleAlert,
   Clapperboard,
   Globe,
@@ -11,14 +9,10 @@ import {
   ScrollText,
 } from "lucide-react";
 import type { WorldSummary } from "@fly-novel/contracts";
-import type { Index, Novel, Story } from "@/api/spaces";
+import type { Index, Story } from "@/api/spaces";
 import { href, homes, pages, type Target } from "@/app/routes";
 import s from "./Spaces.module.css";
 
-export function objectName(item: Story | Novel) {
-  if ("name" in item) return item.name;
-  return item.title || "作品 · " + item.id.slice(0, 8);
-}
 const progress: Record<string, string> = {
   "not-started": "尚未开始",
   unplanned: "尚未规划",
@@ -44,18 +38,6 @@ function storyStatus(row: Story) {
         : "状态待核对";
   }
 }
-function novelStatus(row: Novel) {
-  switch (row.status) {
-    case "existing":
-      return row.chapterCount + " 章";
-    case "running":
-      return "创建中";
-    case "uncreated":
-      return "尚未完成创建";
-    case "unavailable":
-      return "暂时不可读取";
-  }
-}
 export function SpaceEntry({
   world,
   scope,
@@ -65,21 +47,20 @@ export function SpaceEntry({
 }: {
   world: WorldSummary;
   scope: string;
-  index: Index;
+  index: Extract<Index, { kind: "story" }>;
   target: Target;
   retry: () => void;
 }) {
-  const story = index.kind === "story";
   const home = homes[index.kind];
-  const label = story ? "演绎" : "作品";
+  const label = "演绎";
   const address = (to: Target) => href(world.id, scope, to);
   const here = target.page === home;
   const items = index.items;
   const count = items?.length;
-  const Icon = story ? Clapperboard : BookOpen;
+
   const selected = items?.find((x) => x.id === target.id);
   const shown = here ? items?.slice(0, 3) : selected ? [selected] : [];
-  const peer = story ? "novels" : "stories";
+
   return (
     <section className={s.space} aria-labelledby="space-title">
       <div className={s.heading}>
@@ -87,7 +68,7 @@ export function SpaceEntry({
         {here && count !== undefined && (
           <span>
             {count}
-            {story ? " 条演绎" : " 部作品"}
+            条演绎
           </span>
         )}
         {here ? (
@@ -114,17 +95,19 @@ export function SpaceEntry({
         </div>
       ) : !items.length ? (
         <div className={s.blank}>
-          <Icon />
-          <h2>{story ? "暂无故事演绎" : "暂无小说作品"}</h2>
+          <Clapperboard />
+          <h2>暂无故事演绎</h2>
           <p>
-            {story
-              ? world.deliveryId
-                ? "世界已有交付，尚无演绎记录。"
-                : "这个世界尚未交付。故事演绎需要可用的世界交付。"
-              : "当前世界还没有作品。手动创作无需世界交付或演绎素材。"}
+            {world.deliveryId
+              ? "世界已有交付，尚无演绎记录。"
+              : "这个世界尚未交付。故事演绎需要可用的世界交付。"}
           </p>
-          <Link data-focus="peer" to={address({ page: peer })}>
-            {story ? "前往小说空间" : "前往演绎空间"}
+          <Link
+            data-focus="peer"
+            state={{ resumeNovel: true }}
+            to={address({ page: "novels" })}
+          >
+            前往小说空间
             <ArrowRight />
           </Link>
         </div>
@@ -134,62 +117,45 @@ export function SpaceEntry({
             <p className={s.caption}>
               {items.length > 3
                 ? "展示前 3 项，可在顶部切换" + label
-                : story
-                  ? "演绎实例"
-                  : "当前世界的作品"}
+                : "演绎实例"}
             </p>
           )}
-          <div className={story ? s.cards : s.rows}>
+          <div className={s.cards}>
             {shown?.map((row) => {
-              const name = objectName(row);
+              const name = row.name;
               const destination = address({ page: index.kind, id: row.id });
-              const disabled = row.status === "unavailable";
-              const contents =
-                "name" in row ? (
-                  <>
-                    <div className={s.head}>
-                      <b>{name}</b>
-                      <small
-                        className={
-                          row.operation?.status === "failed" ? s.warning : ""
-                        }
-                      >
-                        {storyStatus(row)}
-                      </small>
-                    </div>
-                    <div className={s.meta}>
-                      <Layers />
-                      交付 · {row.deliveryId.slice(0, 8)}
-                      <span>已完成 {row.completedCount} 项</span>
-                    </div>
-                    <div className={s.tail}>
-                      <span>
-                        {new Date(row.createdAt).toLocaleDateString("zh-CN")}{" "}
-                        创建
-                      </span>
-                      {here && (
-                        <strong>
-                          定位演绎
-                          <ArrowRight />
-                        </strong>
-                      )}
-                    </div>
-                  </>
-                ) : (
-                  <>
-                    <i>
-                      <BookOpen />
-                    </i>
-                    <div>
-                      <b>{name}</b>
-                      <span className={disabled ? s.warning : ""}>
-                        {novelStatus(row)}
-                      </span>
-                    </div>
-                    {here && !disabled && <ChevronRight />}
-                  </>
-                );
-              return here && !disabled ? (
+
+              const contents = (
+                <>
+                  <div className={s.head}>
+                    <b>{name}</b>
+                    <small
+                      className={
+                        row.operation?.status === "failed" ? s.warning : ""
+                      }
+                    >
+                      {storyStatus(row)}
+                    </small>
+                  </div>
+                  <div className={s.meta}>
+                    <Layers />
+                    交付 · {row.deliveryId.slice(0, 8)}
+                    <span>已完成 {row.completedCount} 项</span>
+                  </div>
+                  <div className={s.tail}>
+                    <span>
+                      {new Date(row.createdAt).toLocaleDateString("zh-CN")} 创建
+                    </span>
+                    {here && (
+                      <strong>
+                        定位演绎
+                        <ArrowRight />
+                      </strong>
+                    )}
+                  </div>
+                </>
+              );
+              return here ? (
                 <Link key={row.id} data-focus={row.id} to={destination}>
                   {contents}
                 </Link>

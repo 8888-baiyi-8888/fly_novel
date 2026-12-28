@@ -2,12 +2,25 @@ import { z } from "zod";
 import { read } from "./navigation";
 
 const id = z.string().min(1);
-const novel = z.object({
+const identity = z.object({
   id: z.uuid(),
-  title: id.optional(),
+  worldId: id,
   chapterCount: z.int().nonnegative(),
-  status: z.enum(["unavailable", "existing", "uncreated", "running"]),
 });
+const novel = z.union([
+  identity.extend({
+    status: z.literal("unavailable"),
+    title: z.never().optional(),
+  }),
+  identity
+    .extend({
+      status: z.enum(["existing", "uncreated", "running"]),
+      writable: z.boolean(),
+      source: z.enum(["linked", "unlinked", "unavailable"]),
+      title: id.optional(),
+    })
+    .refine((row) => row.status !== "existing" || !!row.title),
+]);
 const story = z.object({
   id: z.uuid(),
   worldId: id,
@@ -46,9 +59,12 @@ export async function novels(
   world: string,
   signal: AbortSignal,
 ) {
-  return unique(
+  const rows = unique(
     z.array(novel).parse(await read(scope, world, "novels", signal)),
   );
+  if (rows.some((row) => row.worldId !== world))
+    throw new Error("作品不属于当前世界。");
+  return rows;
 }
 export async function readIndex(
   scope: string,

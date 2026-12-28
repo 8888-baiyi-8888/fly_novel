@@ -150,6 +150,9 @@ async function switchRoots(request,temp,page) {
       const firstWorld = await response.json()
       await page.goto(first.base+'workbench?world='+firstWorld.id)
       await expect(page.locator('h1')).toHaveText('旧目录世界')
+      await shelfBook(first.root,firstWorld.id,crypto.randomUUID(),'旧目录作品')
+      await page.getByRole('navigation',{name:'工作空间'}).getByRole('link',{name:'小说'}).click()
+      await expect(page.locator('main')).toContainText('旧目录作品')
       await page.getByRole('link',{name:'任务中心'}).click()
       await expect(page.getByRole('dialog')).toContainText('暂无运行中')
     }
@@ -159,6 +162,7 @@ async function switchRoots(request,temp,page) {
     if (page) {
       await expect(page.getByRole('alert')).toContainText('数据目录已切换',{timeout:12000})
       await expect(page.getByText('旧目录世界')).toHaveCount(0)
+      await expect(page.getByText('旧目录作品')).toHaveCount(0)
       await expect(page.getByRole('dialog')).toHaveCount(0)
     }
     const oldSwitch = await request.post(first.base+'api/settings/storage',{
@@ -273,7 +277,7 @@ test.describe('首屏视觉基准', () => {
       await expect(dialog).toHaveScreenshot('tasks.png',{animations:'disabled',maxDiffPixelRatio:0.001})
     })
   })
-  test('双空间视觉基准 · 演绎与小说入口',async({page,request})=>{
+  test('演绎空间视觉基准 · 实例摘要',async({page,request})=>{
     test.skip(process.platform !== 'win32', '已验收基准使用 Windows 字体和 Chrome')
     await withService('new',async base=>{
       const createdAt='2026-12-28T12:00:00Z'
@@ -287,13 +291,10 @@ test.describe('首屏视觉基准', () => {
       await page.route('**/story-runs',route=>route.fulfill({headers,json:['归途','城门交接'].map((name,i)=>({
         name,id:id(i+1),worldId,createdAt,deliveryId,status:'unplanned',completedCount:0,operation:{status:'failed'}
       }))}))
-      await page.route('**/novels',route=>route.fulfill({headers,json:[{id:id(3),title:'北门札记',chapterCount:1,status:'existing'}]}))
-      for(const [entry,title] of [['stories','城门交接'],['novels','北门札记']]){
-        await page.goto(base+'workbench?world='+worldId+'&page='+entry)
-        await expect(page.locator('main').getByText(title)).toBeVisible()
-        await page.evaluate(()=>document.fonts.ready)
-        await expect(page).toHaveScreenshot(entry+'.png',{animations:'disabled',maxDiffPixelRatio:0.001})
-      }
+      await page.goto(base+'workbench?world='+worldId+'&page=stories')
+      await expect(page.locator('main').getByText('城门交接')).toBeVisible()
+      await page.evaluate(()=>document.fonts.ready)
+      await expect(page).toHaveScreenshot('stories.png',{animations:'disabled',maxDiffPixelRatio:0.001})
     })
   })
   test('世界总览视觉基准 · 有构想与空白世界', async ({page,request})=>{
@@ -493,7 +494,7 @@ test('总览深链优先，刷新、历史、标签、跨世界与复制窗口�
     await page.goForward()
     await heading('版本记录')
     await space('小说')
-    await heading('小说总览')
+    await heading('全部作品')
     await expect(sidebar).not.toContainText('版本记录')
     await space('演绎')
     await heading('演绎总览')
@@ -571,7 +572,7 @@ test('入口按空间独立恢复，选择器可点击，失效对象退回本�
     const url=base+'workbench?world='+world
     const id=n=>'11111111-2222-4333-8444-'+String(n).padStart(12,'0')
     const runs=[1,2,3,4].map(n=>({id:id(n),name:'北门'+n,worldId:world,deliveryId:id(8),createdAt:'2026-12-27T00:00:00Z',status:'paused',completedCount:n}))
-    const books=[{id:id(5),title:'城墙之外',status:'existing',chapterCount:2},{id:id(6),status:'unavailable',chapterCount:0}]
+    const books=[{id:id(5),worldId:world,writable:true,source:'unlinked',title:'城墙之外',status:'existing',chapterCount:2},{id:id(6),worldId:world,status:'unavailable',chapterCount:0}]
     // 仅替换隔离世界的对象接口，保留服务的世界列表、目录校验和正式入口。
     for(const [path,rows] of [['story-runs',runs],['novels',books]]){
       const prefix=base+'api/worlds/'+world+'/'+path
@@ -601,7 +602,7 @@ test('入口按空间独立恢复，选择器可点击，失效对象退回本�
     await expect(main).toContainText('北门2')
     await expect(tabs.getByRole('link')).toHaveCount(3)
     await space('小说')
-    await heading('小说总览')
+    await heading('全部作品')
     await expect(main).toContainText('2 章')
     await expect(main).toContainText('暂时不可读取')
     await expect(side).not.toContainText('北门')
@@ -738,7 +739,7 @@ test('停止批次仅从历史进入，重试后过滤其他批次并核对目�
     const headers={'X-Fly-Workspace':scope}
     const {id:worldId}=await (await request.post(base+'api/worlds',{data:{name:'测试世界'}})).json()
     const id=crypto.randomUUID(), batch={id:crypto.randomUUID(),status:'cancelled',chapterCount:3}
-    await page.route('**/novels',route=>route.fulfill({headers,json:[{id,title:'归航',chapterCount:0,status:'existing'}]}))
+    await page.route('**/novels',route=>route.fulfill({headers,json:[{id,worldId,writable:true,source:'linked',title:'归航',chapterCount:0,status:'existing'}]}))
     await page.route('**/novels/'+id,route=>route.fulfill({headers,json:{id,worldId}}))
     let first=true
     await page.route('**/batches',route=>{
@@ -923,4 +924,89 @@ test('设置丢弃切根后迟到的检查结果，返回时只读新目录',asy
     await service.stop()
     await rm(cwd,{recursive:true,force:true})
   }
+})
+
+async function shelfBook(root,worldId,id,title,source=null){
+  const dir=join(root,'novels',id)
+  await mkdir(join(dir,'chapters'),{recursive:true})
+  await writeFile(join(dir,'novel.json'),JSON.stringify({formatVersion:1,title,cover:null}))
+  await writeFile(join(dir,'synopsis.md'),'')
+  await writeFile(join(dir,'contents.json'),JSON.stringify({formatVersion:2,chapters:[]}))
+  await writeFile(join(dir,'web-novel.json'),JSON.stringify({formatVersion:2,id,worldId,source,createdAt:new Date().toISOString()}))
+}
+
+test('作品书架使用真实目录，支持同名、键盘、窄屏、定位恢复及异常隔离',async({page,request})=>{
+  test.setTimeout(90000)
+  await withService('new',async(base,root,restart)=>{
+    const create=async name=>(await (await request.post(base+'api/worlds',{data:{name}})).json()).id
+    const world=await create('雾港'), other=await create('初星')
+    const at='workbench?world='+world
+    const main=page.locator('main')
+    const space=name=>page.getByRole('navigation',{name:'工作空间'}).getByRole('link',{name,exact:true}).click()
+    const picker=page.getByLabel('切换作品')
+    await page.goto(base+at)
+    await space('小说')
+    await expect(main).toContainText('无需初始化世界')
+    await expect(main.getByRole('button',{name:/新建小说/})).toBeDisabled()
+    const ids=[1,2,3,4,5,6].map(n=>'11111111-2222-4333-8444-00000000000'+n)
+    await shelfBook(root,world,ids[0],'两次归航')
+    await page.reload()
+    const cards=main.getByRole('listitem')
+    await expect(cards).toHaveCount(1)
+    const art=card=>card.locator('svg[viewBox="0 0 200 266"]').evaluate(el=>el.innerHTML)
+    const first=await art(cards.first())
+    for(const [i,title] of ['两次归航','山间','第四部','潮汐'].entries()){
+      await shelfBook(root,world,ids[i+1],title,i===1?{storyRunId:crypto.randomUUID(),deliveryId:crypto.randomUUID()}:null)
+    }
+    await shelfBook(root,other,ids[5],'另一个世界')
+    const bad=join(root,'novels',crypto.randomUUID())
+    await mkdir(bad)
+    await writeFile(join(bad,'web-novel.json'),Buffer.from([255]))
+    await page.reload()
+    await expect(cards).toHaveCount(5)
+    await expect(main).toContainText('5 部作品')
+    await expect(main).toContainText('关联失效')
+    await expect(main).toContainText('未关联素材')
+    await expect(main).not.toContainText('另一个世界')
+    expect(await art(cards.first())).toBe(first)
+    expect(await art(cards.nth(1))).not.toBe(first)
+    const names=await picker.locator('option').allTextContents()
+    expect(new Set(names).size).toBe(6)
+    expect((await (await request.get(base+'api/tasks')).json()).issues).toEqual([])
+    const link=cards.nth(1).getByRole('link')
+    await link.focus()
+    await page.keyboard.press('Enter')
+    await expect(picker).toHaveValue(ids[1])
+    await page.goBack()
+    await expect(link).toBeFocused()
+    await page.goForward()
+    await expect(picker).toHaveValue(ids[1])
+    await picker.selectOption(ids[4])
+    await expect(main.getByRole('heading',{name:'潮汐'})).toBeVisible()
+    await page.reload()
+    await expect(picker).toHaveValue(ids[4])
+    await space('世界')
+    await space('小说')
+    await expect(picker).toHaveValue(ids[4])
+    await space('世界')
+    await writeFile(join(root,'novels',ids[4],'contents.json'),'{')
+    await space('小说')
+    await expect(main.getByRole('heading',{name:'全部作品'})).toBeVisible()
+    await expect(cards).toHaveCount(5)
+    await expect(cards.last()).toContainText('暂时不可读取')
+    await expect(cards.last().getByRole('link')).toHaveCount(0)
+    await expect(page.getByRole('navigation',{name:'工作台标签'})).not.toContainText('潮汐')
+    await page.setViewportSize({width:360,height:780})
+    expect(await main.evaluate(el=>el.scrollWidth<=el.clientWidth)).toBe(true)
+    await cards.first().getByRole('link').click()
+    await expect(picker).toHaveValue(ids[0])
+    await main.getByRole('link',{name:'全部作品'}).click()
+    await expect(cards).toHaveCount(5)
+    await page.goto(base+'workbench?world='+other+'&page=novel&id='+ids[0])
+    await expect(page.getByRole('alert')).toBeVisible()
+    const next=await restart()
+    await page.goto(next+at+'&page=novels')
+    await expect(cards).toHaveCount(5)
+    expect(await art(cards.first())).toBe(first)
+  })
 })

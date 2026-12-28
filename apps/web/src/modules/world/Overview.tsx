@@ -243,6 +243,7 @@ export function Overview({
             <Link
               className={world.deliveryId ? s.primary : ""}
               data-focus="books"
+              state={{ resumeNovel: true }}
               to={url("novels")}
             >
               <BookOpen />

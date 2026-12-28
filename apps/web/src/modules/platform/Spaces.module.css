@@ -25,7 +25,6 @@
 .meta,
 .tail,
 .note,
-.rows span,
 .blank p {
   font-size: 13px;
   color: var(--muted);
@@ -50,7 +49,6 @@
 }
 .space .cards > a,
 .cards > div,
-.rows,
 .blank {
   background: var(--panel);
   border: var(--edge);
@@ -62,8 +60,7 @@
   padding: 20px;
   min-width: 0;
 }
-.space .cards > a:hover,
-.space .rows > a:hover {
+.space .cards > a:hover {
   background: linear-gradient(115deg, var(--wash), #142438);
   border-color: var(--accent);
 }
@@ -72,8 +69,7 @@
   padding-bottom: 15px;
   justify-content: space-between;
 }
-.head b,
-.rows b {
+.head b {
   font-size: 16px;
   font-weight: 600;
 }
@@ -84,8 +80,7 @@
   background: #20434577;
   border-radius: 16px;
 }
-.head small.warning,
-.rows span.warning {
+.head small.warning {
   color: #ffc497;
 }
 .head small.warning {
@@ -111,38 +106,6 @@
   align-items: center;
   font-size: 13px;
   font-weight: 500;
-}
-.rows {
-  overflow: hidden;
-}
-.space .rows > a,
-.rows > div {
-  display: flex;
-  width: 100%;
-  gap: 16px;
-  align-items: center;
-  padding: 17px 22px;
-}
-.rows > * + * {
-  border-top: var(--edge);
-}
-.rows i {
-  display: grid;
-  place-items: center;
-  background: #65dcc41a;
-  color: #8ee5cc;
-  width: 40px;
-  height: 40px;
-  border-radius: 11px;
-  flex: none;
-}
-.rows span {
-  display: block;
-  margin-top: 2px;
-}
-.rows a > svg {
-  margin-left: auto;
-  color: var(--muted);
 }
 .blank {
   text-align: center;

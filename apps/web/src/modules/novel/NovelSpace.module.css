@@ -1,0 +1,267 @@
+.shelf {
+  overflow-wrap: anywhere;
+}
+.heading,
+.info span,
+.info em,
+.lock {
+  display: flex;
+  align-items: center;
+}
+.heading {
+  gap: 12px;
+  margin: 3px 0 26px;
+  flex-wrap: wrap;
+}
+.heading h1 {
+  font-size: 24px;
+  line-height: 1.4;
+  margin: 0;
+}
+.heading span,
+.blank p,
+.selection p {
+  color: var(--muted);
+}
+.shelf button,
+.shelf .heading a {
+  padding: 8px 16px;
+  border-radius: 9px;
+  border: 1px solid #96caff40;
+  background: var(--wash);
+  color: var(--accent);
+  font-size: 14px;
+}
+.heading button,
+.shelf .heading a {
+  margin-left: auto;
+}
+.shelf button.new:disabled {
+  cursor: not-allowed;
+  background: linear-gradient(112deg, #234563ab, #2b39528c);
+  color: #bdd1e8;
+}
+.new small {
+  border-left: var(--edge);
+  padding-left: 10px;
+  font-size: 11px;
+  color: #a1b6cf;
+}
+.grid {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 178px), 1fr));
+  gap: 32px clamp(18px, 2vw, 36px);
+}
+.grid li {
+  min-width: 0;
+}
+.shelf .card {
+  display: block;
+  color: inherit;
+  border-radius: 9px;
+  max-width: 240px;
+}
+.shelf a.card:hover {
+  background: none;
+}
+.cover {
+  content-visibility: auto;
+  position: relative;
+  aspect-ratio: 200/266;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: 4px 11px 11px 4px;
+  box-shadow:
+    0 9px 19px #0207117a,
+    0 2px 3px #020610ab;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(155deg, #23364d, #131c2f);
+  color: var(--muted);
+  transition:
+    transform 0.2s,
+    box-shadow 0.2s;
+}
+.cover::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(
+    90deg,
+    #05091450,
+    #ffffff30 1%,
+    transparent 3%,
+    #01091d44 4%,
+    #ffffff12 5%,
+    transparent 6%
+  );
+  box-shadow:
+    inset 0 0 0 1px #ecf6ff27,
+    inset 0 -3px 2px #0004;
+}
+.cover svg.art {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.cover > svg:not(.art) {
+  width: 36px;
+  height: 36px;
+}
+.shelf a.card:is(:hover, :focus-visible) .cover {
+  transform: translateY(-4px);
+  box-shadow:
+    0 10px 26px #030919,
+    0 0 0 1px var(--accent);
+}
+.shelf :is(a, button):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 5px;
+}
+.lock {
+  position: absolute;
+  right: 10px;
+  top: 10px;
+  border-radius: 6px;
+  background: #0b1425bc;
+  color: #fff;
+  font-size: 12px;
+  padding: 3px 8px;
+  gap: 4px;
+}
+.lock svg,
+.info svg {
+  width: 14px;
+  height: 14px;
+}
+.info {
+  margin-top: 13px;
+}
+.info strong {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  font-size: 16px;
+  line-height: 1.5;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+.info small {
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--muted);
+  font-family: monospace;
+  letter-spacing: 0.05em;
+}
+.info span,
+.info em {
+  font-size: 12px;
+  gap: 5px;
+  font-style: normal;
+  flex-wrap: wrap;
+}
+.info span {
+  margin-top: 6px;
+  color: var(--muted);
+}
+.info em {
+  margin-left: auto;
+}
+.info .warning {
+  color: #ffca96;
+}
+.blank,
+.selection {
+  border: var(--edge);
+  border-radius: 18px;
+  background:
+    radial-gradient(ellipse at center, var(--wash), transparent 70%), #10203947;
+}
+.blank {
+  text-align: center;
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  justify-content: center;
+  min-height: clamp(390px, 58vh, 660px);
+  padding: 28px 18px 50px;
+}
+.blank svg.illustration {
+  width: min(100%, 335px);
+  height: auto;
+  color: var(--accent);
+}
+.blank h2 {
+  font-size: 21px;
+  margin: 10px 0 0;
+}
+.blank p {
+  margin: 10px 0 24px;
+  line-height: 1.9;
+}
+.selection {
+  display: flex;
+  gap: 32px;
+  align-items: center;
+  padding: 34px;
+}
+.selection .card {
+  width: 185px;
+  flex: none;
+}
+.selection .info {
+  display: none;
+}
+.selection h2 {
+  font-size: 24px;
+  margin: 0;
+}
+@media (max-width: 610px) {
+  .heading {
+    gap: 8px;
+    margin: 0 0 16px;
+  }
+  .heading h1 {
+    font-size: 20px;
+  }
+  .heading span {
+    font-size: 12px;
+  }
+  .shelf button.new {
+    font-size: 13px;
+    gap: 5px;
+    padding: 7px 8px;
+  }
+  .new small {
+    padding-left: 5px;
+  }
+  .grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 22px 16px;
+  }
+  .info strong {
+    font-size: 15px;
+  }
+  .info em {
+    margin-left: 4px;
+  }
+  .selection {
+    padding: 23px;
+    flex-direction: column;
+    text-align: center;
+    gap: 14px;
+  }
+  .blank p {
+    font-size: 13px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cover {
+    transition: none;
+  }
+}

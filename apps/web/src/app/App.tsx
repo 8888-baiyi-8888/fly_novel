@@ -2,7 +2,7 @@ import { Settings } from "@/modules/platform/Settings";
 import { Tasks, TaskReturn } from "@/modules/platform/Tasks";
 import { readIndex } from "@/api/spaces";
 import { Workbench } from "@/shell/Workbench";
-import { identify } from "@/shell/session";
+import { identify, workspace } from "@/shell/session";
 import { overview } from "@/api/overview";
 import { Atlas } from "@/modules/platform/Atlas";
 import { useState, useEffect } from "react";
@@ -10,6 +10,7 @@ import {
   createBrowserRouter,
   RouterProvider,
   useLocation,
+  useNavigationType,
   Navigate,
 } from "react-router";
 import {
@@ -46,6 +47,8 @@ function Destination({
   scope: string;
   target: Target;
 }) {
+  const { state } = useLocation();
+  const action = useNavigationType();
   const result = useQuery({
     queryKey: ["target", scope, world, target],
     queryFn: async ({ signal }) => {
@@ -66,6 +69,34 @@ function Destination({
       return { current, worlds: list.worlds, windowId, summary, index };
     },
   });
+  if (
+    action === "PUSH" &&
+    state?.resumeNovel &&
+    target.page === "novels" &&
+    result.data?.index?.kind === "novel" &&
+    result.data.index.items
+  ) {
+    const session = workspace(scope, world, result.data.windowId, "novel");
+    const active = session.store.getState().active;
+    const selected =
+      active && parseRoute(new URL(active, location.origin).search)?.target;
+    if (
+      active &&
+      selected &&
+      selected.id &&
+      result.data.index.items.some(
+        (row) => row.id === selected.id && row.status !== "unavailable",
+      )
+    )
+      return <Navigate replace to={active} state={{ restoreWorld: true }} />;
+  }
+  if (
+    state?.restoreWorld &&
+    target.id &&
+    space(target.page) === "novel" &&
+    result.isError
+  )
+    return <Navigate replace to={href(world, scope, { page: "novels" })} />;
   if (
     result.data?.index?.items &&
     target.id &&
@@ -98,7 +129,12 @@ function Destination({
       />
     );
   }
-  if (!result.data) return <p role="status">正在核对世界与目标…</p>;
+  if (!result.data)
+    return (
+      <p role="status" className={styles.panel}>
+        {target.page === "novels" ? "正在读取作品…" : "正在核对世界与目标…"}
+      </p>
+    );
   return (
     <Workbench
       key={href(world, scope, target)}

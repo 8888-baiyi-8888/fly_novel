@@ -1,7 +1,8 @@
 import { SettingsLink } from "@/modules/platform/Settings";
 import { TaskLink, TaskReturn } from "@/modules/platform/Tasks";
 import type { Index } from "@/api/spaces";
-import { SpaceEntry, objectName } from "@/modules/platform/Spaces";
+import { NovelSpace } from "@/modules/novel/NovelSpace";
+import { SpaceEntry } from "@/modules/platform/Spaces";
 import { useLayoutEffect, useMemo, useRef, type CSSProperties } from "react";
 import { Link, useNavigate } from "react-router";
 import { useStore } from "zustand";
@@ -83,7 +84,13 @@ export function Workbench({
   useLayoutEffect(() => {
     state.open(
       path,
-      index?.items ? new Set(index.items.map((row) => row.id)) : undefined,
+      index?.items
+        ? new Set(
+            index.items
+              .filter((row) => row.status !== "unavailable")
+              .map((row) => row.id),
+          )
+        : undefined,
     );
     const el = view.current!;
     const pos = state.store.getState().positions[path];
@@ -116,20 +123,27 @@ export function Workbench({
   const section = sections.find(([key]) => key === area)!;
   const SectionIcon = section[2];
   const lookup = useMemo(() => {
-    const names = new Map<string, number>();
+    const labels = new Map<string, string>();
+    const groups = new Map<string, string[]>();
     for (const item of index?.items ?? []) {
-      const name = objectName(item);
-      names.set(name, (names.get(name) ?? 0) + 1);
+      const name = "name" in item ? item.name : (item.title ?? "作品");
+      const group = groups.get(name) ?? [];
+      group.push(item.id);
+      groups.set(name, group);
     }
-    return new Map(
-      index?.items?.map((item) => {
-        const name = objectName(item);
-        return [
-          item.id,
-          names.get(name) === 1 ? name : name + " · " + item.id.slice(0, 8),
-        ] as const;
-      }),
-    );
+    for (const [name, ids] of groups) {
+      const prefix =
+        new Set(ids.map((id) => id.slice(0, 8))).size === ids.length;
+      const suffix = new Set(ids.map((id) => id.slice(-8))).size === ids.length;
+      for (const id of ids) {
+        const tag = prefix ? id.slice(0, 8) : suffix ? id.slice(-8) : id;
+        labels.set(
+          id,
+          ids.length === 1 && name !== "作品" ? name : name + " · " + tag,
+        );
+      }
+    }
+    return labels;
   }, [index?.items]);
   const options = index?.items?.filter((x) => x.status !== "unavailable") ?? [];
   const label = index?.kind === "story" ? "演绎" : "作品";
@@ -156,7 +170,9 @@ export function Workbench({
               aria-label="切换世界"
               value={world}
               onChange={(e) =>
-                nav(lastWorldPage(scope, e.target.value, windowId))
+                nav(lastWorldPage(scope, e.target.value, windowId), {
+                  state: { restoreWorld: true },
+                })
               }
             >
               {worlds.map((w) => (
@@ -182,7 +198,9 @@ export function Workbench({
                 )
               }
             >
-              <option value="">选择{label}</option>
+              <option value="">
+                {index.kind === "novel" ? "全部作品" : "选择演绎"}
+              </option>
               {options.map((row) => (
                 <option key={row.id} value={row.id}>
                   {lookup.get(row.id)}
@@ -197,11 +215,18 @@ export function Workbench({
             return (
               <Link
                 key={key}
+                state={
+                  key === "novel" && key !== area
+                    ? { resumeNovel: true }
+                    : undefined
+                }
                 aria-current={key === area ? "page" : undefined}
                 to={
                   key === area
                     ? path
-                    : (other.store.getState().active ?? other.base)
+                    : key === "novel"
+                      ? other.base
+                      : (other.store.getState().active ?? other.base)
                 }
               >
                 <Icon />
@@ -261,7 +286,10 @@ export function Workbench({
                     : "暂无" + label}
               </span>
             )}
-            <Link to={url(index.kind === "story" ? "novels" : "stories")}>
+            <Link
+              state={{ resumeNovel: true }}
+              to={url(index.kind === "story" ? "novels" : "stories")}
+            >
               {index.kind === "story" ? <BookOpen /> : <Clapperboard />}
               {index.kind === "story" ? "小说空间" : "演绎空间"}
             </Link>
@@ -320,7 +348,16 @@ export function Workbench({
           <div className={s.crumb}>
             {section[1]}空间　 /　 {pages[target.page]} <TaskReturn />
           </div>
-          {index ? (
+          {index?.kind === "novel" ? (
+            <NovelSpace
+              items={index.items}
+              labels={lookup}
+              target={target}
+              world={current}
+              scope={scope}
+              retry={retry}
+            />
+          ) : index ? (
             <SpaceEntry
               index={index}
               target={target}
