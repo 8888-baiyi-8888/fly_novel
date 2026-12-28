@@ -75,7 +75,7 @@ test('新版正式入口、深链刷新及静态资源隔离', async ({ page, re
     await page.getByRole('link', {name: '进入世界'}).click()
     await page.waitForURL('**/workbench?world=*')
     await page.reload()
-    await expect(page.getByRole('heading')).toHaveText('星落港')
+    await expect(page.getByRole('heading',{level:1})).toHaveText('星落港')
     await page.getByRole('link', {name: '返回星图'}).click()
     await page.getByRole('button', {name:'列表',exact:true}).click()
     await expect(page.getByRole('region',{name:'世界列表'})).toContainText('星落港')
@@ -112,7 +112,17 @@ test('旧版单独启动，不提供新版深链', async () => {
 })
 
 test('切换时拒绝已占用目标，释放后可打开并交回旧目录', async ({ request }) => {
-  const cwd = await realpath(await mkdtemp(join(tmpdir(), 'fly-switch-')))
+  await switchRoots(request, tmpdir())
+})
+
+test('切根后撤下旧世界，拒绝旧窗口提交', async ({request,page})=>{
+  const temp = fileURLToPath(new URL('../../../tmp/', import.meta.url))
+  await mkdir(temp, { recursive:true })
+  await switchRoots(request,temp,page)
+})
+
+async function switchRoots(request,temp,page) {
+  const cwd = await realpath(await mkdtemp(join(temp, 'fly-switch-')))
   const active = new Set()
   async function open(name) {
     const root = join(cwd, name)
@@ -134,9 +144,20 @@ test('切换时拒绝已占用目标，释放后可打开并交回旧目录', as
     })
     expect((await change()).status()).toBe(409)
     expect((await (await request.get(first.base + 'api/settings/storage')).json()).root).toBe(first.root)
+    if (page) {
+      const response = await request.post(first.base+'api/worlds',{data:{name:'旧目录世界'}})
+      expect(response.status(),await response.text()).toBe(201)
+      const firstWorld = await response.json()
+      await page.goto(first.base+'workbench?world='+firstWorld.id)
+      await expect(page.locator('h1')).toHaveText('旧目录世界')
+    }
     await second.close()
     expect((await change()).status()).toBe(200)
     expect((await (await request.get(first.base + 'api/settings/storage')).json()).root).toBe(second.root)
+    if (page) {
+      await expect(page.getByRole('alert')).toContainText('数据目录已切换',{timeout:12000})
+      await expect(page.getByText('旧目录世界')).toHaveCount(0)
+    }
     const stale = await request.post(first.base + 'api/worlds', { headers: { 'X-Fly-Workspace': scope }, data: { name: '旧窗口' } })
     expect(stale.status()).toBe(409)
     expect((await (await request.get(first.base + 'api/worlds')).json()).worlds).toEqual([])
@@ -145,7 +166,7 @@ test('切换时拒绝已占用目标，释放后可打开并交回旧目录', as
     await Promise.all([...active].map(service => service.stop()))
     await rm(cwd, { recursive: true, force: true })
   }
-})
+}
 
 test('三维星图可暂停、缩放、复位、检索聚焦及切换列表', async ({page,request})=>{
  await withService('new',async base=>{
@@ -199,7 +220,7 @@ test('浏览器没有 WebGL 时仍可从列表进入世界',async({page,request}
   await expect(page.getByRole('status')).toContainText('三维不可用')
   await page.getByRole('button',{name:/水镜/}).click()
   await page.getByRole('link',{name:'进入世界'}).click()
-  await expect(page.getByRole('heading')).toHaveText('水镜')
+  await expect(page.getByRole('heading',{level:1})).toHaveText('水镜')
  })
 })
 
@@ -353,5 +374,97 @@ test('反复开关预览释放 WebGL 上下文，失去三维时仍能创建', a
     await dialog.getByLabel('世界名称').fill('微光')
     await dialog.getByRole('button',{name:'创建并定位'}).click()
     await expect(page.getByRole('region',{name:'世界列表'})).toContainText('微光')
+  })
+})
+
+test('总览深链优先，刷新、历史、标签、跨世界与复制窗口隔离',async({page,request})=>{
+  test.setTimeout(90000)
+  await withService('new',async base=>{
+    const create=async name=>(await (await request.post(base+'api/worlds',{data:{name}})).json()).id
+    const a=await create('雾岛'), b=await create('星港')
+    const path=base+'workbench?world='+a
+    await page.setViewportSize({width:1180,height:620})
+    await page.goto(path)
+    const shell=page.locator('[data-workbench-id]')
+    const heading=name=>expect(page.locator('h1')).toHaveText(name)
+    const tabs=page.getByRole('navigation',{name:'工作台标签'})
+    const space=name=>page.getByRole('navigation',{name:'工作空间'}).getByRole('link',{name,exact:true}).click()
+    const sidebar=page.getByRole('complementary')
+    await heading('雾岛')
+    const identity=await shell.getAttribute('data-workbench-id')
+    expect(identity).toBeTruthy()
+    const main=page.locator('main')
+    await main.getByRole('link',{name:'进入小说作品'}).focus()
+    const scroll=await main.evaluate(el=>el.scrollTop)
+    expect(scroll).toBeGreaterThan(0)
+    await sidebar.getByText('版本记录').click()
+    await heading('版本记录')
+    await page.goBack()
+    await heading('雾岛')
+    await expect(main.getByRole('link',{name:'进入小说作品'})).toBeFocused()
+    expect(await main.evaluate(el=>el.scrollTop)).toBe(scroll)
+    await page.goForward()
+    await heading('版本记录')
+    await space('小说')
+    await heading('小说作品')
+    await expect(sidebar).not.toContainText('版本记录')
+    await space('演绎')
+    await heading('演绎总览')
+    await space('世界')
+    await heading('版本记录')
+    await page.reload()
+    await heading('版本记录')
+    await expect(shell).toHaveAttribute('data-workbench-id',identity)
+    await expect(tabs.getByRole('link')).toHaveCount(2)
+    await page.getByLabel('切换世界').selectOption(b)
+    await heading('星港')
+    await expect(tabs.getByRole('link')).toHaveCount(1)
+    await page.getByLabel('切换世界').selectOption(a)
+    await heading('版本记录')
+    await page.goto(path+'&page=resources')
+    await heading('资料索引')
+    await expect(tabs.getByRole('link')).toHaveCount(3)
+    const popupEvent=page.waitForEvent('popup')
+    await page.evaluate(()=>window.open(location.href,'_blank'))
+    const popup=await popupEvent
+    await expect(popup.locator('h1')).toHaveText('资料索引')
+    await expect(popup.locator('[data-workbench-id]')).not.toHaveAttribute('data-workbench-id',identity)
+    await expect(popup.getByRole('navigation',{name:'工作台标签'})).not.toContainText('版本记录')
+    await popup.close()
+    await tabs.getByLabel('关闭资料索引').click()
+    await heading('版本记录')
+    await sidebar.getByText('资料索引').click()
+    await heading('资料索引')
+    for(const name of ['任务中心','设置']){
+      await page.getByRole('link',{name,exact:true}).first().click()
+      await heading(name)
+    }
+    await page.goto(path+'&page=novel&id='+b)
+    await expect(page.getByRole('alert')).toContainText('目标不存在')
+    await page.goto(path+'&world='+b)
+    await expect(page.getByRole('alert')).toContainText('无效')
+    await page.goto(base+'workbench?world=missing')
+    await expect(page.getByRole('alert')).toContainText('找不到')
+    await page.getByRole('link',{name:'返回星图'}).click()
+    await expect(page.getByRole('heading',{name:/世界星图/})).toBeVisible()
+  })
+})
+
+test('总览区分空态与局部失败，重试后补录构想并重读',async({page,request})=>{
+  await withService('new',async base=>{
+    const {id}=await (await request.post(base+'api/worlds',{data:{name:'潮汐'}})).json()
+    await page.route('**/story-runs',route=>route.fulfill({status:503}),{times:1})
+    await page.goto(base+'workbench?world='+id)
+    await expect(page.getByText('故事演绎暂时不可读')).toBeVisible()
+    await expect(page.getByText('暂无小说作品')).toBeVisible()
+    await page.getByText('重试',{exact:true}).click()
+    await expect(page.getByText('暂无故事演绎')).toBeVisible()
+    await page.getByText('补充构想',{exact:true}).click()
+    await page.getByLabel('世界构想',{exact:true}).fill('退潮后浮现第二片大陆。')
+    await page.getByText('确认保存').click()
+    await expect(page.getByText('退潮后浮现第二片大陆。')).toBeVisible()
+    await page.reload()
+    await expect(page.getByText('退潮后浮现第二片大陆。')).toBeVisible()
+    await expect(page.getByText('补充构想',{exact:true})).toHaveCount(0)
   })
 })

@@ -1,3 +1,6 @@
+import { Workbench } from "@/shell/Workbench";
+import { identify } from "@/shell/session";
+import { overview } from "@/api/overview";
 import { Atlas } from "@/modules/platform/Atlas";
 import { useState } from "react";
 import { BrowserRouter, useLocation, Navigate } from "react-router";
@@ -8,17 +11,23 @@ import {
 } from "@tanstack/react-query";
 import { currentScope, verify } from "@/api/navigation";
 import { listWorlds } from "@/api/worlds";
-import { href, parseRoute, pages, type Target } from "./routes";
+import { href, parseRoute, homes, space, type Target } from "./routes";
 import styles from "./App.module.css";
 
-function Notice({ message }: { message: string }) {
+function Notice({ message, back }: { message: string; back?: string }) {
   return (
     <main className={styles.panel}>
       <p role="alert">{message}</p>
+      {back && (
+        <>
+          <a href={back}>返回所属空间</a>　
+        </>
+      )}
       <a href="/">返回星图</a>
     </main>
   );
 }
+let windowIdentity: Promise<string> | undefined;
 function Destination({
   world,
   scope,
@@ -35,17 +44,41 @@ function Destination({
       const current = list.worlds.find((entry) => entry.id === world);
       if (!current) throw new Error("找不到此世界或数据暂时不可读。");
       await verify(scope, world, target, signal);
-      return { current, worlds: list.worlds };
+      const windowId = await (windowIdentity ??= identify());
+      const summary =
+        target.page === "overview"
+          ? await overview(scope, world, signal)
+          : null;
+      if ((await currentScope(signal)) !== scope)
+        throw new Error("数据目录已切换，请重新选择世界。");
+      return { current, worlds: list.worlds, windowId, summary };
     },
   });
-  if (result.isError) return <Notice message={result.error.message} />;
+  if (result.isError) {
+    const message =
+      result.error.name === "Error"
+        ? result.error.message
+        : "暂时无法核对目标，请检查连接后重试。";
+    return (
+      <Notice
+        message={message}
+        back={
+          target.id
+            ? href(world, scope, { page: homes[space(target.page)] })
+            : undefined
+        }
+      />
+    );
+  }
   if (!result.data) return <p role="status">正在核对世界与目标…</p>;
   return (
-    <main className={styles.panel}>
-      <h1>{result.data.current.name}</h1>
-      <p>{pages[target.page]}</p>
-      <a href="/">返回星图</a>
-    </main>
+    <Workbench
+      key={href(world, scope, target)}
+      scope={scope}
+      target={target}
+      {...result.data}
+      retry={() => void result.refetch()}
+    />
   );
 }
 function Entry() {

@@ -1,6 +1,6 @@
 # Fly Novel 新版 Web 入口
 
-首页读取受管世界及外部交付。按 `/` 搜索名称或标识，选择世界可查看详情，进入 `/workbench?world=…` 查看该世界的基本信息。创建世界仅需填写名称。现有创作功能见[旧版说明](../web-legacy/README.md)。
+首页读取受管世界及外部交付。按 `/` 搜索名称或标识，选择世界可查看详情，进入 `/workbench?world=…` 查看世界总览。创建世界仅需填写名称。现有创作功能见[旧版说明](../web-legacy/README.md)。
 
 创建页可重随机、手动调整和撤销。贴图支持不超过 8 MiB 的 PNG、JPEG 或 WebP，建议使用 2:1 全景图。浏览器仅提交缩放后的 384 × 192 RGB 像素。点击 AI 推荐时，`POST /api/planet-recommendations` 将名称与构想交给已配置的模型，贴图留在本地。推荐不可用时可直接按当前预览创建，也可复制需求并粘贴外部助手返回的参数。
 
@@ -9,6 +9,10 @@
 `POST /api/worlds` 接受 `name`、可选 `idea`、可选外观 `appearance` 和可选的 UUID v4 `id`。客户端在重试同一提交时复用标识。空构想可通过 `POST /api/worlds/{id}/idea` 提交非空 `idea` 补录。记录兼容与初始化校验见[工作台服务](../../packages/workbench/README.md#世界)。
 
 新版任务与手工深链共用 `/workbench?world=…&scope=…&page=…&id=…&item=…`。省略页面默认世界总览，具体资料、演绎与作品用 `id`，批次和章节评估另带 `item`。无 `scope` 的直达链接按当前目录解析。新版从 `GET /api/workspace` 获取目录与绑定摘要，业务请求通过 `X-Fly-Workspace` 联检。切根后旧摘要请求返回 409，返回星图重新选择。摘要仅用于隔离，不能替代服务端的对象归属和读写校验。
+
+总览的星球与星图共用外观。已交付资料按最新可读快照统计，演绎与小说取自当前世界的实际记录。某一来源读取失败时可单独识别并重试。受管世界仅在构想为空时允许补录。其余工作台页面目前只承接导航，未开放完整操作。
+
+React Router 管理深链和前进后退，TanStack Query 按数据根、世界和目标隔离读取，Zustand 管理空间标签。顶部切换世界或空间时恢复各自的上次位置，直接打开链接按指定目标定位。支持 Web Locks 的浏览器以独占锁区分复制窗口，窗口标识、标签、滚动、焦点和未提交的补录文字保存在当前标签页的 `sessionStorage` 中，不作为服务端授权或正式保存。缺少锁时采用新的临时身份，禁用会话存储时无法保证恢复。关闭浏览器标签页后的恢复取决于浏览器是否保留该会话。
 
 在根目录运行 `pnpm run build:web` 独立构建新版，`pnpm run build:web-legacy` 构建旧版。新版使用 React、TypeScript、Vite 和 CSS Modules。浏览器类型检查只读取 Contracts 的公开类型，组件不导入旧版源码。Web 本地 TypeScript 6 满足 ESLint 解析器的版本范围，根工程沿用 TypeScript 7 的依赖检查。
 
@@ -21,7 +25,7 @@
 在根目录运行 `pnpm test`，需要兼容已锁定依赖的 Node.js（本次使用 24.20）和可用的浏览器。Windows 优先使用默认安装位置的 Chrome，其他情况使用 Playwright 管理的 Chromium，缺少时运行 `pnpm --filter @fly-novel/web exec playwright install chromium`。
 
 - Node 执行工程与服务测试。新版模块的 `tests/**/*.test.ts(x)` 由 Vitest 执行。浏览器入口测试使用 `apps/web/tests/**/*.spec.mjs`，由 Playwright 在独立浏览器上下文中通过正式服务验证，三个受管目录均指向临时工作区。
-- 根脚本核对各组文件清单。聚焦验证先运行 `pnpm run build:tests`，浏览器用例还需要构建服务和两个 Web 入口，再运行 `node scripts/tests.mjs run App.test.tsx art.test.ts entry.spec.mjs`。正式构建禁止夹带测试模块。页面经用户逐页验收后才建立视觉基准。
+- 根脚本核对各组文件清单。聚焦验证先运行 `pnpm run build:tests`，浏览器用例还需要构建服务和两个 Web 入口，再运行 `node scripts/tests.mjs run App.test.tsx routes.test.ts art.test.ts entry.spec.mjs`。正式构建禁止夹带测试模块。页面经用户逐页验收后才建立视觉基准。
 
 ## 首屏视觉复验
 

@@ -11,7 +11,7 @@ import {
   type RefObject,
 } from "react";
 import { CircleHelp, Hand, Minus, Plus, Pause, Play, Scan } from "lucide-react";
-import { paintSky, terrain } from "./art";
+import { appearance, paintSky, terrain } from "./art";
 import s from "./Universe.module.css";
 
 const Scene = lazy(() => import("./Scene"));
@@ -63,45 +63,55 @@ export function Sky() {
   return <canvas className={s.sky} aria-hidden ref={ref} />;
 }
 
+export function planetColor(id: string, look?: PlanetAppearance) {
+  return look?.color ?? appearance(id).glow;
+}
 export function Thumbnail({
+  large = false,
   id,
   look,
 }: {
   id: string;
   look?: PlanetAppearance;
+  large?: boolean;
 }) {
+  const width = large ? 384 : 96;
+  const half = width / 2;
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     const ctx = ref.current?.getContext("2d");
     if (!ctx) return;
-    const map = terrain(id, 96, look);
-    const image = ctx.createImageData(96, 96);
-    for (let y = 0; y < 96; y++)
-      for (let x = 0; x < 96; x++) {
-        const u = x / 48 - 1,
-          v = y / 48 - 1,
+    const map = terrain(id, width, look);
+    const image = ctx.createImageData(width, width);
+    for (let y = 0; y < width; y++)
+      for (let x = 0; x < width; x++) {
+        const u = x / half - 1,
+          v = y / half - 1,
           r = 1 - u * u - v * v;
         if (r < 0) continue;
         const z = Math.sqrt(r),
           l = 0.085 + 1.25 * Math.max(0, -u * 0.8 - v * 0.55 + z * 0.3);
         const i =
-          Math.floor(48 + Math.atan2(u, z) * 15) +
-          96 * Math.floor(24 + Math.asin(look ? -v : v) * 15);
-        const p = (x + y * 96) * 4;
+          Math.floor(half + Math.atan2(u, z) * ((width * 15) / 96)) +
+          width *
+            Math.floor(
+              half / 2 + Math.asin(look ? -v : v) * ((width * 15) / 96),
+            );
+        const p = (x + y * width) * 4;
         for (let k = 0; k < 3; k++)
           image.data[p + k] = map[4 * i + k] * l + 35 * (1 - z) ** 4;
         image.data[p + 3] = 255;
       }
     ctx.putImageData(image, 0, 0);
-  }, [id, look]);
+  }, [id, look, width]);
   if (look)
     return (
       <span className={s.mini}>
         <canvas
           aria-hidden
           ref={ref}
-          width={96}
-          height={96}
+          width={width}
+          height={width}
           style={{ width: look.size * 0.69 + "%" }}
         />
         {look.ring && (
@@ -116,7 +126,13 @@ export function Thumbnail({
       </span>
     );
   return (
-    <canvas aria-hidden ref={ref} width={96} height={96} className={s.thumb} />
+    <canvas
+      aria-hidden
+      ref={ref}
+      width={width}
+      height={width}
+      className={s.thumb}
+    />
   );
 }
 

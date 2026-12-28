@@ -1,5 +1,11 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from "@testing-library/react";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  within,
+} from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 import { App } from "@/app/App";
 
@@ -31,8 +37,10 @@ test("仅名称世界可检索、查看状态并进入", async () => {
   expect((await screen.findByRole("heading")).textContent).toContain(
     "世界星图",
   );
-  const item = await screen.findByRole("button", { name: /星海/ });
-  item.click();
+  const list = await screen.findByRole("region", { name: "世界列表" });
+  const item = within(list).getByRole("button", { name: /星海/ });
+  fireEvent.click(item);
+  expect(item.getAttribute("aria-pressed")).toBe("true");
   expect(
     (await screen.findByRole("link", { name: /进入世界/ })).getAttribute(
       "href",
