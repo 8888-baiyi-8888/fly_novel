@@ -1,5 +1,5 @@
 import type { WorldList, WorldCatalog, WorldResource, DeliverySummary, DeliveryDetail } from '@fly-novel/contracts'
-import { chapterActionSchema, createNovelSchema } from './novel-action.js'
+import { chapterActionSchema, createNovelSchema, novelAvailability } from './novel-action.js'
 import { storyActionSchema } from './story-action.js'
 import { actionSchema } from './world-action.js'
 import type { IncomingMessage, ServerResponse } from 'node:http'
@@ -248,7 +248,10 @@ async function handle(request: IncomingMessage, response: ServerResponse, path: 
         else await batches.advance(context, itemId)
         return json(response, 202, {})
       }
-      if (request.method === 'GET') return json(response, 200, await novels.detail(novel))
+      if (request.method === 'GET') {
+        const detail = await novels.detail(novel)
+        return json(response, 200, { ...detail, availability: await novelAvailability(detail) })
+      }
       const retry = z.object({ action: z.literal('retry') }).strict().safeParse(await body(request))
       if (!retry.success) throw new RequestError(400, '小说操作无效。')
       if (!novels.start(novel)) throw new RequestError(409, '当前小说不可重新创建或已有操作运行。')

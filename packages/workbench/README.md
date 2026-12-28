@@ -14,6 +14,10 @@
 
 ## 小说
 
+受管作品位于当前小说根的 `<id>/` 下。`web-novel.json` 仅接受 `formatVersion: 2`，包含与目录一致的 UUID `id`、所属 `worldId`、时间 `createdAt` 和必填的 `source`。未关联时明确写入 `null`，现有 AI 建书写入 `{ deliveryId, storyRunId }`。名称、简介和章节仍由[作品目录](../novel-writing/ARCHITECTURE.md#小说工作区)管理。旧版或损坏记录不迁移、不覆盖，能核实归属时在列表中标为不可用。
+
+`WebNovels` 使用作品目录操作读取作品、改稿和枚举任务。详情中的 `sources.status` 分别用 `unlinked`、`linked`、`unavailable` 表示未关联、关联有效和来源不可用。写权限由受管身份或外部登记授权决定，写入前重核当前记录。HTTP 详情的 `availability` 分列手动和 AI 可用性，已有写权限、作品和有效素材时再检查模型配置。执行操作时重新校验。
+
 `openNovelWorkbench` 返回绑定到同一工作区的 `NovelOperations`。工作台绑定章节读取范围和确认流程，写作 Agent 仅处理已授权素材。受管小说的只读限制、任务取消和手动重评由工作台核对。
 
 ## 服务生命周期

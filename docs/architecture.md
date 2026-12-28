@@ -25,7 +25,7 @@ Story Workflow 的 Scene Runtime 提供已保存场景的独立启动和状态�
 | `packages/world-init/` | 通过 `@fly-novel/world-init` 使用世界工作区配置、进程内身份占用及资料目录服务。应用入口为主子 Agent 绑定目录权限，见[模块说明](../packages/world-init/README.md)和[应用说明](../apps/README.md)。 |
 | `packages/contracts/` | [通信契约](../packages/contracts/AGENTS.md) 仅生成声明。服务端校验输出形状，浏览器保留运行时校验。工作台仅以类型方式引用世界和资源视图。 |
 | `packages/workbench/` | [可信工作台](../packages/workbench/README.md) 装配业务操作，应用负责请求校验和显示。工作台管理三个服务及切换时的释放，任务返回业务标识。服务端管理活动请求、链接编码和排序。 |
-| `packages/novel-writing/` | [小说工作区](../packages/novel-writing/ARCHITECTURE.md)、章节和创作批次。读取交付和正式结算，按稿件版本核验评估。 |
+| `packages/novel-writing/` | [小说工作区](../packages/novel-writing/ARCHITECTURE.md)、章节和创作批次。作品目录独立读写，AI 工作区另行核对交付和正式结算，按稿件版本核验评估。 |
 | `packages/story-workflow/` | 故事级规划、多层模拟演绎、分批推进和整轮结果核查。导演由可信应用装配，见[模块说明](../packages/story-workflow/README.md)。 |
 | [examples](../examples/AGENTS.md) | 通过能力包运行写作、初始化和故事样例。 |
 | `docs/` | 面向开发者的项目架构、模块设计、业务工作流和工程决策文档。详见[文档协作规则](AGENTS.md)。 |

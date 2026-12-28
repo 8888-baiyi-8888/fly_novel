@@ -90,11 +90,9 @@ async function readState(path: string): Promise<NovelWorkspaceState> {
   return { status: 'existing', title, cover }
 }
 
-/** AI 工作区在交付和正式结算均通过校验后才可用。 */
-export async function openNovelWorkspace(options: NovelWorkspaceOptions): Promise<NovelWorkspace> {
+function bindSources(root: string, options: NovelWorkspaceOptions) {
   const deliveryPath = absolutePath(options.worldDeliveryPath)
   const storyPath = absolutePath(options.storyRunDirectory)
-  const root = await novelRoot(options.novelDirectory)
   async function readWorld() {
     return atSource('世界初始化交付', deliveryPath, async () => {
       const path = await identify(deliveryPath, false)
@@ -117,8 +115,22 @@ export async function openNovelWorkspace(options: NovelWorkspaceOptions): Promis
     })
   }
 
-  const [files] = await Promise.all([bindNovelFiles(root, true), readWorld(), readSettledStories()])
-  return Object.freeze({ ...files, readWorld, readSettledStories })
+  return { readWorld, readSettledStories }
+}
+
+/** 核对外部来源及目录隔离，不要求作品目录可写。 */
+export async function readNovelSources(options: NovelWorkspaceOptions) {
+  const sources = bindSources(await novelRoot(options.novelDirectory), options)
+  const [world, stories] = await Promise.all([sources.readWorld(), sources.readSettledStories()])
+  return { world, stories }
+}
+
+/** AI 工作区在交付和正式结算均通过校验后才可用。 */
+export async function openNovelWorkspace(options: NovelWorkspaceOptions): Promise<NovelWorkspace> {
+  const root = await novelRoot(options.novelDirectory)
+  const sources = bindSources(root, options)
+  const [files] = await Promise.all([bindNovelFiles(root, true), sources.readWorld(), sources.readSettledStories()])
+  return Object.freeze({ ...files, ...sources })
 }
 
 async function novelRoot(directory: string) {

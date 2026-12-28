@@ -8,9 +8,13 @@ export interface ExistingNovelBinding extends NovelWorkspaceOptions {
 }
 
 export const managedNovelSchema = z.object({
-  formatVersion: z.literal(1), id: z.uuid(), worldId: z.string().trim().min(1),
-  storyRunId: z.uuid(), deliveryId: z.uuid(), createdAt: z.iso.datetime(),
+  formatVersion: z.literal(2), id: z.uuid(), worldId: z.string().min(1).refine(id => id.trim() === id),
+  createdAt: z.iso.datetime(),
+  source: z.object({ storyRunId: z.uuid(), deliveryId: z.uuid() }).strict().nullable(),
 }).strict()
+
+// 仅用来隔离可核实归属的坏记录，业务操作仍须完整解析。
+export const novelOwnerSchema = managedNovelSchema.pick({ id: true, worldId: true }).loose()
 
 export type ManagedNovel = z.infer<typeof managedNovelSchema>
 export type CreateNovelInput = { storyRunId: string; deliveryId: string; confirm: true }
@@ -26,11 +30,15 @@ export interface ReviewJob {
   done: Promise<void>
 }
 
-export interface WebBatchContext {
+export interface WebBatchHistoryContext {
   directory: string
   key: string
-  workbench: NovelOperations
+  workbench: Pick<NovelOperations, 'listChapterBatches'>
   writable: boolean
+}
+
+export interface WebBatchContext extends WebBatchHistoryContext {
+  workbench: NovelOperations
 }
 
 export interface BatchPreparation {

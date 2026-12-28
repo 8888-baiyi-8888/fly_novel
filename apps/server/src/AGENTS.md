@@ -10,4 +10,4 @@
 - `config.ts` 读取本机世界和已有小说的绑定。
 - `world-action.ts` 校验世界初始化请求。
 - `story-action.ts` 校验规划、推进和审阅请求。
-- `novel-action.ts` 校验小说创建和章节操作。
+- `novel-action.ts` 校验小说创建和章节操作，汇总手写与 AI 可用性。

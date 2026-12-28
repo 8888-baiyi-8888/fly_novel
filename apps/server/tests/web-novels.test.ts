@@ -1,14 +1,15 @@
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
-import { readFile, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, readFile, realpath, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
 import { test } from 'node:test'
 import configured = require('@fly-novel/agents/model')
-import { openNovelWorkspace, parseChapterEvaluation } from '@fly-novel/novel-writing'
+import { openNovelFiles, openNovelWorkspace, parseChapterEvaluation } from '@fly-novel/novel-writing'
 import { fixture, settleStory } from '@fly-novel/novel-writing/testing/workspace'
 import { readDeliveredWorld } from '@fly-novel/world-init'
-import { WebNovels, WebStoryRuns } from '@fly-novel/workbench'
+import { listWorkspaceTasks, ManagedWorldStorage, WebWorldInitialization, WebNovels, WebStoryRuns } from '@fly-novel/workbench'
+import { novelAvailability } from '../src/novel-action.js'
 import { WebNovelModel } from './web-novel-model.js'
 
 test('Web 打开已有小说、定位同章评估，并从正式结算创建独立工作区', { timeout: 30000 }, async t => {
@@ -37,6 +38,7 @@ test('Web 打开已有小说、定位同章评估，并从正式结算创建独�
   assert.equal(app.start(imported), false)
   const overview = await app.detail(imported)
   assert.equal(overview.novel.status, 'existing')
+  assert.deepEqual(await novelAvailability(overview), { manual: false, ai: false, blockers: ['readonly'] })
   assert.deepEqual(overview.novel.chapters.map(chapter => [chapter.number, chapter.id]), [[1, first.id], [2, second.id]])
   const chapter = await app.chapter(imported, second.id)
   assert.equal(chapter?.evaluation?.versionStatus, 'current')
@@ -49,6 +51,10 @@ test('Web 打开已有小说、定位同章评估，并从正式结算创建独�
   const deadline = Date.now() + 12000
   while ((await app.detail(entry)).operation === 'running' && Date.now() < deadline) await delay(50)
   assert.equal((await app.detail(entry)).operation, 'completed')
+  await writeFile(join(sample.first, second.path), '改过的旧稿。\n\n第二段。')
+  const changed = await app.chapter(imported, second.id)
+  assert.equal(changed?.evaluation?.versionStatus, 'stale')
+  assert.deepEqual(changed.evaluation.issues, [])
   await app.close()
   app = new WebNovels(root, [], stories, 15000)
   const reopened = await app.get(delivery.worldId, created)
@@ -58,10 +64,100 @@ test('Web 打开已有小说、定位同章评估，并从正式结算创建独�
   assert.equal(result.novel.title, '北门新卷')
   assert.match(result.novel.synopsis, /守卫与商队/)
   assert.equal(result.novel.chapters.length, 0)
+  assert.equal(result.sources.status, 'linked')
+  assert.ok('storyRunId' in result.sources)
   assert.equal(result.sources.storyRunId, storyRunId)
   assert.deepEqual(await readFile(join(sample.first, 'contents.json')), original)
-  await writeFile(join(sample.first, second.path), '改过的旧稿。\n\n第二段。')
-  const changed = await app.chapter(imported, second.id)
-  assert.equal(changed?.evaluation?.versionStatus, 'stale')
-  assert.deepEqual(changed.evaluation.issues, [])
+  await assert.rejects(app.chapter(imported, second.id), /不归属当前工作区/)
+})
+
+test('空白世界内的独立作品可重开、改稿和枚举任务，跨世界和切根后拒绝误写', async t => {
+  const temp = join(process.cwd(), 'tmp')
+  await mkdir(temp, { recursive: true })
+  const root = await realpath(await mkdtemp(join(temp, 'fly-novel-files-')))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  const storage = new ManagedWorldStorage(join(root, 'worlds'))
+  const init = new WebWorldInitialization(storage, { generate: 5000, discuss: 5000 })
+  const { id: worldId } = await storage.create('空白世界')
+  const runs = new WebStoryRuns(join(root, 'runs'), 5000)
+  const novels = join(root, 'novels')
+  const id = randomUUID()
+  const directory = join(novels, id)
+  await mkdir(join(directory, 'chapters'), { recursive: true })
+  const path = join(directory, 'web-novel.json')
+  const record = { formatVersion: 2, id, worldId, createdAt: new Date().toISOString(), source: null }
+  await writeFile(path, JSON.stringify(record))
+  const files = await openNovelFiles(directory, true)
+  await files.createNovelFile('novel.json', JSON.stringify({ formatVersion: 1, title: '同名', cover: null }))
+  await files.createNovelFile('synopsis.md', '')
+  await files.createNovelFile('contents.json', JSON.stringify({ formatVersion: 2, chapters: [] }))
+  const chapter = await files.chapters.save({ title: '开篇', body: '原稿' })
+  const model = t.mock.method(configured, 'loadConfiguredAdapter', async () => { throw new Error('未配置模型') })
+  const source = t.mock.method(runs, 'materialSource', async () => undefined)
+  let app = new WebNovels(novels, [], runs, 5000)
+  const other = new WebNovels(join(root, 'other'), [], runs, 5000)
+  t.after(async () => { await Promise.all([app.close(), other.close(), init.close(), runs.close()]) })
+  assert.equal(await app.get(randomUUID(), id), undefined)
+  assert.equal(await other.get(worldId, id), undefined)
+  const entry = await app.get(worldId, id)
+  assert.ok(entry)
+  assert.equal(app.start(entry), false)
+  const detail = await app.detail(entry)
+  assert.equal(detail.novel.status, 'existing')
+  assert.equal(detail.novel.synopsis, '')
+  assert.equal(detail.sources.status, 'unlinked')
+  assert.deepEqual(await novelAvailability(detail), { manual: true, ai: false, blockers: ['unlinked'] })
+  assert.deepEqual(await listWorkspaceTasks([], init, runs, app), { tasks: [], issues: [] })
+  await assert.rejects(app.batchContext(entry), /尚未关联/)
+  const draft = await app.chapter(entry, chapter.id)
+  assert.ok(draft)
+  const save = { action: 'save' as const, version: draft.version, body: '修订稿' }
+  await assert.rejects(other.chapterAction(entry, chapter.id, save), /归属/)
+  await assert.rejects(app.chapterAction(entry, chapter.id, { action: 'evaluate', version: draft.version }), /尚未关联/)
+  await app.chapterAction(entry, chapter.id, save)
+  await app.close()
+  app = new WebNovels(novels, [], runs, 5000)
+  const reopened = await app.get(worldId, id)
+  assert.ok(reopened)
+  assert.deepEqual(await app.detail(reopened), detail)
+  assert.equal((await app.chapter(reopened, chapter.id))?.body, '修订稿')
+  assert.equal(source.mock.callCount(), 0)
+  assert.equal(model.mock.callCount(), 0)
+
+  const oldId = randomUUID()
+  const oldDirectory = join(novels, oldId)
+  await mkdir(oldDirectory)
+  const old = JSON.stringify({ formatVersion: 1, id: oldId, worldId, createdAt: record.createdAt,
+    deliveryId: randomUUID(), storyRunId: randomUUID() })
+  await writeFile(join(oldDirectory, 'web-novel.json'), old)
+  await assert.rejects(app.get(worldId, oldId), /版本不受支持/)
+  assert.deepEqual(await app.list('另一个世界'), [])
+  const list = await app.list(worldId)
+  assert.equal(list.find(item => item.id === oldId)?.status, 'unavailable')
+  assert.equal(list.find(item => item.id === id)?.status, 'existing')
+  assert.equal(await readFile(join(oldDirectory, 'web-novel.json'), 'utf8'), old)
+  await writeFile(path, JSON.stringify({ ...record, source: { deliveryId: randomUUID(), storyRunId: randomUUID() } }))
+  await assert.rejects(app.chapterAction(reopened, chapter.id, save), /记录或数据目录已变化/)
+  const broken = await app.get(worldId, id)
+  assert.ok(broken)
+  const linked = await app.detail(broken)
+  assert.equal(linked.sources.status, 'unavailable')
+  assert.deepEqual(linked.novel, detail.novel)
+  assert.deepEqual(await novelAvailability(linked), { manual: true, ai: false, blockers: ['unavailable'] })
+  await assert.rejects(app.batchContext(broken), /不可读取/)
+  const current = await app.chapter(broken, chapter.id)
+  assert.ok(current)
+  await app.chapterAction(broken, chapter.id, { ...save, version: current.version, body: '继续手写' })
+  assert.equal((await app.chapter(broken, chapter.id))?.body, '继续手写')
+  await writeFile(join(directory, 'synopsis.md'), Buffer.from([255]))
+  await assert.rejects(app.detail(broken), /synopsis.md/)
+  await assert.rejects(app.chapterAction(broken, chapter.id, save), /synopsis.md/)
+  for (const invalid of [{ ...record, formatVersion: 1 }, { ...record, formatVersion: 99 },
+    { ...record, id: randomUUID() }, { ...record, source: {} }]) {
+    const text = JSON.stringify(invalid)
+    await writeFile(path, text)
+    await assert.rejects(app.get(worldId, id))
+    await assert.rejects(app.chapterAction(broken, chapter.id, save))
+    assert.equal(await readFile(path, 'utf8'), text)
+  }
 })

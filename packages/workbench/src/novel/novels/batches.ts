@@ -2,7 +2,7 @@ import { readdir } from 'node:fs/promises'
 import { z } from 'zod'
 import type { ChapterBatchChoice, ChapterBatchResult } from '@fly-novel/novel-writing'
 import { publishRunFile, readRunFile } from '@fly-novel/story-workflow'
-import type { BatchJob, BatchPreparation, WebBatchContext } from './types.js'
+import type { BatchJob, BatchPreparation, WebBatchHistoryContext, WebBatchContext } from './types.js'
 
 const outcomeSchema = z.object({
   formatVersion: z.literal(1), batchId: z.uuid(), attempt: z.number().int().positive().safe(),
@@ -44,7 +44,7 @@ export class WebChapterBatches {
     if (this.jobs.has(context.key)) throw new ChapterBatchError('当前小说已有章节操作正在运行。')
   }
 
-  private async present(context: WebBatchContext, batch: ChapterBatchResult, running: boolean, attempt?: number) {
+  private async present(context: WebBatchHistoryContext, batch: ChapterBatchResult, running: boolean, attempt?: number) {
     const latest = !running && batch.status !== 'completed' && attempt !== undefined
       ? await readRunFile(context.directory, filename(batch.id, attempt), outcomeSchema) : undefined
     if (latest && (latest.batchId !== batch.id || latest.attempt !== attempt)) throw new Error('批次运行结果与记录标识不匹配')
@@ -56,7 +56,7 @@ export class WebChapterBatches {
     }
   }
 
-  async history(context: WebBatchContext) {
+  async history(context: WebBatchHistoryContext) {
     const job = this.jobs.get(context.key)
     const preparation = this.preparations.get(context.key)
     const [batches, attempts] = await Promise.all([context.workbench.listChapterBatches(), lastAttempts(context.directory)])

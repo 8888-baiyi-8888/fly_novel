@@ -1,14 +1,15 @@
 import { randomUUID } from 'node:crypto'
 import { mkdir, readdir, realpath } from 'node:fs/promises'
 import { join } from 'node:path'
+import { isDeepStrictEqual } from 'node:util'
 import { z } from 'zod'
-import { chapterDraftVersion, inspectSavedChapterEvaluation, type NovelWorkspaceOptions } from '@fly-novel/novel-writing'
+import { isPathUnder } from '@fly-novel/fs-sandbox'
+import { openNovelFiles, readNovelSources, chapterDraftVersion, inspectSavedChapterEvaluation, type NovelWorkspaceOptions } from '@fly-novel/novel-writing'
 import { publishRunFile, readRunFile } from '@fly-novel/story-workflow'
-import { readDeliveredWorld } from '@fly-novel/world-init'
-import { openNovelWorkbench } from '../novel-workbench.js'
+import { novelFileOperations, openNovelWorkbench } from '../novel-workbench.js'
 import { type WebStoryRuns } from '../../story/story-runs/index.js'
 import { isMissing, requireDirectory } from '../../world/world-storage.js'
-import { managedNovelSchema, type ChapterAction, type CreateNovelInput, type ExistingNovelBinding, type ManagedNovel, type ReviewJob } from './types.js'
+import { managedNovelSchema, novelOwnerSchema, type ChapterAction, type CreateNovelInput, type ExistingNovelBinding, type ManagedNovel, type ReviewJob } from './types.js'
 import { WebChapterBatches } from './batches.js'
 
 type Entry = { managed: true; value: ManagedNovel; directory: string } | { managed: false; value: ExistingNovelBinding }
@@ -48,8 +49,8 @@ export class WebNovels {
     await mkdir(this.root, { recursive: true })
     await requireDirectory(this.root)
     await mkdir(directory)
-    const value = managedNovelSchema.parse({ formatVersion: 1, id, worldId, storyRunId: input.storyRunId,
-      deliveryId: input.deliveryId, createdAt: new Date().toISOString() })
+    const value = managedNovelSchema.parse({ formatVersion: 2, id, worldId, createdAt: new Date().toISOString(),
+      source: { storyRunId: input.storyRunId, deliveryId: input.deliveryId } })
     if (!await publishRunFile(directory, 'web-novel.json', value)) throw new Error('小说标识已占用')
     this.start({ managed: true, value, directory })
     return id
@@ -62,40 +63,83 @@ export class WebNovels {
     const directory = join(this.root, id)
     try {
       await requireDirectory(directory)
-      const value = await readRunFile(directory, 'web-novel.json', managedNovelSchema)
-      if (value.id !== id) throw new Error('小说标识与工作区目录不匹配')
-      return value.worldId === worldId ? { managed: true, value, directory } : undefined
+      const record = await readRunFile(directory, 'web-novel.json', novelOwnerSchema)
+      if (record.worldId !== worldId) return undefined
+      if (record.id !== id) throw new NovelBindingError('小说标识与工作区目录不匹配。')
+      const parsed = managedNovelSchema.safeParse(record)
+      if (!parsed.success) throw new NovelBindingError('作品记录格式损坏或版本不受支持。')
+      return { managed: true, value: parsed.data, directory }
     } catch (error) {
       if (isMissing(error)) return undefined
       throw error
     }
   }
 
+  private async requireCurrent(entry: Entry) {
+    const current = await this.get(entry.value.worldId, entry.value.id)
+    if (!isDeepStrictEqual(current, entry)) throw new NovelBindingError('小说归属、记录或数据目录已变化。')
+  }
+
   private async binding(entry: Entry) {
     if (entry.managed) {
-      const source = await this.stories.materialSource(entry.value.worldId, entry.value.storyRunId)
-      if (!source || source.deliveryId !== entry.value.deliveryId) throw new NovelBindingError('小说绑定的演绎结算或交付不可读取。')
+      const link = entry.value.source
+      if (!link) throw new NovelBindingError('小说尚未关联交付与演绎素材。')
+      const source = await this.stories.materialSource(entry.value.worldId, link.storyRunId)
+      if (!source || source.deliveryId !== link.deliveryId) throw new NovelBindingError('小说绑定的演绎结算或交付不可读取。')
       const paths: NovelWorkspaceOptions = { novelDirectory: entry.directory,
         worldDeliveryPath: source.worldDeliveryPath, storyRunDirectory: source.storyRunDirectory }
       return { paths, sources: { deliveryId: source.deliveryId, storyRunId: source.storyRunId, storyName: source.storyName, materialCount: source.materialCount } }
     }
     const paths: NovelWorkspaceOptions = entry.value
-    const world = await readDeliveredWorld(paths.worldDeliveryPath)
+    const { world, stories } = await readNovelSources(paths)
     if (world.worldId !== entry.value.worldId) throw new NovelBindingError('已有小说的世界交付与配置的世界不匹配。')
-    return { paths, sources: { deliveryId: world.id } }
+    if (!stories.length) throw new NovelBindingError('已有小说没有可读取的结算素材。')
+    return { paths, sources: { deliveryId: world.id, materialCount: stories.length } }
+  }
+
+  private async sourceStatus(entry: Entry) {
+    if (entry.managed && !entry.value.source) return { status: 'unlinked' as const }
+    try {
+      const { sources } = await this.binding(entry)
+      return { status: 'linked' as const, ...sources }
+    } catch (error) {
+      console.error('小说关联素材不可用', entry.value.id, error instanceof Error ? error.name : typeof error)
+      return { status: 'unavailable' as const }
+    }
+  }
+
+  private async fileContext(entry: Entry, write = false) {
+    const writable = entry.managed || entry.value.writable === true
+    if (write && !writable) throw new NovelBindingError('当前小说以只读方式登记。')
+    const directory = entry.managed ? entry.directory : entry.value.novelDirectory
+    if (entry.managed ? directory !== join(this.root, entry.value.id) : !this.existing.includes(entry.value)) {
+      throw new NovelBindingError('作品不归属当前工作区。')
+    }
+    if (write) {
+      await this.requireCurrent(entry)
+      if (!entry.managed && (await isPathUnder(entry.value.worldDeliveryPath, directory) ||
+          await isPathUnder(entry.value.storyRunDirectory, directory) || await isPathUnder(directory, entry.value.storyRunDirectory))) {
+        throw new NovelBindingError('小说目录与素材位置重叠。')
+      }
+    }
+    const files = await openNovelFiles(directory, write)
+    return { directory, key: directoryKey(await realpath(directory)), writable, workbench: novelFileOperations(files) }
   }
 
   async detail(entry: Entry) {
-    const { paths, sources } = await this.binding(entry)
-    const status = this.jobs.get(entry.value.id)?.status
-    const novel = status === 'running' ? { status: 'uncreated' as const } : await this.readOverview(paths)
+    const operation = this.jobs.get(entry.value.id)?.status
+    const novel = operation === 'running' ? { status: 'uncreated' as const } : await this.readOverview(entry)
+    const sources = await this.sourceStatus(entry)
     return { id: entry.value.id, worldId: entry.value.worldId, managed: entry.managed,
-      writable: entry.managed || entry.value.writable === true, sources, novel, operation: status }
+      writable: entry.managed || entry.value.writable === true, sources, novel, operation }
   }
 
-  private async readOverview(paths: NovelWorkspaceOptions) {
-    const workbench = await openNovelWorkbench(paths)
+  private async readOverview(entry: Entry) {
+    const { workbench } = await this.fileContext(entry)
     const overview = await workbench.readNovel()
+    if (overview.status === 'uncreated' && entry.managed && !entry.value.source) {
+      throw new NovelBindingError('无来源作品缺少小说元数据。')
+    }
     if (overview.status === 'uncreated') return overview
     return { status: overview.status, title: overview.title, synopsis: overview.synopsis,
       chapters: await Promise.all(overview.chapters.map(async ({ id, title, reportPath }, index) => ({
@@ -104,6 +148,7 @@ export class WebNovels {
   }
 
   async batchContext(entry: Entry) {
+    await this.requireCurrent(entry)
     const { paths } = await this.binding(entry)
     const workbench = await openNovelWorkbench(paths)
     if ((await workbench.readNovel()).status !== 'existing') throw new NovelBindingError('请先完成小说创建。')
@@ -124,16 +169,21 @@ export class WebNovels {
     const ids = new Set([...this.existing.filter(entry => entry.worldId === worldId).map(entry => entry.id), ...names])
     const novels = []
     for (const id of ids) {
-      const entry = await this.get(worldId, id)
-      if (!entry) continue
+      let entry: Entry | undefined
       try {
-        const detail = await this.detail(entry)
-        novels.push({ id, status: detail.operation === 'running' ? 'running' : detail.novel.status,
-          title: detail.novel.status === 'existing' ? detail.novel.title : undefined,
-          chapterCount: detail.novel.status === 'existing' ? detail.novel.chapters.length : 0 })
+        entry = await this.get(worldId, id)
+        if (!entry) continue
+        if (this.jobs.get(id)?.status === 'running') {
+          novels.push({ id, status: 'running' as const, title: undefined, chapterCount: 0 })
+          continue
+        }
+        const novel = await this.readOverview(entry)
+        novels.push({ id, status: novel.status, title: novel.status === 'existing' ? novel.title : undefined,
+          chapterCount: novel.status === 'existing' ? novel.chapters.length : 0 })
       } catch (error) {
-        console.error('小说工作区读取失败', id, error)
-        novels.push({ id, status: 'unavailable', chapterCount: 0 })
+        if (!entry && !(error instanceof NovelBindingError)) throw error
+        console.error('小说工作区读取失败', id, error instanceof Error ? error.name : typeof error)
+        novels.push({ id, status: 'unavailable' as const, title: undefined, chapterCount: 0 })
       }
     }
     return novels
@@ -147,7 +197,7 @@ export class WebNovels {
       try {
         const entry = await this.get(worldId, item.id)
         if (!entry) return { item, creation }
-        const context = await this.batchContext(entry)
+        const context = await this.fileContext(entry)
         const reviews = Array.from(this.reviews.get(context.key) ?? []).map(([id, job]) => ({ id, status: job.status }))
         return { item, creation, history: await this.batches.history(context), reviews }
       } catch (error) {
@@ -159,8 +209,7 @@ export class WebNovels {
 
   async chapter(entry: Entry, id: string) {
     if (!uuid.safeParse(id).success) return undefined
-    const { paths } = await this.binding(entry)
-    const workbench = await openNovelWorkbench(paths)
+    const { workbench, key } = await this.fileContext(entry)
     const state = await workbench.readNovel()
     if (state.status !== 'existing') return undefined
     const index = state.chapters.findIndex(chapter => chapter.id === id)
@@ -168,51 +217,51 @@ export class WebNovels {
     const chapter = await workbench.readChapter(id)
     const { title } = chapter.entry
     const body = chapter.body.trim()
-    const key = directoryKey(await realpath(paths.novelDirectory))
     return { id, title, number: index + 1, body, version: chapterDraftVersion({ title, body }),
       evaluationOperation: this.reviews.get(key)?.get(id)?.status, evaluation: inspectSavedChapterEvaluation(chapter) }
   }
 
   async chapterAction(entry: Entry, id: string, action: ChapterAction) {
-    const context = await this.batchContext(entry)
-    if (!context.writable) throw new NovelBindingError('当前小说以只读方式登记。')
     if (this.closing) throw new NovelBindingError('小说工作台正在关闭。')
-    const { key, workbench } = context
-    const jobs = this.reviews.get(key)
-    const active = jobs?.get(id)
+    const { key, workbench } = await this.fileContext(entry, true)
     if (action.action === 'cancel-evaluation') {
+      const active = this.reviews.get(key)?.get(id)
       if (active?.status !== 'running') throw new NovelBindingError('当前章节没有正在运行的评估。')
       active.controller.abort()
       return
     }
     if (action.action === 'save') {
+      if ((await workbench.readNovel()).status !== 'existing') throw new NovelBindingError('请先完成小说创建。')
+      if (this.closing) throw new NovelBindingError('小说工作台正在关闭。')
       await workbench.reviseChapter(id, action.version, action.body)
       return
     }
-    if (active?.status === 'running') throw new NovelBindingError('当前章节已有评估正在运行。')
+    const context = await this.batchContext(entry)
+    if (this.closing) throw new NovelBindingError('小说工作台正在关闭。')
+    if (this.reviews.get(key)?.get(id)?.status === 'running') throw new NovelBindingError('当前章节已有评估正在运行。')
     const controller = new AbortController()
     const timer = setTimeout(() => controller.abort(), this.timeout)
     const job: ReviewJob = { status: 'running', controller, done: Promise.resolve().then(async () => {
       try {
-        await workbench.reviewChapter(id, action.version, controller.signal)
+        await context.workbench.reviewChapter(id, action.version, controller.signal)
         job.status = 'completed'
       } catch (error) {
         job.status = controller.signal.aborted ? 'cancelled' : 'failed'
         if (!controller.signal.aborted) console.error('章节评估失败', id, error instanceof Error ? error.name : typeof error)
       } finally { clearTimeout(timer) }
     }) }
-    const reviewJobs = jobs ?? new Map<string, ReviewJob>()
+    const reviewJobs = this.reviews.get(key) ?? new Map<string, ReviewJob>()
     reviewJobs.set(id, job)
     this.reviews.set(key, reviewJobs)
   }
 
   start(entry: Entry): boolean {
-    if (!entry.managed || this.closing || this.jobs.get(entry.value.id)?.status === 'running') return false
+    if (!entry.managed || !entry.value.source || this.closing || this.jobs.get(entry.value.id)?.status === 'running') return false
     const controller = new AbortController()
     const job: Job = { status: 'running', controller }
     this.jobs.set(entry.value.id, job)
     const timer = setTimeout(() => controller.abort(), this.timeout)
-    job.done = this.binding(entry).then(async ({ paths }) => {
+    job.done = this.requireCurrent(entry).then(() => this.binding(entry)).then(async ({ paths }) => {
       controller.signal.throwIfAborted()
       const workbench = await openNovelWorkbench(paths)
       if ((await workbench.readNovel()).status === 'uncreated') await workbench.createNovel(controller.signal)
