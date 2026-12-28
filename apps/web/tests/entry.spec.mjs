@@ -202,6 +202,35 @@ test('浏览器没有 WebGL 时仍可从列表进入世界',async({page,request}
 test.describe('首屏视觉基准', () => {
   test.use({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1,
     reducedMotion: 'reduce', locale: 'zh-CN' })
+  test('创建页视觉基准 · 随机与手调', async ({ page }) => {
+    test.setTimeout(90000)
+    test.skip(process.platform !== 'win32', '已验收基准使用 Windows 字体和 Chrome')
+    await withService('new', async base => {
+      await page.clock.setFixedTime(new Date('2026-12-27T00:00:00Z'))
+      await page.addInitScript(() => {
+        const random = crypto.getRandomValues.bind(crypto)
+        crypto.getRandomValues = values => {
+          if (values instanceof Uint32Array && values.length === 1) {
+            values[0] = 423510
+            return values
+          }
+          return random(values)
+        }
+      })
+      await page.goto(base)
+      await page.getByRole('button', { name: '创建世界' }).first().click()
+      const dialog = page.getByRole('dialog')
+      await expect(dialog.locator('canvas[data-engine]')).toBeVisible()
+      await page.evaluate(() => document.fonts.ready)
+      const check = name => expect(page).toHaveScreenshot(name + '.png', { animations: 'disabled', maxDiffPixelRatio: 0.001 })
+      await check('create')
+      await dialog.getByLabel('世界名称').fill('苍穹界')
+      await dialog.getByRole('button', { name: '手动配置' }).click()
+      await dialog.getByTitle('翡翠森林').click()
+      await dialog.getByLabel('显示星环').check()
+      await check('customize')
+    })
+  })
   test('空状态、五世界星图与列表', async ({ page, request }) => {
     test.setTimeout(60000)
     test.skip(process.platform !== 'win32', '已验收基准使用 Windows 字体和 Chrome')

@@ -23,4 +23,4 @@
 
 ## 首屏视觉复验
 
-验收版本 `6f8f536` 的空状态、五世界星图及列表基准在 `tests/entry.spec.mjs-snapshots/`。使用 Windows 中文字体环境、Chrome 159、SwiftShader、1440 × 900、像素比 1、固定时间及固定 ID，开启减少动态。完成正式构建后在仓库根运行 `pnpm --filter @fly-novel/web exec playwright test entry.spec.mjs -g 首屏视觉基准`。其他系统跳过这组图像比较。默认不写基准，复核差异并经用户验收后才能显式追加 `--update-snapshots=all`。
+验收版本 `6f8f536` 的空状态、五世界星图及列表基准在 `tests/entry.spec.mjs-snapshots/`。创建页另以 `c06cc12` 的随机与手调外观为基准，固定种子 423510。使用 Windows 中文字体环境、Chrome 159、SwiftShader、1440 × 900、像素比 1、固定时间及固定 ID，开启减少动态。完成正式构建后在仓库根运行 `pnpm --filter @fly-novel/web exec playwright test entry.spec.mjs -g 首屏视觉基准`。其他系统跳过这组图像比较。默认不写基准，复核差异并经用户验收后才能显式追加 `--update-snapshots=all`。
