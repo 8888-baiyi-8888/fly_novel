@@ -2,7 +2,7 @@ import { createHash, randomUUID } from 'node:crypto'
 import { parseCharacterDocument } from '@fly-novel/character'
 import { z } from 'zod'
 import type { ChapterMaterial, ChapterMaterialSelection, EvaluatedChapterDraft } from './chapter/index.js'
-import type { ChapterBatchChoice, ChapterBatchOptions, ChapterBatchResult, ChapterWritingChoices, NovelWorkspace, NovelWorldMaterial, ProtagonistCandidate } from './types.js'
+import type { ChapterBatchChoice, ChapterBatchOptions, ChapterBatchResult, ChapterWritingChoices, NovelFiles, NovelWorkspace, NovelWorldMaterial, ProtagonistCandidate } from './types.js'
 
 const id = z.uuid()
 const label = z.string().trim().min(1)
@@ -56,26 +56,26 @@ function characterCandidates(world: NovelWorldMaterial): ProtagonistCandidate[] 
   return [...candidates.values()]
 }
 
-async function readRecord<T>(workspace: NovelWorkspace, path: string, schema: z.ZodType<T>): Promise<T> {
+async function readRecord<T>(workspace: NovelFiles, path: string, schema: z.ZodType<T>): Promise<T> {
   const text = await workspace.readNovelFile(path)
   try { return schema.parse(JSON.parse(text)) }
   catch (error) { throw new Error(`章节批次记录无效：${path}`, { cause: error }) }
 }
 
-async function readChoice<T>(workspace: NovelWorkspace, path: string, schema: z.ZodType<T>): Promise<T | undefined> {
+async function readChoice<T>(workspace: NovelFiles, path: string, schema: z.ZodType<T>): Promise<T | undefined> {
   try { return await readRecord(workspace, path, schema) }
   catch (error) {
     if (errorCode(error) !== 'ENOENT') throw error
   }
 }
 
-async function readPlan(workspace: NovelWorkspace, batchId: string) {
+async function readPlan(workspace: NovelFiles, batchId: string) {
   const plan = await readRecord(workspace, planPath(id.parse(batchId)), planSchema)
   if (plan.id !== batchId) throw new Error(`章节批次 ID 与记录不匹配：${batchId}`)
   return plan
 }
 
-async function readChoices(workspace: NovelWorkspace, plan: z.infer<typeof planSchema>) {
+async function readChoices(workspace: NovelFiles, plan: z.infer<typeof planSchema>) {
   const [protagonists, style] = await Promise.all([
     readChoice(workspace, choicePath(plan.id, 'protagonists'), protagonistDecision),
     readChoice(workspace, choicePath(plan.id, 'style'), styleDecision),
@@ -97,7 +97,7 @@ async function readChoices(workspace: NovelWorkspace, plan: z.infer<typeof planS
   return { protagonists, style }
 }
 
-async function progress(workspace: NovelWorkspace, plan: z.infer<typeof planSchema>): Promise<ChapterBatchResult> {
+async function progress(workspace: NovelFiles, plan: z.infer<typeof planSchema>): Promise<ChapterBatchResult> {
   const { protagonists, style } = await readChoices(workspace, plan)
   const entries = new Map((await workspace.chapters.list()).map(chapter => [chapter.id, chapter]))
   const completedChapters = []
@@ -149,7 +149,7 @@ export async function inspectChapterBatch(workspace: NovelWorkspace, batchId: st
 }
 
 /** 只读取小说目录下正式的批次计划，候选记录和临时文件不纳入列表。 */
-export async function listChapterBatches(workspace: NovelWorkspace): Promise<ChapterBatchResult[]> {
+export async function listChapterBatches(workspace: NovelFiles): Promise<ChapterBatchResult[]> {
   const plans = []
   for (const file of await workspace.listNovelFiles()) {
     const batchId = /^\.chapter-batch-([0-9a-f-]+)\.json$/i.exec(file)?.[1]

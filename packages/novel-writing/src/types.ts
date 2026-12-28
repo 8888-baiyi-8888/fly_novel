@@ -33,7 +33,8 @@ export interface NovelWorkspaceReader {
   readSettledStories(): Promise<NovelStoryMaterial[]>
 }
 
-export interface NovelWorkspace extends NovelWorkspaceReader {
+/** 只依赖作品目录的文件和章节能力。 */
+export interface NovelFiles extends Pick<NovelWorkspaceReader, 'readNovelFile'> {
   readonly chapters: ChapterStore
   /** 枚举小说目录中的普通文件名，供可信工作台发现已保存的批次。 */
   listNovelFiles(): Promise<string[]>
@@ -45,6 +46,8 @@ export interface NovelWorkspace extends NovelWorkspaceReader {
   /** 仅在初始化路径均空闲时生成并发布小说，最后提交元数据。 */
   initializeNovel(generate: () => Promise<NovelDraft>, signal?: AbortSignal): Promise<CreatedNovel>
 }
+
+export interface NovelWorkspace extends NovelFiles, NovelWorkspaceReader {}
 
 export interface ChapterBatchOptions {
   readonly chapterCount?: number

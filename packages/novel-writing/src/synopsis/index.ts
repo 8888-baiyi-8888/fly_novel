@@ -20,9 +20,9 @@ export async function generateSynopsis(
   })
 }
 
-/** 读取已保存的 synopsis.md，保留正文格式，空文件视为无效简介。 */
-export async function readSynopsis(workspace: NovelWorkspaceReader): Promise<string> {
+/** 读取已保存的 synopsis.md，保留正文格式，零字节表示未填写，缺失或仅有空白字符时拒读。 */
+export async function readSynopsis(workspace: Pick<NovelWorkspaceReader, 'readNovelFile'>): Promise<string> {
   const synopsis = await workspace.readNovelFile('synopsis.md')
-  if (!synopsis.trim()) throw new Error('简介读取失败：synopsis.md 内容为空')
+  if (synopsis.length && !synopsis.trim()) throw new Error('简介读取失败：synopsis.md 内容为空')
   return synopsis
 }

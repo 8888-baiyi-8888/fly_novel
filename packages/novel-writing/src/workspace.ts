@@ -8,7 +8,7 @@ import { z } from 'zod'
 import { readSettledStoryMaterials } from '@fly-novel/story-workflow'
 import { readDeliveredWorld } from '@fly-novel/world-init'
 import { bindChapterStore, chapterContentsPath, chapterPendingPath, emptyChapterContents } from './chapter/index.js'
-import type { CreatedNovel, NovelDraft, NovelWorkspace, NovelWorkspaceOptions, NovelWorkspaceState } from './types.js'
+import type { CreatedNovel, NovelDraft, NovelFiles, NovelWorkspace, NovelWorkspaceOptions, NovelWorkspaceState } from './types.js'
 
 const metadataSchema = z.object({
   formatVersion: z.literal(1),
@@ -90,17 +90,11 @@ async function readState(path: string): Promise<NovelWorkspaceState> {
   return { status: 'existing', title, cover }
 }
 
-/** 绑定三个现有位置并校验来源。打开时只读取文件，不创建小说。 */
+/** AI 工作区在交付和正式结算均通过校验后才可用。 */
 export async function openNovelWorkspace(options: NovelWorkspaceOptions): Promise<NovelWorkspace> {
-  const novelPath = absolutePath(options.novelDirectory)
   const deliveryPath = absolutePath(options.worldDeliveryPath)
   const storyPath = absolutePath(options.storyRunDirectory)
-  const root = await atSource('小说目录', novelPath, async () => {
-    const directory = await identify(novelPath, true)
-    await access(directory, constants.R_OK | constants.W_OK)
-    return directory
-  })
-
+  const root = await novelRoot(options.novelDirectory)
   async function readWorld() {
     return atSource('世界初始化交付', deliveryPath, async () => {
       const path = await identify(deliveryPath, false)
@@ -123,15 +117,32 @@ export async function openNovelWorkspace(options: NovelWorkspaceOptions): Promis
     })
   }
 
+  const [files] = await Promise.all([bindNovelFiles(root, true), readWorld(), readSettledStories()])
+  return Object.freeze({ ...files, readWorld, readSettledStories })
+}
+
+async function novelRoot(directory: string) {
+  const path = absolutePath(directory)
+  return atSource('小说目录', path, () => identify(path, true))
+}
+
+/** 仅绑定作品目录。打开不创建文件，写入权限由可信调用方明确授予。 */
+export async function openNovelFiles(directory: string, writable: boolean): Promise<NovelFiles> {
+  return bindNovelFiles(await novelRoot(directory), writable)
+}
+
+async function bindNovelFiles(root: string, writable: boolean): Promise<NovelFiles> {
+  await atSource('小说目录', root, () => access(root, writable ? constants.R_OK | constants.W_OK : constants.R_OK))
+  function requireWritable() {
+    if (!writable) throw new Error('当前小说以只读方式打开。')
+  }
+
   const metadataPath = join(root, 'novel.json')
   const readNovelState = () => atSource('小说元数据', metadataPath, () => readState(metadataPath))
-  const [state] = await Promise.all([
-    readNovelState(),
-    readWorld(),
-    readSettledStories(),
-  ])
+  const state = await readNovelState()
 
   async function publishNovelFile(path: string, content: string, replace: boolean) {
+    requireWritable()
     const file = novelFilePath(root, path)
     return atSource('小说文件写入失败', file, async () => {
       const directory = await identify(dirname(file), true)
@@ -175,6 +186,7 @@ export async function openNovelWorkspace(options: NovelWorkspaceOptions): Promis
     replaceContents: content => publishNovelFile(chapterContentsPath, content, true),
     replace: (path, content) => publishNovelFile(path, content, true),
     clearPending() {
+      requireWritable()
       const file = novelFilePath(root, chapterPendingPath)
       return atSource('章节待提交记录清理失败', file, async () => {
         await checkNovelFile(file)
@@ -184,6 +196,7 @@ export async function openNovelWorkspace(options: NovelWorkspaceOptions): Promis
   })
 
   async function initializeNovel(generate: () => Promise<NovelDraft>, signal?: AbortSignal): Promise<CreatedNovel> {
+    requireWritable()
     signal?.throwIfAborted()
     const key = process.platform === 'win32' ? root.toLowerCase() : root
     if (creatingRoots.has(key)) throw new Error(`当前小说目录已有创建任务在运行：${root}`)
@@ -225,8 +238,6 @@ export async function openNovelWorkspace(options: NovelWorkspaceOptions): Promis
     state: Object.freeze(state),
     readState: readNovelState,
     chapters,
-    readWorld,
-    readSettledStories,
     readNovelFile,
     listNovelFiles: () => atSource('小说目录读取失败', root, async () => {
       await identify(root, true)

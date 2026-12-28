@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { link, readFile, readdir, rmdir, symlink, unlink, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { test } from 'node:test'
-import { openNovelWorkspace } from '@fly-novel/novel-writing'
+import { openNovelFiles, openNovelWorkspace, readSynopsis } from '@fly-novel/novel-writing'
 import { fixture } from './workspace-fixture.js'
 
 test('两个小说目录共享只读来源，文件创建和状态相互独立', async t => {
@@ -45,4 +45,22 @@ test('已绑定来源失效时报告具体来源和路径', async t => {
   await rmdir(stories)
   await assert.rejects(workspace.readSettledStories(), err => err instanceof Error &&
     err.message.includes('故事演绎运行目录') && err.message.includes(stories))
+})
+
+test('作品目录独立打开，未填简介与丢失、损坏分开处理，读权限不能发布文件', async t => {
+  const { first } = await fixture(t)
+  const files = await openNovelFiles(first, true)
+  await files.createNovelFile('novel.json', JSON.stringify({ formatVersion: 1, title: '北城', cover: null }))
+  await assert.rejects(readSynopsis(files), /synopsis.md/)
+  await files.createNovelFile('synopsis.md', '')
+  const reopened = await openNovelFiles(first, false)
+  assert.equal(reopened.state.status, 'existing')
+  assert.equal(await readSynopsis(reopened), '')
+  await assert.rejects(reopened.createNovelFile('other.md', '不可写'), /只读/)
+  await assert.rejects(reopened.initializeNovel(async () => assert.fail()), /只读/)
+  for (const invalid of ['  ', Buffer.from([255])]) {
+    await writeFile(join(first, 'synopsis.md'), invalid)
+    await assert.rejects(readSynopsis(reopened), /简介|synopsis.md/)
+  }
+  assert.deepEqual(await readdir(first), ['novel.json', 'synopsis.md'])
 })
