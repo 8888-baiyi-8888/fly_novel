@@ -132,7 +132,6 @@
   border-radius: 4px;
 }
 .search section,
-.dialog,
 .center,
 .atlas aside,
 .list,
@@ -265,7 +264,6 @@
   font-size: 13px !important;
   white-space: nowrap;
 }
-.dialog,
 .center,
 .atlas aside {
   color: inherit;
@@ -276,19 +274,6 @@
   overflow-wrap: anywhere;
   z-index: 4;
 }
-.dialog::backdrop {
-  background: #0008;
-  backdrop-filter: blur(5px);
-}
-.dialog input {
-  width: 100%;
-  padding: 12px 14px;
-  margin-top: 10px;
-  background: #030c19;
-  border: var(--edge);
-  border-radius: 8px;
-}
-.dialog .primary,
 .atlas aside .primary {
   width: 100%;
   margin-top: 14px;

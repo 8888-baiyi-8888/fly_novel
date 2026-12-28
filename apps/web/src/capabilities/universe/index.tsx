@@ -1,8 +1,10 @@
+import type { PlanetAppearance } from "@fly-novel/contracts";
 import {
   Component,
   lazy,
   Suspense,
   useEffect,
+  useCallback,
   useRef,
   useState,
   type ReactNode,
@@ -14,7 +16,12 @@ import s from "./Universe.module.css";
 
 const Scene = lazy(() => import("./Scene"));
 type Command = { type: "in" | "out" | "home" | "focus"; id?: string };
-export type Point = { id: string; name: string; subtitle: string };
+export type Point = {
+  look?: PlanetAppearance;
+  id: string;
+  name: string;
+  subtitle: string;
+};
 interface Props {
   points: Point[];
   selected: string | null;
@@ -56,12 +63,18 @@ export function Sky() {
   return <canvas className={s.sky} aria-hidden ref={ref} />;
 }
 
-export function Thumbnail({ id }: { id: string }) {
+export function Thumbnail({
+  id,
+  look,
+}: {
+  id: string;
+  look?: PlanetAppearance;
+}) {
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     const ctx = ref.current?.getContext("2d");
     if (!ctx) return;
-    const map = terrain(id, 96);
+    const map = terrain(id, 96, look);
     const image = ctx.createImageData(96, 96);
     for (let y = 0; y < 96; y++)
       for (let x = 0; x < 96; x++) {
@@ -73,32 +86,42 @@ export function Thumbnail({ id }: { id: string }) {
           l = 0.085 + 1.25 * Math.max(0, -u * 0.8 - v * 0.55 + z * 0.3);
         const i =
           Math.floor(48 + Math.atan2(u, z) * 15) +
-          96 * Math.floor(24 + Math.asin(v) * 15);
+          96 * Math.floor(24 + Math.asin(look ? -v : v) * 15);
         const p = (x + y * 96) * 4;
         for (let k = 0; k < 3; k++)
           image.data[p + k] = map[4 * i + k] * l + 35 * (1 - z) ** 4;
         image.data[p + 3] = 255;
       }
     ctx.putImageData(image, 0, 0);
-  }, [id]);
+  }, [id, look]);
+  if (look)
+    return (
+      <span className={s.mini}>
+        <canvas
+          aria-hidden
+          ref={ref}
+          width={96}
+          height={96}
+          style={{ width: look.size * 0.69 + "%" }}
+        />
+        {look.ring && (
+          <i
+            style={{
+              width: look.size * 1.08 + "%",
+              borderColor: look.color,
+              transform: `rotate(${-look.angle}deg)`,
+            }}
+          />
+        )}
+      </span>
+    );
   return (
     <canvas aria-hidden ref={ref} width={96} height={96} className={s.thumb} />
   );
 }
 
-export function Universe(props: Props) {
-  const { active, points, selected, focus, onSelect, onFailure } = props;
-  const labels = useRef(new Map<string, HTMLButtonElement>());
-  const zoom = useRef<HTMLSpanElement>(null);
-  const [command, send] = useState<Command | null>(null);
-  const [pan, setPan] = useState(false);
-  const [paused, pause] = useState(
-    () =>
-      window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false,
-  );
-  const [help, toggle] = useState(false);
+function useGraphics(fail: () => void) {
   const [ready, setReady] = useState(false);
-  const fail = onFailure;
   useEffect(() => {
     try {
       const gl = document.createElement("canvas").getContext("webgl2");
@@ -112,6 +135,21 @@ export function Universe(props: Props) {
       fail();
     }
   }, [fail]);
+  return ready;
+}
+export function Universe(props: Props) {
+  const { active, points, selected, focus, onSelect, onFailure } = props;
+  const labels = useRef(new Map<string, HTMLButtonElement>());
+  const zoom = useRef<HTMLSpanElement>(null);
+  const [command, send] = useState<Command | null>(null);
+  const [pan, setPan] = useState(false);
+  const [paused, pause] = useState(
+    () =>
+      window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false,
+  );
+  const [help, toggle] = useState(false);
+  const fail = onFailure;
+  const ready = useGraphics(fail);
   useEffect(() => {
     if (focus) send({ type: "focus", id: focus.id });
   }, [focus]);
@@ -231,5 +269,30 @@ export function Universe(props: Props) {
         </>
       )}
     </>
+  );
+}
+
+const StudioScene = lazy(() =>
+  import("./Scene").then((mod) => ({ default: mod.StudioScene })),
+);
+export function Preview({ look }: { look: PlanetAppearance }) {
+  const [fallback, setFallback] = useState(false);
+  const fail = useCallback(() => setFallback(true), []);
+  const ready = useGraphics(fail);
+  return (
+    <div className={s.preview} aria-label="星球预览">
+      {fallback ? (
+        <>
+          <Thumbnail id="preview" look={look} />
+          <p>三维不可用 · 二维预览</p>
+        </>
+      ) : (
+        <Boundary fail={fail}>
+          <Suspense fallback={<span>载入星球…</span>}>
+            {ready && <StudioScene look={look} fail={fail} />}
+          </Suspense>
+        </Boundary>
+      )}
+    </div>
   );
 }

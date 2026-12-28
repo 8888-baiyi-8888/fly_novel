@@ -1,3 +1,4 @@
+import type { PlanetAppearance } from "@fly-novel/contracts";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import * as T from "three";
@@ -48,7 +49,12 @@ void main(){
  float r=length(coord-.5);
  gl_FragColor=vec4(hue, .4*exp(-max(0.,r-.258)*17.)*(1.-smoothstep(.31,.5,r)));
 }`;
-type Body = { id: string; center: T.Vector3; radius: number };
+type Body = {
+  look?: PlanetAppearance;
+  id: string;
+  center: T.Vector3;
+  radius: number;
+};
 function Planet({
   body,
   paused,
@@ -62,11 +68,15 @@ function Planet({
 }) {
   const globe = useRef<T.Mesh>(null);
   const aura = useRef<T.Mesh>(null);
-  const { id, center, radius } = body;
+  const { id, center, radius, look } = body;
   const { kind, glow, seed } = appearance(id);
   const uniforms = useMemo(() => {
-    const width = hero ? 768 : 384;
-    const texture = new T.DataTexture(terrain(id, width), width, width / 2);
+    const width = look ? 384 : hero ? 768 : 384;
+    const texture = new T.DataTexture(
+      terrain(id, width, look),
+      width,
+      width / 2,
+    );
     texture.wrapS = T.RepeatWrapping;
     texture.magFilter = T.LinearFilter;
     texture.minFilter = T.LinearMipmapLinearFilter;
@@ -74,9 +84,9 @@ function Planet({
     texture.needsUpdate = true;
     return {
       surface: { value: texture },
-      hue: { value: new T.Color(glow).convertLinearToSRGB() },
+      hue: { value: new T.Color(look?.color ?? glow).convertLinearToSRGB() },
     };
-  }, [id, hero, glow]);
+  }, [id, hero, glow, look]);
   useEffect(() => () => uniforms.surface.value.dispose(), [uniforms]);
   useFrame(({ camera }, delta) => {
     if (globe.current && !paused)
@@ -98,7 +108,11 @@ function Planet({
       </mesh>
       <mesh
         ref={globe}
-        rotation={[0, (seed % 200) * 0.03, kind % 2 ? 0.25 : -0.21]}
+        rotation={
+          look
+            ? [0, -Math.PI / 2, 0]
+            : [0, (seed % 200) * 0.03, kind % 2 ? 0.25 : -0.21]
+        }
         onClick={(e) => {
           e.stopPropagation();
           if (e.delta < 6) select();
@@ -111,8 +125,14 @@ function Planet({
           fragmentShader={planet}
         />
       </mesh>
-      {(hero || kind === 2) && (
-        <group rotation={[0, 0, hero ? 0.31 : -0.39]}>
+      {(look?.ring ?? (hero || kind === 2)) && (
+        <group
+          rotation={[
+            0,
+            0,
+            look ? T.MathUtils.degToRad(look.angle) : hero ? 0.31 : -0.39,
+          ]}
+        >
           <mesh rotation={[-1.36, 0, 0]}>
             <ringGeometry args={[1.06, 1.82, 160]} />
             <shaderMaterial
@@ -213,7 +233,11 @@ function System({
       layout(
         points.map((p) => p.id),
         size.width / size.height,
-      ),
+      ).map((body, i) => ({
+        ...body,
+        look: points[i].look,
+        radius: (body.radius * (points[i].look?.size ?? 100)) / 100,
+      })),
     [points, size],
   );
   const anchor = useMemo(() => new T.Vector3(), []);
@@ -393,6 +417,61 @@ export default function Scene(props: ViewProps) {
       onPointerMissed={() => props.onSelect(null)}
     >
       <System {...props} />
+    </Canvas>
+  );
+}
+
+function PreviewControls({ fail }: { fail: () => void }) {
+  const { gl, camera, invalidate } = useThree();
+  useEffect(() => {
+    const canvas = gl.domElement;
+    const ctrl = new OrbitControls(camera, canvas);
+    ctrl.enablePan = false;
+    ctrl.enableZoom = false;
+    ctrl.addEventListener("change", invalidateScene);
+    function invalidateScene() {
+      invalidate();
+    }
+    canvas.addEventListener("webglcontextlost", fail);
+    const interval = window.setInterval(() => {
+      if (!document.hidden) invalidate();
+    }, 1000 / 24);
+    return () => {
+      clearInterval(interval);
+      canvas.removeEventListener("webglcontextlost", fail);
+      ctrl.removeEventListener("change", invalidateScene);
+      ctrl.dispose();
+    };
+  }, [camera, gl, invalidate, fail]);
+  return null;
+}
+
+export function StudioScene({
+  look,
+  fail,
+}: {
+  look: PlanetAppearance;
+  fail: () => void;
+}) {
+  return (
+    <Canvas
+      frameloop="demand"
+      dpr={[1, 1.5]}
+      camera={{ position: [0, 0, 6.3], fov: 37 }}
+      gl={{ alpha: true, antialias: true }}
+    >
+      <PreviewControls fail={fail} />
+      <Planet
+        body={{
+          center: new T.Vector3(),
+          id: "preview",
+          look,
+          radius: (look.size / 100) * (look.ring ? 0.88 : 1.08),
+        }}
+        hero
+        paused={window.matchMedia("(prefers-reduced-motion: reduce)").matches}
+        select={() => {}}
+      />
     </Canvas>
   );
 }

@@ -140,3 +140,42 @@
     padding: 6px;
   }
 }
+.mini,
+.preview {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+.mini {
+  width: 50px;
+  aspect-ratio: 1;
+}
+.mini canvas,
+.mini i {
+  position: absolute;
+  border-radius: 50%;
+}
+.mini i {
+  height: 24%;
+  border: 1px solid;
+  opacity: 0.75;
+}
+.preview {
+  width: 100%;
+  aspect-ratio: 1;
+  cursor: grab;
+  touch-action: none;
+}
+.preview .mini {
+  width: 77%;
+}
+.preview p {
+  position: absolute;
+  bottom: 2%;
+  font-size: 12px;
+}
+.preview > div {
+  position: absolute !important;
+  inset: 0;
+}

@@ -1,10 +1,12 @@
 # Fly Novel 新版 Web 入口
 
-首页读取受管世界及外部交付。按 `/` 搜索名称或标识，选择世界可查看详情，进入 `/workbench?world=…` 查看该世界的基本信息。可仅填写名称创建世界，暂不提供完整创建与外观配置页。现有创作功能见[旧版说明](../web-legacy/README.md)。
+首页读取受管世界及外部交付。按 `/` 搜索名称或标识，选择世界可查看详情，进入 `/workbench?world=…` 查看该世界的基本信息。创建世界仅需填写名称。现有创作功能见[旧版说明](../web-legacy/README.md)。
 
-星图按世界标识生成地表。拖动旋转，右键拖动平移，滚轮或双指缩放。点选星球查看详情，搜索后回车可聚焦，继续靠近即可进入世界。底部提供复位、暂停及操作说明。星图使用 Three.js 和 React Three Fiber，三维不可用时自动改用列表。列表与星图共用真实世界数据，不填充示例世界。
+创建页可重随机、手动调整和撤销。贴图支持不超过 8 MiB 的 PNG、JPEG 或 WebP，建议使用 2:1 全景图。浏览器仅提交缩放后的 384 × 192 RGB 像素。点击 AI 推荐时，`POST /api/planet-recommendations` 将名称与构想交给已配置的模型，贴图留在本地。推荐不可用时可直接按当前预览创建，也可复制需求并粘贴外部助手返回的参数。
 
-`POST /api/worlds` 接受 `name`、可选 `idea` 和可选的 UUID v4 `id`。客户端在重试同一提交时复用标识。空构想可通过 `POST /api/worlds/{id}/idea` 提交非空 `idea` 补录。记录兼容与初始化校验见[工作台服务](../../packages/workbench/README.md#世界)。
+新世界按保存的种子和外观参数显示，未配置外观的世界按世界标识生成地表。拖动旋转，右键拖动平移，滚轮或双指缩放。点选星球查看详情，搜索后回车可聚焦，继续靠近即可进入世界。底部提供复位、暂停及操作说明。星图使用 Three.js 和 React Three Fiber，三维不可用时自动改用列表。列表与星图共用真实世界数据，不填充示例世界。
+
+`POST /api/worlds` 接受 `name`、可选 `idea`、可选外观 `appearance` 和可选的 UUID v4 `id`。客户端在重试同一提交时复用标识。空构想可通过 `POST /api/worlds/{id}/idea` 提交非空 `idea` 补录。记录兼容与初始化校验见[工作台服务](../../packages/workbench/README.md#世界)。
 
 在根目录运行 `pnpm run build:web` 独立构建新版，`pnpm run build:web-legacy` 构建旧版。新版使用 React、TypeScript、Vite 和 CSS Modules。浏览器类型检查只读取 Contracts 的公开类型，组件不导入旧版源码。Web 本地 TypeScript 6 满足 ESLint 解析器的版本范围，根工程沿用 TypeScript 7 的依赖检查。
 

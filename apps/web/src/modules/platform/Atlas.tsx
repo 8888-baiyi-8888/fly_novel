@@ -13,7 +13,8 @@ import {
   Search,
   X,
 } from "lucide-react";
-import { createWorld, listWorlds } from "@/api/worlds";
+import { Create } from "./Create";
+import { listWorlds } from "@/api/worlds";
 import s from "./Atlas.module.css";
 
 const recentKey = "fly-novel.atlas.recent";
@@ -44,102 +45,6 @@ function failure(error: unknown) {
     : "无法读取服务响应，请检查连接后重试。";
 }
 
-function Create({
-  created,
-  close,
-}: {
-  created: (id: string) => void;
-  close: () => void;
-}) {
-  const ref = useRef<HTMLDialogElement>(null);
-  const pending = useRef<AbortController | null>(null);
-  const [name, setName] = useState("");
-  const [error, setError] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [id] = useState(() => crypto.randomUUID());
-  useEffect(() => {
-    const el = ref.current!;
-    el.showModal();
-    return () => {
-      pending.current?.abort();
-      el.close();
-    };
-  }, []);
-  async function submit() {
-    if (pending.current) return;
-    if (!name.trim()) {
-      setError("请输入世界名称。");
-      return;
-    }
-    const controller = new AbortController();
-    pending.current = controller;
-    setBusy(true);
-    setError("");
-    try {
-      const result = await createWorld(
-        { id, name: name.trim() },
-        controller.signal,
-      );
-      if (!controller.signal.aborted) created(result);
-    } catch (e) {
-      if (!controller.signal.aborted) setError(failure(e));
-    } finally {
-      pending.current = null;
-      if (!controller.signal.aborted) setBusy(false);
-    }
-  }
-  return (
-    <dialog
-      className={s.dialog}
-      ref={ref}
-      aria-label="创建世界"
-      onCancel={(e) => {
-        e.preventDefault();
-        if (!busy) close();
-      }}
-    >
-      <form
-        onSubmit={(e) => {
-          e.preventDefault();
-          void submit();
-        }}
-      >
-        <button
-          className={s.close}
-          type="button"
-          disabled={busy}
-          aria-label="关闭"
-          onClick={close}
-        >
-          <X />
-        </button>
-        <small>NEW WORLD</small>
-        <h2>创建世界</h2>
-        <label>
-          世界名称
-          <input
-            autoFocus
-            value={name}
-            maxLength={120}
-            placeholder="为这颗星球命名"
-            disabled={busy}
-            onChange={(e) => {
-              setName(e.target.value);
-              setError("");
-            }}
-          />
-        </label>
-        <p>只需一个名字，世界构想可稍后补充。</p>
-        {error && <p role="alert">{error}</p>}
-        <button className={s.primary} disabled={busy}>
-          {busy ? "正在创建…" : "确认创建"}
-          <ArrowRight />
-        </button>
-      </form>
-    </dialog>
-  );
-}
-
 export function Atlas({ inside }: { inside?: string }) {
   const [data, setData] = useState<WorldList>();
   const [error, setError] = useState("");
@@ -162,6 +67,7 @@ export function Atlas({ inside }: { inside?: string }) {
         id: w.id,
         name: w.name,
         subtitle: status(w),
+        look: w.appearance,
       })) ?? [],
     [data],
   );
@@ -402,7 +308,7 @@ export function Atlas({ inside }: { inside?: string }) {
                 onClick={() => choose(w.id)}
                 aria-pressed={w === active}
               >
-                <Thumbnail id={w.id} />
+                <Thumbnail id={w.id} look={w.appearance} />
                 <span>
                   <b>{w.name}</b>
                   <em>{w.managed ? "受管世界" : "外部世界"}</em>

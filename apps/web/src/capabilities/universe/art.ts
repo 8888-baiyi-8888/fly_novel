@@ -1,3 +1,4 @@
+import type { PlanetAppearance } from "@fly-novel/contracts";
 // 同一世界在列表与球面上使用相同的种子和色阶。
 export function seedFor(id: string) {
   let seed = 2166136261;
@@ -120,12 +121,21 @@ export function appearance(id: string) {
   };
 }
 
-export function terrain(id: string, width: number) {
+export function terrain(id: string, width: number, style?: PlanetAppearance) {
   const { seed, kind } = appearance(id);
   const colors = palettes[kind].map((c) => [c >> 16, (c >> 8) & 255, c & 255]);
   const height = width / 2;
   const pixels = new Uint8Array(width * height * 4);
-  const fbm = field(seed);
+  const fbm = field(style?.seed ?? seed);
+  const raw = style?.texture ? atob(style.texture) : null;
+  if (style) {
+    const rgb = parseInt(style.color.slice(1), 16);
+    const base = [rgb >> 16, (rgb >> 8) & 255, rgb & 255];
+    colors[0] = base.map((c) => c * 0.18);
+    colors[1] = base.map((c) => c * 0.68);
+    colors[2] = base.map((c) => Math.min(255, c * 1.12));
+    colors[3] = base.map((c) => mix(c, 255, 0.68));
+  }
   for (let y = 0; y < height; y++)
     for (let x = 0; x < width; x++) {
       const u = x / width,
@@ -135,14 +145,19 @@ export function terrain(id: string, width: number) {
       const land = fbm(u * 8 + warp, 5 * v + 0.7 * warp, 7, 8);
       const flow = v + warp * 0.084 + 0.018 * detail;
       const vapor = fbm(u * 16 + warp, flow * 28 + 48, 6, 16);
-      const gas = kind === 1 || kind === 2;
+      const gas = !style && (kind === 1 || kind === 2);
       const strata =
         0.13 * Math.sin(flow * 117) +
         0.075 * Math.sin(flow * 273) +
         0.055 * Math.sin(flow * 59);
       const t = gas
         ? clamp(0.45 + strata + 1.4 * (vapor - 0.5))
-        : clamp(0.45 + (land - 0.49) * 1.95 + 0.32 * (detail - 0.5));
+        : clamp(
+            0.45 +
+              (style ? (style.land - 50) * 0.014 : 0) +
+              (land - 0.49) * 1.95 +
+              0.32 * (detail - 0.5),
+          );
       const k = clamp(t * 3) + clamp((t - 0.48) * 24) + clamp((t - 0.62) * 3);
       const index = Math.min(2, Math.floor(k));
       let cloud = clamp((vapor + 0.34 * (detail - 0.5) - 0.545) * 4) * 0.86;
@@ -151,12 +166,28 @@ export function terrain(id: string, width: number) {
           cloud,
           clamp((Math.abs(v - 0.5) - 0.385 + warp * 0.15) * 12),
         );
+      if (style)
+        cloud =
+          style.cloud === 0
+            ? 0
+            : clamp(
+                (vapor + 0.25 * (detail - 0.5) - 0.89 + style.cloud * 0.008) *
+                  6,
+              ) * 0.88;
+      const sample =
+        raw && style
+          ? 3 *
+            (Math.floor(((u + style.longitude / 360 + 1) % 1) * 384) +
+              384 * (191 - Math.floor(v * 192)))
+          : 0;
       const p = (y * width + x) * 4;
       for (let c = 0; c < 3; c++) {
-        const base = mix(colors[index][c], colors[index + 1][c], k - index);
+        const base = raw
+          ? raw.charCodeAt(sample + c)
+          : mix(colors[index][c], colors[index + 1][c], k - index);
         pixels[p + c] = Math.min(
           255,
-          mix(base, 248, cloud) * (0.68 + detail * 0.65),
+          mix(base, 248, cloud) * (raw ? 1 : 0.68 + detail * 0.65),
         );
       }
       pixels[p + 3] = 255;

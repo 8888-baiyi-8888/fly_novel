@@ -38,8 +38,13 @@ async function withService(web, run) {
   await mkdir(temp, { recursive: true })
   const cwd = await realpath(await mkdtemp(join(temp, 'fly-web-')))
   try {
-    const service = await start(cwd, web)
-    try { await run(service.base, cwd) }
+    let service = await start(cwd, web)
+    const restart = async () => {
+      await service.stop()
+      service = await start(cwd, web)
+      return service.base
+    }
+    try { await run(service.base, cwd, restart) }
     finally { await service.stop() }
   } finally { await rm(cwd, { recursive: true, force: true }) }
 }
@@ -62,10 +67,10 @@ test('新版正式入口、深链刷新及静态资源隔离', async ({ page, re
     await expect(page.getByText('创建你的第一个世界')).toBeVisible()
     await page.getByRole('button', { name: '创建世界' }).first().click()
     const dialog = page.getByRole('dialog')
-    await dialog.getByRole('button', {name: '确认创建'}).click()
+    await dialog.getByRole('button', {name: '创建并定位'}).click()
     await expect(dialog.getByRole('alert')).toContainText('名称')
     await dialog.getByLabel('世界名称').fill('星落港')
-    await dialog.getByRole('button', {name: '确认创建'}).click()
+    await dialog.getByRole('button', {name: '创建并定位'}).click()
     await expect(page.getByRole('complementary')).toContainText('未初始化')
     await page.getByRole('link', {name: '进入世界'}).click()
     await page.waitForURL('**/workbench?world=*')
@@ -221,5 +226,99 @@ test.describe('首屏视觉基准', () => {
       await expect(page.getByRole('region', { name: '世界列表' }).getByRole('button')).toHaveCount(5)
       await check('list')
     })
+  })
+})
+
+test('创建外观可撤销，拒绝伪图，推荐不可用仍能定位并重启重读', async ({ page, request }) => {
+  test.setTimeout(60000)
+  await withService('new', async (base, cwd, restart) => {
+    await page.goto(base)
+    await page.getByRole('button', { name: '创建世界' }).first().click()
+    const dialog = page.getByRole('dialog')
+    const click = name => dialog.getByRole('button', { name, exact: true }).click()
+    const seed = dialog.getByText(/SEED/)
+    const original = await seed.innerText()
+    await click('换一颗')
+    expect(await seed.innerText()).not.toBe(original)
+    await click('撤销上次调整')
+    expect(await seed.innerText()).toBe(original)
+    await dialog.getByLabel('世界名称').fill('潮之境')
+    await click('AI 推荐')
+    await click('根据构想推荐')
+    await expect(dialog.getByRole('alert')).toContainText('推荐不可用')
+    await click('手动配置')
+    await dialog.getByTitle('翡翠森林').click()
+    await dialog.getByLabel('显示星环').check()
+    await click('自定义贴图')
+    const input = dialog.locator('input[type=file]')
+    const upload = buffer => input.setInputFiles({ name: 'map.png', mimeType: 'image/png', buffer })
+    await upload(Buffer.from('<svg/>'))
+    await expect(dialog.getByRole('alert')).toContainText('格式与内容')
+    await upload(Buffer.alloc(8388609))
+    await expect(dialog.getByRole('alert')).toContainText('8 MB')
+    const png = await page.evaluate(() => {
+      const canvas = document.createElement('canvas')
+      canvas.width = 16
+      canvas.height = 8
+      const ctx = canvas.getContext('2d')
+      ctx.fillStyle = '#3195bb'
+      ctx.fillRect(0, 0, 8, 8)
+      return canvas.toDataURL().split(',')[1]
+    })
+    await upload(Buffer.from(png, 'base64'))
+    await expect(dialog.getByLabel('贴图经度')).toBeEnabled()
+    await dialog.getByLabel('贴图经度').press('ArrowRight')
+    await click('创建并定位')
+    await expect(page.getByRole('complementary')).toContainText('潮之境')
+    const worlds = async url => (await (await request.get(url + 'api/worlds')).json()).worlds
+    const [world] = await worlds(base)
+    expect(world.appearance).toMatchObject({ color: '#46d5b5', longitude: 1, cloud: 0, ring: true })
+    expect(world.appearance.texture.length).toBe(384 * 192 * 4)
+    const { id, name, appearance } = world
+    expect((await request.post(base+'api/worlds',{data:{id,name,appearance}})).status()).toBe(201)
+    expect((await request.post(base+'api/worlds',{data:{id,name,appearance:{...appearance, ring:false}}})).status()).toBe(409)
+    const reopened = await restart()
+    expect(await worlds(reopened)).toEqual([world])
+    await page.goto(reopened)
+    await expect(page.getByRole('button',{name:/潮之境/})).toBeVisible()
+    await page.getByRole('button',{name:'列表',exact:true}).click()
+    await expect(page.getByRole('region',{name:'世界列表'}).locator('canvas')).toBeVisible()
+  })
+})
+
+test('反复开关预览释放 WebGL 上下文，失去三维时仍能创建', async ({ page }) => {
+  test.setTimeout(60000)
+  await withService('new',async base=>{
+    await page.addInitScript(()=>{
+      const seen = new WeakSet()
+      const get = HTMLCanvasElement.prototype.getContext
+      window.previewContexts = 0
+      HTMLCanvasElement.prototype.getContext = function(kind,...args) {
+        if(kind==='webgl2' && window.disableWebGL) return null
+        const ctx = get.call(this,kind,...args)
+        if(kind==='webgl2' && ctx && !seen.has(ctx)){
+          seen.add(ctx)
+          window.previewContexts++
+          this.addEventListener('webglcontextlost',()=>{window.previewContexts--},{once:true})
+        }
+        return ctx
+      }
+    })
+    await page.goto(base)
+    const open = () => page.getByRole('button',{name:'创建世界'}).first().click()
+    const dialog=page.getByRole('dialog')
+    for(let i=0;i<3;i++){
+      await open()
+      await expect(dialog.locator('canvas')).toBeVisible()
+      await expect.poll(()=>page.evaluate(()=>window.previewContexts)).toBe(1)
+      await dialog.getByRole('button',{name:'关闭'}).click()
+      await expect.poll(()=>page.evaluate(()=>window.previewContexts)).toBe(0)
+    }
+    await page.evaluate(()=>{window.disableWebGL=true})
+    await open()
+    await expect(dialog.getByText(/二维预览/)).toBeVisible()
+    await dialog.getByLabel('世界名称').fill('微光')
+    await dialog.getByRole('button',{name:'创建并定位'}).click()
+    await expect(page.getByRole('region',{name:'世界列表'})).toContainText('微光')
   })
 })
