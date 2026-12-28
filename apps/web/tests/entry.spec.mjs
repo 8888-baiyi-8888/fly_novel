@@ -227,6 +227,24 @@ test('浏览器没有 WebGL 时仍可从列表进入世界',async({page,request}
 test.describe('首屏视觉基准', () => {
   test.use({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1,
     reducedMotion: 'reduce', locale: 'zh-CN' })
+  test('世界总览视觉基准 · 有构想与空白世界', async ({page,request})=>{
+    test.skip(process.platform !== 'win32', '已验收基准使用 Windows 字体和 Chrome')
+    await withService('new',async base=>{
+      await page.clock.setFixedTime(new Date('2026-12-27T00:00:00Z'))
+      const worlds=[
+        { name:'苍穹界',idea:'灵气消退的第七百年，一名没有灵根的少年，\n在山门外捡到了一块会呼吸的石头。',appearance:{seed:423510,color:'#54baff',land:47,cloud:38,size:95,ring:true,angle:22,longitude:0} },
+        { name:'潮汐之境',appearance:{seed:62353,color:'#56e6c1',land:56,cloud:42,size:100,ring:false,angle:0,longitude:0} },
+      ]
+      for (const [index,world] of worlds.entries()){
+        const id='11111111-2222-4333-8444-00000000000'+index
+        expect((await request.post(base+'api/worlds',{data:{id,...world}})).status()).toBe(201)
+        await page.goto(base+'workbench?world='+id)
+        await expect(page.locator('h1')).toHaveText(world.name)
+        await page.evaluate(()=>document.fonts.ready)
+        await expect(page).toHaveScreenshot(index?'overview-empty.png':'overview.png',{animations:'disabled',maxDiffPixelRatio:0.001})
+      }
+    })
+  })
   test('创建页视觉基准 · 随机与手调', async ({ page }) => {
     test.setTimeout(90000)
     test.skip(process.platform !== 'win32', '已验收基准使用 Windows 字体和 Chrome')
