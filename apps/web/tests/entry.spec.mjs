@@ -227,6 +227,29 @@ test('浏览器没有 WebGL 时仍可从列表进入世界',async({page,request}
 test.describe('首屏视觉基准', () => {
   test.use({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1,
     reducedMotion: 'reduce', locale: 'zh-CN' })
+  test('双空间视觉基准 · 演绎与小说入口',async({page,request})=>{
+    test.skip(process.platform !== 'win32', '已验收基准使用 Windows 字体和 Chrome')
+    await withService('new',async base=>{
+      const createdAt='2026-12-28T12:00:00Z'
+      await page.clock.setFixedTime(new Date(createdAt))
+      const worldId='test-world'
+      const id=n=>'11111111-2222-4333-8444-00000000000'+n
+      const deliveryId=id(0)
+      const {scope}=await (await request.get(base+'api/workspace')).json()
+      const headers={'X-Fly-Workspace':scope}
+      await page.route('**/api/worlds',route=>route.fulfill({headers,json:{worlds:[{id:worldId,name:'北境长城',deliveryId}],issues:[]}}))
+      await page.route('**/story-runs',route=>route.fulfill({headers,json:['归途','城门交接'].map((name,i)=>({
+        name,id:id(i+1),worldId,createdAt,deliveryId,status:'unplanned',completedCount:0,operation:{status:'failed'}
+      }))}))
+      await page.route('**/novels',route=>route.fulfill({headers,json:[{id:id(3),title:'北门札记',chapterCount:1,status:'existing'}]}))
+      for(const [entry,title] of [['stories','城门交接'],['novels','北门札记']]){
+        await page.goto(base+'workbench?world='+worldId+'&page='+entry)
+        await expect(page.locator('main').getByText(title)).toBeVisible()
+        await page.evaluate(()=>document.fonts.ready)
+        await expect(page).toHaveScreenshot(entry+'.png',{animations:'disabled',maxDiffPixelRatio:0.001})
+      }
+    })
+  })
   test('世界总览视觉基准 · 有构想与空白世界', async ({page,request})=>{
     test.skip(process.platform !== 'win32', '已验收基准使用 Windows 字体和 Chrome')
     await withService('new',async base=>{
