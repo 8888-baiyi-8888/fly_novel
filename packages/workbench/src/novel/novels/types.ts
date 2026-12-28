@@ -17,6 +17,11 @@ export const managedNovelSchema = z.object({
 export const novelOwnerSchema = managedNovelSchema.pick({ worldId: true }).loose()
 
 export type ManagedNovel = z.infer<typeof managedNovelSchema>
+export const manualNovelSchema = z.strictObject({
+  id: z.uuidv4().toLowerCase(),
+  title: z.string().trim().min(1).max(48).refine(title => !/[\u0000-\u001f\u007f\ud800-\udfff]/u.test(title)),
+})
+
 export type CreateNovelInput = { storyRunId: string; deliveryId: string; confirm: true }
 
 export type ChapterAction =

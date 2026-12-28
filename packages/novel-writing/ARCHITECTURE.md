@@ -21,7 +21,9 @@
 
 ### 创建小说
 
-应用通过 `createNovel(workspace)` 先生成书名，再用该书名生成简介。两项成功后才写文件。工作区在生成前和保存前检查四个初始化路径，在进程内对同一目录只运行一个创建任务。保存从独占发布 `synopsis.md` 开始，随后写入 `contents.json` 并建立空的 `chapters/`，最后发布 `novel.json`。目录文件初始格式为 `{"formatVersion":2,"chapters":[]}`。
+`initializeManualNovel(title)` 使用已验证的书名、空封面和零字节简介初始化作品，创建空章节目录，不运行 Agent 或生成章稿。手动和 AI 路径共用初始化写入保护。
+
+AI 建书通过 `createNovel(workspace)` 先生成书名，再用该书名生成简介。两项成功后才写文件。工作区在生成前和保存前检查四个初始化路径，在进程内对同一目录只运行一个创建任务。保存从独占发布 `synopsis.md` 开始，随后写入 `contents.json` 并建立空的 `chapters/`，最后发布 `novel.json`。目录文件初始格式为 `{"formatVersion":2,"chapters":[]}`。
 
 已有初始化路径会导致创建失败并列出冲突。保存失败保留已发布项目，并报告失败路径。未写入 `novel.json` 的工作区重开时仍显示 `uncreated`，再次创建会报告已存在的初始化路径，供调用方核查。
 

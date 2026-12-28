@@ -18,6 +18,7 @@ import {
   type WebStoryRuns,
   createStoryRunSchema,
   NovelBindingError,
+  manualNovelSchema,
   type WebNovels,
   ChapterBatchError,
   StorageError,
@@ -258,7 +259,19 @@ async function handle(request: IncomingMessage, response: ServerResponse, path: 
       return json(response, 202, {})
     }
     if (request.method === 'POST') {
-      const input = createNovelSchema.safeParse(await body(request))
+      const data = await body(request)
+      if (data && typeof data === 'object' && 'title' in data) {
+        if (!scope || request.headers['x-fly-workspace'] !== scope) throw new RequestError(409, '请在当前工作区重新打开书架。')
+        const input = manualNovelSchema.safeParse(data)
+        if (!input.success) throw new RequestError(400, '请提供有效的创建标识和 1 至 48 个字符的单行小说名称。')
+        if (!await storage.get(worldId) && !(await listWorlds(bindings)).worlds.some(world => world.id === worldId)) {
+          throw new RequestError(404, '找不到当前世界，请重新选择。')
+        }
+        await markStorage()
+        const id = await novels.createManual(worldId, input.data)
+        return json(response, 201, { id, worldId })
+      }
+      const input = createNovelSchema.safeParse(data)
       if (!input.success) throw new RequestError(400, '请选择交付和已结算演绎，并确认素材绑定。')
       await markStorage()
       return json(response, 201, { id: await novels.create(worldId, input.data) })

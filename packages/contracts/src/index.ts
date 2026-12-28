@@ -22,6 +22,12 @@ export interface CreateWorldInput {
   id?: string
 }
 
+export interface CreateManualNovelInput {
+  /** 每次主动创建预分配新 UUID，重试沿用同一身份和名称。 */
+  id: string
+  title: string
+}
+
 export interface WorldSummary {
   appearance?: PlanetAppearance
   id: string

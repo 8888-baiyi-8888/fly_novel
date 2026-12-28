@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { mkdir, mkdtemp, readFile, realpath, rm, writeFile } from 'node:fs/promises'
+import fs = require('node:fs/promises')
 import { join } from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
 import { test } from 'node:test'
@@ -184,4 +185,56 @@ test('空白世界内的独立作品可重开、改稿和枚举任务，跨世�
     await assert.rejects(app.chapterAction(broken, chapter.id, save))
     assert.equal(await readFile(path, 'utf8'), text)
   }
+})
+
+test('手动建书按请求去重、允许主动同名，失败时不发布残缺目录', async t => {
+  const { first, second, storyRunDirectory, worldDeliveryPath } = await fixture(t)
+  const root = join(first, 'novels')
+  const runs = new WebStoryRuns(join(first, 'stories'), 5000)
+  const world = randomUUID()
+  const external = { id: randomUUID(), worldId: world, novelDirectory: second, storyRunDirectory, worldDeliveryPath }
+  const app = new WebNovels(root, [external], runs, 5000)
+  t.after(async () => { await Promise.all([app.close(), runs.close()]) })
+  const input = { id: randomUUID(), title: '  北境来信  ' }
+  const model = t.mock.method(configured, 'loadConfiguredAdapter', async () => assert.fail('手写不得装配模型'))
+  const source = t.mock.method(runs, 'materialSource', async () => assert.fail('手写不得准备素材'))
+  await assert.rejects(app.createManual(world, { ...input, id: external.id }), /不能覆盖/)
+  const link = fs.link
+  const interrupted = t.mock.method(fs, 'link', async (from: string, to: string) => {
+    if (to.endsWith('novel.json')) {
+      assert.equal(await readFile(join(to, '..', 'synopsis.md'), 'utf8'), '')
+      assert.equal(await app.get(world, input.id), undefined)
+      throw new Error('模拟中断')
+    }
+    await link(from, to)
+  })
+  await assert.rejects(app.createManual(world, input), /模拟中断/)
+  interrupted.mock.restore()
+  assert.deepEqual(await fs.readdir(root), [])
+  const pending = app.createManual(world, input)
+  assert.equal(app.busy, true)
+  await assert.rejects(app.createManual(world, { ...input, title: '另一本' }), /已变化/)
+  const another = { ...input, id: randomUUID() }
+  assert.deepEqual(await Promise.all([pending, app.createManual(world, input), app.createManual(world, another)]),
+    [input.id, input.id, another.id])
+  assert.equal(app.busy, false)
+  assert.equal(await app.createManual(world, input), input.id)
+  await assert.rejects(app.createManual(randomUUID(), input), /已占用/)
+  await assert.rejects(app.createManual(world, { ...input, title: '另一本' }), /不符/)
+  assert.equal((await fs.readdir(root)).length, 2)
+  const folder = join(root, input.id)
+  assert.deepEqual(await fs.readdir(join(folder, 'chapters')), [])
+  assert.deepEqual(JSON.parse(await readFile(join(folder, 'contents.json'), 'utf8')), { formatVersion: 2, chapters: [] })
+  assert.equal(await readFile(join(folder, 'synopsis.md'), 'utf8'), '')
+  const entry = await app.get(world, input.id)
+  assert.ok(entry?.managed)
+  assert.equal(entry.value.source, null)
+  assert.equal(entry.value.formatVersion, 2)
+  assert.ok(Date.parse(entry.value.createdAt))
+  assert.deepEqual((await app.detail(entry)).novel, { status: 'existing', title: '北境来信', synopsis: '', chapters: [] })
+  assert.equal(model.mock.callCount(), 0)
+  assert.equal(source.mock.callCount(), 0)
+  await writeFile(join(folder, 'contents.json'), '{')
+  await assert.rejects(app.createManual(world, input), /章节目录/)
+  assert.equal(await readFile(join(folder, 'contents.json'), 'utf8'), '{')
 })

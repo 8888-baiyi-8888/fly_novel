@@ -1050,3 +1050,44 @@ test('作品书架使用真实目录，支持同名、键盘、窄屏、定位�
     expect(await art(cards.first())).toBe(first)
   })
 })
+
+test('手动建书 HTTP 校验名称、世界和数据根，重复请求在重启后仍只对应一本书',async({request})=>{
+  await withService('new',async(base,root,restart)=>{
+    const createWorld=async name=>(await (await request.post(base+'api/worlds',{data:{name}})).json()).id
+    const world=await createWorld('山海'),other=await createWorld('荒原')
+    const {scope}=await (await request.get(base+'api/workspace')).json()
+    const path=id=>'api/worlds/'+id+'/novels'
+    const post=(data,worldId=world,key=scope)=>request.post(base+path(worldId),{
+      data,headers:key?{'X-Fly-Workspace':key}:{}
+    })
+    const id=crypto.randomUUID(),title='月'.repeat(48)
+    for(const invalid of ['', ' 　',title+'亮','两行\n名称'])expect((await post({id,title:invalid})).status()).toBe(400)
+    expect((await post({id,title,source:null})).status()).toBe(400)
+    expect((await post({title})).status()).toBe(400)
+    expect((await post({id,title},world,'')).status()).toBe(409)
+    expect((await post({id,title},world,'other')).status()).toBe(409)
+    expect((await post({id,title},crypto.randomUUID())).status()).toBe(404)
+    expect((await post({storyRunId:crypto.randomUUID(),deliveryId:crypto.randomUUID(),confirm:true})).status()).toBe(409)
+    const list=async()=> (await request.get(base+path(world))).json()
+    expect(await list()).toEqual([])
+    const input={id,title}
+    const responses=await Promise.all([post(input),post(input),post(input)])
+    for(const r of responses){
+      expect(r.status()).toBe(201)
+      expect(await r.json()).toEqual({id,worldId:world})
+    }
+    expect((await post(input,other)).status()).toBe(409)
+    expect((await post({id,title:'修改'})).status()).toBe(409)
+    expect((await request.get(base+path(other)+'/'+id)).status()).toBe(404)
+    const before=await list()
+    expect(before).toHaveLength(1)
+    expect(before[0]).toMatchObject({id,worldId:world,title,source:'unlinked',chapterCount:0})
+    base=await restart()
+    expect((await post(input)).status()).toBe(201)
+    expect(await list()).toEqual(before)
+    const detail=await (await request.get(base+path(world)+'/'+id)).json()
+    expect(detail.novel).toEqual({title,status:'existing',synopsis:'',chapters:[]})
+    expect(detail.availability).toEqual({manual:true,ai:false,blockers:['unlinked']})
+    expect((await (await request.get(base+'api/tasks')).json()).tasks).toEqual([])
+  })
+})

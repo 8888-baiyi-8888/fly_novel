@@ -207,7 +207,7 @@ async function bindNovelFiles(root: string, writable: boolean): Promise<NovelFil
     },
   })
 
-  async function initializeNovel(generate: () => Promise<NovelDraft>, signal?: AbortSignal): Promise<CreatedNovel> {
+  async function initializeNovel(input: string | (() => Promise<NovelDraft>), signal?: AbortSignal): Promise<CreatedNovel> {
     requireWritable()
     signal?.throwIfAborted()
     const key = process.platform === 'win32' ? root.toLowerCase() : root
@@ -222,15 +222,15 @@ async function bindNovelFiles(root: string, writable: boolean): Promise<NovelFil
       }
       await atSource('创建小说前检查失败', root, checkInitialPaths)
       signal?.throwIfAborted()
-      const draft = await generate()
+      const draft = typeof input === 'string' ? { title: input, synopsis: '' } : await input()
       const metadata = metadataSchema.parse({ formatVersion: 1, title: draft.title, cover: null })
       const synopsis = draft.synopsis.trim()
-      if (!synopsis) throw new Error('创建小说失败：简介不能为空')
+      if (typeof input !== 'string' && !synopsis) throw new Error('创建小说失败：简介不能为空')
       return await atSource('创建小说保存失败', root, async () => {
         await checkInitialPaths()
         signal?.throwIfAborted()
         // 先独占发布简介，同一目录的并行创建只有一方可以继续保存。
-        await createNovelFile('synopsis.md', `${synopsis}\n`)
+        await createNovelFile('synopsis.md', synopsis ? `${synopsis}\n` : '')
         await createNovelFile(chapterContentsPath, `${JSON.stringify(emptyChapterContents, null, 2)}\n`)
         const chaptersPath = join(root, 'chapters')
         await atSource('章节目录创建失败', chaptersPath, async () => {
@@ -256,6 +256,7 @@ async function bindNovelFiles(root: string, writable: boolean): Promise<NovelFil
       return (await readdir(root, { withFileTypes: true })).filter(entry => entry.isFile()).map(entry => entry.name)
     }),
     createNovelFile,
+    initializeManualNovel: (title: string) => initializeNovel(title),
     initializeNovel,
   })
 }

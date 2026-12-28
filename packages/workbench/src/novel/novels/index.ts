@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto'
-import { lstat, mkdir, readdir, realpath } from 'node:fs/promises'
+import type { CreateManualNovelInput } from '@fly-novel/contracts'
+import { lstat, mkdir, mkdtemp, readdir, realpath, rename, rm } from 'node:fs/promises'
 import { join } from 'node:path'
 import { isDeepStrictEqual } from 'node:util'
 import { z } from 'zod'
@@ -9,7 +10,7 @@ import { publishRunFile, readRunFile } from '@fly-novel/story-workflow'
 import { novelFileOperations, openNovelWorkbench } from '../novel-workbench.js'
 import { type WebStoryRuns } from '../../story/story-runs/index.js'
 import { isMissing, requireDirectory } from '../../world/world-storage.js'
-import { managedNovelSchema, novelOwnerSchema, type ChapterAction, type CreateNovelInput, type ExistingNovelBinding, type ManagedNovel, type ReviewJob } from './types.js'
+import { managedNovelSchema, manualNovelSchema, novelOwnerSchema, type ChapterAction, type CreateNovelInput, type ExistingNovelBinding, type ManagedNovel, type ReviewJob } from './types.js'
 import { WebChapterBatches } from './batches.js'
 
 type Entry = { managed: true; value: ManagedNovel; directory: string } | { managed: false; value: ExistingNovelBinding }
@@ -29,6 +30,7 @@ function recordFailure(error: unknown): boolean {
 }
 
 export class WebNovels {
+  private readonly creating = new Map<string, { worldId: string; title: string; done: Promise<string> }>()
   private readonly jobs = new Map<string, Job>()
   private readonly reviews = new Map<string, Map<string, ReviewJob>>()
   readonly batches: WebChapterBatches
@@ -48,6 +50,55 @@ export class WebNovels {
         storyName: source.storyName, materialCount: source.materialCount })
     }
     return result
+  }
+
+  /** 调用方先核验世界归属和当前数据根。同一 UUID 只允许在原世界按同一名称重试。 */
+  async createManual(worldId: string, input: CreateManualNovelInput): Promise<string> {
+    if (this.closing) throw new NovelBindingError('小说工作台正在关闭。')
+    const { id, title } = manualNovelSchema.parse(input)
+    const active = this.creating.get(id)
+    if (active) {
+      if (active.worldId !== worldId || active.title !== title) throw new NovelBindingError('本次创建的世界或名称已变化。')
+      return active.done
+    }
+    const done = this.publishManual(worldId, id, title)
+    this.creating.set(id, { worldId, title, done })
+    try { return await done }
+    finally { this.creating.delete(id) }
+  }
+
+  private async publishManual(worldId: string, id: string, title: string) {
+    const record = managedNovelSchema.parse({ formatVersion: 2, id, worldId, createdAt: new Date().toISOString(), source: null })
+    if (this.existing.some(item => item.id === id)) throw new NovelBindingError('不能覆盖已登记的小说。')
+    await mkdir(this.root, { recursive: true })
+    await requireDirectory(this.root)
+    const directory = join(this.root, id)
+    const present = await lstat(directory).catch(error => {
+      if (isMissing(error)) return undefined
+      throw error
+    })
+    if (present) {
+      const entry = await this.get(worldId, id)
+      if (!entry?.managed || entry.value.source) throw new NovelBindingError('作品标识已占用，请重新创建。')
+      const { workbench } = await this.fileContext(entry)
+      const novel = await workbench.readNovel()
+      await requireDirectory(join(directory, 'chapters'))
+      if (novel.status !== 'existing' || novel.title !== title) throw new NovelBindingError('已有作品与本次创建请求不符。')
+      return id
+    }
+
+    // 临时目录不具备作品 UUID。只有文件全部就绪才在同一根下发布。
+    const staging = await mkdtemp(join(this.root, '.manual-'))
+    try {
+      const files = await openNovelFiles(staging, true)
+      await files.initializeManualNovel(title)
+      if (!await publishRunFile(staging, 'web-novel.json', record)) throw new NovelBindingError('作品身份记录已存在。')
+      await rename(staging, directory)
+      return id
+    } catch (error) {
+      await rm(staging, { recursive: true, force: true })
+      throw error
+    }
   }
 
   async create(worldId: string, input: CreateNovelInput): Promise<string> {
@@ -313,7 +364,7 @@ export class WebNovels {
   }
 
   get busy(): boolean {
-    return this.batches.busy || [...this.jobs.values()].some(job => job.status === 'running') ||
+    return this.creating.size > 0 || this.batches.busy || [...this.jobs.values()].some(job => job.status === 'running') ||
       [...this.reviews.values()].some(jobs => [...jobs.values()].some(job => job.status === 'running'))
   }
 
@@ -322,7 +373,7 @@ export class WebNovels {
     for (const job of this.jobs.values()) if (job.status === 'running') job.controller.abort()
     const reviews = [...this.reviews.values()].flatMap(jobs => [...jobs.values()])
     for (const job of reviews) if (job.status === 'running') job.controller.abort()
-    await Promise.all([this.batches.close(), ...[...this.jobs.values()].map(job => job.done), ...reviews.map(job => job.done)])
+    await Promise.all([this.batches.close(), Promise.allSettled([...this.creating.values()].map(item => item.done)), ...[...this.jobs.values()].map(job => job.done), ...reviews.map(job => job.done)])
   }
 }
 

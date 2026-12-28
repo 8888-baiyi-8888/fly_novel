@@ -43,6 +43,8 @@ export interface NovelFiles extends Pick<NovelWorkspaceReader, 'readNovelFile'> 
   readState(): Promise<NovelWorkspaceState>
   /** 在当前小说目录内已有的父目录中独占发布文件。 */
   createNovelFile(path: string, content: string): Promise<void>
+  /** 仅凭名称初始化独立作品，简介文件和章节目录均为空。 */
+  initializeManualNovel(title: string): Promise<CreatedNovel>
   /** 仅在初始化路径均空闲时生成并发布小说，最后提交元数据。 */
   initializeNovel(generate: () => Promise<NovelDraft>, signal?: AbortSignal): Promise<CreatedNovel>
 }

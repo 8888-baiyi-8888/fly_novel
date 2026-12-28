@@ -57,10 +57,24 @@ test('作品目录独立打开，未填简介与丢失、损坏分开处理，�
   assert.equal(reopened.state.status, 'existing')
   assert.equal(await readSynopsis(reopened), '')
   await assert.rejects(reopened.createNovelFile('other.md', '不可写'), /只读/)
+  await assert.rejects(reopened.initializeManualNovel('测试'), /只读/)
   await assert.rejects(reopened.initializeNovel(async () => assert.fail()), /只读/)
   for (const invalid of ['  ', Buffer.from([255])]) {
     await writeFile(join(first, 'synopsis.md'), invalid)
     await assert.rejects(readSynopsis(reopened), /简介|synopsis.md/)
   }
   assert.deepEqual(await readdir(first), ['novel.json', 'synopsis.md'])
+})
+
+test('仅手动建书允许空简介，AI 建书仍须提供非空简介', async t => {
+  const { first } = await fixture(t)
+  const files = await openNovelFiles(first, true)
+  await assert.rejects(files.initializeNovel(async () => ({ title: '北城', synopsis: '  ' })), /简介不能为空/)
+  await assert.rejects(files.initializeManualNovel('   '))
+  assert.deepEqual(await readdir(first), [])
+  await files.initializeManualNovel('北城')
+  const reopened = await openNovelFiles(first, false)
+  assert.equal(await readSynopsis(reopened), '')
+  assert.deepEqual(await reopened.chapters.list(), [])
+  await assert.rejects(files.initializeManualNovel('新书'), /已有小说资料/)
 })
