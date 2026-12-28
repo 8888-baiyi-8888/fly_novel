@@ -239,6 +239,34 @@ test('浏览器没有 WebGL 时仍可从列表进入世界',async({page,request}
 test.describe('首屏视觉基准', () => {
   test.use({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1,
     reducedMotion: 'reduce', locale: 'zh-CN' })
+  test('书架视觉基准 · 全部作品与空态',async({page,request})=>{
+    test.skip(process.platform !== 'win32', '已验收基准使用 Windows 字体和 Chrome')
+    await withService('new',async base=>{
+      const createdAt='2026-12-29T04:00:00Z'
+      await page.clock.setFixedTime(new Date(createdAt))
+      const worldId='071c3602-7ecf-4174-9715-a878ebfc811b'
+      const {scope}=await (await request.get(base+'api/workspace')).json()
+      const headers={'X-Fly-Workspace':scope}
+      await page.route('**/api/worlds',route=>route.fulfill({headers,json:{worlds:[{id:worldId,name:'潮汐之境',managed:true}],issues:[]}}))
+      const books=['北境来信','群星沉入海底','北境来信','雾港纪事','月光的另一面'].map((title,i)=>({
+        id:i+'1111111-2222-4333-8444-00000000000'+i,worldId,title,createdAt,writable:i!==1,
+        status:'existing',chapterCount:[3,12,16,7,26][i],source:i===3?'unavailable':'unlinked',
+      }))
+      let rows=books
+      await page.route('**/novels',route=>route.fulfill({headers,json:rows}))
+      for(const [size,width,height] of [['desktop',1280,720],['mobile',390,844]]){
+        await page.setViewportSize({width,height})
+        for(const state of ['books','empty']){
+          rows=state==='books'?books:[]
+          await page.goto(base+'workbench?world='+worldId+'&page=novels')
+          await expect(page.locator('main')).toContainText(rows.length+' 部作品')
+          await expect(page.locator('main li')).toHaveCount(rows.length)
+          await page.evaluate(()=>document.fonts.ready)
+          await expect(page).toHaveScreenshot('shelf-'+size+'-'+state+'.png',{animations:'disabled',maxDiffPixelRatio:0.001})
+        }
+      }
+    })
+  })
   test('设置视觉基准 · 模型与数据目录',async({page})=>{
     test.skip(process.platform !== 'win32', '已验收基准使用 Windows 字体和 Chrome')
     await withService('new',async base=>{
