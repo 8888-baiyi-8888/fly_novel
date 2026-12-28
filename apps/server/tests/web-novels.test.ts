@@ -124,6 +124,26 @@ test('空白世界内的独立作品可重开、改稿和枚举任务，跨世�
   assert.equal(source.mock.callCount(), 0)
   assert.equal(model.mock.callCount(), 0)
 
+  const diagnostics = t.mock.method(console, 'error', () => {})
+  const isolated = []
+  for (const invalid of ['{"worldId":', Buffer.from([255]), '{"id":"bad"}']) {
+    const key = randomUUID()
+    isolated.push(key)
+    await mkdir(join(novels, key))
+    await writeFile(join(novels, key, 'web-novel.json'), invalid)
+  }
+  const rows = await app.list(worldId)
+  assert.deepEqual(rows, [{ id, worldId, title: '同名', status: 'existing', writable: true, source: 'unlinked', chapterCount: 1 }])
+  assert.deepEqual(diagnostics.mock.calls.map(call => call.arguments[1]).sort(), isolated.sort())
+  assert.deepEqual(await app.list(randomUUID()), [])
+  assert.deepEqual(await listWorkspaceTasks([], init, runs, app), { tasks: [], issues: [] })
+  const failedRoot = new WebNovels(path, [], runs, 5000)
+  await assert.rejects(failedRoot.list(worldId), /真实目录/)
+  await failedRoot.close()
+  const exhausted = t.mock.method(app, 'get', async () => { throw Object.assign(new Error('open'), { code: 'EMFILE' }) })
+  await assert.rejects(app.list(worldId), { code: 'EMFILE' })
+  exhausted.mock.restore()
+
   const oldId = randomUUID()
   const oldDirectory = join(novels, oldId)
   await mkdir(oldDirectory)
@@ -140,6 +160,10 @@ test('空白世界内的独立作品可重开、改稿和枚举任务，跨世�
   await assert.rejects(app.chapterAction(reopened, chapter.id, save), /记录或数据目录已变化/)
   const broken = await app.get(worldId, id)
   assert.ok(broken)
+  const summary = (await app.list(worldId)).find(row => row.id === id)
+  assert.equal(summary?.source, 'unavailable')
+  assert.equal(summary?.status, 'existing')
+  assert.equal(source.mock.callCount(), 0)
   const linked = await app.detail(broken)
   assert.equal(linked.sources.status, 'unavailable')
   assert.deepEqual(linked.novel, detail.novel)

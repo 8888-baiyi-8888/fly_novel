@@ -14,7 +14,7 @@ export const managedNovelSchema = z.object({
 }).strict()
 
 // 仅用来隔离可核实归属的坏记录，业务操作仍须完整解析。
-export const novelOwnerSchema = managedNovelSchema.pick({ id: true, worldId: true }).loose()
+export const novelOwnerSchema = managedNovelSchema.pick({ worldId: true }).loose()
 
 export type ManagedNovel = z.infer<typeof managedNovelSchema>
 export type CreateNovelInput = { storyRunId: string; deliveryId: string; confirm: true }

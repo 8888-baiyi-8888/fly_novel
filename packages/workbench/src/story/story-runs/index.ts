@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { constants } from 'node:fs'
-import { copyFile, mkdir, readdir } from 'node:fs/promises'
+import { copyFile, lstat, mkdir, readdir } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import { isDeepStrictEqual } from 'node:util'
 import { parseCharacterDocument } from '@fly-novel/character'
@@ -238,6 +238,17 @@ export class WebStoryRuns {
   }
 
   /** 供小说应用按世界和演绎标识绑定原交付与正式结算。 */
+  /** 列表只核对演绎归属、交付标识及来源位置，素材内容在打开作品时核对。 */
+  async hasSource(worldId: string, id: string, deliveryId: string) {
+    const entry = await this.get(worldId, id)
+    if (!entry || entry.value.deliveryId !== deliveryId) return false
+    const roots = paths(entry.directory)
+    const [pin, plans, stories] = await Promise.all([
+      lstat(roots.deliveryPath), lstat(roots.planRoot), lstat(roots.collaborationRoot),
+    ])
+    return pin.isFile() && plans.isDirectory() && stories.isDirectory()
+  }
+
   async materialSource(worldId: string, id: string) {
     const entry = await this.get(worldId, id)
     if (!entry) return undefined

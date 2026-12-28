@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import { mkdir, readdir, realpath } from 'node:fs/promises'
+import { lstat, mkdir, readdir, realpath } from 'node:fs/promises'
 import { join } from 'node:path'
 import { isDeepStrictEqual } from 'node:util'
 import { z } from 'zod'
@@ -17,6 +17,16 @@ type Job = { status: 'running' | 'completed' | 'failed' | 'cancelled'; controlle
 const uuid = z.uuid()
 
 export class NovelBindingError extends Error {}
+
+// 仅在单个记录的读取边界使用。资源耗尽、设备错误等继续交给上层处理。
+function recordFailure(error: unknown): boolean {
+  if (!(error instanceof Error)) return false
+  if (error.cause !== undefined) return recordFailure(error.cause)
+  if ('code' in error) return ['ENOENT', 'ENOTDIR', 'EISDIR', 'ELOOP', 'EACCES', 'EPERM',
+    'ERR_ENCODING_INVALID_ENCODED_DATA'].includes(String(error.code))
+  return error instanceof SyntaxError || error instanceof z.ZodError ||
+    error instanceof NovelBindingError || error.constructor === Error
+}
 
 export class WebNovels {
   private readonly jobs = new Map<string, Job>()
@@ -63,6 +73,11 @@ export class WebNovels {
     const directory = join(this.root, id)
     try {
       await requireDirectory(directory)
+    } catch (error) {
+      if (isMissing(error)) return undefined
+      throw error
+    }
+    try {
       const record = await readRunFile(directory, 'web-novel.json', novelOwnerSchema)
       if (record.worldId !== worldId) return undefined
       if (record.id !== id) throw new NovelBindingError('小说标识与工作区目录不匹配。')
@@ -70,7 +85,7 @@ export class WebNovels {
       if (!parsed.success) throw new NovelBindingError('作品记录格式损坏或版本不受支持。')
       return { managed: true, value: parsed.data, directory }
     } catch (error) {
-      if (isMissing(error)) return undefined
+      if (isMissing(error)) throw new Error('作品目录缺少身份记录。', { cause: error })
       throw error
     }
   }
@@ -157,33 +172,56 @@ export class WebNovels {
     return { directory, key, workbench, writable: entry.managed || entry.value.writable === true }
   }
 
-  async list(worldId: string) {
-    let names: string[]
+  private async summaryLink(entry: Entry, cache: Map<string, boolean>) {
     try {
-      await requireDirectory(this.root)
-      names = await readdir(this.root)
+      if (!entry.managed) {
+        const [delivery, runs] = await Promise.all([lstat(entry.value.worldDeliveryPath), lstat(entry.value.storyRunDirectory)])
+        return delivery.isFile() && runs.isDirectory() ? 'linked' : 'unavailable'
+      }
+      const { source, worldId } = entry.value
+      if (!source) return 'unlinked'
+      const key = source.storyRunId + '/' + source.deliveryId
+      if (!cache.has(key)) cache.set(key, await this.stories.hasSource(worldId, source.storyRunId, source.deliveryId))
+      return cache.get(key) ? 'linked' : 'unavailable'
     } catch (error) {
-      if (!isMissing(error)) throw error
-      names = []
+      if (!recordFailure(error)) throw error
+      return 'unavailable'
     }
+  }
+
+  async list(worldId: string) {
+    let exists = true
+    try { await requireDirectory(this.root) }
+    catch (error) {
+      if (!isMissing(error)) throw error
+      exists = false
+    }
+    const names = exists ? await readdir(this.root) : []
     const ids = new Set([...this.existing.filter(entry => entry.worldId === worldId).map(entry => entry.id), ...names])
     const novels = []
+    const links = new Map<string, boolean>()
     for (const id of ids) {
       let entry: Entry | undefined
       try {
         entry = await this.get(worldId, id)
         if (!entry) continue
-        if (this.jobs.get(id)?.status === 'running') {
-          novels.push({ id, status: 'running' as const, title: undefined, chapterCount: 0 })
-          continue
+        const writable = entry.managed || entry.value.writable === true
+        const running = this.jobs.get(id)?.status === 'running'
+        const directory = entry.managed ? entry.directory : entry.value.novelDirectory
+        const novel = running ? { status: 'running' as const }
+          : await novelFileOperations(await openNovelFiles(directory, false)).readNovel()
+        if (novel.status === 'uncreated' && entry.managed && !entry.value.source) {
+          throw new NovelBindingError('无来源作品缺少小说元数据。')
         }
-        const novel = await this.readOverview(entry)
-        novels.push({ id, status: novel.status, title: novel.status === 'existing' ? novel.title : undefined,
+        novels.push({ id, worldId, writable, source: await this.summaryLink(entry, links),
+          status: novel.status, title: novel.status === 'existing' ? novel.title : undefined,
           chapterCount: novel.status === 'existing' ? novel.chapters.length : 0 })
       } catch (error) {
-        if (!entry && !(error instanceof NovelBindingError)) throw error
-        console.error('小说工作区读取失败', id, error instanceof Error ? error.name : typeof error)
-        novels.push({ id, status: 'unavailable' as const, title: undefined, chapterCount: 0 })
+        if (!recordFailure(error)) throw error
+        const known = entry !== undefined || error instanceof NovelBindingError
+        console.error(known ? '小说工作区读取失败' : '无法核实作品归属，已隔离', id,
+          error instanceof Error && 'code' in error ? error.code : error instanceof Error ? error.name : typeof error)
+        if (known) novels.push({ id, worldId, status: 'unavailable' as const, title: undefined, chapterCount: 0 })
       }
     }
     return novels
