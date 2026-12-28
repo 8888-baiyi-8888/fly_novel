@@ -1,11 +1,17 @@
+import { Settings } from "@/modules/platform/Settings";
 import { Tasks, TaskReturn } from "@/modules/platform/Tasks";
 import { readIndex } from "@/api/spaces";
 import { Workbench } from "@/shell/Workbench";
 import { identify } from "@/shell/session";
 import { overview } from "@/api/overview";
 import { Atlas } from "@/modules/platform/Atlas";
-import { useState } from "react";
-import { BrowserRouter, useLocation, Navigate } from "react-router";
+import { useState, useEffect } from "react";
+import {
+  createBrowserRouter,
+  RouterProvider,
+  useLocation,
+  Navigate,
+} from "react-router";
 import {
   QueryClient,
   QueryClientProvider,
@@ -110,7 +116,7 @@ function Entry() {
     queryFn: ({ signal }) => currentScope(signal),
     refetchInterval: 5000,
   });
-  if (scope.isError)
+  if (scope.isError && !(scope.data && hash === "#settings"))
     return <Notice message="无法核实数据目录，请刷新后重试。" />;
   if (!scope.data) return <p role="status">正在读取工作区…</p>;
   const open =
@@ -120,6 +126,7 @@ function Entry() {
   return (
     <>
       <Surface scope={scope.data} />
+      {hash === "#settings" && <Settings scope={scope.data} />}
       {open && <Tasks key={scope.data} scope={scope.data} />}
     </>
   );
@@ -136,6 +143,8 @@ function Surface({ scope }: { scope: string }) {
     );
   if (route.scope !== scope)
     return <Notice message="数据目录已切换，请返回星图重新选择。" />;
+  if (route.target.page === "settings")
+    return <Navigate replace to={href(route.world, scope) + "#settings"} />;
   if (route.target.page === "tasks")
     return <Navigate replace to={href(route.world, scope) + "#tasks"} />;
   return (
@@ -148,6 +157,13 @@ function Surface({ scope }: { scope: string }) {
   );
 }
 export function App() {
+  const [router, setRouter] =
+    useState<ReturnType<typeof createBrowserRouter>>();
+  useEffect(() => {
+    const instance = createBrowserRouter([{ path: "*", element: <Entry /> }]);
+    setRouter(instance);
+    return () => instance.dispose();
+  }, []);
   const [client] = useState(
     () =>
       new QueryClient({
@@ -156,9 +172,7 @@ export function App() {
   );
   return (
     <QueryClientProvider client={client}>
-      <BrowserRouter>
-        <Entry />
-      </BrowserRouter>
+      {router && <RouterProvider router={router} />}
     </QueryClientProvider>
   );
 }

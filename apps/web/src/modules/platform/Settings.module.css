@@ -1,0 +1,160 @@
+.panel {
+  color: #edf5ff;
+  background:
+    radial-gradient(ellipse at 12% 0, #192f50, transparent 60%), #0b1425;
+  border: 1px solid #8fc2fb44;
+  border-radius: 20px;
+  padding: 0;
+  width: min(720px, 94vw);
+  max-height: 90dvh;
+  box-shadow: 0 32px 96px #0009;
+  font-size: 14px;
+  overflow: auto;
+}
+.panel::backdrop {
+  background: #020712ab;
+  backdrop-filter: blur(6px);
+}
+.panel * {
+  box-sizing: border-box;
+}
+.panel header,
+.panel button,
+.actions,
+.pair {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.panel header {
+  padding: 15px 22px;
+  border-bottom: 1px solid #a3c4e529;
+  color: #a3dfff;
+}
+.panel h2 {
+  font-size: 20px;
+  color: white;
+  margin: 0 auto 0 0;
+}
+.panel svg {
+  width: 18px;
+  height: 18px;
+}
+.panel button {
+  background: none;
+  border: 0;
+  border-radius: 9px;
+  padding: 10px 14px;
+  font: inherit;
+  color: #bfd4eb;
+  cursor: pointer;
+}
+.panel button:hover,
+.panel [aria-pressed="true"] {
+  background: #7ec4ff1f;
+  color: #afe5ff;
+}
+.panel button:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+.panel .primary {
+  background: #aae0ff;
+  color: #0b2539;
+  font-weight: 600;
+  margin-left: auto;
+}
+.panel .primary:hover {
+  background: #c1eaff;
+  color: #0b2539;
+}
+.panel .danger,
+.panel [role="alert"] {
+  color: #ffafad;
+}
+.layout {
+  display: grid;
+  grid-template-columns: 160px 1fr;
+  min-height: 460px;
+}
+.layout nav {
+  border-right: 1px solid #a3c4e529;
+  padding: 18px 12px;
+  background: #040c182b;
+}
+.layout nav button {
+  width: 100%;
+  margin-bottom: 5px;
+}
+.layout section {
+  padding: 22px 28px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.layout h3 {
+  margin: 0;
+  font-size: 17px;
+}
+.panel p {
+  color: #aabed6;
+  font-size: 13px;
+  line-height: 1.7;
+  margin: 10px 0;
+}
+.panel [role="status"] {
+  color: #87edcd;
+}
+.panel fieldset {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+.panel label {
+  display: block;
+  margin-top: 15px;
+  flex: 1;
+  min-width: 0;
+}
+.panel input,
+.panel select,
+.panel output {
+  display: block;
+  width: 100%;
+  border-radius: 9px;
+  border: 1px solid #94bce83d;
+  padding: 10px 12px;
+  margin-top: 7px;
+  font: inherit;
+  background: #071020;
+  color: #edf6ff;
+  color-scheme: dark;
+}
+.panel :focus-visible {
+  outline: 2px solid #99dfff;
+}
+.panel form button {
+  margin-top: 20px;
+}
+@media (max-width: 640px) {
+  .layout {
+    display: block;
+  }
+  .layout nav {
+    display: flex;
+    padding: 8px;
+  }
+  .layout nav button {
+    justify-content: center;
+    padding: 9px 4px;
+  }
+  .layout section {
+    padding: 12px 16px 20px;
+  }
+  .panel header {
+    padding: 10px 16px;
+  }
+  .pair {
+    display: block;
+  }
+}

@@ -1,3 +1,4 @@
+import { SettingsLink } from "@/modules/platform/Settings";
 import { TaskLink, TaskReturn } from "@/modules/platform/Tasks";
 import type { Index } from "@/api/spaces";
 import { SpaceEntry, objectName } from "@/modules/platform/Spaces";
@@ -10,7 +11,6 @@ import {
   Clapperboard,
   BookOpen,
   PanelsTopLeft,
-  Settings,
   LayoutGrid,
   Sparkles,
   Library,
@@ -216,9 +216,7 @@ export function Workbench({
             星图
           </a>
           <TaskLink scope={scope} />
-          <Link to={url("settings")} title="设置" aria-label="设置">
-            <Settings />
-          </Link>
+          <SettingsLink />
         </div>
       </header>
       <aside aria-label={section[1] + "空间侧栏"}>

@@ -1,3 +1,4 @@
+import { SettingsLink } from "./Settings";
 import { TaskLink } from "./Tasks";
 import { useLocation } from "react-router";
 import { z } from "zod";
@@ -63,8 +64,9 @@ export function Atlas({ scope }: { scope: string }) {
       : undefined,
   );
   const covered =
-    (!state?.taskOrigin || state.taskOrigin === scope) &&
-    (hash === "#tasks" || hash === "#stopped");
+    hash === "#settings" ||
+    ((!state?.taskOrigin || state.taskOrigin === scope) &&
+      (hash === "#tasks" || hash === "#stopped"));
   const [data, setData] = useState<WorldList>();
   const [error, setError] = useState("");
   const [refresh, setRefresh] = useState(0);
@@ -196,6 +198,7 @@ export function Atlas({ scope }: { scope: string }) {
           Fly Novel
         </div>
         <TaskLink scope={scope} atlas={{ query, map, selected }} />
+        <SettingsLink />
         <div
           className={s.search}
           onBlur={(e) => {

@@ -400,6 +400,9 @@
   }
 }
 @media (max-width: 490px) {
+  .atlas header a {
+    padding: 6px;
+  }
   .brand {
     font-size: 0;
   }
