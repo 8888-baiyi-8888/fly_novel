@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link, useBlocker, useLocation, useNavigate } from "react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Settings as Gear, KeyRound, FolderOpen, X } from "lucide-react";
@@ -67,7 +67,7 @@ export function Settings({ scope }: { scope: string }) {
   const current =
     models.data?.find((p) => p.provider === name) ?? models.data?.[0];
   const query = storage ? directory : models;
-  useEffect(() => {
+  useLayoutEffect(() => {
     const el = dialog.current!;
     el.showModal();
     return () => {

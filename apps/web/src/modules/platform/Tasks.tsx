@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useLayoutEffect, useRef } from "react";
 import { Link, useLocation, useNavigate } from "react-router";
 import {
   ListChecks,
@@ -194,7 +194,7 @@ export function Tasks({ scope }: { scope: string }) {
   const nav = useNavigate();
   const { state, search, pathname, hash } = useLocation();
   const history = hash === "#stopped";
-  useEffect(() => {
+  useLayoutEffect(() => {
     const dialog = ref.current!;
     dialog.showModal();
     return () => dialog.close();
