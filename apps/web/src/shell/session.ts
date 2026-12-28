@@ -105,9 +105,13 @@ export function workspace(
   }
   const store = createStore(() => restore());
   store.subscribe((value) => save(key, JSON.stringify(value)));
-  function open(path: string) {
+  function open(path: string, available?: ReadonlySet<string>) {
     save(lastKey(scope, world, windowId), area);
-    const { tabs } = store.getState();
+    const tabs = store.getState().tabs.filter((tab) => {
+      if (!available) return true;
+      const id = new URL(tab, location.origin).searchParams.get("id");
+      return !id || available.has(id);
+    });
     store.setState({
       active: path,
       tabs: tabs.includes(path) ? tabs : [...tabs, path],

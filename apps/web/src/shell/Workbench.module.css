@@ -98,7 +98,7 @@
   white-space: nowrap;
   text-overflow: ellipsis;
 }
-.brand select {
+.brand label select {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -286,5 +286,111 @@
   }
   .shell header nav a {
     padding: 0 16px;
+  }
+}
+.pickerHeader .brand {
+  gap: 12px;
+}
+.pickerHeader .brand label {
+  flex-shrink: 1;
+  min-width: 75px;
+}
+.picker {
+  background: #101d30;
+  border: var(--edge);
+  border-radius: 8px;
+  max-width: 145px;
+  min-width: 90px;
+  padding: 6px 7px;
+  color: var(--accent);
+  font: inherit;
+  text-overflow: ellipsis;
+}
+.truncate {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 190px;
+}
+.group,
+.hint {
+  color: var(--muted);
+  padding: 8px 13px;
+  font-size: 12px;
+}
+.group {
+  margin-top: 12px;
+}
+@media (max-width: 1200px) {
+  .pickerHeader .brand b {
+    display: none;
+  }
+  .pickerHeader .brand {
+    gap: 6px;
+  }
+}
+@media (max-width: 1000px) {
+  .pickerHeader .brand {
+    width: 41%;
+  }
+  .pickerHeader .tools {
+    width: 24%;
+  }
+  .picker {
+    max-width: 108px;
+    font-size: 12px;
+  }
+}
+@media (max-width: 740px) {
+  .pickerHeader .brand,
+  .pickerHeader .tools {
+    width: auto;
+  }
+  .pickerHeader .brand > a svg {
+    width: 22px;
+    height: 22px;
+  }
+  .pickerHeader .brand label {
+    min-width: 40px;
+    padding: 0;
+    border: 0;
+  }
+  .pickerHeader .tools a {
+    padding: 4px;
+  }
+  .pickerHeader .brand label > span:first-child,
+  .pickerHeader .brand label > canvas {
+    display: none;
+  }
+  .picker {
+    max-width: 38%;
+    min-width: 76px;
+  }
+  .group {
+    display: none;
+  }
+  .hint {
+    white-space: nowrap;
+  }
+  .shell aside a {
+    flex: none;
+  }
+  .shell aside .truncate {
+    max-width: 100px;
+  }
+}
+@media (max-width: 420px) {
+  .pickerHeader .tools a:first-child {
+    display: none;
+  }
+  .shell .pickerHeader {
+    padding: 0 10px;
+  }
+  .pickerHeader .brand label {
+    gap: 3px;
+  }
+  .picker {
+    max-width: 44%;
   }
 }

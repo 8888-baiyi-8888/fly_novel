@@ -10,7 +10,9 @@
 
 新版任务与手工深链共用 `/workbench?world=…&scope=…&page=…&id=…&item=…`。省略页面默认世界总览，具体资料、演绎与作品用 `id`，批次和章节评估另带 `item`。无 `scope` 的直达链接按当前目录解析。新版从 `GET /api/workspace` 获取目录与绑定摘要，业务请求通过 `X-Fly-Workspace` 联检。切根后旧摘要请求返回 409，返回星图重新选择。摘要仅用于隔离，不能替代服务端的对象归属和读写校验。
 
-总览的星球与星图共用外观。已交付资料按最新可读快照统计，演绎与小说取自当前世界的实际记录。某一来源读取失败时可单独识别并重试。受管世界仅在构想为空时允许补录。其余工作台页面目前只承接导航，未开放完整操作。
+总览的星球与星图共用外观。已交付资料按最新可读快照统计，演绎与小说取自当前世界的实际记录。某一来源读取失败时可单独识别并重试。受管世界仅在构想为空时允许补录。
+
+演绎与小说空间入口按当前世界读取服务端摘要，分别使用 `page=stories` 和 `page=novels`。中央区域按服务返回顺序展示前 3 项，顶栏可选择其他可读对象。演绎卡片显示交付标识前缀、创建日期、状态和已完成项数，作品行显示可核实的标题与章数。单本不可读时保留提示，整个来源读取失败时可重试。对象直达使用 `page=story&id=…` 或 `page=novel&id=…`。目标失效可返回所属空间，只有在成功读取摘要后才按当前世界的对象集合清理失效标签。入口只提供定位，不包含建书建章、演绎执行或完整结果。其余工作台页面仅承接导航。
 
 React Router 管理深链和前进后退，TanStack Query 按数据根、世界和目标隔离读取，Zustand 管理空间标签。顶部切换世界或空间时恢复各自的上次位置，直接打开链接按指定目标定位。支持 Web Locks 的浏览器以独占锁区分复制窗口，窗口标识、标签、滚动、焦点和未提交的补录文字保存在当前标签页的 `sessionStorage` 中，不作为服务端授权或正式保存。缺少锁时采用新的临时身份，禁用会话存储时无法保证恢复。关闭浏览器标签页后的恢复取决于浏览器是否保留该会话。
 
@@ -25,7 +27,7 @@ React Router 管理深链和前进后退，TanStack Query 按数据根、世界�
 在根目录运行 `pnpm test`，需要兼容已锁定依赖的 Node.js（本次使用 24.20）和可用的浏览器。Windows 优先使用默认安装位置的 Chrome，其他情况使用 Playwright 管理的 Chromium，缺少时运行 `pnpm --filter @fly-novel/web exec playwright install chromium`。
 
 - Node 执行工程与服务测试。新版模块的 `tests/**/*.test.ts(x)` 由 Vitest 执行。浏览器入口测试使用 `apps/web/tests/**/*.spec.mjs`，由 Playwright 在独立浏览器上下文中通过正式服务验证，三个受管目录均指向临时工作区。
-- 根脚本核对各组文件清单。聚焦验证先运行 `pnpm run build:tests`，浏览器用例还需要构建服务和两个 Web 入口，再运行 `node scripts/tests.mjs run App.test.tsx routes.test.ts art.test.ts entry.spec.mjs`。正式构建禁止夹带测试模块。页面经用户逐页验收后才建立视觉基准。
+- 根脚本核对各组文件清单。聚焦验证先运行 `pnpm run build:tests`，浏览器用例还需要构建服务和两个 Web 入口，再运行 `node scripts/tests.mjs run App.test.tsx routes.test.ts spaces.test.ts art.test.ts entry.spec.mjs`。正式构建禁止夹带测试模块。页面经用户逐页验收后才建立视觉基准。
 
 ## 首屏视觉复验
 

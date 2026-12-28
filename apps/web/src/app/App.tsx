@@ -1,3 +1,4 @@
+import { readIndex } from "@/api/spaces";
 import { Workbench } from "@/shell/Workbench";
 import { identify } from "@/shell/session";
 import { overview } from "@/api/overview";
@@ -49,11 +50,28 @@ function Destination({
         target.page === "overview"
           ? await overview(scope, world, signal)
           : null;
+      const area = space(target.page);
+      const index =
+        area === "world" ? null : await readIndex(scope, world, area, signal);
       if ((await currentScope(signal)) !== scope)
         throw new Error("数据目录已切换，请重新选择世界。");
-      return { current, worlds: list.worlds, windowId, summary };
+      return { current, worlds: list.worlds, windowId, summary, index };
     },
   });
+  if (
+    result.data?.index?.items &&
+    target.id &&
+    !result.data.index.items.some(
+      (item) => item.id === target.id && item.status !== "unavailable",
+    )
+  ) {
+    return (
+      <Notice
+        message="目标已不在当前世界中，请重新选择。"
+        back={href(world, scope, { page: homes[space(target.page)] })}
+      />
+    );
+  }
   if (result.isError) {
     const message =
       result.error.name === "Error"

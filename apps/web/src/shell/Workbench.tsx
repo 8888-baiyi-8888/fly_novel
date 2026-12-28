@@ -1,3 +1,5 @@
+import type { Index } from "@/api/spaces";
+import { SpaceEntry, objectName } from "@/modules/platform/Spaces";
 import { useLayoutEffect, useMemo, useRef, type CSSProperties } from "react";
 import { Link, useNavigate } from "react-router";
 import { useStore } from "zustand";
@@ -53,6 +55,7 @@ export function Workbench({
   worlds,
   target,
   windowId,
+  index,
   summary,
   retry,
 }: {
@@ -61,6 +64,7 @@ export function Workbench({
   worlds: WorldSummary[];
   target: Target;
   windowId: string;
+  index: Index | null;
   summary: Summary | null;
   retry: () => void;
 }) {
@@ -77,7 +81,10 @@ export function Workbench({
   const activeTab = useRef<HTMLAnchorElement>(null);
   const url = (page: Page) => href(world, scope, { page });
   useLayoutEffect(() => {
-    state.open(path);
+    state.open(
+      path,
+      index?.items ? new Set(index.items.map((row) => row.id)) : undefined,
+    );
     const el = view.current!;
     const pos = state.store.getState().positions[path];
     if (pos) {
@@ -105,9 +112,27 @@ export function Workbench({
       el.removeEventListener("focusin", track);
       window.removeEventListener("pagehide", save);
     };
-  }, [state, path]);
+  }, [state, path, index?.items]);
   const section = sections.find(([key]) => key === area)!;
   const SectionIcon = section[2];
+  const lookup = useMemo(() => {
+    const names = new Map<string, number>();
+    for (const item of index?.items ?? []) {
+      const name = objectName(item);
+      names.set(name, (names.get(name) ?? 0) + 1);
+    }
+    return new Map(
+      index?.items?.map((item) => {
+        const name = objectName(item);
+        return [
+          item.id,
+          names.get(name) === 1 ? name : name + " · " + item.id.slice(0, 8),
+        ] as const;
+      }),
+    );
+  }, [index?.items]);
+  const options = index?.items?.filter((x) => x.status !== "unavailable") ?? [];
+  const label = index?.kind === "story" ? "演绎" : "作品";
   const tone = planetColor(world, current.appearance);
   return (
     <div
@@ -118,7 +143,7 @@ export function Workbench({
       <div className={s.sky}>
         <Sky />
       </div>
-      <header>
+      <header className={index && options.length ? s.pickerHeader : undefined}>
         <div className={s.brand}>
           <a href="/" aria-label="返回星图">
             <Orbit /> <b>Fly Novel</b>
@@ -141,6 +166,30 @@ export function Workbench({
               ))}
             </select>
           </label>
+          {index && options.length > 0 && (
+            <select
+              className={s.picker}
+              aria-label={"切换" + label}
+              value={target.id ?? ""}
+              onChange={(e) =>
+                nav(
+                  e.target.value
+                    ? href(world, scope, {
+                        page: index.kind,
+                        id: e.target.value,
+                      })
+                    : state.base,
+                )
+              }
+            >
+              <option value="">选择{label}</option>
+              {options.map((row) => (
+                <option key={row.id} value={row.id}>
+                  {lookup.get(row.id)}
+                </option>
+              ))}
+            </select>
+          )}
         </div>
         <nav aria-label="工作空间">
           {sections.map(([key, name, Icon]) => {
@@ -187,21 +236,62 @@ export function Workbench({
             </Link>
           ),
         )}
-        {target.id && (
-          <Link aria-current="page" to={path}>
-            <PanelLeft />
-            {pages[target.page]}
-          </Link>
+        {index && (
+          <>
+            <small className={s.group}>
+              {index.kind === "story" ? "演绎实例" : "小说作品"}
+            </small>
+            {options.slice(0, 3).map((row) => (
+              <Link
+                key={row.id}
+                to={href(world, scope, { page: index.kind, id: row.id })}
+                aria-current={
+                  target.page === index.kind && target.id === row.id
+                    ? "page"
+                    : undefined
+                }
+                title={lookup.get(row.id)}
+              >
+                <SectionIcon />
+                <span className={s.truncate}>{lookup.get(row.id)}</span>
+              </Link>
+            ))}
+            {!options.length && (
+              <span className={s.hint}>
+                {!index.items
+                  ? "读取失败"
+                  : index.items.length
+                    ? "暂无可读" + label
+                    : "暂无" + label}
+              </span>
+            )}
+            <Link to={url(index.kind === "story" ? "novels" : "stories")}>
+              {index.kind === "story" ? <BookOpen /> : <Clapperboard />}
+              {index.kind === "story" ? "小说空间" : "演绎空间"}
+            </Link>
+          </>
         )}
+        {target.id &&
+          (!index ||
+            target.page !== index.kind ||
+            !options.slice(0, 3).some((row) => row.id === target.id)) && (
+            <Link aria-current="page" to={path}>
+              <PanelLeft />
+              {pages[target.page]}
+            </Link>
+          )}
       </aside>
       <nav className={s.tabs} aria-label="工作台标签">
         {tabs.map((tab) => {
           const entry = parseRoute(new URL(tab, location.origin).search)!;
           const label =
+            (entry.target.id && entry.target.page === index?.kind
+              ? lookup.get(entry.target.id)
+              : undefined) ??
             pages[entry.target.page] +
-            (entry.target.id
-              ? " · " + (entry.target.item ?? entry.target.id).slice(0, 8)
-              : "");
+              (entry.target.id
+                ? " · " + (entry.target.item ?? entry.target.id).slice(0, 8)
+                : "");
           return (
             <div key={tab} className={tab === path ? s.active : ""}>
               <Link
@@ -210,7 +300,9 @@ export function Workbench({
                 aria-current={tab === path ? "page" : undefined}
               >
                 <PanelsTopLeft />
-                {label}
+                <span title={label} className={s.truncate}>
+                  {label}
+                </span>
               </Link>
               {tab !== state.base && (
                 <button
@@ -232,7 +324,15 @@ export function Workbench({
           <div className={s.crumb}>
             {section[1]}空间　 /　 {pages[target.page]}
           </div>
-          {summary ? (
+          {index ? (
+            <SpaceEntry
+              index={index}
+              target={target}
+              world={current}
+              scope={scope}
+              retry={retry}
+            />
+          ) : summary ? (
             <Overview
               windowId={windowId}
               world={current}

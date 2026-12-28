@@ -9,7 +9,7 @@ export const pages = {
   resource: "世界资料",
   stories: "演绎总览",
   story: "故事演绎",
-  novels: "小说作品",
+  novels: "小说总览",
   novel: "作品资料",
   writing: "写作工作台",
   batch: "创作批次",
