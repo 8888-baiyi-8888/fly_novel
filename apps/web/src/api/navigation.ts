@@ -64,18 +64,16 @@ export async function verify(
   } else {
     const path = "novels/" + value;
     if (!owned.safeParse(await get(path)).success) fail();
-    if (
-      item &&
-      !z
-        .object({ id: z.literal(item) })
-        .safeParse(
-          await get(
-            path +
-              (page === "batch" ? "/batches/" : "/chapters/") +
-              encodeURIComponent(item),
-          ),
-        ).success
-    )
-      fail();
+    if (item) {
+      const idSchema = z.object({ id: z.literal(item) });
+      const detail =
+        page === "batch" ? z.object({ batch: idSchema }) : idSchema;
+      const suffix = page === "batch" ? "/batches/" : "/chapters/";
+      if (
+        !detail.safeParse(await get(path + suffix + encodeURIComponent(item)))
+          .success
+      )
+        fail();
+    }
   }
 }

@@ -38,10 +38,13 @@ test("任务定位核对故事所属世界、小说和批次，拒绝旧根响�
   await expect(check({ page: "story", id: "s" })).rejects.toThrow("不匹配");
   const batch: Target = { page: "batch", id: "n", item: "c" };
   respond({ id: "n", worldId: "w" });
-  respond({ id: "b" });
+  respond({ batch: { id: "b" } });
   await expect(check(batch)).rejects.toThrow("不匹配");
   respond({ id: "n", worldId: "w" });
   respond({ id: "c" });
+  await expect(check(batch)).rejects.toThrow("不匹配");
+  respond({ id: "n", worldId: "w" });
+  respond({ batch: { id: "c" } });
   await check(batch);
   expect(read.mock.lastCall?.[0]).toBe("/api/worlds/w/novels/n/batches/c");
   respond({ id: "f" }, "b");
