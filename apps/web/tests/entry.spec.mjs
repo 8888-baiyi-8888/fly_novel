@@ -624,12 +624,25 @@ async function withTasks(page,request,run){
       expect(route.request().headers()['x-fly-workspace']).toBe(scope)
       return failed?route.fulfill({status:503,headers}):route.fulfill({headers,json:{tasks,issues:['部分来源不可读']}})
     })
-    await run({base,a,b,at,dialog,open,tasks,setFailed:value=>{ failed=value }})
+    // 任务投影使用夹具，目标仍经真实服务核对。分开等待服务响应和页面渲染。
+    async function locate(){
+      const [response]=await Promise.all([
+        page.waitForResponse(base+'api/worlds/'+b+'/initialization',{timeout:15000}),
+        dialog.getByText('运行中').click(),
+      ])
+      expect(response.status()).toBe(200)
+      expect(response.headers()['x-fly-workspace']).toBe(scope)
+      expect((await response.json()).world.id).toBe(b)
+      await expect(page.locator('h1')).toHaveText('初始化工作台')
+      await expect(page).toHaveURL(base.slice(0,-1)+tasks[0].href)
+      await expect(page.getByLabel('切换世界')).toHaveValue(b)
+    }
+    await run({base,a,b,at,dialog,open,locate,setFailed:value=>{ failed=value }})
   })
 }
 
 test('任务刷新和返回恢复星图，失效目标退回，读取异常不报空',async({page,request})=>{
-  await withTasks(page,request,async({base,b,at,dialog,open,tasks,setFailed})=>{
+  await withTasks(page,request,async({base,b,at,dialog,open,locate,setFailed})=>{
     await page.goto(base)
     await page.getByRole('button',{name:'列表',exact:true}).click()
     await page.getByLabel('搜索世界').fill('南岛')
@@ -643,9 +656,7 @@ test('任务刷新和返回恢复星图，失效目标退回，读取异常不�
     setFailed(false)
     await refresh()
     await expect(dialog.getByRole('alert')).toContainText('部分来源')
-    await dialog.getByText('运行中').click()
-    await expect(page.locator('h1')).toHaveText('初始化工作台')
-    await expect(page).toHaveURL(base.slice(0,-1)+tasks[0].href)
+    await locate()
     await page.reload()
     await page.getByRole('button',{name:'返回任务中心'}).click()
     await dialog.getByText('失效演绎').click()
@@ -659,16 +670,17 @@ test('任务刷新和返回恢复星图，失效目标退回，读取异常不�
 })
 
 test('各空间任务跨世界定位后返回原页面',async({page,request})=>{
-  await withTasks(page,request,async({base,a,at,open,dialog})=>{
+  test.setTimeout(90000)
+  await withTasks(page,request,async({base,a,at,open,dialog,locate})=>{
     for(const suffix of ['','&page=stories','&page=novels']){
       const url=base.slice(0,-1)+at(a)+suffix
       await page.goto(url)
       await open()
-      await dialog.getByText('运行中').click()
-      await expect(page.locator('h1')).toHaveText('初始化工作台')
+      await locate()
       await page.goBack()
       await dialog.getByRole('button',{name:'关闭任务中心'}).click()
       await expect(page).toHaveURL(url)
+      await expect(page.getByLabel('切换世界')).toHaveValue(a,{timeout:15000})
     }
   })
 })
