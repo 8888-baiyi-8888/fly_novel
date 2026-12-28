@@ -37,12 +37,7 @@ function Info({ book, label }: { book: Novel; label: string }) {
       </div>
       <div className={s.info}>
         <strong title={label}>
-          {book.title ??
-            (failed
-              ? "作品不可用"
-              : book.status === "running"
-                ? "正在创建"
-                : "尚未完成创建")}
+          {book.title ?? label}
           {book.title && label !== book.title && (
             <small>{label.slice(book.title.length)}</small>
           )}

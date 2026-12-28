@@ -322,6 +322,37 @@
 .group {
   margin-top: 12px;
 }
+@media (min-width: 1201px) {
+  .shell .pickerHeader {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    column-gap: 8px;
+  }
+  .pickerHeader .brand,
+  .pickerHeader .tools {
+    width: auto;
+  }
+  .pickerHeader .brand label {
+    flex-shrink: 0;
+    max-width: calc(100% - 268px);
+  }
+  .picker {
+    max-width: 210px;
+  }
+}
+@media (min-width: 1201px) and (max-width: 1399px) {
+  .pickerHeader .brand {
+    gap: 8px;
+  }
+  .pickerHeader .brand label {
+    padding-left: 9px;
+    gap: 5px;
+  }
+  .picker {
+    font-size: 13px;
+    padding-inline: 4px;
+  }
+}
 @media (max-width: 1200px) {
   .pickerHeader .brand b {
     display: none;

@@ -1,6 +1,7 @@
 import { SettingsLink } from "@/modules/platform/Settings";
 import { TaskLink, TaskReturn } from "@/modules/platform/Tasks";
 import type { Index } from "@/api/spaces";
+import { novelLabels } from "@/modules/novel/labels";
 import { NovelSpace } from "@/modules/novel/NovelSpace";
 import { SpaceEntry } from "@/modules/platform/Spaces";
 import { useLayoutEffect, useMemo, useRef, type CSSProperties } from "react";
@@ -123,10 +124,11 @@ export function Workbench({
   const section = sections.find(([key]) => key === area)!;
   const SectionIcon = section[2];
   const lookup = useMemo(() => {
+    if (index?.kind === "novel") return novelLabels(index.items ?? []);
     const labels = new Map<string, string>();
     const groups = new Map<string, string[]>();
     for (const item of index?.items ?? []) {
-      const name = "name" in item ? item.name : (item.title ?? "作品");
+      const name = item.name;
       const group = groups.get(name) ?? [];
       group.push(item.id);
       groups.set(name, group);
@@ -137,14 +139,11 @@ export function Workbench({
       const suffix = new Set(ids.map((id) => id.slice(-8))).size === ids.length;
       for (const id of ids) {
         const tag = prefix ? id.slice(0, 8) : suffix ? id.slice(-8) : id;
-        labels.set(
-          id,
-          ids.length === 1 && name !== "作品" ? name : name + " · " + tag,
-        );
+        labels.set(id, ids.length === 1 ? name : name + " · " + tag);
       }
     }
     return labels;
-  }, [index?.items]);
+  }, [index]);
   const options = index?.items?.filter((x) => x.status !== "unavailable") ?? [];
   const label = index?.kind === "story" ? "演绎" : "作品";
   const tone = planetColor(world, current.appearance);
@@ -168,6 +167,7 @@ export function Workbench({
             <ChevronDown />
             <select
               aria-label="切换世界"
+              title={current.name}
               value={world}
               onChange={(e) =>
                 nav(lastWorldPage(scope, e.target.value, windowId), {
@@ -186,6 +186,7 @@ export function Workbench({
             <select
               className={s.picker}
               aria-label={"切换" + label}
+              title={target.id ? lookup.get(target.id) : undefined}
               value={target.id ?? ""}
               onChange={(e) =>
                 nav(
@@ -345,9 +346,13 @@ export function Workbench({
       </nav>
       <main ref={view}>
         <div className={s.body}>
-          <div className={s.crumb}>
-            {section[1]}空间　 /　 {pages[target.page]} <TaskReturn />
-          </div>
+          {target.page === "novels" ? (
+            <TaskReturn />
+          ) : (
+            <div className={s.crumb}>
+              {section[1]}空间　 /　 {pages[target.page]} <TaskReturn />
+            </div>
+          )}
           {index?.kind === "novel" ? (
             <NovelSpace
               items={index.items}

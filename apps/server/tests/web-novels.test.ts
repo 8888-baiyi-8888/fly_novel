@@ -133,7 +133,7 @@ test('空白世界内的独立作品可重开、改稿和枚举任务，跨世�
     await writeFile(join(novels, key, 'web-novel.json'), invalid)
   }
   const rows = await app.list(worldId)
-  assert.deepEqual(rows, [{ id, worldId, title: '同名', status: 'existing', writable: true, source: 'unlinked', chapterCount: 1 }])
+  assert.deepEqual(rows, [{ id, worldId, createdAt: record.createdAt, title: '同名', status: 'existing', writable: true, source: 'unlinked', chapterCount: 1 }])
   assert.deepEqual(diagnostics.mock.calls.map(call => call.arguments[1]).sort(), isolated.sort())
   assert.deepEqual(await app.list(randomUUID()), [])
   assert.deepEqual(await listWorkspaceTasks([], init, runs, app), { tasks: [], issues: [] })

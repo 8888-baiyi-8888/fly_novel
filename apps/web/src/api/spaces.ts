@@ -16,6 +16,7 @@ const novel = z.union([
     .extend({
       status: z.enum(["existing", "uncreated", "running"]),
       writable: z.boolean(),
+      createdAt: z.iso.datetime().optional(),
       source: z.enum(["linked", "unlinked", "unavailable"]),
       title: id.optional(),
     })

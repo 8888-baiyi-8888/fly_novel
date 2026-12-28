@@ -213,7 +213,8 @@ export class WebNovels {
         if (novel.status === 'uncreated' && entry.managed && !entry.value.source) {
           throw new NovelBindingError('无来源作品缺少小说元数据。')
         }
-        novels.push({ id, worldId, writable, source: await this.summaryLink(entry, links),
+        novels.push({ id, worldId, writable, createdAt: entry.managed ? entry.value.createdAt : undefined,
+          source: await this.summaryLink(entry, links),
           status: novel.status, title: novel.status === 'existing' ? novel.title : undefined,
           chapterCount: novel.status === 'existing' ? novel.chapters.length : 0 })
       } catch (error) {
