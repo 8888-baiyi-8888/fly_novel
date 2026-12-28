@@ -235,6 +235,26 @@ test('浏览器没有 WebGL 时仍可从列表进入世界',async({page,request}
 test.describe('首屏视觉基准', () => {
   test.use({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1,
     reducedMotion: 'reduce', locale: 'zh-CN' })
+  test('设置视觉基准 · 模型与数据目录',async({page})=>{
+    test.skip(process.platform !== 'win32', '已验收基准使用 Windows 字体和 Chrome')
+    await withService('new',async base=>{
+      await page.clock.setFixedTime(new Date('2026-12-28T12:00:00Z'))
+      const root='D:\\FlyNovel\\Library'
+      await page.route('**/api/settings/storage',route=>route.fulfill({
+        headers:{'X-Fly-Workspace':route.request().headers()['x-fly-workspace']},
+        json:{editable:true,root,defaultTarget:null},
+      }))
+      await page.goto(base+'#settings')
+      const dialog=page.getByRole('dialog',{name:'系统设置'})
+      await expect(dialog.getByLabel('模型名称')).toBeVisible()
+      await page.evaluate(()=>document.fonts.ready)
+      const check=name=>expect(dialog).toHaveScreenshot(name+'.png',{animations:'disabled',maxDiffPixelRatio:0.001})
+      await check('settings-model')
+      await dialog.getByRole('button',{name:'数据存储'}).click()
+      await expect(dialog.locator('output')).toHaveText(root)
+      await check('settings-storage')
+    })
+  })
   test('任务中心视觉基准',async({page,request})=>{
     test.skip(process.platform !== 'win32', '已验收基准使用 Windows 字体和 Chrome')
     await withService('new',async base=>{
