@@ -230,6 +230,24 @@ test('浏览器没有 WebGL 时仍可从列表进入世界',async({page,request}
 test.describe('首屏视觉基准', () => {
   test.use({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1,
     reducedMotion: 'reduce', locale: 'zh-CN' })
+  test('任务中心视觉基准',async({page,request})=>{
+    test.skip(process.platform !== 'win32', '已验收基准使用 Windows 字体和 Chrome')
+    await withService('new',async base=>{
+      await page.clock.setFixedTime(new Date('2026-12-28T12:00:00Z'))
+      const {scope}=await (await request.get(base+'api/workspace')).json()
+      const headers={'X-Fly-Workspace':scope}
+      const tasks=['waiting','failed'].map((status,i)=>({
+        kind:'novel',status,worldName:'北境长城',title:'北门札记 · 章节创作（0/'+(i+1)+' 章）',
+        href:'/workbench?world=test-world&scope='+scope+'&page=batch&id=book&item='+['3c82e874','58c126bb'][i],
+      }))
+      await page.route('**/api/tasks',route=>route.fulfill({headers,json:{tasks,issues:[]}}))
+      await page.goto(base+'#tasks')
+      const dialog=page.getByRole('dialog',{name:'任务中心'})
+      await expect(dialog.getByText('失败',{exact:true})).toBeVisible()
+      await page.evaluate(()=>document.fonts.ready)
+      await expect(dialog).toHaveScreenshot('tasks.png',{animations:'disabled',maxDiffPixelRatio:0.001})
+    })
+  })
   test('双空间视觉基准 · 演绎与小说入口',async({page,request})=>{
     test.skip(process.platform !== 'win32', '已验收基准使用 Windows 字体和 Chrome')
     await withService('new',async base=>{
