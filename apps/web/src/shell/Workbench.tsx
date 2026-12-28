@@ -1,3 +1,4 @@
+import { TaskLink, TaskReturn } from "@/modules/platform/Tasks";
 import type { Index } from "@/api/spaces";
 import { SpaceEntry, objectName } from "@/modules/platform/Spaces";
 import { useLayoutEffect, useMemo, useRef, type CSSProperties } from "react";
@@ -9,7 +10,6 @@ import {
   Clapperboard,
   BookOpen,
   PanelsTopLeft,
-  ListChecks,
   Settings,
   LayoutGrid,
   Sparkles,
@@ -215,9 +215,7 @@ export function Workbench({
             <Orbit />
             星图
           </a>
-          <Link to={url("tasks")} title="任务中心" aria-label="任务中心">
-            <ListChecks />
-          </Link>
+          <TaskLink scope={scope} />
           <Link to={url("settings")} title="设置" aria-label="设置">
             <Settings />
           </Link>
@@ -322,7 +320,7 @@ export function Workbench({
       <main ref={view}>
         <div className={s.body}>
           <div className={s.crumb}>
-            {section[1]}空间　 /　 {pages[target.page]}
+            {section[1]}空间　 /　 {pages[target.page]} <TaskReturn />
           </div>
           {index ? (
             <SpaceEntry

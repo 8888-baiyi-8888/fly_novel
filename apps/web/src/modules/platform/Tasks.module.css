@@ -1,0 +1,159 @@
+.panel {
+  color: #edf5ff;
+  background:
+    radial-gradient(ellipse at top left, #182e4d, transparent 68%), #0b1425;
+  border: 1px solid #8fc2fb44;
+  border-radius: 20px;
+  padding: 0;
+  width: min(600px, 94vw);
+  max-height: 86dvh;
+  box-shadow: 0 32px 96px #0009;
+  font-size: 14px;
+}
+.panel::backdrop {
+  background: #020712a8;
+  backdrop-filter: blur(6px);
+}
+.head,
+.panel nav,
+.row,
+.panel button,
+.panel nav a,
+.pickers {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.head {
+  padding: 22px 24px 14px;
+  color: #94dcff;
+}
+.head h2 {
+  font-size: 20px;
+  color: white;
+  margin: 0 auto 0 0;
+}
+.panel svg {
+  width: 19px;
+  height: 19px;
+  flex: none;
+}
+.panel button,
+.back {
+  cursor: pointer;
+  color: #a2dfff;
+  border: 0;
+  background: none;
+  padding: 7px;
+  border-radius: 8px;
+}
+.panel button:hover,
+.back:hover {
+  background: #78beff22;
+}
+.panel button:disabled {
+  opacity: 0.4;
+}
+.panel a {
+  text-decoration: none;
+  color: inherit;
+}
+.panel nav {
+  padding: 0 24px;
+  gap: 22px;
+  color: #a7bad2;
+  border-bottom: 1px solid #a3c4e529;
+}
+.panel nav a {
+  padding: 10px 0;
+  gap: 6px;
+  border-bottom: 2px solid transparent;
+}
+.panel nav [aria-current] {
+  color: #a4e1ff;
+  border-color: currentColor;
+}
+.panel nav svg {
+  width: 16px;
+}
+.panel section {
+  padding: 18px;
+  max-height: 52dvh;
+  overflow: auto;
+}
+.panel p {
+  color: #b8cbe4;
+  margin: 35px 0;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.panel [role="alert"] {
+  color: #ffc09b;
+  margin: 14px 0;
+}
+.row {
+  padding: 16px;
+  background: #95b2ea0b;
+  border: 1px solid #95b2ea2b;
+  border-radius: 13px;
+}
+.row + .row {
+  margin-top: 10px;
+}
+.row:hover {
+  background: #8fc5ff17;
+  border-color: #8fc5ff88;
+}
+.row svg {
+  color: #95c9ef;
+}
+.row span {
+  flex: 1;
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.row small {
+  display: block;
+  color: #abc1dc;
+  margin-bottom: 6px;
+  font-size: 12px;
+}
+.row em {
+  font: inherit;
+  font-size: 12px;
+  color: #adc0d5;
+  padding: 4px 9px;
+  border-radius: 20px;
+  background: #a7c5ec16;
+}
+.row [data-status="failed"] {
+  color: #ffa8b1;
+  background: #ff68871a;
+}
+.row [data-status="waiting"] {
+  color: #ffdb94;
+  background: #ffb74818;
+}
+.row [data-status="running"] {
+  color: #87edcd;
+  background: #37dfbf18;
+}
+.pickers select {
+  flex: 1;
+  min-width: 0;
+  background: #101c31;
+  border: 1px solid #95b2ea55;
+  color: inherit;
+  border-radius: 8px;
+  padding: 9px;
+  margin-bottom: 14px;
+}
+@media (max-width: 500px) {
+  .row {
+    gap: 8px;
+    padding: 12px;
+  }
+  .row svg:first-child {
+    display: none;
+  }
+}

@@ -1,3 +1,4 @@
+import { Tasks, TaskReturn } from "@/modules/platform/Tasks";
 import { readIndex } from "@/api/spaces";
 import { Workbench } from "@/shell/Workbench";
 import { identify } from "@/shell/session";
@@ -19,6 +20,7 @@ function Notice({ message, back }: { message: string; back?: string }) {
   return (
     <main className={styles.panel}>
       <p role="alert">{message}</p>
+      <TaskReturn />
       {back && (
         <>
           <a href={back}>返回所属空间</a>　
@@ -81,7 +83,9 @@ function Destination({
       <Notice
         message={message}
         back={
-          target.id
+          target.id ||
+          target.page === "delivery" ||
+          target.page === "initialization"
             ? href(world, scope, { page: homes[space(target.page)] })
             : undefined
         }
@@ -100,7 +104,7 @@ function Destination({
   );
 }
 function Entry() {
-  const { pathname, search } = useLocation();
+  const { hash, search, pathname, state } = useLocation();
   const scope = useQuery({
     queryKey: ["workspace"],
     queryFn: ({ signal }) => currentScope(signal),
@@ -109,16 +113,31 @@ function Entry() {
   if (scope.isError)
     return <Notice message="无法核实数据目录，请刷新后重试。" />;
   if (!scope.data) return <p role="status">正在读取工作区…</p>;
-  if (pathname === "/") return <Atlas key={scope.data} scope={scope.data} />;
+  const open =
+    (hash === "#tasks" || hash === "#stopped") &&
+    (!state?.taskOrigin || state.taskOrigin === scope.data) &&
+    (pathname === "/" || parseRoute(search)?.scope === scope.data);
+  return (
+    <>
+      <Surface scope={scope.data} />
+      {open && <Tasks key={scope.data} scope={scope.data} />}
+    </>
+  );
+}
+function Surface({ scope }: { scope: string }) {
+  const { pathname, search, hash } = useLocation();
+  if (pathname === "/") return <Atlas key={scope} scope={scope} />;
   const route = parseRoute(search);
   if (!route)
     return <Notice message="工作台链接无效，请重新选择世界或对象。" />;
   if (!route.scope)
     return (
-      <Navigate replace to={href(route.world, scope.data, route.target)} />
+      <Navigate replace to={href(route.world, scope, route.target) + hash} />
     );
-  if (route.scope !== scope.data)
+  if (route.scope !== scope)
     return <Notice message="数据目录已切换，请返回星图重新选择。" />;
+  if (route.target.page === "tasks")
+    return <Navigate replace to={href(route.world, scope) + "#tasks"} />;
   return (
     <Destination
       key={route.scope + route.world}

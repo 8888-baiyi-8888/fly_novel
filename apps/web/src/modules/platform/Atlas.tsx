@@ -1,3 +1,6 @@
+import { TaskLink } from "./Tasks";
+import { useLocation } from "react-router";
+import { z } from "zod";
 import { href } from "@/app/routes";
 import { Sky, Thumbnail, Universe } from "@/capabilities/universe";
 import { useMemo, useCallback, useEffect, useRef, useState } from "react";
@@ -47,15 +50,30 @@ function failure(error: unknown) {
 }
 
 export function Atlas({ scope }: { scope: string }) {
+  const { state, hash } = useLocation();
+  const [restore] = useState(() =>
+    state?.taskOrigin === scope
+      ? z
+          .object({
+            query: z.string(),
+            selected: z.string().nullable(),
+            map: z.boolean(),
+          })
+          .safeParse(state.atlas).data
+      : undefined,
+  );
+  const covered =
+    (!state?.taskOrigin || state.taskOrigin === scope) &&
+    (hash === "#tasks" || hash === "#stopped");
   const [data, setData] = useState<WorldList>();
   const [error, setError] = useState("");
   const [refresh, setRefresh] = useState(0);
   const [creating, setCreating] = useState(false);
-  const [query, setQuery] = useState("");
+  const [query, setQuery] = useState(restore?.query ?? "");
   const [searching, setSearching] = useState(false);
-  const [selected, select] = useState<string | null>(null);
+  const [selected, select] = useState<string | null>(restore?.selected ?? null);
   const search = useRef<HTMLInputElement>(null);
-  const [map, showMap] = useState(true);
+  const [map, showMap] = useState(restore?.map ?? true);
   const [failed, setFailed] = useState(false);
   const [focus, setFocus] = useState<{ id: string } | null>(null);
   const fail = useCallback(() => {
@@ -98,7 +116,7 @@ export function Atlas({ scope }: { scope: string }) {
   }, [refresh, scope]);
   useEffect(() => {
     function key(e: KeyboardEvent) {
-      if (creating) return;
+      if (creating || covered) return;
       if (e.key === "/" && document.activeElement !== search.current) {
         e.preventDefault();
         search.current?.focus();
@@ -113,7 +131,7 @@ export function Atlas({ scope }: { scope: string }) {
     }
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
-  }, [creating, searching]);
+  }, [creating, searching, covered]);
   const worlds = data?.worlds ?? [];
   const visible = worlds.filter((w) =>
     (w.name + " " + w.id).toLowerCase().includes(query.trim().toLowerCase()),
@@ -164,7 +182,7 @@ export function Atlas({ scope }: { scope: string }) {
       {points.length > 0 && !failed && (
         <Universe
           points={points}
-          active={map && !creating && !searching}
+          active={!covered && map && !creating && !searching}
           selected={selected}
           focus={focus}
           onSelect={select}
@@ -177,6 +195,7 @@ export function Atlas({ scope }: { scope: string }) {
           <Orbit />
           Fly Novel
         </div>
+        <TaskLink scope={scope} atlas={{ query, map, selected }} />
         <div
           className={s.search}
           onBlur={(e) => {

@@ -150,6 +150,8 @@ async function switchRoots(request,temp,page) {
       const firstWorld = await response.json()
       await page.goto(first.base+'workbench?world='+firstWorld.id)
       await expect(page.locator('h1')).toHaveText('旧目录世界')
+      await page.getByRole('link',{name:'任务中心'}).click()
+      await expect(page.getByRole('dialog')).toContainText('暂无运行中')
     }
     await second.close()
     expect((await change()).status()).toBe(200)
@@ -157,6 +159,7 @@ async function switchRoots(request,temp,page) {
     if (page) {
       await expect(page.getByRole('alert')).toContainText('数据目录已切换',{timeout:12000})
       await expect(page.getByText('旧目录世界')).toHaveCount(0)
+      await expect(page.getByRole('dialog')).toHaveCount(0)
     }
     const stale = await request.post(first.base + 'api/worlds', { headers: { 'X-Fly-Workspace': scope }, data: { name: '旧窗口' } })
     expect(stale.status()).toBe(409)
@@ -476,10 +479,11 @@ test('总览深链优先，刷新、历史、标签、跨世界与复制窗口�
     await heading('版本记录')
     await sidebar.getByText('资料索引').click()
     await heading('资料索引')
-    for(const name of ['任务中心','设置']){
-      await page.getByRole('link',{name,exact:true}).first().click()
-      await heading(name)
-    }
+    await page.getByRole('link',{name:'任务中心'}).click()
+    await expect(page.getByRole('dialog',{name:'任务中心'})).toBeVisible()
+    await page.keyboard.press('Escape')
+    await page.getByRole('link',{name:'设置',exact:true}).first().click()
+    await heading('设置')
     await page.goto(path+'&page=novel&id='+b)
     await expect(page.getByRole('alert')).toContainText('目标不存在')
     await page.goto(path+'&world='+b)
@@ -599,5 +603,99 @@ test('两空间读取失败不报零，重试显示真实空态，跨世界直�
       await page.getByText('返回所属空间').click()
       await expect(page.locator('main')).toContainText(empty)
     }
+  })
+})
+
+async function withTasks(page,request,run){
+  await withService('new',async base=>{
+    const create=async name=>(await (await request.post(base+'api/worlds',{data:{name}})).json()).id
+    const a=await create('南岛'), b=await create('北境')
+    const {scope}=await (await request.get(base+'api/workspace')).json()
+    const headers={'X-Fly-Workspace':scope}
+    const at=world=>'/workbench?world='+world+'&scope='+scope
+    const open=()=>page.getByRole('link',{name:'任务中心'}).click()
+    const dialog=page.getByRole('dialog')
+    let failed=false
+    const tasks=[
+      {kind:'world',status:'running',worldName:'北境',title:'世界初始化',href:at(b)+'&page=initialization'},
+      {kind:'story',status:'failed',worldName:'北境',title:'失效演绎',href:at(b)+'&page=story&id=missing'},
+    ]
+    await page.route('**/api/tasks',route=>{
+      expect(route.request().headers()['x-fly-workspace']).toBe(scope)
+      return failed?route.fulfill({status:503,headers}):route.fulfill({headers,json:{tasks,issues:['部分来源不可读']}})
+    })
+    await run({base,a,b,at,dialog,open,tasks,setFailed:value=>{ failed=value }})
+  })
+}
+
+test('任务刷新和返回恢复星图，失效目标退回，读取异常不报空',async({page,request})=>{
+  await withTasks(page,request,async({base,b,at,dialog,open,tasks,setFailed})=>{
+    await page.goto(base)
+    await page.getByRole('button',{name:'列表',exact:true}).click()
+    await page.getByLabel('搜索世界').fill('南岛')
+    await open()
+    await expect(dialog).toContainText('部分来源')
+    setFailed(true)
+    const refresh=()=>page.getByRole('button',{name:'刷新任务'}).click()
+    await refresh()
+    await expect(dialog.getByRole('alert')).toContainText('读取失败')
+    await expect(dialog).not.toContainText('暂无')
+    setFailed(false)
+    await refresh()
+    await expect(dialog.getByRole('alert')).toContainText('部分来源')
+    await dialog.getByText('运行中').click()
+    await expect(page.locator('h1')).toHaveText('初始化工作台')
+    await expect(page).toHaveURL(base.slice(0,-1)+tasks[0].href)
+    await page.reload()
+    await page.getByRole('button',{name:'返回任务中心'}).click()
+    await dialog.getByText('失效演绎').click()
+    await expect(page.getByRole('alert')).toBeVisible()
+    await expect(page.getByRole('link',{name:'返回所属空间'})).toHaveAttribute('href',at(b)+'&page=stories')
+    await page.getByRole('button',{name:'返回任务中心'}).click()
+    await page.keyboard.press('Escape')
+    await expect(page.getByLabel('搜索世界')).toHaveValue('南岛')
+    await expect(page.getByRole('region',{name:'世界列表'})).toBeVisible()
+  })
+})
+
+test('各空间任务跨世界定位后返回原页面',async({page,request})=>{
+  await withTasks(page,request,async({base,a,at,open,dialog})=>{
+    for(const suffix of ['','&page=stories','&page=novels']){
+      const url=base.slice(0,-1)+at(a)+suffix
+      await page.goto(url)
+      await open()
+      await dialog.getByText('运行中').click()
+      await expect(page.locator('h1')).toHaveText('初始化工作台')
+      await page.goBack()
+      await dialog.getByRole('button',{name:'关闭任务中心'}).click()
+      await expect(page).toHaveURL(url)
+    }
+  })
+})
+
+test('停止批次仅从历史进入，重试后过滤其他批次并核对目标',async({page,request})=>{
+  await withService('new',async base=>{
+    const {scope}=await (await request.get(base+'api/workspace')).json()
+    const headers={'X-Fly-Workspace':scope}
+    const {id:worldId}=await (await request.post(base+'api/worlds',{data:{name:'测试世界'}})).json()
+    const id=crypto.randomUUID(), batch={id:crypto.randomUUID(),status:'cancelled',chapterCount:3}
+    await page.route('**/novels',route=>route.fulfill({headers,json:[{id,title:'归航',chapterCount:0,status:'existing'}]}))
+    await page.route('**/novels/'+id,route=>route.fulfill({headers,json:{id,worldId}}))
+    let first=true
+    await page.route('**/batches',route=>{
+      if(first){first=false;return route.fulfill({headers,status:503})}
+      return route.fulfill({headers,json:{batches:[batch,{...batch,id:crypto.randomUUID(),status:'failed'}]}})
+    })
+    await page.route('**/batches/'+batch.id,route=>route.fulfill({headers,json:{batch}}))
+    await page.goto(base+'#tasks')
+    const dialog=page.getByRole('dialog')
+    await expect(dialog).toContainText('暂无运行中')
+    await dialog.getByText('停止批次历史').click()
+    await expect(dialog.getByRole('alert')).toContainText('读取失败')
+    await dialog.getByText('重试').click()
+    await dialog.getByText('已停止',{exact:true}).click()
+    await expect(page.getByText(/已定位作品/)).toContainText(batch.id)
+    await page.goBack()
+    await expect(dialog).toContainText(batch.id)
   })
 })
