@@ -161,6 +161,11 @@ async function switchRoots(request,temp,page) {
       await expect(page.getByText('旧目录世界')).toHaveCount(0)
       await expect(page.getByRole('dialog')).toHaveCount(0)
     }
+    const oldSwitch = await request.post(first.base+'api/settings/storage',{
+      headers:{origin:new URL(first.base).origin,'X-Fly-Workspace':scope},data:{action:'open',path:first.root},
+    })
+    expect(oldSwitch.status()).toBe(409)
+    expect((await (await request.get(first.base+'api/settings/storage')).json()).root).toBe(second.root)
     const stale = await request.post(first.base + 'api/worlds', { headers: { 'X-Fly-Workspace': scope }, data: { name: '旧窗口' } })
     expect(stale.status()).toBe(409)
     expect((await (await request.get(first.base + 'api/worlds')).json()).worlds).toEqual([])

@@ -57,6 +57,7 @@ async function main() {
       }
     } finally { switching = false }
   }
+  const workspaceScope = () => values.web === 'new' ? createHash('sha256').update(JSON.stringify([storage.roots, config.worlds, config.novels])).digest('hex') : undefined
   const host = '127.0.0.1'
   const server = createServer((request, response) => {
     response.setHeader('Cache-Control', 'no-store')
@@ -70,13 +71,9 @@ async function main() {
       void handleModelCredentialsApi(request, response)
       return
     }
-    if (path === '/api/settings/storage') {
-      void handleStorageApi(request, response, storage, change)
-      return
-    }
-    if (isWorldApi(path) || (path === '/api/workspace' && values.web === 'new')) {
+    if (path === '/api/settings/storage' || isWorldApi(path) || (path === '/api/workspace' && values.web === 'new')) {
       if (switching || services.changing) return json(response, 503, { error: '正在切换数据目录，请稍后重试。' })
-      const scope = values.web === 'new' ? createHash('sha256').update(JSON.stringify([storage.roots, config.worlds, config.novels])).digest('hex') : undefined
+      const scope = workspaceScope()
       if (scope) {
         response.setHeader('X-Fly-Workspace', scope)
         if (path === '/api/workspace') {
@@ -85,6 +82,14 @@ async function main() {
         }
         const expected = request.headers['x-fly-workspace']
         if (expected !== undefined && expected !== scope) return json(response, 409, { error: '数据目录已切换，请返回星图重新选择。' })
+      }
+      if (path === '/api/settings/storage') {
+        void handleStorageApi(request, response, storage, async (target, action) => {
+          // 读取请求体时其他窗口可能已完成切换，在预留目标前再次核对来源。
+          if (scope !== workspaceScope()) throw new StorageError('源目录已切换，请重新检查。')
+          await change(target, action)
+        })
+        return
       }
       const workspace = services.current
       activeRequests++
