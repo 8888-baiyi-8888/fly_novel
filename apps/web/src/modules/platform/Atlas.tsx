@@ -1,3 +1,4 @@
+import { href } from "@/app/routes";
 import { Sky, Thumbnail, Universe } from "@/capabilities/universe";
 import { useMemo, useCallback, useEffect, useRef, useState } from "react";
 import type { WorldList, WorldSummary } from "@fly-novel/contracts";
@@ -18,16 +19,16 @@ import { listWorlds } from "@/api/worlds";
 import s from "./Atlas.module.css";
 
 const recentKey = "fly-novel.atlas.recent";
-function lastVisit() {
+function lastVisit(scope: string) {
   try {
-    return localStorage.getItem(recentKey);
+    return localStorage.getItem(recentKey + scope);
   } catch {
     return null;
   }
 }
-function visit(id: string) {
+function visit(scope: string, id: string) {
   try {
-    localStorage.setItem(recentKey, id);
+    localStorage.setItem(recentKey + scope, id);
   } catch {
     /* 隐私模式仍允许进入 */
   }
@@ -45,7 +46,7 @@ function failure(error: unknown) {
     : "无法读取服务响应，请检查连接后重试。";
 }
 
-export function Atlas({ inside }: { inside?: string }) {
+export function Atlas({ scope }: { scope: string }) {
   const [data, setData] = useState<WorldList>();
   const [error, setError] = useState("");
   const [refresh, setRefresh] = useState(0);
@@ -79,14 +80,14 @@ export function Atlas({ inside }: { inside?: string }) {
     }
   }
   function enter(id: string) {
-    visit(id);
-    location.assign("/workbench?world=" + encodeURIComponent(id));
+    visit(scope, id);
+    location.assign(href(id, scope));
   }
-  const [recent] = useState(lastVisit);
+  const [recent] = useState(() => lastVisit(scope));
   useEffect(() => {
     const controller = new AbortController();
     setError("");
-    listWorlds(controller.signal)
+    listWorlds(scope, controller.signal)
       .then((value) => {
         if (!controller.signal.aborted) setData(value);
       })
@@ -94,10 +95,10 @@ export function Atlas({ inside }: { inside?: string }) {
         if (!controller.signal.aborted) setError(failure(e));
       });
     return () => controller.abort();
-  }, [refresh]);
+  }, [refresh, scope]);
   useEffect(() => {
     function key(e: KeyboardEvent) {
-      if (creating || inside) return;
+      if (creating) return;
       if (e.key === "/" && document.activeElement !== search.current) {
         e.preventDefault();
         search.current?.focus();
@@ -112,12 +113,12 @@ export function Atlas({ inside }: { inside?: string }) {
     }
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
-  }, [creating, searching, inside]);
+  }, [creating, searching]);
   const worlds = data?.worlds ?? [];
   const visible = worlds.filter((w) =>
     (w.name + " " + w.id).toLowerCase().includes(query.trim().toLowerCase()),
   );
-  const active = worlds.find((w) => w.id === (inside ?? selected));
+  const active = worlds.find((w) => w.id === selected);
   const last = worlds.find((w) => w.id === recent);
   function choose(id: string) {
     select(id);
@@ -157,15 +158,6 @@ export function Atlas({ inside }: { inside?: string }) {
       </dl>
     </>
   );
-  if (inside)
-    return (
-      <main className={s.atlas}>
-        <section className={s.center}>
-          {issue ?? details ?? <p>找不到此世界，请返回星图重新选择。</p>}
-          <a href="/">返回星图</a>
-        </section>
-      </main>
-    );
   return (
     <main className={s.atlas}>
       <Sky />
@@ -345,8 +337,8 @@ export function Atlas({ inside }: { inside?: string }) {
           )}
           <a
             className={s.primary}
-            href={"/workbench?world=" + encodeURIComponent(active.id)}
-            onClick={() => visit(active.id)}
+            href={href(active.id, scope)}
+            onClick={() => visit(scope, active.id)}
           >
             进入世界
             <ArrowRight />
@@ -355,6 +347,7 @@ export function Atlas({ inside }: { inside?: string }) {
       )}
       {creating && (
         <Create
+          scope={scope}
           close={() => setCreating(false)}
           created={(id) => {
             setCreating(false);

@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto'
 import { once } from 'node:events'
 import { loadAssets } from './web-assets.js'
 import { reserveWriter } from './writer.js'
@@ -73,12 +74,22 @@ async function main() {
       void handleStorageApi(request, response, storage, change)
       return
     }
-    if (isWorldApi(path)) {
+    if (isWorldApi(path) || (path === '/api/workspace' && values.web === 'new')) {
       if (switching || services.changing) return json(response, 503, { error: '正在切换数据目录，请稍后重试。' })
+      const scope = values.web === 'new' ? createHash('sha256').update(JSON.stringify([storage.roots, config.worlds, config.novels])).digest('hex') : undefined
+      if (scope) {
+        response.setHeader('X-Fly-Workspace', scope)
+        if (path === '/api/workspace') {
+          if (request.method !== 'GET') return json(response, 405, { error: '请使用 GET。' })
+          return json(response, 200, { scope })
+        }
+        const expected = request.headers['x-fly-workspace']
+        if (expected !== undefined && expected !== scope) return json(response, 409, { error: '数据目录已切换，请返回星图重新选择。' })
+      }
       const workspace = services.current
       activeRequests++
       void handleWorldApi(request, response, path, config.worlds, workspace.initialization, workspace.stories, workspace.novels,
-        () => storage.markCurrent()).finally(() => { activeRequests-- })
+        () => storage.markCurrent(), scope).finally(() => { activeRequests-- })
       return
     }
     if (request.method !== 'GET') {

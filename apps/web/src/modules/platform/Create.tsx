@@ -55,9 +55,11 @@ function explain(e: unknown) {
     : "请求失败，请检查连接后重试。";
 }
 export function Create({
+  scope,
   created,
   close,
 }: {
+  scope: string;
   created: (id: string) => void;
   close: () => void;
 }) {
@@ -111,6 +113,7 @@ export function Create({
           change({ texture, cloud: 0, longitude: 0 });
       } else {
         const style = await recommend(
+          scope,
           name.trim(),
           idea.trim(),
           controller.signal,
@@ -143,6 +146,7 @@ export function Create({
     setBusy(true);
     try {
       const result = await createWorld(
+        scope,
         { id, name: name.trim(), idea: idea.trim(), appearance: look },
         controller.signal,
       );

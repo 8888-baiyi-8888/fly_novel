@@ -38,20 +38,27 @@ const schema = z.object({
 });
 
 async function request(
+  scope: string,
   signal: AbortSignal,
   input?: CreateWorldInput,
   path = "/api/worlds",
 ) {
   const response = await fetch(path, {
     signal,
+    headers: { "X-Fly-Workspace": scope },
     ...(input
       ? {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers: {
+            "X-Fly-Workspace": scope,
+            "Content-Type": "application/json",
+          },
           body: JSON.stringify(input),
         }
       : {}),
   });
+  if (response.headers.get("X-Fly-Workspace") !== scope)
+    throw new Error("数据目录已变化，请刷新后重试。");
   const json: unknown = await response.json();
   if (!response.ok) {
     const result = z.object({ error: text }).safeParse(json);
@@ -62,30 +69,36 @@ async function request(
   return json;
 }
 
-export async function listWorlds(signal: AbortSignal): Promise<WorldList> {
-  const result = schema.safeParse(await request(signal));
+export async function listWorlds(
+  scope: string,
+  signal: AbortSignal,
+): Promise<WorldList> {
+  const result = schema.safeParse(await request(scope, signal));
   if (!result.success) throw new Error("世界列表格式异常，请检查服务版本。");
   return result.data;
 }
 
 export async function createWorld(
+  scope: string,
   input: CreateWorldInput,
   signal: AbortSignal,
 ) {
   const result = z
     .object({ id: z.uuid() })
-    .safeParse(await request(signal, input));
+    .safeParse(await request(scope, signal, input));
   if (!result.success || result.data.id !== input.id)
     throw new Error("无法核实创建结果，请刷新列表。");
   return result.data.id;
 }
 
 export async function recommend(
+  scope: string,
   name: string,
   idea: string,
   signal: AbortSignal,
 ) {
   const body = await request(
+    scope,
     signal,
     { name, idea },
     "/api/planet-recommendations",

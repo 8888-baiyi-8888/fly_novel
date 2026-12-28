@@ -10,11 +10,14 @@
   "dependencies": {
     "@fly-novel/contracts": "workspace:*",
     "@react-three/fiber": "^9.8.2",
+    "@tanstack/react-query": "^5.108.10",
     "lucide-react": "^1.96.0",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
+    "react-router": "^7.18.8",
     "three": "^0.188.0",
-    "zod": "^4.6.7"
+    "zod": "^4.6.7",
+    "zustand": "^5.1.1"
   },
   "devDependencies": {
     "@playwright/test": "^1.60.0",

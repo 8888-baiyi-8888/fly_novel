@@ -128,6 +128,7 @@ test('切换时拒绝已占用目标，释放后可打开并交回旧目录', as
   try {
     const first = await open('a')
     const second = await open('b')
+    const { scope } = await (await request.get(first.base + 'api/workspace')).json()
     const change = () => request.post(first.base + 'api/settings/storage', {
       headers: { origin: new URL(first.base).origin }, data: { action: 'open', path: second.root },
     })
@@ -136,6 +137,9 @@ test('切换时拒绝已占用目标，释放后可打开并交回旧目录', as
     await second.close()
     expect((await change()).status()).toBe(200)
     expect((await (await request.get(first.base + 'api/settings/storage')).json()).root).toBe(second.root)
+    const stale = await request.post(first.base + 'api/worlds', { headers: { 'X-Fly-Workspace': scope }, data: { name: '旧窗口' } })
+    expect(stale.status()).toBe(409)
+    expect((await (await request.get(first.base + 'api/worlds')).json()).worlds).toEqual([])
     await open('a')
   } finally {
     await Promise.all([...active].map(service => service.stop()))
@@ -171,7 +175,7 @@ test('三维星图可暂停、缩放、复位、检索聚焦及切换列表', as
   await page.getByLabel('搜索世界').fill('星河')
   await page.keyboard.press('Enter')
   await expect(page.getByRole('complementary')).toContainText('星河')
-  await expect(page.getByRole('link',{name:'进入世界'})).toHaveAttribute('href','/workbench?world='+worlds[1].id)
+  await expect(page.getByRole('link',{name:'进入世界'})).toHaveAttribute('href','/workbench?world='+worlds[1].id+'&scope='+(await (await page.request.get(base+'api/workspace')).json()).scope)
   await expect(canvas).toBeVisible()
   await expect(page.getByText('100%')).toHaveCount(0)
   await canvas.evaluate(el=>el.getContext('webgl2').getExtension('WEBGL_lose_context').loseContext())

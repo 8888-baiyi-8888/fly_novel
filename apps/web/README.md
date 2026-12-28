@@ -8,6 +8,8 @@
 
 `POST /api/worlds` 接受 `name`、可选 `idea`、可选外观 `appearance` 和可选的 UUID v4 `id`。客户端在重试同一提交时复用标识。空构想可通过 `POST /api/worlds/{id}/idea` 提交非空 `idea` 补录。记录兼容与初始化校验见[工作台服务](../../packages/workbench/README.md#世界)。
 
+新版任务与手工深链共用 `/workbench?world=…&scope=…&page=…&id=…&item=…`。省略页面默认世界总览，具体资料、演绎与作品用 `id`，批次和章节评估另带 `item`。无 `scope` 的直达链接按当前目录解析。新版从 `GET /api/workspace` 获取目录与绑定摘要，业务请求通过 `X-Fly-Workspace` 联检。切根后旧摘要请求返回 409，返回星图重新选择。摘要仅用于隔离，不能替代服务端的对象归属和读写校验。
+
 在根目录运行 `pnpm run build:web` 独立构建新版，`pnpm run build:web-legacy` 构建旧版。新版使用 React、TypeScript、Vite 和 CSS Modules。浏览器类型检查只读取 Contracts 的公开类型，组件不导入旧版源码。Web 本地 TypeScript 6 满足 ESLint 解析器的版本范围，根工程沿用 TypeScript 7 的依赖检查。
 
 根目录先运行 `pnpm run build` 构建服务端。构建所选前端后运行 `pnpm run web --web new` 或 `pnpm run web --web legacy`（默认旧版）。仅加载所选版本，新版按 Vite 清单预载入口、分块、样式和图像。缺少产物时启动失败。设置与数据路径参数见[旧版说明](../web-legacy/README.md)。

@@ -14,13 +14,22 @@ function link({ worldId, target }: WorkspaceTask): string {
   }
 }
 
-export function projectTasks(items: readonly WorkspaceTask[]): PlatformTask[] {
+function workbenchLink({ worldId, target }: WorkspaceTask, scope: string) {
+  const query = new URLSearchParams({ world: worldId, scope, page: target.type })
+  if ('runId' in target) query.set('id', target.runId)
+  if ('novelId' in target) query.set('id', target.novelId)
+  if ('batchId' in target) query.set('item', target.batchId)
+  if ('chapterId' in target) query.set('item', target.chapterId)
+  return '/workbench?' + query
+}
+
+export function projectTasks(items: readonly WorkspaceTask[], scope?: string): PlatformTask[] {
   return items.map(item => ({
-    kind: item.kind, status: item.status, worldName: item.worldName, title: item.title, href: link(item),
+    kind: item.kind, status: item.status, worldName: item.worldName, title: item.title, href: scope ? workbenchLink(item, scope) : link(item),
   })).sort((a, b) => a.worldName.localeCompare(b.worldName, 'zh-CN') || a.href.localeCompare(b.href))
 }
 
-export async function listWebTasks(...args: Parameters<typeof listWorkspaceTasks>): Promise<TaskOverview> {
-  const { tasks, issues } = await listWorkspaceTasks(...args)
-  return { tasks: projectTasks(tasks), issues }
+export async function listWebTasks(...args: [...Parameters<typeof listWorkspaceTasks>, scope?: string]): Promise<TaskOverview> {
+  const { tasks, issues } = await listWorkspaceTasks(args[0], args[1], args[2], args[3])
+  return { tasks: projectTasks(tasks, args[4]), issues }
 }

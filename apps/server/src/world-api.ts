@@ -129,14 +129,14 @@ export async function handleStorageApi(request: IncomingMessage, response: Serve
   }
 }
 
-async function handle(request: IncomingMessage, response: ServerResponse, path: string, bindings: WorldBinding[], initialization: WebWorldInitialization, storyRuns: WebStoryRuns, novels: WebNovels, markStorage: () => Promise<void>) {
+async function handle(request: IncomingMessage, response: ServerResponse, path: string, bindings: WorldBinding[], initialization: WebWorldInitialization, storyRuns: WebStoryRuns, novels: WebNovels, markStorage: () => Promise<void>, scope?: string) {
   const { storage } = initialization
   if (path === '/api/tasks') {
     if (request.method !== 'GET') {
       response.setHeader('Allow', 'GET')
       throw new RequestError(405, '该入口不接受此请求方法。')
     }
-    return json(response, 200, await listWebTasks(bindings, initialization, storyRuns, novels))
+    return json(response, 200, await listWebTasks(bindings, initialization, storyRuns, novels, scope))
   }
   if (path === '/api/planet-recommendations') {
     if (request.method !== 'POST') throw new RequestError(405, '请使用 POST 请求推荐。')
@@ -328,9 +328,9 @@ async function handle(request: IncomingMessage, response: ServerResponse, path: 
 }
 
 export async function handleWorldApi(request: IncomingMessage, response: ServerResponse, path: string,
-  bindings: WorldBinding[], initialization: WebWorldInitialization, storyRuns: WebStoryRuns, novels: WebNovels, markStorage: () => Promise<void>): Promise<void> {
+  bindings: WorldBinding[], initialization: WebWorldInitialization, storyRuns: WebStoryRuns, novels: WebNovels, markStorage: () => Promise<void>, scope?: string): Promise<void> {
   try {
-    await handle(request, response, path, bindings, initialization, storyRuns, novels, markStorage)
+    await handle(request, response, path, bindings, initialization, storyRuns, novels, markStorage, scope)
   } catch (error) {
     if (error instanceof RequestError) json(response, error.status, { error: error.message })
     else if (error instanceof InitializationConflict || error instanceof WorldConflict) json(response, 409, { error: error.message })
