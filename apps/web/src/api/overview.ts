@@ -1,3 +1,4 @@
+import { stories as readStories, novels as readNovels } from "./spaces";
 import { z } from "zod";
 import { read } from "./navigation";
 
@@ -10,12 +11,6 @@ const delivery = z.object({
   id,
   createdAt: z.iso.datetime({ offset: true }),
   resourceCount: z.int().nonnegative(),
-});
-const novel = z.object({
-  id,
-  title: z.string().optional(),
-  chapterCount: z.int().nonnegative(),
-  status: id,
 });
 export async function overview(
   scope: string,
@@ -34,21 +29,8 @@ export async function overview(
           .parse(data).categories,
     ),
     get("deliveries").then((data) => z.array(delivery).parse(data)),
-    get("story-runs").then((data) =>
-      z
-        .array(
-          z.object({
-            id,
-            worldId: z.literal(world),
-            name: id,
-            status: id,
-            operation: z.object({ status: id }).optional(),
-            completedCount: z.int().nonnegative(),
-          }),
-        )
-        .parse(data),
-    ),
-    get("novels").then((data) => z.array(novel).parse(data)),
+    readStories(scope, world, signal),
+    readNovels(scope, world, signal),
   ]);
   signal.throwIfAborted();
   const [catalog, versions, stories, novels] = results;
