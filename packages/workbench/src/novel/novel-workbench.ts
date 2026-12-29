@@ -16,8 +16,10 @@ const chapterRequest = z.object({ chapterCount: z.number().int().positive().opti
 
 /** 作品自身的操作只接收已授权目录，不装配模型或素材。 */
 export function novelFileOperations(workspace: NovelFiles): Pick<NovelOperations,
-  'readNovel' | 'readChapter' | 'hasChapterReview' | 'reviseChapter' | 'listChapterBatches'> & Pick<NovelFiles, 'saveProfile'> & Pick<ChapterStore, 'appendBlank' | 'hasPending'> {
+  'readNovel' | 'readChapter' | 'hasChapterReview' | 'reviseChapter' | 'listChapterBatches'> & Pick<NovelFiles, 'saveProfile'> & Pick<ChapterStore, 'appendBlank' | 'hasPending' | 'readDraft' | 'syncDraft'> {
   return {
+    readDraft: workspace.chapters.readDraft,
+    syncDraft: workspace.chapters.syncDraft,
     appendBlank: workspace.chapters.appendBlank,
     hasPending: workspace.chapters.hasPending,
     saveProfile: workspace.saveProfile,
@@ -52,15 +54,15 @@ export async function openNovelWorkbench(options: NovelWorkspaceOptions): Promis
     async reviewChapter(id, expectedVersion, signal) {
       signal?.throwIfAborted()
       const chapter = await workspace.chapters.read(id)
-      const draft = { title: chapter.entry.title, body: chapter.body.trim() }
-      if (!draft.body) throw new ChapterRevisionConflict('空白章节不能送评。')
+      const draft = { title: chapter.entry.title, body: chapter.body }
+      if (!draft.body.trim()) throw new ChapterRevisionConflict('空白章节不能送评。')
       if (chapterDraftVersion(draft) !== expectedVersion) throw new ChapterRevisionConflict('当前章节已更新，请刷新后送评。')
       const [stories, chapters] = await Promise.all([workspace.readSettledStories(), workspace.chapters.list()])
       const index = chapters.findIndex(entry => entry.id === id)
       const previousChapters = index > 0 ? [await workspace.chapters.read(chapters[index - 1].id)] : []
       const evaluation = await reviewSavedDraft(draft, { stories, previousChapters }, signal)
       signal?.throwIfAborted()
-      await workspace.chapters.saveReview(id, evaluation)
+      await workspace.chapters.saveReview(id, evaluation, chapter.entry.draft?.revision ?? 0)
     },
   }
   return Object.freeze(operations)

@@ -187,5 +187,8 @@ test('工作台在装配评估模型前拒绝空白章节', async t => {
   const operations = await openNovelWorkbench(options)
   await assert.rejects(operations.reviewChapter(id, chapterDraftVersion({ title: '开端', body: '' })), /空白章节/)
   assert.equal(load.mock.callCount(), 0)
+  await workspace.chapters.syncDraft(id, { title: '开端', body: '  ', baseRevision: 0, requestId: randomUUID() })
+  await assert.rejects(operations.reviewChapter(id, chapterDraftVersion({ title: '开端', body: '  ' })), /空白章节/)
+  assert.equal(load.mock.callCount(), 0)
   assert.equal(await workspace.chapters.hasReview(id), false)
 })

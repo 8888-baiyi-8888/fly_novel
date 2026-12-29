@@ -20,6 +20,12 @@ export interface ChapterEntry {
   readonly id: string
   readonly title: string
   readonly path: string
+  readonly draft?: {
+    readonly revision: number
+    readonly originalTitle: string
+    readonly digest: string
+    readonly requestId: string
+  }
   readonly reportPath: string | null
 }
 
@@ -52,8 +58,12 @@ export interface ChapterStore {
   hasReview(id: string): Promise<boolean>
   /** 发布正文及可选报告。批次可提供稳定的章节 ID，重复 ID 会被拒绝。 */
   save(draft: ChapterDraft, report?: string | ChapterEvaluation, id?: string): Promise<ChapterEntry>
+  /** 读取一致的标题、正文和修订，待核查时拒读。 */
+  readDraft(id: string): Promise<ChapterDraft & { revision: number; number: number }>
+  /** 持锁比较基础修订，返回实际落盘的修订。 */
+  syncDraft(id: string, input: ChapterDraft & { baseRevision: number; requestId: string }): Promise<number>
   revise(id: string, expectedVersion: string, body: string): Promise<void>
-  saveReview(id: string, evaluation: ChapterEvaluation): Promise<void>
+  saveReview(id: string, evaluation: ChapterEvaluation, revision: number): Promise<void>
   inspect(): Promise<ChapterInspection>
 }
 

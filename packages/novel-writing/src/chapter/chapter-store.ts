@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { z } from 'zod'
-import { assertChapterBodyFormat, chapterDraftVersion, formatChapterEvaluation } from './chapter-evaluation.js'
+import { chapterDraftVersion, formatChapterEvaluation } from './chapter-evaluation.js'
 import type { ChapterDraft, ChapterEntry, ChapterEvaluation, ChapterFiles, ChapterInspection, ChapterStore } from './types.js'
 
 export const chapterContentsPath = 'contents.json'
@@ -10,21 +10,32 @@ export const emptyChapterContents = { formatVersion: 2, chapters: [] } as const
 export const manualChapterTitle = z.string().trim().min(1).max(65)
   .refine(title => !/[\u0000-\u001f\u007f\ud800-\udfff]/u.test(title))
 const text = z.string().trim().min(1)
+export const chapterBody = z.string().refine(value => !/[\ud800-\udfff]/u.test(value), '正文含无效 Unicode 字符。')
 const entrySchema = z.object({
   id: z.uuid(),
   title: text,
   path: z.string(),
+  draft: z.strictObject({
+    revision: z.int().positive(), originalTitle: text, digest: z.hash('sha256'), requestId: z.uuidv4(),
+  }).optional(),
   reportPath: z.string().nullable(),
 }).strict()
-const contentsSchema = z.object({ formatVersion: z.union([z.literal(1), z.literal(2)]), chapters: z.array(entrySchema) }).strict()
+const contentsSchema = z.object({ formatVersion: z.union([z.literal(1), z.literal(2), z.literal(3)]), chapters: z.array(entrySchema) }).strict()
+  .refine(({ formatVersion, chapters }) => (formatVersion === 3) === chapters.some(entry => entry.draft !== undefined))
   .refine(contents => new Set(contents.chapters.map(chapter => chapter.id)).size === contents.chapters.length, '章节 ID 重复')
   .refine(({ formatVersion, chapters }) => chapters.every((entry, index) => matchesStem(entry, `chapters/${entry.id}`) ||
-    (formatVersion === 2 && matchesStem(entry, chapterStem(index + 1, entry.title)))), '章节文件路径与 ID 或章序不匹配')
+    (formatVersion >= 2 && matchesStem(entry, chapterStem(index + 1, entry.draft?.originalTitle ?? entry.title)))), '章节文件路径与 ID 或章序不匹配')
+const syncIntent = z.strictObject({
+  requestId: z.uuidv4(), baseRevision: z.int().nonnegative(), title: manualChapterTitle, digest: z.hash('sha256'),
+})
 const pendingSchema = z.discriminatedUnion('formatVersion', [
   z.object({ formatVersion: z.literal(1), entry: entrySchema }).strict(),
+  z.strictObject({ formatVersion: z.literal(3), number: z.int().positive(), entry: entrySchema,
+    operation: z.enum(['review', 'revise']), sync: syncIntent.optional() }),
   z.object({ formatVersion: z.literal(2), number: z.number().int().positive(), entry: entrySchema }).strict(),
-]).refine(record => matchesStem(record.entry, record.formatVersion === 1
-  ? `chapters/${record.entry.id}` : chapterStem(record.number, record.entry.title)), '待提交章节路径不匹配')
+]).refine(({ entry, formatVersion, ...rest }) =>
+  (formatVersion === 3 || !entry.draft) && (formatVersion !== 2 && matchesStem(entry, `chapters/${entry.id}`) ||
+    'number' in rest && matchesStem(entry, chapterStem(rest.number, entry.draft?.originalTitle ?? entry.title))), '待提交章节路径不匹配')
 
 function chapterStem(number: number, title: string) {
   const safe = title.replace(/[<>:"/\\|?*\x00-\x1f\x7f]+/g, ' ').replace(/\s+/g, ' ').trim()
@@ -64,12 +75,19 @@ export function bindChapterStore(files: ChapterFiles): ChapterStore {
   }
 
   async function read(id: string) {
+    const chapter = await readChapterFiles(id)
+    await checkSnapshot(chapter.entry)
+    verifyBody(chapter.entry, chapter.body)
+    return chapter
+  }
+
+  async function readChapterFiles(id: string) {
     const entry = (await list()).find(chapter => chapter.id === id)
     if (!entry) throw new Error(`章节未登记在 ${chapterContentsPath}：${id}`)
     const [body, review] = await Promise.all([files.read(entry.path), readOptional(reviewPath(id))])
     if (review !== null || entry.reportPath === null) return { entry, body, report: review }
     const [report, original] = await Promise.all([files.read(entry.reportPath), readOptional(originalPath(id))])
-    const reportFromOriginal = original !== null && body.trim() !== original.trim()
+    const reportFromOriginal = original !== null && body !== original
     return { entry, body, report, ...(reportFromOriginal && { reportFromOriginal }) }
   }
 
@@ -98,11 +116,11 @@ export function bindChapterStore(files: ChapterFiles): ChapterStore {
 
   async function save(draft: ChapterDraft, report?: string | ChapterEvaluation, requestedId?: string): Promise<ChapterEntry> {
     const title = text.parse(draft.title)
-    const body = text.parse(draft.body)
-    assertChapterBodyFormat(body)
+    const body = chapterBody.parse(draft.body)
+    if (!body.trim()) throw new Error('正文不能为空。')
     const evaluation = typeof report === 'object' ? formatChapterEvaluation({ title, body }, report) : report === undefined ? undefined : text.parse(report)
     const id = requestedId === undefined ? randomUUID() : z.uuid().parse(requestedId)
-    return append(id, title, body + '\n', evaluation, (await list()).length + 1)
+    return append(id, title, body, evaluation, (await list()).length + 1)
   }
 
   async function hasPending() {
@@ -118,7 +136,7 @@ export function bindChapterStore(files: ChapterFiles): ChapterStore {
     const index = chapters.findIndex(chapter => chapter.id === id)
     if (index !== -1) {
       const existing = chapters[index]
-      if (existing.title !== title || existing.reportPath !== null || await files.read(existing.path) !== '') {
+      if (existing.draft || existing.title !== title || existing.reportPath !== null || await files.read(existing.path) !== '') {
         throw new ChapterRevisionConflict('章节标识已占用，请刷新目录核对。')
       }
       return index + 1
@@ -153,7 +171,7 @@ export function bindChapterStore(files: ChapterFiles): ChapterStore {
       writing = true
       await files.create(entry.path, content)
       if (entry.reportPath !== null && evaluation !== undefined) await files.create(entry.reportPath, `${evaluation}\n`)
-      await files.replaceContents(json({ formatVersion: 2, chapters: [...chapters, entry] }))
+      await files.replaceContents(json({ formatVersion: chapters.some(item => item.draft) ? 3 : 2, chapters: [...chapters, entry] }))
     } catch (error) {
       if (!writing) await files.clearPending()
       throw new Error(`章节保存失败：${entry.id}（${error instanceof Error ? error.message : String(error)}）`, { cause: error })
@@ -162,57 +180,124 @@ export function bindChapterStore(files: ChapterFiles): ChapterStore {
     return entry
   }
 
-  async function withRevisionLock(id: string, task: () => Promise<void>) {
+  async function readDraft(id: string) {
+    const chapters = await list()
+    const index = chapters.findIndex(item => item.id === id)
+    if (index < 0) throw new ChapterRevisionConflict('章节未登记。')
+    const entry = chapters[index]
+    const body = await files.read(entry.path)
+    await checkSnapshot(entry)
+    verifyBody(entry, body)
+    return { title: entry.title, body, revision: entry.draft?.revision ?? 0, number: index + 1 }
+  }
+
+  async function checkSnapshot(entry: ChapterEntry) {
+    // 正文先于目录发布。跨过一次完整提交或撞上未完成提交都须重读。
+    // 追加中断不影响已发布章节的核查。修订可能只替换了正文。
+    const pending = await readOptional(chapterPendingPath)
+    if (pending !== null) {
+      const record = pendingSchema.parse(JSON.parse(pending))
+      if (record.formatVersion === 3 && record.operation === 'revise' && record.entry.id === entry.id) {
+        throw new ChapterRevisionConflict('章节正在保存或存在待核查记录，请刷新核对。')
+      }
+    }
+    const current = (await list()).find(item => item.id === entry.id)
+    if (!current || current.draft?.revision !== entry.draft?.revision) {
+      throw new ChapterRevisionConflict('章节正在保存或存在待核查记录，请刷新核对。')
+    }
+  }
+
+  function verifyBody(entry: ChapterEntry, body: string) {
+    if (entry.draft && chapterDraftVersion({ title: entry.title, body }) !== entry.draft.digest) {
+      throw new ChapterRevisionConflict('草稿与登记内容不符，请核查。')
+    }
+  }
+
+  async function withRevisionLock<T>(id: string, operation: 'review' | 'revise',
+    task: (beginWrite: () => void) => Promise<T>, sync?: z.infer<typeof syncIntent>) {
     const chapters = await list()
     const index = chapters.findIndex(entry => entry.id === id)
     if (index === -1) throw new ChapterRevisionConflict('章节未登记。')
-    const entry = chapters[index]
-    const pending = matchesStem(entry, `chapters/${id}`) ? { formatVersion: 1, entry } : { formatVersion: 2, number: index + 1, entry }
+    const pending = { formatVersion: 3, number: index + 1, entry: chapters[index], operation, sync }
     try { await files.create(chapterPendingPath, json(pending)) }
     catch (error) {
       if (hasCode(error, 'EEXIST')) throw new ChapterRevisionConflict('当前小说有其他章节正在保存，或存在待核查的提交记录。')
       throw error
     }
-    try { await task() }
-    finally { await files.clearPending() }
+    let writing = false
+    try {
+      const result = await task(() => { writing = true })
+      writing = false
+      return result
+    } finally {
+      if (!writing) await files.clearPending()
+    }
   }
+
+  const syncDraft: ChapterStore['syncDraft'] = (id, input) => update(id, {
+    title: manualChapterTitle.parse(input.title), body: chapterBody.parse(input.body),
+    baseRevision: z.int().nonnegative().parse(input.baseRevision), requestId: z.uuidv4().parse(input.requestId),
+  })
 
   async function revise(id: string, expectedVersion: string, body: string) {
-    const updated = text.safeParse(body.replace(/\r\n?/g, '\n'))
-    if (!updated.success) throw new ChapterRevisionConflict('正文不能为空。')
-    try { assertChapterBodyFormat(updated.data) }
-    catch (error) { throw new ChapterRevisionConflict(error instanceof Error ? error.message : String(error)) }
-    await withRevisionLock(id, async () => {
-      const current = await read(id)
-      const title = current.entry.title
-      if (chapterDraftVersion({ title, body: current.body }) !== expectedVersion) {
-        throw new ChapterRevisionConflict('当前章节已更新。请保留你的修改并重新打开最新稿件。')
-      }
-      const revision = chapterDraftVersion({ title, body: updated.data })
-      if (revision === expectedVersion) return
-      const original = originalPath(id)
-      if (current.entry.reportPath !== null && await readOptional(original) === null) await files.create(original, current.body)
-      const path = archivePath(id, expectedVersion)
-      const existing = await readOptional(path)
-      if (existing === null) await files.create(path, current.body)
-      else if (chapterDraftVersion({ title, body: existing }) !== expectedVersion) throw new Error(`稿件备份与版本不匹配：${path}`)
-      await files.replace(current.entry.path, `${updated.data}\n`)
-    })
+    if (!body.trim()) throw new ChapterRevisionConflict('正文不能为空。')
+    await update(id, { expectedVersion, body: chapterBody.parse(body), requestId: randomUUID() })
   }
 
-  async function saveReview(id: string, evaluation: ChapterEvaluation) {
-    await withRevisionLock(id, async () => {
-      const { entry, body } = await read(id)
+  async function update(id: string, input: { body: string; requestId: string } &
+    ({ title: string; baseRevision: number } | { expectedVersion: string })) {
+    return withRevisionLock(id, 'revise', async beginWrite => {
+      const chapters = await list()
+      const index = chapters.findIndex(item => item.id === id)
+      const entry = chapters[index]
+      if (!entry) throw new ChapterRevisionConflict('章节未登记。')
+      const body = await files.read(entry.path)
+      verifyBody(entry, body)
+      const previous = chapterDraftVersion({ title: entry.title, body })
+      const revision = entry.draft?.revision ?? 0
+      const title = 'title' in input ? input.title : entry.title
+      const same = title === entry.title && input.body === body
+      if ('baseRevision' in input && input.requestId === entry.draft?.requestId) {
+        if (same && input.baseRevision === revision - 1) return revision
+        throw new ChapterRevisionConflict('请求标识已用于其他写入。')
+      }
+      if ('baseRevision' in input ? input.baseRevision !== revision : input.expectedVersion !== previous) {
+        throw new ChapterRevisionConflict('当前章节已更新。请保留你的修改并重新打开最新稿件。')
+      }
+      if (same) return revision
+      const draft = { revision: z.int().parse(revision + 1), requestId: input.requestId,
+        originalTitle: entry.draft?.originalTitle ?? entry.title, digest: chapterDraftVersion({ title, body: input.body }) }
+      chapters[index] = { ...entry, title, draft }
+      const original = originalPath(id)
+      if (entry.reportPath !== null && await readOptional(original) === null) await files.create(original, body)
+      const path = archivePath(id, previous)
+      const existing = await readOptional(path)
+      if (existing === null) await files.create(path, body)
+      else if (existing !== body) throw new Error(`稿件备份与版本不匹配：${path}`)
+      beginWrite()
+      if (body !== input.body) await files.replace(entry.path, input.body)
+      await files.replaceContents(json({ formatVersion: 3, chapters }))
+      return draft.revision
+    }, 'baseRevision' in input ? {
+      title: input.title, baseRevision: input.baseRevision, requestId: input.requestId, digest: chapterDraftVersion(input),
+    } : undefined)
+  }
+
+  async function saveReview(id: string, evaluation: ChapterEvaluation, revision: number) {
+    await withRevisionLock(id, 'review', async beginWrite => {
+      const { entry, body } = await readChapterFiles(id)
+      verifyBody(entry, body)
       if (!body.trim()) throw new ChapterRevisionConflict('空白章节不能保存评估。')
       const draft = { title: entry.title, body }
-      if (chapterDraftVersion(draft) !== evaluation.draftVersion) throw new ChapterRevisionConflict('送评后稿件已更新，请重新评估最新稿件。')
+      if ((entry.draft?.revision ?? 0) !== revision || chapterDraftVersion(draft) !== evaluation.draftVersion) throw new ChapterRevisionConflict('送评后稿件已更新，请重新评估最新稿件。')
       const path = reviewPath(id)
-      const content = `${formatChapterEvaluation(draft, evaluation, true)}\n`
+      const content = `${formatChapterEvaluation(draft, evaluation, true)}\n\n草稿修订：${entry.draft?.revision ?? 0}\n`
+      beginWrite()
       if (await readOptional(path) === null) await files.create(path, content)
       else await files.replace(path, content)
     })
   }
 
-  return Object.freeze({ list, read, save, appendBlank, hasPending, inspect, revise, saveReview,
+  return Object.freeze({ list, read, readDraft, syncDraft, save, appendBlank, hasPending, inspect, revise, saveReview,
     hasReview: async (id: string) => await readOptional(reviewPath(z.uuid().parse(id))) !== null })
 }

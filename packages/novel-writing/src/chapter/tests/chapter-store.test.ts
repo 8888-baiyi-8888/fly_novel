@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto'
 import fs = require('node:fs/promises')
 import { join } from 'node:path'
 import { test } from 'node:test'
-import { chapterDraftVersion, openNovelWorkspace } from '@fly-novel/novel-writing'
+import { inspectSavedChapterEvaluation, parseChapterEvaluation, chapterDraftVersion, openNovelWorkspace } from '@fly-novel/novel-writing'
 import { chapterFixture } from '@fly-novel/novel-writing/testing/workspace'
 
 test('Windows 短暂占用章节目录文件时重试原子替换', { skip: process.platform !== 'win32' }, async t => {
@@ -40,7 +40,7 @@ test('目录更新中断时保留正文和报告，重开可核查待提交记�
   assert.ok(pending?.reportPath)
   assert.equal(issues[0]?.path, 'chapters/.pending.json')
   assert.deepEqual(await reopened.chapters.list(), [first])
-  assert.equal(await reopened.readNovelFile(pending.path), '待提交正文。\n')
+  assert.equal(await reopened.readNovelFile(pending.path), '待提交正文。')
   assert.equal(await reopened.readNovelFile(pending.reportPath), '待提交评价。\n')
   await assert.rejects(reopened.chapters.read(pending.id), /未登记/)
   await assert.rejects(reopened.chapters.save({ title: '重试', body: '正文。' }), /无法取得章节写入权/)
@@ -54,7 +54,7 @@ test('目录更新中断时保留正文和报告，重开可核查待提交记�
 test('拒绝未知目录版本和以章节 ID 冒用的正文路径', async t => {
   const { options, workspace } = await chapterFixture(t)
   const path = join(options.novelDirectory, 'contents.json')
-  await fs.writeFile(path, '{"formatVersion":3,"chapters":[]}')
+  await fs.writeFile(path, '{"formatVersion":99,"chapters":[]}')
   await assert.rejects(workspace.chapters.list(), /章节目录格式无效/)
   await fs.writeFile(path, JSON.stringify({ formatVersion: 1, chapters: [{ id: randomUUID(), title: '标题', path: 'synopsis.md', reportPath: null }] }))
   await assert.rejects(workspace.chapters.list(), /章节文件路径与 ID 或章序不匹配/)
@@ -74,10 +74,12 @@ test('旧 UUID 文件仍可读取，继续写作沿用目录章序并清理标�
   assert.equal(JSON.parse(await reopened.readNovelFile('contents.json')).formatVersion, 2)
 })
 
-test('阻止把 Markdown 分隔线作为章节正文保存', async t => {
+test('存储接受 Markdown 分隔线，发布仍拒绝空正文', async t => {
   const { workspace } = await chapterFixture(t)
-  await assert.rejects(workspace.chapters.save({ title: '过渡', body: '顾潮下城。\n\n---\n\n议厅开了门。' }), /不能使用分隔线/)
-  assert.deepEqual(await workspace.chapters.list(), [])
+  const body = ' 顾潮下城。\n\n---\n\n议厅开了门。 '
+  const entry = await workspace.chapters.save({ title: '过渡', body })
+  assert.equal((await workspace.chapters.read(entry.id)).body, body)
+  await assert.rejects(workspace.chapters.save({ title: '过渡', body: ' ' }))
 })
 
 test('空章独立追加，拒绝空白 AI 正文、无效标题和损坏的重试目标', async t => {
@@ -96,7 +98,7 @@ test('空章独立追加，拒绝空白 AI 正文、无效标题和损坏的重�
   assert.equal(item.entry.id, id)
   assert.equal(item.entry.reportPath, null)
   const draftVersion = chapterDraftVersion({ title: item.entry.title, body: item.body })
-  await assert.rejects(chapters.saveReview(id, { draftVersion, issues: [] }), /空白章节/)
+  await assert.rejects(chapters.saveReview(id, { draftVersion, issues: [] }, 0), /空白章节/)
   assert.equal(await chapters.hasReview(id), false)
   assert.equal(await chapters.hasPending(), false)
   const dir = join(options.novelDirectory, 'chapters')
@@ -145,4 +147,75 @@ test('目录已提交但清理中断时拒写，核对并保留现场后原请�
   assert.equal(await chapters.appendBlank(id, '开端'), 1)
   assert.deepEqual(await chapters.list(), evidence.chapters)
   assert.equal(await chapters.appendBlank(randomUUID(), '新章'), 2)
+})
+
+test('草稿逐字保真，重复、并发、重开和改回原值均核对基础修订', async t => {
+  const { workspace: { chapters }, options } = await chapterFixture(t)
+  const id = randomUUID()
+  await chapters.appendBlank(id, '初章')
+  assert.deepEqual(await chapters.readDraft(id), { title: '初章', number: 1, revision: 0, body: '' })
+  const input = { requestId: randomUUID(), title: '新章', baseRevision: 0, body: '\ufeff \r\n---\n\n***\r___\n尾  \r\n' }
+  const results = await Promise.allSettled([input, { ...input, requestId: randomUUID(), body: '另稿' }]
+    .map(value => chapters.syncDraft(id, value)))
+  assert.equal(results.filter(result => result.status === 'fulfilled').length, 1)
+  const winner = results[0].status === 'fulfilled' ? input.body : '另稿'
+  const reopened = (await openNovelWorkspace(options)).chapters
+  assert.deepEqual(await reopened.readDraft(id), { title: '新章', number: 1, revision: 1, body: winner })
+  const write = (baseRevision: number, body: string) => reopened.syncDraft(id, { ...input, requestId: randomUUID(), baseRevision, body })
+  const first = winner === input.body ? 1 : await write(1, input.body)
+  assert.equal((await reopened.readDraft(id)).body, input.body)
+  assert.equal(await write(first, input.body), first)
+  const change = { ...input, requestId: randomUUID(), baseRevision: first, body: input.body + ' ' }
+  assert.equal(await reopened.syncDraft(id, change), first + 1)
+  assert.equal(await reopened.syncDraft(id, change), first + 1)
+  assert.equal(await write(first + 1, input.body), first + 2)
+  await assert.rejects(reopened.syncDraft(id, change), /已更新/)
+  assert.equal(await write(first + 2, ' \r\n'), first + 3)
+  assert.equal((await reopened.readDraft(id)).body, ' \r\n')
+  await assert.rejects(reopened.saveReview(id, { draftVersion: '', issues: [] }, first + 3), /空白/)
+  assert.equal(await write(first + 3, ''), first + 4)
+  assert.equal((await reopened.readDraft(id)).body, '')
+  await reopened.appendBlank(randomUUID(), '下一章')
+  assert.equal((await reopened.list())[0].id, id)
+})
+
+test('标题变更及改回都不继承原评估，原文行号包含开头空行', async t => {
+  const { workspace: { chapters } } = await chapterFixture(t)
+  const draft = { title: '原题', body: '\r\n\n正文' }
+  const report = parseChapterEvaluation(draft, '{"issues":[{"line":3,"problem":"检查"}]}')
+  const { id, path } = await chapters.save(draft, report)
+  const inspect = async () => inspectSavedChapterEvaluation(await chapters.read(id))
+  assert.equal((await inspect())?.issues[0].line, 3)
+  for (const [baseRevision, title] of ['新题', '原题'].entries()) {
+    await chapters.syncDraft(id, { ...draft, title, baseRevision, requestId: randomUUID() })
+    assert.equal((await chapters.read(id)).entry.path, path)
+    assert.equal((await inspect())?.versionStatus, 'stale')
+  }
+  await assert.rejects(chapters.saveReview(id, report, 0), /已更新/)
+})
+
+test('正文替换后目录发布中断，重开保留待核查记录、备份和现场', async t => {
+  const { options, workspace: { chapters } } = await chapterFixture(t)
+  const id = randomUUID()
+  await chapters.appendBlank(id, '初章')
+  const rename = fs.rename
+  const mock = t.mock.method(fs, 'rename', async (from: string, to: string) => {
+    if (to === join(options.novelDirectory, 'contents.json')) throw new Error('发布中断')
+    await rename(from, to)
+  })
+  const input = { title: '新题', body: '新稿', requestId: randomUUID(), baseRevision: 0 }
+  await assert.rejects(chapters.syncDraft(id, input), /发布中断/)
+  mock.mock.restore()
+  const reopened = await openNovelWorkspace(options)
+  const { pending } = await reopened.chapters.inspect()
+  assert.equal(pending?.id, id)
+  const record = JSON.parse(await reopened.readNovelFile('chapters/.pending.json'))
+  assert.equal(record.sync.requestId, input.requestId)
+  assert.equal(record.sync.title, input.title)
+  assert.equal(await reopened.readNovelFile(pending!.path), '新稿')
+  const hash = chapterDraftVersion({ title: '初章', body: '' })
+  assert.equal(await reopened.readNovelFile('chapters/.' + id + '.draft-' + hash + '.md'), '')
+  await assert.rejects(reopened.chapters.readDraft(id), /核查/)
+  await assert.rejects(reopened.chapters.syncDraft(id, input), /核查/)
+  assert.equal(await reopened.chapters.hasPending(), true)
 })

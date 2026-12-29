@@ -23,7 +23,6 @@ test('Web 只写获准的章稿，保留旧稿和旧评估，并以新版本重�
   await workspace.initializeNovel(async () => ({ title: '北门札记', synopsis: '写商队进城。' }))
   const chapter = await workspace.chapters.save({ title: '天亮', body: '商队入城。' }, '# 原稿评估\n\n- 第 1 行：补充天色。')
   const original = await readFile(join(sample.first, chapter.path), 'utf8')
-  const contents = await readFile(join(sample.first, 'contents.json'))
   const sources = await readFile(sample.worldDeliveryPath)
 
   const runs = new WebStoryRuns(join(sample.second, 'runs'), 15000)
@@ -38,8 +37,7 @@ test('Web 只写获准的章稿，保留旧稿和旧评估，并以新版本重�
   const save = (body: string, version = first.version) => app.chapterAction(entry, chapter.id, { action: 'save', version, body })
   await assert.rejects(readonly.chapterAction((await readonly.get(binding.worldId, binding.id))!, chapter.id,
     { action: 'save', version: first.version, body: '只读' }), /只读/)
-  await assert.rejects(save('新稿\n\n---\n\n场景'), /分隔线/)
-  await save('天亮后，守卫推开城门。\n\n商队依次进城。')
+  await save('天亮后，守卫推开城门。\n---\n商队依次进城。')
   await assert.rejects(save('旧标签页覆盖正文。'), /已更新/)
   const edited = await read()
   assert.notEqual(edited.version, first.version)
@@ -47,7 +45,7 @@ test('Web 只写获准的章稿，保留旧稿和旧评估，并以新版本重�
   assert.deepEqual(edited.evaluation?.issues, [])
   assert.equal(await readFile(join(sample.first, 'chapters', `.${chapter.id}.draft-${first.version}.md`), 'utf8'), original)
   assert.equal((await readFile(join(sample.first, chapter.path), 'utf8')).trim(), edited.body)
-  assert.deepEqual(await readFile(join(sample.first, 'contents.json')), contents)
+  assert.equal((await workspace.chapters.list())[0].draft?.revision, 1)
 
   let unblock = () => {}
   const gate = new Promise<void>(resolve => { unblock = resolve })

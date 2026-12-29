@@ -15,7 +15,7 @@ test('评估子 Agent 核对结算场景和前文，改稿后重新送评并保�
   const selection = { storyIds: [storyId], previousChapterIds: [first.id] }
   const material = await readChapterMaterial(workspace, selection)
   assert.equal(material.stories[0]?.scenes[0]?.simulation.summary, '守卫点亮了城门上的灯。')
-  assert.equal(material.previousChapters[0]?.body, '他们已经走了一夜。\n')
+  assert.equal(material.previousChapters[0]?.body, '他们已经走了一夜。')
   await assert.rejects(readChapterMaterial(workspace, { ...selection, storyIds: ['unsettled'] }), /没有可用的结算素材/)
 
   const initial = { title: '灯火', body: '守卫把城门推开。' }
@@ -85,9 +85,9 @@ test('评估子 Agent 核对结算场景和前文，改稿后重新送评并保�
   assert.equal(second.reportPath, 'chapters/第002章-灯火.evaluation.md')
   const reopened = await openNovelWorkspace(options)
   assert.deepEqual(await reopened.chapters.list(), [first, second])
-  assert.deepEqual(await reopened.chapters.read(first.id), { entry: first, body: '他们已经走了一夜。\n', report: '开场明确。\n' })
+  assert.deepEqual(await reopened.chapters.read(first.id), { entry: first, body: '他们已经走了一夜。', report: '开场明确。\n' })
   const saved = await reopened.chapters.read(second.id)
-  assert.equal(saved.body, `${draft.body}\n`)
+  assert.equal(saved.body, draft.body)
   assert.ok(saved.report)
   assert.ok(saved.report.includes(draft.evaluation.draftVersion))
   assert.match(saved.report, /第 2 行：灯火出现可衔接商队视角/)

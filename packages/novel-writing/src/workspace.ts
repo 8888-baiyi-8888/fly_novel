@@ -73,9 +73,9 @@ async function replaceNovelFile(temporary: string, file: string): Promise<void> 
   }
 }
 
-async function readNovelText(path: string): Promise<string> {
+async function readNovelText(path: string, preserveBOM = false): Promise<string> {
   await checkNovelFile(path)
-  return new TextDecoder('utf-8', { fatal: true }).decode(await readFile(path))
+  return new TextDecoder('utf-8', { fatal: true, ignoreBOM: preserveBOM }).decode(await readFile(path))
 }
 
 async function readState(path: string): Promise<NovelWorkspaceState> {
@@ -173,7 +173,7 @@ async function bindNovelFiles(root: string, writable: boolean): Promise<NovelFil
 
   async function readNovelFile(path: string) {
     const file = novelFilePath(root, path)
-    return atSource('小说文件读取失败', file, () => readNovelText(file))
+    return atSource('小说文件读取失败', file, () => readNovelText(file, path.startsWith('chapters/') && path.endsWith('.md')))
   }
 
   const profile = bindProfile(process.platform === 'win32' ? root.toLowerCase() : root, {
