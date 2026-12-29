@@ -267,6 +267,33 @@ test.describe('首屏视觉基准', () => {
       }
     })
   })
+  test('建书视觉基准 · 弹窗与零章节目录',async({page,request})=>{
+    test.skip(process.platform !== 'win32', '已验收基准使用 Windows 字体和 Chrome')
+    await withService('new',async base=>{
+      const createdAt='2026-12-29T04:00:00Z'
+      await page.clock.setFixedTime(new Date(createdAt))
+      const worldId='071c3602-7ecf-4174-9715-a878ebfc811b'
+      const {scope}=await (await request.get(base+'api/workspace')).json()
+      const headers={'X-Fly-Workspace':scope}
+      await page.route('**/api/worlds',route=>route.fulfill({headers,json:{worlds:[{id:worldId,name:'潮汐之境',managed:true}],issues:[]}}))
+      const book={id:'11111111-2222-4333-8444-000000000001',worldId,title:'北境来信',createdAt,writable:true,status:'existing',chapterCount:0,source:'unlinked'}
+      await page.route('**/novels',route=>route.fulfill({headers,json:[book]}))
+      await page.route('**/novels/'+book.id,route=>route.fulfill({headers,json:book}))
+      for(const [size,width,height] of [['desktop',1280,720],['mobile',390,844]]){
+        await page.setViewportSize({width,height})
+        const url=base+'workbench?world='+worldId+'&page='
+        await page.goto(url+'novels')
+        await page.locator('main').getByRole('button',{name:/新建小说/}).click()
+        await expect(page.getByRole('dialog').getByRole('textbox')).toBeFocused()
+        await page.evaluate(()=>document.fonts.ready)
+        await expect(page).toHaveScreenshot('create-novel-'+size+'.png',{animations:'disabled'})
+        await page.goto(url+'novel&id='+book.id)
+        await expect(page.locator('main')).toContainText('暂无章节')
+        await page.evaluate(()=>document.fonts.ready)
+        await expect(page).toHaveScreenshot('empty-directory-'+size+'.png',{animations:'disabled'})
+      }
+    })
+  })
   test('设置视觉基准 · 模型与数据目录',async({page})=>{
     test.skip(process.platform !== 'win32', '已验收基准使用 Windows 字体和 Chrome')
     await withService('new',async base=>{
