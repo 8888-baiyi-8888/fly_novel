@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto'
 import fs = require('node:fs/promises')
 import { join } from 'node:path'
 import { test } from 'node:test'
-import { openNovelWorkspace } from '@fly-novel/novel-writing'
+import { chapterDraftVersion, openNovelWorkspace } from '@fly-novel/novel-writing'
 import { chapterFixture } from '@fly-novel/novel-writing/testing/workspace'
 
 test('Windows 短暂占用章节目录文件时重试原子替换', { skip: process.platform !== 'win32' }, async t => {
@@ -95,6 +95,10 @@ test('空章独立追加，拒绝空白 AI 正文、无效标题和损坏的重�
   assert.equal(item.report, null)
   assert.equal(item.entry.id, id)
   assert.equal(item.entry.reportPath, null)
+  const draftVersion = chapterDraftVersion({ title: item.entry.title, body: item.body })
+  await assert.rejects(chapters.saveReview(id, { draftVersion, issues: [] }), /空白章节/)
+  assert.equal(await chapters.hasReview(id), false)
+  assert.equal(await chapters.hasPending(), false)
   const dir = join(options.novelDirectory, 'chapters')
   assert.equal((await fs.readdir(dir)).length, 2)
   await fs.unlink(join(options.novelDirectory, item.entry.path))

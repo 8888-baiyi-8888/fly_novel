@@ -3,6 +3,8 @@ import { randomUUID } from 'node:crypto'
 import { test } from 'node:test'
 import type { TestContext } from 'node:test'
 import { LlmAdapter, type GenerateOptions, type StreamChunk, type ToolCallId } from '@fly-novel/llm'
+import { chapterDraftVersion } from '@fly-novel/novel-writing'
+import { openNovelWorkbench } from '../novel-workbench.js'
 import configured = require('@fly-novel/agents/model')
 import { advanceChapterBatch, confirmChapterBatch, inspectChapterBatch, openNovelWorkspace, prepareChapterBatch } from '../novel-writing.js'
 import { fixture, settleStory } from '@fly-novel/novel-writing/testing/workspace'
@@ -175,4 +177,15 @@ test('无效章数和素材不足时在生成风格之前失败', async t => {
   await settleStory(storyRunDirectory)
   await assert.rejects(prepareChapterBatch(workspace), /交付中没有角色候选/)
   assert.equal(load.mock.callCount(), 0)
+})
+
+test('工作台在装配评估模型前拒绝空白章节', async t => {
+  const { workspace, options } = await setup(t)
+  const id = randomUUID()
+  await workspace.chapters.appendBlank(id, '开端')
+  const load = t.mock.method(configured, 'loadConfiguredAdapter', async () => { throw new Error('不应装配模型') })
+  const operations = await openNovelWorkbench(options)
+  await assert.rejects(operations.reviewChapter(id, chapterDraftVersion({ title: '开端', body: '' })), /空白章节/)
+  assert.equal(load.mock.callCount(), 0)
+  assert.equal(await workspace.chapters.hasReview(id), false)
 })

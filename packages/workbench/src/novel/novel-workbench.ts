@@ -53,6 +53,7 @@ export async function openNovelWorkbench(options: NovelWorkspaceOptions): Promis
       signal?.throwIfAborted()
       const chapter = await workspace.chapters.read(id)
       const draft = { title: chapter.entry.title, body: chapter.body.trim() }
+      if (!draft.body) throw new ChapterRevisionConflict('空白章节不能送评。')
       if (chapterDraftVersion(draft) !== expectedVersion) throw new ChapterRevisionConflict('当前章节已更新，请刷新后送评。')
       const [stories, chapters] = await Promise.all([workspace.readSettledStories(), workspace.chapters.list()])
       const index = chapters.findIndex(entry => entry.id === id)

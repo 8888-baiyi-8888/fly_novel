@@ -203,6 +203,7 @@ export function bindChapterStore(files: ChapterFiles): ChapterStore {
   async function saveReview(id: string, evaluation: ChapterEvaluation) {
     await withRevisionLock(id, async () => {
       const { entry, body } = await read(id)
+      if (!body.trim()) throw new ChapterRevisionConflict('空白章节不能保存评估。')
       const draft = { title: entry.title, body }
       if (chapterDraftVersion(draft) !== evaluation.draftVersion) throw new ChapterRevisionConflict('送评后稿件已更新，请重新评估最新稿件。')
       const path = reviewPath(id)
