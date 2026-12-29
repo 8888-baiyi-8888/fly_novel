@@ -31,7 +31,19 @@
   line-height: 1.4;
   margin: 0;
 }
-.dialog button.close {
+.dialog form button {
+  padding: 8px 16px;
+  border-radius: 9px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font-size: 14px;
+}
+.dialog button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 5px;
+}
+.dialog .top button.close {
   margin-left: auto;
   border: none;
   color: var(--muted);
@@ -114,7 +126,7 @@
   justify-content: flex-end;
   margin-top: 30px;
 }
-.dialog button.primary {
+.dialog .actions button.primary {
   background: linear-gradient(110deg, #c6edff, var(--accent));
   color: #081629;
   font-weight: 600;

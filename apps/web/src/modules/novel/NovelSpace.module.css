@@ -23,7 +23,7 @@
 .selection p {
   color: var(--muted);
 }
-.shelf button,
+.shelf :where(.heading, .blank) > button,
 .shelf .heading a {
   padding: 8px 16px;
   border-radius: 9px;
@@ -115,7 +115,8 @@
     0 10px 26px #030919,
     0 0 0 1px var(--accent);
 }
-.shelf :is(a, button):focus-visible {
+.shelf a:focus-visible,
+.shelf :where(.heading, .blank) > button:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 5px;
 }
