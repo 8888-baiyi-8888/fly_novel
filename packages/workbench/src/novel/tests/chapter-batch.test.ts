@@ -80,6 +80,25 @@ function model(t: TestContext, storyId: string, failSecond = false) {
   return { writingPrompts, evaluated, stylesGenerated: () => stylesGenerated, failures: () => failures }
 }
 
+test('手动空章不计入 AI 批次进度，评估和保存只归属新生成的章节', async t => {
+  const { workspace, storyId, protagonists } = await setup(t)
+  const scripted = model(t, storyId)
+  const id = randomUUID()
+  await workspace.chapters.appendBlank(id, '序章')
+  const batch = await prepareChapterBatch(workspace)
+  assert.deepEqual(batch.completedChapters, [])
+  await confirmChapterBatch(workspace, batch.id, { protagonistIds: [protagonists[0]!.id], style: styles[0]! })
+  const result = await advanceChapterBatch(workspace, batch.id)
+  assert.equal(result.status, 'completed')
+  assert.deepEqual(scripted.evaluated, ['章节 1'])
+  const manual = await workspace.chapters.read(id)
+  assert.equal(manual.body, '')
+  assert.equal(manual.report, null)
+  assert.equal(result.completedChapters.length, 1)
+  assert.ok(result.completedChapters[0]?.reportPath)
+  assert.deepEqual(await workspace.chapters.list(), [manual.entry, ...result.completedChapters])
+})
+
 test('默认一章，超时只补风格，保留跨重开的主角多选和候选顺序', async t => {
   const { protagonists, options, storyId, workspace } = await setup(t)
   const scripted = model(t, storyId)

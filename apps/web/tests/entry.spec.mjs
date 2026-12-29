@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test'
 import { spawn } from 'node:child_process'
 import { once } from 'node:events'
-import { mkdir, mkdtemp, realpath, rm, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, readFile, readdir, realpath, rm, writeFile } from 'node:fs/promises'
 import { get } from 'node:http'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -9,10 +9,10 @@ import { fileURLToPath } from 'node:url'
 
 const entry = fileURLToPath(new URL('../../server/dist/index.js', import.meta.url))
 
-async function start(cwd, web, config) {
+async function start(cwd, web, config, port = '0') {
   const args = config ? ['--config', config]
     : ['--world-root', 'worlds', '--story-root', 'stories', '--novel-root', 'novels']
-  const child = spawn(process.execPath, [entry, '--web', web, '--port', '0', ...args],
+  const child = spawn(process.execPath, [entry, '--web', web, '--port', port, ...args],
   { cwd, stdio: ['ignore', 'pipe', 'pipe'] })
   let errors = ''
   child.stderr.setEncoding('utf8').on('data', text => { errors += text })
@@ -39,9 +39,10 @@ async function withService(web, run) {
   const cwd = await realpath(await mkdtemp(join(temp, 'fly-web-')))
   try {
     let service = await start(cwd, web)
-    const restart = async () => {
+    const restart = async (sameOrigin = false) => {
+      const port = sameOrigin ? new URL(service.base).port : '0'
       await service.stop()
-      service = await start(cwd, web)
+      service = await start(cwd, web, undefined, port)
       return service.base
     }
     try { await run(service.base, cwd, restart) }
@@ -139,6 +140,17 @@ async function switchRoots(request,temp,page) {
     const first = await open('a')
     const second = await open('b')
     const { scope } = await (await request.get(first.base + 'api/workspace')).json()
+    const worldId=crypto.randomUUID(),novelId=crypto.randomUUID(),chapterId=crypto.randomUUID()
+    const books=first.base+'api/worlds/'+worldId+'/novels'
+    const chapters=books+'/'+novelId+'/chapters'
+    const write=(key,title)=>request.post(chapters,{headers:{'X-Fly-Workspace':key},data:{novelId,id:chapterId,title}})
+    async function seed(key,name){
+      const headers={'X-Fly-Workspace':key}
+      expect((await request.post(first.base+'api/worlds',{headers,data:{id:worldId,name}})).status()).toBe(201)
+      expect((await request.post(books,{headers,data:{id:novelId,title:name}})).status()).toBe(201)
+      expect((await write(key,name)).status()).toBe(201)
+    }
+    await seed(scope,'甲根作品')
     const change = () => request.post(first.base + 'api/settings/storage', {
       headers: { origin: new URL(first.base).origin }, data: { action: 'open', path: second.root },
     })
@@ -173,7 +185,23 @@ async function switchRoots(request,temp,page) {
     const stale = await request.post(first.base + 'api/worlds', { headers: { 'X-Fly-Workspace': scope }, data: { name: '旧窗口' } })
     expect(stale.status()).toBe(409)
     expect((await (await request.get(first.base + 'api/worlds')).json()).worlds).toEqual([])
-    await open('a')
+    const otherScope=(await (await request.get(first.base+'api/workspace')).json()).scope
+    expect(otherScope).not.toBe(scope)
+    await seed(otherScope,'乙根作品')
+    expect((await write(scope,'甲根作品')).status()).toBe(409)
+    const read=async()=> (await (await request.get(chapters)).json()).chapters
+    expect(await read()).toEqual([{id:chapterId,title:'乙根作品',number:1}])
+    const unlocked=await open('a')
+    await unlocked.close()
+    const back=await request.post(first.base+'api/settings/storage',{
+      headers:{origin:new URL(first.base).origin,'X-Fly-Workspace':otherScope},data:{action:'open',path:first.root},
+    })
+    expect(back.status()).toBe(200)
+    expect((await (await request.get(first.base+'api/workspace')).json()).scope).toBe(scope)
+    expect((await write(otherScope,'乙根作品')).status()).toBe(409)
+    expect(await read()).toEqual([{id:chapterId,title:'甲根作品',number:1}])
+    expect((await write(scope,'甲根作品')).status()).toBe(201)
+    expect(await read()).toHaveLength(1)
   } finally {
     await Promise.all([...active].map(service => service.stop()))
     await rm(cwd, { recursive: true, force: true })
@@ -1608,5 +1636,96 @@ test('千章目录一次查询，检索保留章号、首末定位、键盘与�
     await time('追加',async()=>{await page.getByRole('button',{name:'创建章节'}).click();await expect(main.locator('[aria-selected=true]')).toContainText('第 1001 章',{timeout:20000})})
     await expect(selected).toBeInViewport()
     console.log('千章 Chrome 端到端耗时 ms',timings)
+  })
+})
+
+test('空白世界的手动创作全链路，同源重启后恢复资料、章节身份与目录位置',async({page,request})=>{
+  test.setTimeout(90000)
+  await withService('new',async(base,root,restart)=>{
+    const get=async path=>{
+      const response=await request.get(base+'api/'+path)
+      expect(response.status()).toBe(200)
+      return response.json()
+    }
+    expect((await get('settings/model-credentials')).providers.every(p=>p.status!=='configured')).toBe(true)
+    const dialog=page.getByRole('dialog'),main=page.locator('main')
+    const side=name=>page.getByRole('complementary').getByRole('link',{name,exact:true}).click()
+    const space=name=>page.getByRole('navigation',{name:'工作空间'}).getByRole('link',{name,exact:true}).click()
+    await page.goto(base)
+    await page.getByRole('button',{name:'创建世界'}).first().click()
+    await dialog.getByLabel('世界名称').fill('静海')
+    await dialog.getByRole('button',{name:'创建并定位'}).click()
+    await expect(page.getByRole('complementary')).toContainText('未初始化')
+    await page.getByRole('link',{name:'进入世界'}).click()
+    await space('小说')
+    const world=(await get('worlds')).worlds[0]
+    expect(world.deliveryId).toBeUndefined()
+    const path='worlds/'+world.id
+    expect(await get(path+'/story-runs')).toEqual([])
+    await main.getByRole('button',{name:'新建小说'}).click()
+    await dialog.getByLabel('小说名称').fill('初稿')
+    await dialog.getByRole('button',{name:'创建小说'}).click()
+    await expect(main).toContainText('暂无章节')
+    const novelId=await page.getByLabel('切换作品').inputValue()
+    const title='雨落之前', synopsis='**夜航**  \n\n> 海上升起了月亮。\n'
+    await side('作品总览')
+    await main.getByRole('button',{name:'编辑资料'}).click()
+    await dialog.getByLabel('小说名称').fill(title)
+    await dialog.getByLabel('小说简介').fill(synopsis)
+    await dialog.getByRole('button',{name:'保存修改'}).click()
+    await expect(main.locator('h1')).toHaveText(title)
+    await expect(main.locator('article strong')).toHaveText('夜航')
+    await side('章节目录')
+    const ids=[]
+    const selected=main.getByRole('option',{selected:true})
+    for(const chapter of ['归来','渡口','归来']){
+      await main.getByRole('button',{name:ids.length?'新建章节':'新建第一章'}).click()
+      await dialog.getByLabel('章节标题').fill(chapter)
+      await dialog.getByRole('button',{name:'创建章节'}).click()
+      await expect(selected).toHaveText('第 '+(ids.length+1)+' 章'+chapter)
+      await expect(page).toHaveURL(/&item=[\da-f-]+$/)
+      ids.push(new URL(page.url()).searchParams.get('item'))
+    }
+    expect(new Set(ids).size).toBe(3)
+    const folder=join(root,'novels',novelId)
+    const json=async name=>JSON.parse(await readFile(join(folder,name),'utf8'))
+    expect(await json('web-novel.json')).toMatchObject({id:novelId,worldId:world.id,source:null})
+    const contents=await json('contents.json')
+    expect(contents.chapters.map(c=>c.id)).toEqual(ids)
+    expect(await readdir(join(folder,'chapters'))).toHaveLength(3)
+    for(const row of contents.chapters){
+      expect(row.reportPath).toBeNull()
+      expect(await readFile(join(folder,row.path))).toHaveLength(0)
+    }
+    await side('作品总览')
+    await expect(main).toContainText('3 章')
+    await side('全部作品')
+    await expect(main.getByRole('listitem')).toContainText(title)
+    await expect(main.getByRole('listitem')).toContainText('3 章')
+    await main.getByRole('link',{name:/雨落之前/}).click()
+    await expect(selected).toContainText('第 3 章')
+    await main.getByRole('button',{name:/正序/}).click()
+    await main.getByLabel('搜索章节标题').fill('归')
+    await expect(main.getByRole('option')).toHaveCount(2)
+    await space('世界')
+    await expect(main.locator('h1')).toHaveText('静海')
+    await space('小说')
+    await expect(selected).toContainText('第 3 章')
+    await page.reload()
+    await expect(selected).toContainText('第 3 章')
+    expect(await restart(true)).toBe(base)
+    await page.reload()
+    await expect(page.getByLabel('切换作品')).toHaveValue(novelId)
+    await expect(main.getByLabel('搜索章节标题')).toHaveValue('归')
+    await expect(main.getByRole('option').first()).toHaveAttribute('aria-selected','true')
+    await expect(selected).toContainText('第 3 章')
+    const detail=await get(path+'/novels/'+novelId)
+    expect(detail.novel).toMatchObject({title,synopsis})
+    expect(detail.novel.chapters.map(c=>c.id)).toEqual(ids)
+    expect(detail.novel.chapters.map(c=>c.number)).toEqual([1,2,3])
+    expect(detail.availability.manual).toBe(true)
+    expect(detail.availability.ai).toBe(false)
+    expect(await json('contents.json')).toEqual(contents)
+    expect(await get('tasks')).toMatchObject({tasks:[],issues:[]})
   })
 })

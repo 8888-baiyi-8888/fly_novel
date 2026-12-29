@@ -116,3 +116,29 @@ test('空章目录替换中断保留现场，重开不把残留正文视为已�
   await assert.rejects(chapters.appendBlank(id, '开端'), /中断记录/)
   assert.deepEqual(await chapters.list(), [])
 })
+
+test('目录已提交但清理中断时拒写，核对并保留现场后原请求只确认已登记章', async t => {
+  const { workspace, options } = await chapterFixture(t)
+  const id = randomUUID()
+  const pending = join(options.novelDirectory, 'chapters', '.pending.json')
+  const unlink = fs.unlink
+  const blocked = t.mock.method(fs, 'unlink', async (file: string) => {
+    if (file === pending) throw new Error('清理中断')
+    return unlink(file)
+  })
+  await assert.rejects(workspace.chapters.appendBlank(id, '开端'), /清理中断/)
+  blocked.mock.restore()
+  const { chapters } = await openNovelWorkspace(options)
+  const evidence = await chapters.inspect()
+  assert.equal(evidence.chapters.length, 1)
+  assert.deepEqual(evidence.pending, evidence.chapters[0])
+  assert.deepEqual(evidence.issues.map(issue => issue.path), ['chapters/.pending.json'])
+  assert.equal((await chapters.read(id)).body, '')
+  await assert.rejects(chapters.appendBlank(id, '开端'), /中断记录/)
+  await assert.rejects(chapters.appendBlank(randomUUID(), '新章'), /中断记录/)
+  // 仅在独占的测试副本模拟人工核实后封存日志，业务代码不推断写入者是否已退出。
+  await fs.rename(pending, pending + '.verified')
+  assert.equal(await chapters.appendBlank(id, '开端'), 1)
+  assert.deepEqual(await chapters.list(), evidence.chapters)
+  assert.equal(await chapters.appendBlank(randomUUID(), '新章'), 2)
+})
