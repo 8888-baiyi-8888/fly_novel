@@ -45,6 +45,10 @@ export interface ChapterInspection {
 export interface ChapterStore {
   list(): Promise<readonly ChapterEntry[]>
   read(id: string): Promise<SavedChapter>
+  /** 只检查待提交标志，不展开已登记的正文和报告。 */
+  hasPending(): Promise<boolean>
+  /** 以请求 UUID 追加零字节章节，重试只确认同名且完整的空章。 */
+  appendBlank(id: string, title: string): Promise<number>
   hasReview(id: string): Promise<boolean>
   /** 发布正文及可选报告。批次可提供稳定的章节 ID，重复 ID 会被拒绝。 */
   save(draft: ChapterDraft, report?: string | ChapterEvaluation, id?: string): Promise<ChapterEntry>

@@ -173,6 +173,9 @@ test('空白世界内的独立作品可重开、改稿和枚举任务，跨世�
   await app.saveProfile(broken, updated)
   assert.deepEqual(await app.get(worldId, id), broken)
   assert.equal((await app.detail(broken)).sources.status, 'unavailable')
+  const blank = { novelId: id, id: randomUUID(), title: '空章' }
+  assert.equal((await app.appendBlank(broken, blank)).number, 2)
+  assert.equal((await app.directory(broken)).chapters?.[1].id, blank.id)
   await assert.rejects(app.batchContext(broken), /不可读取/)
   const current = await app.chapter(broken, chapter.id)
   assert.ok(current)
@@ -263,6 +266,7 @@ test('资料保存保留身份和章节，拒绝并发覆盖，中断后读取�
   const readonly = await app.get(world, external.id)
   assert.ok(readonly)
   await assert.rejects(app.saveProfile(readonly, change), /只读/)
+  await assert.rejects(app.appendBlank(readonly, { novelId: external.id, id: randomUUID(), title: '空章' }), /只读/)
   assert.equal(await app.get('其他世界', id), undefined)
   const rename = fs.rename
   const stop = t.mock.method(fs, 'rename', async (from: string, to: string) => {

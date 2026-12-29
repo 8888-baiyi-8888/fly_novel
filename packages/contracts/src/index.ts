@@ -28,6 +28,13 @@ export interface CreateManualNovelInput {
   title: string
 }
 
+export interface CreateBlankChapterInput {
+  /** 每次主动创建分配新 UUID，重试保留同一作品、标识与标题。 */
+  id: string
+  novelId: string
+  title: string
+}
+
 export interface SaveNovelProfileInput {
   /** 打开编辑弹窗时读取的资料版本。 */
   version: string

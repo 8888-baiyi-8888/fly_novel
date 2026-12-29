@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import {
+  type ChapterStore,
   type NovelFiles,
   type NovelOperations,
   type NovelWorkspaceOptions,
@@ -15,8 +16,10 @@ const chapterRequest = z.object({ chapterCount: z.number().int().positive().opti
 
 /** 作品自身的操作只接收已授权目录，不装配模型或素材。 */
 export function novelFileOperations(workspace: NovelFiles): Pick<NovelOperations,
-  'readNovel' | 'readChapter' | 'hasChapterReview' | 'reviseChapter' | 'listChapterBatches'> & Pick<NovelFiles, 'saveProfile'> {
+  'readNovel' | 'readChapter' | 'hasChapterReview' | 'reviseChapter' | 'listChapterBatches'> & Pick<NovelFiles, 'saveProfile'> & Pick<ChapterStore, 'appendBlank' | 'hasPending'> {
   return {
+    appendBlank: workspace.chapters.appendBlank,
+    hasPending: workspace.chapters.hasPending,
     saveProfile: workspace.saveProfile,
     listChapterBatches: () => listChapterBatches(workspace),
     async readNovel() {

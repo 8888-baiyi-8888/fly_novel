@@ -20,6 +20,8 @@
 
 `openNovelWorkbench` 返回绑定到同一工作区的 `NovelOperations`。工作台绑定章节读取范围和确认流程，写作 Agent 仅处理已授权素材。受管小说的只读限制、任务取消和手动重评由工作台核对。
 
+章节目录 `GET /api/worlds/{worldId}/novels/{id}/chapters` 只返回身份、写入权限、待核查标志与按真实章序排列的 ID 和标题，作品未创建时章节集合为 null。POST 携带 `X-Fly-Workspace` 与 `{ novelId, id, title }` 追加空章，标题去首尾空白后限 1 至 65 个 UTF-16 代码单元，不允许多行和控制字符。以作品为单位串行追加，响应携带服务端分配的章号。同次重试使用同一章 UUID v4，遇到待提交记录先核查，不自动清理。
+
 作品详情 `GET /api/worlds/{worldId}/novels/{id}` 在作品已创建时返回资料 `version`。同路径 POST 携带当前 `X-Fly-Workspace` 和 `{ action: "save-profile", title, synopsis, version }`，只修改名称与简介。过时版本拒绝覆盖，重复提交当前内容可确认成功。保存独立于素材和 AI 配置。
 
 新版 `POST /api/worlds/{worldId}/novels` 携带当前 `X-Fly-Workspace` 和 `{ id, title }` 手动建书。客户端为每次主动创建分配 UUID v4，重试复用原 ID。书名去除首尾空白后限 1 至 48 个 UTF-16 代码单元，禁止换行和控制字符。世界须在当前受管目录或已核实的外部世界中。只在受管小说根发布，不写外部绑定。相同 ID 的并发请求核对世界和名称后共享结果，已发布作品还须核对身份、无来源状态和资料。成功返回 201 及 `{ id, worldId }`。AI 建书请求仍须提供交付、演绎及确认。

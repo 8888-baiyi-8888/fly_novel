@@ -25,7 +25,7 @@ import {
   StorageError,
   type WebStorage,
 } from '@fly-novel/workbench'
-import { ChapterRevisionConflict, ProfileConflict } from '@fly-novel/novel-writing'
+import { manualChapterTitle, ChapterRevisionConflict, ProfileConflict } from '@fly-novel/novel-writing'
 import { listWebTasks } from './tasks.js'
 import { ModelCredentialError, readModelCredentials, changeModelCredential } from '@fly-novel/config'
 import { registeredModelProviders } from '@fly-novel/agents'
@@ -193,7 +193,7 @@ async function handle(request: IncomingMessage, response: ServerResponse, path: 
   } catch {
     throw new RequestError(400, '链接中的标识格式无效。')
   }
-  if (novelSection && (subpage !== 'novels' || !recordId || recordId === 'new' || (novelSection === 'chapters' && !itemId))) {
+  if (novelSection && (subpage !== 'novels' || !recordId || recordId === 'new')) {
     throw new RequestError(404, '找不到对应的小说入口。')
   }
   if (subpage === 'idea') {
@@ -212,6 +212,16 @@ async function handle(request: IncomingMessage, response: ServerResponse, path: 
     if (recordId) {
       const novel = await novels.get(worldId, recordId)
       if (!novel) throw new RequestError(404, '当前世界没有这本小说。')
+      if (novelSection === 'chapters' && !itemId) {
+        if (request.method === 'GET') return json(response, 200, await novels.directory(novel))
+        if (!scope || request.headers['x-fly-workspace'] !== scope) throw new RequestError(409, '数据目录已变更，请重新打开作品。')
+        const input = z.strictObject({ id: z.uuidv4(), novelId: z.literal(recordId), title: manualChapterTitle }).safeParse(await body(request))
+        if (!input.success) throw new RequestError(400, '请核对作品、请求标识和 1 至 65 个字符的单行章节标题。')
+        if (!await storage.get(worldId) && !(await listWorlds(bindings)).worlds.some(world => world.id === worldId)) {
+          throw new RequestError(404, '找不到所属世界。')
+        }
+        return json(response, 201, await novels.appendBlank(novel, input.data))
+      }
       if (novelSection === 'chapters' && itemId) {
         const chapter = await novels.chapter(novel, itemId)
         if (!chapter) throw new RequestError(404, '当前小说没有这一章。')

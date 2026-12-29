@@ -1388,3 +1388,42 @@ test('作品总览保护未保存修改、失败重试，同名更名同步导�
     expect((await (await request.get(endpoint+'/'+id)).json()).novel).toMatchObject({title:'新作',synopsis:''})
   })
 })
+
+test('空章 HTTP 按作品并发追加和幂等重试，重启后身份与真实章序不变',async({request})=>{
+  await withService('new',async(base,root,restart)=>{
+    const create=async name=>(await (await request.post(base+'api/worlds',{data:{name}})).json()).id
+    const world=await create('初星'),other=await create('远山')
+    const {scope}=await (await request.get(base+'api/workspace')).json()
+    const headers={'X-Fly-Workspace':scope}
+    const books=(w=world)=>base+'api/worlds/'+w+'/novels'
+    const novelId=crypto.randomUUID(),second=crypto.randomUUID()
+    for(const id of [novelId,second])expect((await request.post(books(),{headers,data:{id,title:'归航'}})).status()).toBe(201)
+    const url=(id=novelId,w=world)=>books(w)+'/'+id+'/chapters'
+    const list=async()=> (await request.get(url(),{headers})).json()
+    const data={id:crypto.randomUUID(),novelId,title:'雪'.repeat(65)}
+    const post=(input=data,path=url(),key=scope)=>request.post(path,{data:input,headers:{'X-Fly-Workspace':key}})
+    for(const title of ['','　 ',data.title+'多','分\n行'])expect((await post({...data,title})).status()).toBe(400)
+    expect((await post(data,url(),'old')).status()).toBe(409)
+    expect((await post(data,url(second))).status()).toBe(400)
+    expect((await post(data,url(novelId,other))).status()).toBe(404)
+    expect((await list()).chapters).toEqual([])
+    const inputs=[data,data,...Array.from({length:5},()=>({...data,id:crypto.randomUUID()}))]
+    const replies=await Promise.all(inputs.map(input=>post(input)))
+    for(const reply of replies)expect(reply.status()).toBe(201)
+    expect(await replies[0].json()).toEqual(await replies[1].json())
+    const before=await list()
+    expect(before.chapters.map(c=>c.number)).toEqual([1,2,3,4,5,6])
+    expect(new Set(before.chapters.map(c=>c.id))).toEqual(new Set(inputs.map(c=>c.id)))
+    expect((await post({...data,title:'变更'})).status()).toBe(409)
+    base=await restart()
+    expect((await post()).status()).toBe(201)
+    expect(await list()).toEqual(before)
+    const item=url()+'/'+data.id
+    expect((await request.get(url(second)+'/'+data.id)).status()).toBe(404)
+    const chapter=await (await request.get(item)).json()
+    expect(chapter).toMatchObject({id:data.id,body:'',evaluation:null})
+    expect((await request.post(item,{headers,data:{action:'evaluate',version:chapter.version}})).status()).toBe(409)
+    expect((await (await request.get(base+'api/tasks')).json()).tasks).toEqual([])
+    expect((await (await request.get(books())).json()).find(b=>b.id===novelId).chapterCount).toBe(6)
+  })
+})

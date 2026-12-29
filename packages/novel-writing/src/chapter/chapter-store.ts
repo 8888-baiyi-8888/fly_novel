@@ -7,6 +7,8 @@ export const chapterContentsPath = 'contents.json'
 export const chapterPendingPath = 'chapters/.pending.json'
 export const emptyChapterContents = { formatVersion: 2, chapters: [] } as const
 
+export const manualChapterTitle = z.string().trim().min(1).max(65)
+  .refine(title => !/[\u0000-\u001f\u007f\ud800-\udfff]/u.test(title))
 const text = z.string().trim().min(1)
 const entrySchema = z.object({
   id: z.uuid(),
@@ -100,7 +102,33 @@ export function bindChapterStore(files: ChapterFiles): ChapterStore {
     assertChapterBodyFormat(body)
     const evaluation = typeof report === 'object' ? formatChapterEvaluation({ title, body }, report) : report === undefined ? undefined : text.parse(report)
     const id = requestedId === undefined ? randomUUID() : z.uuid().parse(requestedId)
-    const number = (await list()).length + 1
+    return append(id, title, body + '\n', evaluation, (await list()).length + 1)
+  }
+
+  async function hasPending() {
+    try { await files.check(chapterPendingPath); return true }
+    catch (error) { if (hasCode(error, 'ENOENT')) return false; throw error }
+  }
+
+  async function appendBlank(requestId: string, input: string) {
+    const id = z.uuidv4().parse(requestId).toLowerCase()
+    const title = manualChapterTitle.parse(input)
+    if (await hasPending()) throw new ChapterRevisionConflict('章节写入未结束或有中断记录，请核查后重试。')
+    const chapters = await list()
+    const index = chapters.findIndex(chapter => chapter.id === id)
+    if (index !== -1) {
+      const existing = chapters[index]
+      if (existing.title !== title || existing.reportPath !== null || await files.read(existing.path) !== '') {
+        throw new ChapterRevisionConflict('章节标识已占用，请刷新目录核对。')
+      }
+      return index + 1
+    }
+    const number = chapters.length + 1
+    await append(id, title, '', undefined, number)
+    return number
+  }
+
+  async function append(id: string, title: string, content: string, evaluation: string | undefined, number: number) {
     const stem = chapterStem(number, title)
     const entry = { id, title, path: `${stem}.md`, reportPath: evaluation === undefined ? null : `${stem}.evaluation.md` }
     try {
@@ -113,12 +141,17 @@ export function bindChapterStore(files: ChapterFiles): ChapterStore {
       const chapters = await list()
       if (chapters.some(chapter => chapter.id === id)) throw new Error(`章节 ID 已登记：${id}`)
       if (chapters.length + 1 !== number) throw new Error('章节目录已更新，请重试保存')
-      for (const chapter of chapters) {
-        await files.check(chapter.path)
-        if (chapter.reportPath) await files.check(chapter.reportPath)
+      // 限制并行检查数，只核对文件类型与目录边界，不加载历史正文。
+      for (let start = 0; start < chapters.length; start += 16) {
+        const checks = await Promise.allSettled(chapters.slice(start, start + 16).map(async chapter => {
+          await files.check(chapter.path)
+          if (chapter.reportPath) await files.check(chapter.reportPath)
+        }))
+        const failure = checks.find(check => check.status === 'rejected')
+        if (failure) throw failure.reason
       }
       writing = true
-      await files.create(entry.path, `${body}\n`)
+      await files.create(entry.path, content)
       if (entry.reportPath !== null && evaluation !== undefined) await files.create(entry.reportPath, `${evaluation}\n`)
       await files.replaceContents(json({ formatVersion: 2, chapters: [...chapters, entry] }))
     } catch (error) {
@@ -179,6 +212,6 @@ export function bindChapterStore(files: ChapterFiles): ChapterStore {
     })
   }
 
-  return Object.freeze({ list, read, save, inspect, revise, saveReview,
+  return Object.freeze({ list, read, save, appendBlank, hasPending, inspect, revise, saveReview,
     hasReview: async (id: string) => await readOptional(reviewPath(z.uuid().parse(id))) !== null })
 }

@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import type { CreateManualNovelInput, SaveNovelProfileInput } from '@fly-novel/contracts'
+import type { CreateBlankChapterInput, CreateManualNovelInput, SaveNovelProfileInput } from '@fly-novel/contracts'
 import { lstat, mkdir, mkdtemp, readdir, realpath, rename, rm } from 'node:fs/promises'
 import { join } from 'node:path'
 import { isDeepStrictEqual } from 'node:util'
@@ -34,6 +34,7 @@ export class WebNovels {
   private readonly jobs = new Map<string, Job>()
   private readonly reviews = new Map<string, Map<string, ReviewJob>>()
   readonly batches: WebChapterBatches
+  private readonly appends = new Map<string, Promise<void>>()
   private readonly saves = new Set<Promise<void>>()
   private closing = false
 
@@ -312,6 +313,43 @@ export class WebNovels {
     }))
   }
 
+  /** 仅投影目录，不逐章探测评估，也不装配素材。 */
+  async directory(entry: Entry) {
+    const { workbench, writable } = await this.fileContext(entry)
+    const { id, worldId } = entry.value
+    const state = await workbench.readNovel()
+    if (state.status !== 'existing') {
+      if (entry.managed && !entry.value.source) throw new NovelBindingError('无来源作品缺少小说元数据。')
+      return { id, worldId, writable: false, pending: false, chapters: null }
+    }
+    const pending = await workbench.hasPending()
+    return { id, worldId, writable, pending,
+      chapters: state.chapters.map(({ id, title }, index) => ({ id, title, number: index + 1 })) }
+  }
+
+  async appendBlank(entry: Entry, input: CreateBlankChapterInput) {
+    const { id, worldId } = entry.value
+    if (id !== input.novelId || this.closing || this.jobs.get(id)?.status === 'running') {
+      throw new NovelBindingError('请重新打开当前作品后再创建章节。')
+    }
+    // 多窗口提交按作品排队。磁盘待提交记录仍与 AI、修订和评估共用。
+    const previous = this.appends.get(id)
+    let release!: () => void
+    const done = new Promise<void>(resolve => { release = resolve })
+    this.appends.set(id, done)
+    try {
+      await previous
+      const { workbench } = await this.fileContext(entry, true)
+      if ((await workbench.readNovel()).status !== 'existing') throw new NovelBindingError('作品尚未创建。')
+      await this.requireCurrent(entry)
+      const number = await workbench.appendBlank(input.id, input.title)
+      return { id: input.id.toLowerCase(), novelId: id, worldId, number }
+    } finally {
+      release()
+      if (this.appends.get(id) === done) this.appends.delete(id)
+    }
+  }
+
   async chapter(entry: Entry, id: string) {
     if (!uuid.safeParse(id).success) return undefined
     const { workbench, key } = await this.fileContext(entry)
@@ -341,6 +379,8 @@ export class WebNovels {
       await workbench.reviseChapter(id, action.version, action.body)
       return
     }
+    const draft = await workbench.readChapter(id)
+    if (!draft.body.trim()) throw new NovelBindingError('空白章节不能送评。')
     const context = await this.batchContext(entry)
     if (this.closing) throw new NovelBindingError('小说工作台正在关闭。')
     if (this.reviews.get(key)?.get(id)?.status === 'running') throw new NovelBindingError('当前章节已有评估正在运行。')
@@ -379,7 +419,7 @@ export class WebNovels {
   }
 
   get busy(): boolean {
-    return this.saves.size > 0 || this.creating.size > 0 || this.batches.busy || [...this.jobs.values()].some(job => job.status === 'running') ||
+    return this.appends.size > 0 || this.saves.size > 0 || this.creating.size > 0 || this.batches.busy || [...this.jobs.values()].some(job => job.status === 'running') ||
       [...this.reviews.values()].some(jobs => [...jobs.values()].some(job => job.status === 'running'))
   }
 
@@ -388,7 +428,7 @@ export class WebNovels {
     for (const job of this.jobs.values()) if (job.status === 'running') job.controller.abort()
     const reviews = [...this.reviews.values()].flatMap(jobs => [...jobs.values()])
     for (const job of reviews) if (job.status === 'running') job.controller.abort()
-    await Promise.all([this.batches.close(), Promise.allSettled(this.saves), Promise.allSettled([...this.creating.values()].map(item => item.done)), ...[...this.jobs.values()].map(job => job.done), ...reviews.map(job => job.done)])
+    await Promise.all([this.batches.close(), Promise.allSettled(this.appends.values()), Promise.allSettled(this.saves), Promise.allSettled([...this.creating.values()].map(item => item.done)), ...[...this.jobs.values()].map(job => job.done), ...reviews.map(job => job.done)])
   }
 }
 
