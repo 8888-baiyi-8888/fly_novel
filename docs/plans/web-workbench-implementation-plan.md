@@ -52,7 +52,7 @@
 
 ## M4 无来源手动建书建章
 
-依赖 M2、M3。先完成 M4.1 作品记录与无来源工作区，再从 M4.2 作品列表开始逐页验收，依次覆盖手动建书弹窗、作品资料及章节目录与建章。交互沿用[小说空间](web-workbench-product-design.md#44-小说空间)。
+依赖 M2、M3。先完成 M4.1 作品记录与无来源工作区，再从 M4.2 作品列表开始逐页验收，依次覆盖手动建书弹窗、作品资料及章节目录与建章。交互沿用[小说空间](web-workbench-product-design.md#44-小说空间)。M4.6 按以下四项核对，结果见[里程碑验收记录](web-workbench-implementation-progress.md#m4-验收核对)。
 
 - **前端。** 未初始化世界允许直接进入小说空间，只填书名创建，支持改名、补简介和创建空白章节。分别呈现未关联、关联失效、只读和资料损坏。AI 不可用时展示具体缺项和入口。
 - **后端。** 改造[请求校验](../../apps/server/src/novel-action.ts)、[小说绑定和任务枚举](../../packages/workbench/src/novel/novels/index.ts)、[工作区打开](../../packages/novel-writing/src/workspace.ts)及[简介读取](../../packages/novel-writing/src/synopsis/index.ts)。把作品自身读写从交付、演绎和批次准备中分离。建章即有稳定 ID 和归属，不生成空白正式版本。AI 建书保留独立的素材、权限与模型条件。
