@@ -19,8 +19,7 @@
   overflow: auto;
 }
 .side h2,
-.row strong,
-.book {
+.row strong {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -177,10 +176,6 @@
 .bar button {
   flex-shrink: 0;
 }
-.book {
-  border-left: var(--edge);
-  padding-left: 18px;
-}
 .mode {
   font-size: 12px;
   gap: 6px;
@@ -189,6 +184,10 @@
 .row button + button svg {
   width: 15px;
   height: 15px;
+}
+.message {
+  overflow: auto;
+  max-width: 100%;
 }
 .message,
 .blank {
@@ -276,9 +275,6 @@
   .mode {
     font-size: 11px;
   }
-  .book {
-    display: none;
-  }
   .paper article {
     width: calc(100% - 42px);
     padding-top: 32px;
@@ -288,5 +284,185 @@
   }
   .status {
     padding: 0 13px;
+  }
+}
+.editor {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  flex-direction: column;
+  position: relative;
+  container-type: inline-size;
+}
+.layout:has([data-focus-mode="true"]) .side {
+  display: none;
+}
+.editor .bar {
+  gap: clamp(4px, 1.2cqw, 16px);
+  padding: 0 clamp(6px, 2cqw, 24px);
+}
+.editor .bar button {
+  padding: 6px;
+  border-radius: 7px;
+  color: #b7cce5;
+}
+.editor .bar button:hover,
+.editor .bar button[aria-expanded="true"] {
+  background: var(--wash);
+  color: var(--accent);
+}
+.editor .bar button:last-child {
+  margin-left: auto;
+}
+.sheet {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  margin: 0 auto;
+  padding-top: clamp(18px, 5vh, 65px);
+  width: min(var(--width), 90%);
+  overflow: auto;
+}
+.sheet textarea {
+  field-sizing: content;
+  resize: none;
+  background: transparent;
+  color: inherit;
+  border: none;
+  width: 100%;
+  font-family: system-ui, "Microsoft YaHei", sans-serif;
+  font-size: clamp(24px, 2.5vw, 34px);
+  font-weight: bold;
+  line-height: 1.45;
+  letter-spacing: 0.04em;
+  margin: 10px 0 24px;
+  padding: 0;
+  max-height: 20vh;
+  flex: none;
+  outline: none;
+}
+.sheet textarea:focus {
+  box-shadow: 0 1px var(--accent);
+}
+.sheet small[role="alert"],
+.warning {
+  color: #fcdca8;
+  padding-bottom: 6px;
+}
+.number {
+  white-space: nowrap;
+}
+.number small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--muted);
+  letter-spacing: 0;
+}
+.host {
+  min-height: 120px;
+  flex: 1;
+  overflow: hidden;
+}
+.preferences,
+.warning,
+.recovery {
+  background: #142238;
+  color: #dae7f6;
+  font-size: 13px;
+  padding: 12px 18px;
+  overflow: auto;
+  overflow-wrap: anywhere;
+}
+.warning {
+  color: #ffdb9e;
+  max-height: 25vh;
+}
+.preferences,
+.editor .recovery {
+  position: absolute;
+  top: 51px;
+  right: 12px;
+  z-index: 2;
+  max-height: 75%;
+  max-width: 95%;
+  border: var(--edge);
+  border-radius: 12px;
+  box-shadow: 0 12px 36px #02060c88;
+}
+.preferences label {
+  display: grid;
+  grid-template-columns: 44px 1fr 36px;
+  gap: 8px;
+  align-items: center;
+  margin: 10px 0;
+}
+.preferences input {
+  accent-color: var(--accent);
+}
+.recovery {
+  max-height: 65vh;
+  text-align: left;
+  max-width: 100%;
+  margin: 12px 0;
+}
+dialog.recovery {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  border: 1px solid #405673;
+  border-radius: 12px;
+}
+dialog.recovery::backdrop {
+  background: #02060cbb;
+}
+.recovery summary {
+  cursor: pointer;
+  padding: 6px;
+}
+.recovery pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 15px;
+}
+.takeout {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.editor .status button,
+.preferences button,
+.warning button,
+.recovery button {
+  color: #acdaff;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  padding: 4px 6px;
+}
+.editor .status {
+  white-space: normal;
+  flex-wrap: wrap;
+  gap: 2px 8px;
+  padding: 4px 12px;
+}
+@container (max-width:560px) {
+  .editor .bar button span {
+    display: none;
+  }
+  .editor .bar {
+    justify-content: space-evenly;
+    gap: 1px;
+    overflow: auto;
+  }
+  .editor .bar button {
+    font-size: 12px;
+    padding: 4px;
+  }
+  .editor .bar button:last-child {
+    margin: 0;
+  }
+  .sheet textarea {
+    margin: 6px 0 16px;
   }
 }

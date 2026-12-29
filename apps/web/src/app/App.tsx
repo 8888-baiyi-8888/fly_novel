@@ -1,3 +1,4 @@
+import { InterruptedDraft, Recovery } from "@/modules/novel/Recovery";
 import { Settings } from "@/modules/platform/Settings";
 import { Tasks, TaskReturn } from "@/modules/platform/Tasks";
 import { parseDirectory } from "@/api/chapters";
@@ -24,10 +25,32 @@ import { listWorlds } from "@/api/worlds";
 import { href, parseRoute, homes, space, type Target } from "./routes";
 import styles from "./App.module.css";
 
-function Notice({ message, back }: { message: string; back?: string }) {
+function Notice({
+  message,
+  back,
+  recover = false,
+}: {
+  message: string;
+  back?: string;
+  recover?: boolean;
+}) {
+  const route = parseRoute(useLocation().search);
   return (
     <main className={styles.panel}>
       <p role="alert">{message}</p>
+      {route?.scope &&
+        route.target.page === "writing" &&
+        route.target.item &&
+        recover && (
+          <Recovery
+            address={{
+              scope: route.scope,
+              worldId: route.world,
+              novelId: route.target.id!,
+              id: route.target.item,
+            }}
+          />
+        )}
       <TaskReturn />
       {back && (
         <>
@@ -54,6 +77,7 @@ function Destination({
   const bookTarget =
     target.page === "writing" ? { page: target.page, id: target.id } : target;
   const result = useQuery({
+    networkMode: target.page === "writing" ? "always" : "online",
     queryKey: ["target", scope, world, bookTarget],
     // 资料草稿按打开版本保存，后台读取失败不能卸载正在编辑的弹窗。
     refetchOnWindowFocus: target.page !== "novel-overview",
@@ -114,6 +138,7 @@ function Destination({
     state?.restoreWorld &&
     target.id &&
     space(target.page) === "novel" &&
+    target.page !== "writing" &&
     result.isError
   )
     return <Navigate replace to={href(world, scope, { page: "novels" })} />;
@@ -131,13 +156,14 @@ function Destination({
       />
     );
   }
-  if (result.isError) {
+  if (result.isError && !(target.page === "writing" && result.data)) {
     const message =
       result.error.name === "Error"
         ? result.error.message
         : "暂时无法核对目标，请检查连接后重试。";
     return (
       <Notice
+        recover
         message={message}
         back={
           target.id ||
@@ -161,6 +187,11 @@ function Destination({
       scope={scope}
       target={target}
       {...result.data}
+      directory={
+        result.isError && result.data.directory
+          ? { ...result.data.directory, writable: false }
+          : result.data.directory
+      }
       retry={() => void result.refetch()}
     />
   );
@@ -169,6 +200,7 @@ function Entry() {
   const { hash, search, pathname, state } = useLocation();
   const scope = useQuery({
     queryKey: ["workspace"],
+    networkMode: "always",
     queryFn: ({ signal }) => currentScope(signal),
     refetchInterval: 5000,
   });
@@ -177,10 +209,11 @@ function Entry() {
     !(
       scope.data &&
       (hash === "#settings" ||
+        parseRoute(search)?.target.page === "writing" ||
         parseRoute(search)?.target.page === "novel-overview")
     )
   )
-    return <Notice message="无法核实数据目录，请刷新后重试。" />;
+    return <Notice recover message="无法核实数据目录，请刷新后重试。" />;
   if (!scope.data) return <p role="status">正在读取工作区…</p>;
   const open =
     (hash === "#tasks" || hash === "#stopped") &&
@@ -240,6 +273,7 @@ export function App() {
   return (
     <QueryClientProvider client={client}>
       {router && <RouterProvider router={router} />}
+      <InterruptedDraft />
     </QueryClientProvider>
   );
 }

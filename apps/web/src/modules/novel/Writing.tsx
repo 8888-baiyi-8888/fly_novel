@@ -1,4 +1,11 @@
-import { useLayoutEffect, useState, useRef, useMemo } from "react";
+import {
+  lazy,
+  Suspense,
+  useLayoutEffect,
+  useState,
+  useRef,
+  useMemo,
+} from "react";
 import { Link, useNavigate } from "react-router";
 import { useQuery } from "@tanstack/react-query";
 import {
@@ -11,7 +18,7 @@ import {
   PanelLeftOpen,
   Search,
   Plus,
-  SquarePlus,
+  ExternalLink,
   Library,
   LockKeyhole,
   RefreshCw,
@@ -23,7 +30,13 @@ import type { DirectoryPosition } from "./ChapterDirectory";
 import { ChapterDialog } from "./ChapterDialog";
 import s from "./Writing.module.css";
 
+import { sessions } from "./localDrafts";
+
+import { Recovery } from "./Recovery";
+const WritingEditor = lazy(() => import("./WritingEditor"));
 interface Props {
+  windowId: string;
+  chapterId?: string;
   scope: string;
   directory: Directory;
   name: string;
@@ -38,6 +51,8 @@ interface Props {
   retry: () => void;
 }
 export function Writing({
+  windowId,
+  chapterId,
   scope,
   directory,
   name,
@@ -78,6 +93,7 @@ export function Writing({
   const draft = useQuery({
     queryKey: ["draft", scope, worldId, id, row?.id],
     enabled: !!row,
+    networkMode: "always",
     queryFn: ({ signal }) => readDraft(scope, directory, row!, signal),
   });
   const data = draft.data;
@@ -121,6 +137,20 @@ export function Writing({
       .getElementById("side-" + item)
       ?.scrollIntoView({ block: "nearest" });
   }
+  const toggle = (
+    <button
+      aria-expanded={!hidden}
+      aria-label={hidden ? "展开目录" : "收起目录"}
+      title={hidden ? "展开目录" : "收起目录"}
+      onClick={() => setHidden(!hidden)}
+    >
+      {hidden ? <PanelLeftOpen /> : <PanelLeftClose />}
+      <span>目录</span>
+    </button>
+  );
+  const address = chapterId
+    ? { scope, worldId, novelId: id, id: chapterId }
+    : undefined;
   return (
     <section className={s.layout} aria-label="写作工作台">
       {!hidden && (
@@ -219,7 +249,7 @@ export function Writing({
                   title="在新标签打开"
                   onClick={() => open(c.id, true)}
                 >
-                  <SquarePlus />
+                  <ExternalLink />
                 </button>
               </div>
             ))}
@@ -240,76 +270,86 @@ export function Writing({
         </section>
       )}
       <div className={s.center}>
-        <div className={s.bar}>
-          <button
-            aria-expanded={!hidden}
-            aria-label={hidden ? "展开目录" : "收起目录"}
-            title={hidden ? "展开目录" : "收起目录"}
-            onClick={() => setHidden(!hidden)}
-          >
-            {hidden ? <PanelLeftOpen /> : <PanelLeftClose />}目录
-          </button>
-          <span className={s.book} title={name}>
-            {name}
-          </span>
-          {row && <span>第 {row.number} 章</span>}
-          <span className={s.mode}>
-            <LockKeyhole />
-            {writable && data?.writable !== false
-              ? "只读预览 · 编辑尚未开放"
-              : "只读作品"}
-          </span>
-        </div>
-        {!row || draft.isError ? (
-          <div className={s.message} role="alert">
-            <p>
-              {!row
-                ? "未找到指定章节，请重新选择。"
-                : draft.error?.constructor === Error
-                  ? draft.error.message
-                  : "稿件读取失败，请检查连接后重试。"}
-            </p>
-            <button
-              onClick={() => {
-                retry();
-                if (row) void draft.refetch();
-              }}
-            >
-              <RefreshCw />
-              重新读取
-            </button>
-            <Link to={full}>返回章节目录</Link>
-          </div>
-        ) : !data ? (
-          <p className={s.message} role="status">
-            正在读取稿件…
-          </p>
+        {data &&
+        row &&
+        ((writable && data.writable && !pending) ||
+          sessions.has(url(data.id))) ? (
+          <Suspense fallback={<p className={s.message}>正在加载编辑器…</p>}>
+            <WritingEditor
+              key={data.id}
+              data={data}
+              path={url(data.id)}
+              disabled={
+                draft.isError || !writable || !data.writable || !!pending
+              }
+              scope={scope}
+              windowId={windowId}
+              toggle={toggle}
+            />
+          </Suspense>
         ) : (
           <>
-            <div
-              key={data.id}
-              className={s.paper}
-              tabIndex={0}
-              aria-label="正文阅读区"
-            >
-              <article>
-                <div className={s.number}>
-                  <Feather />第 {data.number} 章
+            <div className={s.bar}>
+              {toggle}
+              <span className={s.mode}>
+                <LockKeyhole />
+                只读作品
+              </span>
+            </div>
+            {!row || draft.isError ? (
+              <div className={s.message} role="alert">
+                <p>
+                  {!row
+                    ? "未找到指定章节，请重新选择。"
+                    : draft.error?.constructor === Error
+                      ? draft.error.message
+                      : "稿件读取失败，请检查连接后重试。"}
+                </p>
+                <button
+                  onClick={() => {
+                    retry();
+                    if (row) void draft.refetch();
+                  }}
+                >
+                  <RefreshCw />
+                  重新读取
+                </button>
+                <Link to={full}>返回章节目录</Link>
+                {address && <Recovery address={address} />}
+              </div>
+            ) : !data ? (
+              <p className={s.message} role="status">
+                正在读取稿件…
+              </p>
+            ) : (
+              <>
+                <div
+                  key={data.id}
+                  className={s.paper}
+                  tabIndex={0}
+                  aria-label="正文阅读区"
+                >
+                  <article>
+                    <div className={s.number}>
+                      <Feather />第 {data.number} 章
+                    </div>
+                    <h1>{data.title}</h1>
+                    {!data.body.trim() && (
+                      <div className={s.blank}>
+                        <BookOpen />
+                        <p>本章暂无正文</p>
+                      </div>
+                    )}
+                    <pre>{data.body}</pre>
+                    {address && <Recovery address={address} />}
+                  </article>
                 </div>
-                <h1>{data.title}</h1>
-                {!data.body.trim() && (
-                  <div className={s.blank}>
-                    <BookOpen />
-                    <p>本章暂无正文</p>
-                  </div>
-                )}
-                <pre>{data.body}</pre>
-              </article>
-            </div>
-            <div className={s.status}>
-              <span>{data.body.trim() ? "Markdown 原文" : "空白草稿"}</span>
-              <span>草稿修订 {data.revision}</span>
-            </div>
+                <div className={s.status}>
+                  <span>{data.body.trim() ? "Markdown 原文" : "空白草稿"}</span>
+                  <span>草稿修订 {data.revision}</span>
+                </div>
+              </>
+            )}
           </>
         )}
       </div>

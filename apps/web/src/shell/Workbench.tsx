@@ -3,6 +3,12 @@ import { TaskLink, TaskReturn } from "@/modules/platform/Tasks";
 import type { Directory } from "@/api/chapters";
 import type { Index, Profile } from "@/api/spaces";
 import { novelLabels } from "@/modules/novel/labels";
+import {
+  addressKey,
+  marked,
+  sessions,
+  restoreMarks,
+} from "@/modules/novel/localDrafts";
 import { Writing } from "@/modules/novel/Writing";
 import { NovelSpace } from "@/modules/novel/NovelSpace";
 import { SpaceEntry } from "@/modules/platform/Spaces";
@@ -105,6 +111,13 @@ export function Workbench({
   const row = writing
     ? directory?.chapters?.find((c) => c.id === target.item)
     : undefined;
+  const marks = useStore(marked);
+  useLayoutEffect(() => {
+    if (area === "novel")
+      void restoreMarks(scope, world).catch(() => {
+        /* 当前章打开时单独报告存储异常 */
+      });
+  }, [area, scope, world]);
   const tabs = useStore(state.store, (x) => x.tabs);
   const view = useRef<HTMLElement>(null);
   const activeTab = useRef<HTMLAnchorElement>(null);
@@ -127,6 +140,12 @@ export function Workbench({
         : undefined,
       replaceWriting,
     );
+    if (
+      replaceWriting &&
+      !state.store.getState().tabs.includes(replaceWriting) &&
+      !sessions.get(replaceWriting)?.dirty
+    )
+      sessions.delete(replaceWriting);
     const el = view.current!;
     const pos = state.store.getState().positions[path];
     if (pos) {
@@ -207,9 +226,9 @@ export function Workbench({
       </div>
       <header className={index && options.length ? s.pickerHeader : undefined}>
         <div className={s.brand}>
-          <a href="/" aria-label="返回星图">
+          <Link to="/" aria-label="返回星图">
             <Orbit /> <b>Fly Novel</b>
-          </a>
+          </Link>
           <label>
             <Thumbnail id={world} look={current.appearance} />
             <span>{current.name}</span>
@@ -286,10 +305,10 @@ export function Workbench({
           })}
         </nav>
         <div className={s.tools}>
-          <a href="/">
+          <Link to="/">
             <Orbit />
             星图
-          </a>
+          </Link>
           <TaskLink scope={scope} />
           <SettingsLink />
         </div>
@@ -454,13 +473,33 @@ export function Workbench({
                   <PanelsTopLeft />
                 )}
                 <span title={label} className={s.truncate}>
+                  {entry.target.page === "writing" &&
+                    marks.has(
+                      addressKey({
+                        scope,
+                        worldId: world,
+                        novelId: entry.target.id!,
+                        id: entry.target.item!,
+                      }),
+                    ) && (
+                      <strong
+                        title="本地修改尚未同步"
+                        aria-label="本地修改尚未同步"
+                      >
+                        ●{" "}
+                      </strong>
+                    )}
                   {label}
                 </span>
               </Link>
               {tab !== state.base && (
                 <button
                   aria-label={"关闭" + label}
-                  onClick={() => {
+                  onClick={async () => {
+                    const draft = sessions.get(tab);
+                    if (draft?.dirty && !(await draft.flush())) return;
+                    if (state.store.getState().active !== path) return;
+                    sessions.delete(tab);
                     const next = state.close(tab);
                     if (tab === path) nav(next);
                   }}
@@ -483,6 +522,8 @@ export function Workbench({
           )}
           {writing && directory && index?.items ? (
             <Writing
+              windowId={windowId}
+              chapterId={target.item}
               scope={scope}
               directory={directory}
               name={lookup.get(directory.id)!}

@@ -486,3 +486,14 @@
     left: 0;
   }
 }
+.shell.writing:has([data-focus-mode="true"]) > :is(header, aside, nav, footer) {
+  display: none;
+}
+.shell.writing:has([data-focus-mode="true"]) main {
+  grid-column: 1/-1;
+  grid-row: 1/-1;
+}
+.tabs strong {
+  color: #e9bb79;
+  font-size: 10px;
+}
