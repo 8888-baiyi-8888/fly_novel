@@ -1,4 +1,5 @@
 import { afterEach, expect, test, vi } from "vitest";
+import { readDraft } from "../chapters";
 import { createManualNovel, readIndex } from "../spaces";
 afterEach(() => vi.unstubAllGlobals());
 const scope = "root";
@@ -86,4 +87,38 @@ test("建书回执须匹配作品、世界和数据根，返回后再次核对�
       .mockResolvedValueOnce(Response.json({ scope: other })),
   );
   await expect(submit()).rejects.toThrow("原目录核对作品");
+});
+
+test("稿件按根、世界、作品、章节和真实章号核对，正文逐字保留", async () => {
+  const row = { id: story.id, title: "潮声", number: 1 };
+  const directory = {
+    worldId: "w",
+    id: story.deliveryId,
+    writable: true,
+    pending: false,
+    chapters: [row],
+  };
+  const draft = {
+    ...row,
+    novelId: directory.id,
+    worldId: "w",
+    revision: 0,
+    writable: true,
+    body: "  \r\n---\n\n　正文  ",
+  };
+  const get = () => readDraft(scope, directory, row, signal);
+  respond(draft);
+  expect(await get()).toEqual(draft);
+  for (const change of [
+    { worldId: "other" },
+    { novelId: row.id },
+    { id: directory.id },
+    { number: 2 },
+    { revision: -1 },
+  ]) {
+    respond({ ...draft, ...change });
+    await expect(get()).rejects.toThrow("不匹配");
+  }
+  respond(draft, "other");
+  await expect(get()).rejects.toThrow("数据目录");
 });

@@ -78,7 +78,7 @@ export function parseRoute(search: string) {
       "batch",
       "evaluation",
     ].includes(page) !== !!id ||
-    (page === "novel"
+    (page === "novel" || page === "writing"
       ? !!item && !z.uuid().safeParse(item).success
       : ["batch", "evaluation"].includes(page) !== !!item)
   )

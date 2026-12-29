@@ -63,9 +63,10 @@ export async function verify(
       fail();
   } else {
     const path = "novels/" + value;
-    const data = await get(page === "novel" ? path + "/chapters" : path);
+    const directory = page === "novel" || page === "writing";
+    const data = await get(directory ? path + "/chapters" : path);
     if (!owned.safeParse(data).success) fail();
-    if (page === "novel-overview" || page === "novel") return data;
+    if (page === "novel-overview" || directory) return data;
     if (item) {
       const idSchema = z.object({ id: z.literal(item) });
       const detail =
