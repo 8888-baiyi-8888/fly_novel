@@ -3,12 +3,20 @@ import { TaskLink, TaskReturn } from "@/modules/platform/Tasks";
 import type { Directory } from "@/api/chapters";
 import type { Index, Profile } from "@/api/spaces";
 import { novelLabels } from "@/modules/novel/labels";
+import { Writing } from "@/modules/novel/Writing";
 import { NovelSpace } from "@/modules/novel/NovelSpace";
 import { SpaceEntry } from "@/modules/platform/Spaces";
 import { useLayoutEffect, useMemo, useRef, type CSSProperties } from "react";
-import { Link, useNavigate } from "react-router";
+import {
+  Link,
+  Navigate,
+  useLocation,
+  useNavigationType,
+  useNavigate,
+} from "react-router";
 import { useStore } from "zustand";
 import {
+  Feather,
   Orbit,
   Globe,
   Clapperboard,
@@ -83,11 +91,31 @@ export function Workbench({
     () => workspace(scope, world, windowId, area),
     [scope, world, windowId, area],
   );
+  const writing = target.page === "writing";
+  const { state: navigation } = useLocation();
+  const replaceWriting =
+    useNavigationType() === "PUSH" && writing
+      ? navigation?.replaceWriting
+      : undefined;
+  const bookPath = href(world, scope, { page: "writing", id: target.id });
+  const directoryPath = href(world, scope, { page: "novel", id: target.id });
+  const positions = state.store.getState().positions;
+  const sidebar = positions[bookPath];
+  const selected = positions[directoryPath]?.directory?.selected;
+  const row = writing
+    ? directory?.chapters?.find((c) => c.id === target.item)
+    : undefined;
   const tabs = useStore(state.store, (x) => x.tabs);
   const view = useRef<HTMLElement>(null);
   const activeTab = useRef<HTMLAnchorElement>(null);
   const url = (page: Page) => href(world, scope, { page });
   useLayoutEffect(() => {
+    if (writing && !target.item) return;
+    if (row)
+      state.remember(path, {
+        scroll: 0,
+        chapterLabel: "第 " + row.number + " 章 · " + row.title,
+      });
     state.open(
       path,
       index?.items
@@ -97,6 +125,7 @@ export function Workbench({
               .map((row) => row.id),
           )
         : undefined,
+      replaceWriting,
     );
     const el = view.current!;
     const pos = state.store.getState().positions[path];
@@ -125,7 +154,7 @@ export function Workbench({
       el.removeEventListener("focusin", track);
       window.removeEventListener("pagehide", save);
     };
-  }, [state, path, index?.items]);
+  }, [state, path, index?.items, replaceWriting, row, writing, target.item]);
   useLayoutEffect(() => {
     activeTab.current?.scrollIntoView({ block: "nearest", inline: "nearest" });
   }, [tabs, path, index?.items]);
@@ -154,10 +183,22 @@ export function Workbench({
   }, [index]);
   const options = index?.items?.filter((x) => x.status !== "unavailable") ?? [];
   const label = index?.kind === "story" ? "演绎" : "作品";
+  if (writing && !target.item) {
+    const item =
+      directory?.chapters?.find((c) => c.id === sidebar?.recentChapter)?.id ??
+      directory?.chapters?.find((c) => c.id === selected)?.id ??
+      directory?.chapters?.[0]?.id;
+    return (
+      <Navigate
+        replace
+        to={item ? href(world, scope, { ...target, item }) : directoryPath}
+      />
+    );
+  }
   const tone = planetColor(world, current.appearance);
   return (
     <div
-      className={s.shell}
+      className={writing ? s.shell + " " + s.writing : s.shell}
       data-workbench-id={windowId}
       style={{ "--tone": tone } as CSSProperties}
     >
@@ -253,112 +294,153 @@ export function Workbench({
           <SettingsLink />
         </div>
       </header>
-      <aside aria-label={section[1] + "空间侧栏"}>
-        {menu[area].map(([page, Icon]) =>
-          page === "initialization" && !current.managed ? null : (
+      {writing ? (
+        <aside aria-label="小说空间侧栏" className={s.rail}>
+          {(
+            [
+              ["novels", BookOpen],
+              ["novel-overview", LayoutGrid],
+              ["novel", Library],
+              ["writing", Feather],
+            ] as const
+          ).map(([page, Icon]) => (
             <Link
               key={page}
-              to={url(page)}
-              aria-current={target.page === page ? "page" : undefined}
+              aria-label={pages[page]}
+              aria-current={page === "writing" ? "page" : undefined}
+              to={
+                page === "writing"
+                  ? path
+                  : href(world, scope, {
+                      page,
+                      id: page === "novels" ? undefined : target.id,
+                    })
+              }
             >
               <Icon />
-              {pages[page]}
+              <span>{pages[page]}</span>
             </Link>
-          ),
-        )}
-        {index?.kind === "novel" &&
-        target.id &&
-        (target.page === "novel" || target.page === "novel-overview") ? (
-          <>
-            <small className={s.group}>当前作品</small>
-            <Link
-              title={lookup.get(target.id)}
-              to={href(world, scope, { page: "novel", id: target.id })}
-              className={s.selectedBook}
-            >
-              <BookOpen />
-              <span className={s.truncate}>
-                {lookup.get(target.id) ?? "当前作品"}
-              </span>
-            </Link>
-            {(["novel-overview", "novel"] as const).map((page) => (
+          ))}
+        </aside>
+      ) : (
+        <aside aria-label={section[1] + "空间侧栏"}>
+          {menu[area].map(([page, Icon]) =>
+            page === "initialization" && !current.managed ? null : (
               <Link
                 key={page}
-                to={href(world, scope, { page, id: target.id })}
+                to={url(page)}
                 aria-current={target.page === page ? "page" : undefined}
               >
-                {page === "novel" ? <Library /> : <LayoutGrid />}
+                <Icon />
                 {pages[page]}
               </Link>
-            ))}
-          </>
-        ) : (
-          index && (
+            ),
+          )}
+          {index?.kind === "novel" &&
+          target.id &&
+          (target.page === "novel" || target.page === "novel-overview") ? (
             <>
-              <small className={s.group}>
-                {index.kind === "story" ? "演绎实例" : "小说作品"}
-              </small>
-              {options.slice(0, 3).map((row) => (
+              <small className={s.group}>当前作品</small>
+              <Link
+                title={lookup.get(target.id)}
+                to={href(world, scope, { page: "novel", id: target.id })}
+                className={s.selectedBook}
+              >
+                <BookOpen />
+                <span className={s.truncate}>
+                  {lookup.get(target.id) ?? "当前作品"}
+                </span>
+              </Link>
+              {(["novel-overview", "novel"] as const).map((page) => (
                 <Link
-                  key={row.id}
-                  to={href(world, scope, { page: index.kind, id: row.id })}
-                  aria-current={
-                    target.page === index.kind && target.id === row.id
-                      ? "page"
-                      : undefined
-                  }
-                  title={lookup.get(row.id)}
+                  key={page}
+                  to={href(world, scope, { page, id: target.id })}
+                  aria-current={target.page === page ? "page" : undefined}
                 >
-                  <SectionIcon />
-                  <span className={s.truncate}>{lookup.get(row.id)}</span>
+                  {page === "novel" ? <Library /> : <LayoutGrid />}
+                  {pages[page]}
                 </Link>
               ))}
-              {!options.length && (
-                <span className={s.hint}>
-                  {!index.items
-                    ? "读取失败"
-                    : index.items.length
-                      ? "暂无可读" + label
-                      : "暂无" + label}
-                </span>
-              )}
-              <Link
-                state={{ resumeNovel: true }}
-                to={url(index.kind === "story" ? "novels" : "stories")}
-              >
-                {index.kind === "story" ? <BookOpen /> : <Clapperboard />}
-                {index.kind === "story" ? "小说空间" : "演绎空间"}
-              </Link>
             </>
-          )
-        )}
-        {target.id &&
-          target.page !== "novel-overview" &&
-          target.page !== "novel" &&
-          (!index ||
-            target.page !== index.kind ||
-            !options.slice(0, 3).some((row) => row.id === target.id)) && (
-            <Link aria-current="page" to={path}>
-              <PanelLeft />
-              {pages[target.page]}
-            </Link>
+          ) : (
+            index && (
+              <>
+                <small className={s.group}>
+                  {index.kind === "story" ? "演绎实例" : "小说作品"}
+                </small>
+                {options.slice(0, 3).map((row) => (
+                  <Link
+                    key={row.id}
+                    to={href(world, scope, { page: index.kind, id: row.id })}
+                    aria-current={
+                      target.page === index.kind && target.id === row.id
+                        ? "page"
+                        : undefined
+                    }
+                    title={lookup.get(row.id)}
+                  >
+                    <SectionIcon />
+                    <span className={s.truncate}>{lookup.get(row.id)}</span>
+                  </Link>
+                ))}
+                {!options.length && (
+                  <span className={s.hint}>
+                    {!index.items
+                      ? "读取失败"
+                      : index.items.length
+                        ? "暂无可读" + label
+                        : "暂无" + label}
+                  </span>
+                )}
+                <Link
+                  state={{ resumeNovel: true }}
+                  to={url(index.kind === "story" ? "novels" : "stories")}
+                >
+                  {index.kind === "story" ? <BookOpen /> : <Clapperboard />}
+                  {index.kind === "story" ? "小说空间" : "演绎空间"}
+                </Link>
+              </>
+            )
           )}
-      </aside>
+          {target.id &&
+            target.page !== "novel-overview" &&
+            target.page !== "novel" &&
+            (!index ||
+              target.page !== index.kind ||
+              !options.slice(0, 3).some((row) => row.id === target.id)) && (
+              <Link aria-current="page" to={path}>
+                <PanelLeft />
+                {pages[target.page]}
+              </Link>
+            )}
+        </aside>
+      )}
       <nav className={s.tabs} aria-label="工作台标签">
         {tabs.map((tab) => {
           const entry = parseRoute(new URL(tab, location.origin).search)!;
+          const chapter =
+            entry.target.page === "writing" && entry.target.id === directory?.id
+              ? directory?.chapters?.find((c) => c.id === entry.target.item)
+              : undefined;
+          const chapterName = chapter
+            ? "第 " + chapter.number + " 章 · " + chapter.title
+            : positions[tab]?.chapterLabel;
           const label =
-            (entry.target.id &&
-            entry.target.page === "novel-overview" &&
-            lookup.has(entry.target.id)
-              ? "总览 · " + lookup.get(entry.target.id)
-              : entry.target.id && entry.target.page === index?.kind
-                ? lookup.get(entry.target.id)
-                : undefined) ??
-            pages[entry.target.page] +
-              (entry.target.id
-                ? " · " + (entry.target.item ?? entry.target.id).slice(0, 8)
-                : "");
+            entry.target.page === "writing" && chapterName
+              ? chapterName +
+                " · " +
+                (lookup.get(entry.target.id!) ?? entry.target.id)
+              : ((entry.target.id &&
+                entry.target.page === "novel-overview" &&
+                lookup.has(entry.target.id)
+                  ? "总览 · " + lookup.get(entry.target.id)
+                  : entry.target.id && entry.target.page === index?.kind
+                    ? lookup.get(entry.target.id)
+                    : undefined) ??
+                pages[entry.target.page] +
+                  (entry.target.id
+                    ? " · " + (entry.target.item ?? entry.target.id).slice(0, 8)
+                    : ""));
           return (
             <div key={tab} className={tab === path ? s.active : ""}>
               <Link
@@ -366,7 +448,11 @@ export function Workbench({
                 to={tab}
                 aria-current={tab === path ? "page" : undefined}
               >
-                <PanelsTopLeft />
+                {entry.target.page === "writing" ? (
+                  <Feather />
+                ) : (
+                  <PanelsTopLeft />
+                )}
                 <span title={label} className={s.truncate}>
                   {label}
                 </span>
@@ -388,23 +474,44 @@ export function Workbench({
       </nav>
       <main ref={view}>
         <div className={s.body}>
-          {target.page === "novels" ? (
+          {writing || target.page === "novels" ? (
             <TaskReturn />
           ) : (
             <div className={s.crumb}>
               {section[1]}空间　 /　 {pages[target.page]} <TaskReturn />
             </div>
           )}
-          {index?.kind === "novel" ? (
+          {writing && directory && index?.items ? (
+            <Writing
+              scope={scope}
+              directory={directory}
+              name={lookup.get(directory.id)!}
+              row={row}
+              position={sidebar?.directory}
+              collapsed={sidebar?.collapsed}
+              remember={(value) =>
+                state.remember(bookPath, { scroll: 0, ...value })
+              }
+              retry={retry}
+            />
+          ) : index?.kind === "novel" ? (
             <NovelSpace
               directory={directory}
               position={state.store.getState().positions[path]?.directory}
-              remember={(directory) =>
-                state.remember(path, {
-                  scroll: state.store.getState().positions[path]?.scroll ?? 0,
-                  directory,
-                })
-              }
+              remember={(directory) => {
+                const old = state.store.getState().positions[path];
+                if (
+                  directory.selected &&
+                  directory.selected !== old?.directory?.selected
+                )
+                  state.remember(bookPath, {
+                    scroll: 0,
+                    recentChapter: directory.selected,
+                  });
+                state.remember(path, { scroll: old?.scroll ?? 0, directory });
+              }}
+              recent={sidebar?.recentChapter}
+              selected={selected}
               profile={profile}
               items={index.items}
               labels={lookup}

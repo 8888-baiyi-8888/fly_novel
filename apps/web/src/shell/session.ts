@@ -57,6 +57,9 @@ const position = z.object({
       offset: z.number().nonnegative(),
     })
     .optional(),
+  chapterLabel: z.string().optional(),
+  recentChapter: z.uuid().optional(),
+  collapsed: z.boolean().optional(),
   scroll: z.number().nonnegative(),
   focus: z.string().optional(),
 });
@@ -113,13 +116,30 @@ export function workspace(
   }
   const store = createStore(() => restore());
   store.subscribe((value) => save(key, JSON.stringify(value)));
-  function open(path: string, available?: ReadonlySet<string>) {
+  function open(
+    path: string,
+    available?: ReadonlySet<string>,
+    replaceWriting?: string,
+  ) {
     save(lastKey(scope, world, windowId), area);
     const tabs = store.getState().tabs.filter((tab) => {
       if (!available) return true;
       const id = new URL(tab, location.origin).searchParams.get("id");
       return !id || available.has(id);
     });
+    if (
+      replaceWriting &&
+      replaceWriting === store.getState().active &&
+      !tabs.includes(path)
+    ) {
+      const slot = tabs.indexOf(replaceWriting);
+      if (
+        slot >= 0 &&
+        parseRoute(new URL(replaceWriting, location.origin).search)?.target
+          .page === "writing"
+      )
+        tabs[slot] = path;
+    }
     store.setState({
       active: path,
       tabs: tabs.includes(path) ? tabs : [...tabs, path],

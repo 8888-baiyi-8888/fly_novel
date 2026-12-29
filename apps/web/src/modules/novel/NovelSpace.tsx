@@ -77,6 +77,8 @@ export function NovelSpace({
   directory,
   position,
   remember,
+  recent,
+  selected: selectedChapter,
   profile,
   items,
   labels,
@@ -88,6 +90,8 @@ export function NovelSpace({
   directory: Directory | null;
   position?: DirectoryPosition;
   remember: (value: DirectoryPosition) => void;
+  recent?: string;
+  selected?: string;
   profile: Profile | null;
   items: Novel[] | null;
   labels: ReadonlyMap<string, string>;
@@ -100,6 +104,8 @@ export function NovelSpace({
   if (profile && items)
     return (
       <NovelOverview
+        recent={recent}
+        selected={selectedChapter}
         profile={profile}
         books={items}
         world={world}

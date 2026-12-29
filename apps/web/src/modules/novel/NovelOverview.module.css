@@ -85,6 +85,16 @@
   padding: 0;
   gap: 4px;
 }
+.status .directory:has(+ .directory) {
+  padding: 8px 12px;
+  margin-bottom: 12px;
+  border-radius: 8px;
+  background: var(--wash);
+  gap: 8px;
+}
+.status .directory:has(+ .directory) svg:last-child {
+  margin-left: auto;
+}
 .directory span {
   margin-left: auto;
 }

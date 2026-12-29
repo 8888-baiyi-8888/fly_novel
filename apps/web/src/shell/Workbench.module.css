@@ -435,3 +435,54 @@
     max-width: 44%;
   }
 }
+.writing .body {
+  max-width: none;
+  padding: 0;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+.writing main {
+  overflow: hidden;
+}
+.shell .rail {
+  overflow: visible;
+  z-index: 3;
+  padding: 16px 6px;
+  gap: 10px;
+  align-items: center;
+}
+.shell .rail a {
+  padding: 11px;
+  position: relative;
+}
+.rail a span {
+  position: absolute;
+  left: 100%;
+  top: 4px;
+  white-space: nowrap;
+  color: #e3edff;
+  background: #182941;
+  box-shadow: 0 6px 24px #0006;
+  padding: 6px 12px;
+  border-radius: 7px;
+  display: none;
+  pointer-events: none;
+}
+.rail a:is(:hover, :focus-visible) span {
+  display: block;
+}
+@media (min-width: 741px) {
+  .shell.writing {
+    grid-template-columns: 54px minmax(0, 1fr);
+  }
+}
+@media (max-width: 740px) {
+  .shell .rail {
+    padding: 0 8px;
+  }
+  .rail a span {
+    top: 100%;
+    left: 0;
+  }
+}

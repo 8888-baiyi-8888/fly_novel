@@ -5,7 +5,7 @@ import {
   useLayoutEffect,
   type KeyboardEvent,
 } from "react";
-import { Link, useSearchParams } from "react-router";
+import { Link, useNavigate, useSearchParams } from "react-router";
 import {
   ArrowDownNarrowWide,
   ArrowUpNarrowWide,
@@ -46,6 +46,7 @@ export function ChapterDirectory({
   position?: DirectoryPosition;
   remember: (value: DirectoryPosition) => void;
 }) {
+  const nav = useNavigate();
   const [params, setParams] = useSearchParams();
   const requested = params.get("item");
   const initial = chapters.find(
@@ -103,6 +104,21 @@ export function ChapterDirectory({
     query.set("item", id);
     setParams(query, { replace: true, preventScrollReset: true });
   }
+  function open(id: string) {
+    remember({
+      search,
+      reverse,
+      selected: id,
+      offset: list.current?.scrollTop ?? offset.current,
+    });
+    nav(
+      href(directory.worldId, scope, {
+        page: "writing",
+        id: directory.id,
+        item: id,
+      }),
+    );
+  }
   function locate(number: string) {
     const chapter = chapterAt(chapters, number);
     if (!chapter) {
@@ -133,7 +149,8 @@ export function ChapterDirectory({
                 : undefined;
     if (index === undefined || !rows[index]) return;
     event.preventDefault();
-    select(rows[index].id);
+    if (event.key === "Enter") open(rows[index].id);
+    else select(rows[index].id);
   }
   const create = (
     <button
@@ -284,7 +301,15 @@ export function ChapterDirectory({
                   onClick={() => select(row.id)}
                 >
                   <span>第 {row.number} 章</span>
-                  <strong>{row.title}</strong>
+                  <strong
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      open(row.id);
+                    }}
+                    title={"打开 " + row.title}
+                  >
+                    {row.title}
+                  </strong>
                 </div>
               ))}
             </div>
@@ -298,9 +323,10 @@ export function ChapterDirectory({
           name={name}
           next={count + 1}
           close={() => setCreating(false)}
-          created={(id) => {
+          created={(id, write) => {
             setCreating(false);
-            select(id, true);
+            if (write) open(id);
+            else select(id, true);
           }}
         />
       )}

@@ -123,6 +123,7 @@
   color: #ffb4ab;
 }
 .actions {
+  flex-wrap: wrap;
   justify-content: flex-end;
   margin-top: 30px;
 }
@@ -146,5 +147,13 @@
 @keyframes spin {
   to {
     transform: rotate(360deg);
+  }
+}
+@media (max-width: 430px) {
+  .dialog .actions button {
+    padding-inline: 8px;
+  }
+  .actions {
+    gap: 5px;
   }
 }

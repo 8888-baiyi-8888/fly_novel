@@ -18,7 +18,7 @@ export function ChapterDialog({
   name: string;
   next: number;
   close: () => void;
-  created: (id: string) => void;
+  created: (id: string, write: boolean) => void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const input = useRef<HTMLInputElement>(null);
@@ -42,6 +42,9 @@ export function ChapterDialog({
   async function submit(event: FormEvent) {
     event.preventDefault();
     if (problem || request.current) return;
+    const submitter = (event.nativeEvent as SubmitEvent).submitter;
+    const write =
+      submitter instanceof HTMLButtonElement && submitter.value === "write";
     const controller = new AbortController();
     request.current = controller;
     setBusy(true);
@@ -57,7 +60,7 @@ export function ChapterDialog({
       await client.invalidateQueries({
         queryKey: ["target", scope, directory.worldId],
       });
-      if (!controller.signal.aborted) created(receipt.id);
+      if (!controller.signal.aborted) created(receipt.id, write);
     } catch (reason) {
       if (controller.signal.aborted) return;
       request.current = null;
@@ -124,7 +127,11 @@ export function ChapterDialog({
           <button type="button" disabled={busy} onClick={close}>
             取消
           </button>
+          <button type="submit" disabled={busy || !!problem}>
+            仅创建
+          </button>
           <button
+            value="write"
             type="submit"
             className={s.primary}
             disabled={busy || !!problem}
@@ -135,7 +142,7 @@ export function ChapterDialog({
                 创建中…
               </>
             ) : (
-              "创建章节"
+              "创建并写作"
             )}
           </button>
         </div>

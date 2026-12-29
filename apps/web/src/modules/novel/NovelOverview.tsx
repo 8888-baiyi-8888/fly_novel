@@ -32,11 +32,15 @@ const reasons = {
 };
 
 export function NovelOverview({
+  recent,
+  selected,
   profile,
   books,
   scope,
   world,
 }: {
+  recent?: string;
+  selected?: string;
   profile: Profile;
   books: Novel[];
   scope: string;
@@ -46,6 +50,10 @@ export function NovelOverview({
   const [draft, setDraft] = useState<SaveNovelProfileInput & { id: string }>();
   if (novel.status !== "existing" || !version)
     return <p role="status">作品尚未创建完成，暂时无法查看资料。</p>;
+  const chapter =
+    novel.chapters.find((c) => c.id === recent) ??
+    novel.chapters.find((c) => c.id === selected) ??
+    novel.chapters[0];
   const edit = () =>
     setDraft({ id, title: novel.title, synopsis: novel.synopsis, version });
   return (
@@ -122,6 +130,22 @@ export function NovelOverview({
             <BookOpen />
             创作概况
           </h2>
+          {chapter || profile.writable ? (
+            <Link
+              className={s.directory}
+              to={href(
+                world.id,
+                scope,
+                chapter
+                  ? { page: "writing", id, item: chapter.id }
+                  : { page: "novel", id },
+              )}
+            >
+              <PencilLine />
+              {chapter ? "继续写作" : "创建第一章"}
+              <ChevronRight />
+            </Link>
+          ) : null}
           <Link
             className={s.directory}
             to={href(world.id, scope, { page: "novel", id })}

@@ -194,6 +194,11 @@ async function switchRoots(request,temp,page) {
     const read=async()=> (await (await request.get(chapters)).json()).chapters
     if (page) {
       await seed(otherScope,'乙根作品')
+      const writing = first.base+'workbench?world='+worldId+'&page=writing&id='+novelId+'&item='+chapterId
+      await page.goto(writing+'&scope='+scope)
+      await expect(page.getByRole('alert')).toContainText('数据目录已切换')
+      await page.goto(writing+'&scope='+otherScope)
+      await expect(page.locator('main h1')).toHaveText('乙根作品')
       expect((await write(scope,'甲根作品')).status()).toBe(409)
       expect(await read()).toEqual([{id:chapterId,title:'乙根作品',number:1}])
     }
@@ -204,6 +209,12 @@ async function switchRoots(request,temp,page) {
     })
     expect(back.status()).toBe(200)
     expect((await (await request.get(first.base+'api/workspace')).json()).scope).toBe(scope)
+    if(page){
+      await expect(page.getByRole('alert')).toContainText('数据目录已切换',{timeout:12000})
+      await expect(page.locator('main h1')).toHaveCount(0)
+      await page.goto(first.base+'workbench?world='+worldId+'&page=writing&id='+novelId+'&item='+chapterId+'&scope='+scope)
+      await expect(page.locator('main h1')).toHaveText('甲根作品')
+    }
     if (!page) return
     expect((await write(otherScope,'乙根作品')).status()).toBe(409)
     expect(await read()).toEqual([{id:chapterId,title:'甲根作品',number:1}])
@@ -356,7 +367,7 @@ test.describe('首屏视觉基准', () => {
         await page.reload()
         await expect(main.getByRole('option')).toHaveCount(rows.length)
         await shot('chapter-directory-'+size)
-        await main.getByRole('option').nth(2).click()
+        await main.getByRole('option').nth(2).locator('span').click()
         await page.mouse.move(0,0)
         await expect(main.getByRole('option',{selected:true})).toContainText('逆流的船')
         await shot('chapter-selected-'+size)
@@ -1517,7 +1528,7 @@ test('未初始化世界从建书到空章，重试丢失响应只写一次，�
     const first=main.getByRole('button',{name:'新建第一章'})
     await first.click()
     const field=page.getByRole('dialog').getByLabel('章节标题')
-    const submit=page.getByRole('button',{name:'创建章节'})
+    const submit=page.getByRole('button',{name:'仅创建'})
     await expect(field).toBeFocused()
     await expect(submit).toBeDisabled()
     await field.press('Escape')
@@ -1640,7 +1651,7 @@ test('千章目录一次查询，检索保留章号、首末定位、键盘与�
     expect(await main.evaluate(el=>el.scrollWidth===el.clientWidth)).toBe(true)
     await main.getByRole('button',{name:'新建章节'}).click()
     await page.getByRole('dialog').getByLabel('章节标题').fill('星路尽头')
-    await time('追加',async()=>{await page.getByRole('button',{name:'创建章节'}).click();await expect(main.locator('[aria-selected=true]')).toContainText('第 1001 章',{timeout:20000})})
+    await time('追加',async()=>{await page.getByRole('button',{name:'仅创建'}).click();await expect(main.locator('[aria-selected=true]')).toContainText('第 1001 章',{timeout:20000})})
     await expect(selected).toBeInViewport()
     console.log('千章 Chrome 端到端耗时 ms',timings)
   })
@@ -1688,7 +1699,7 @@ test('空白世界的手动创作全链路，同源重启后恢复资料、章�
     for(const chapter of ['归来','渡口','归来']){
       await main.getByRole('button',{name:ids.length?'新建章节':'新建第一章'}).click()
       await dialog.getByLabel('章节标题').fill(chapter)
-      await dialog.getByRole('button',{name:'创建章节'}).click()
+      await dialog.getByRole('button',{name:'仅创建'}).click()
       await expect(selected).toHaveText('第 '+(ids.length+1)+' 章'+chapter)
       await expect(page).toHaveURL(/&item=[\da-f-]+$/)
       ids.push(new URL(page.url()).searchParams.get('item'))
@@ -1735,4 +1746,166 @@ test('空白世界的手动创作全链路，同源重启后恢复资料、章�
     expect(await json('contents.json')).toEqual(contents)
     expect(await get('tasks')).toMatchObject({tasks:[],issues:[]})
   })
+})
+
+test('写作工作台读取原文、切章、标签去重与关闭、建章和返回目录',async({page,request})=>{
+ test.setTimeout(90000)
+ await withService('new',async(base,root)=>{
+  const world=(await (await request.post(base+'api/worlds',{data:{name:'远海'}})).json()).id
+  const id=crypto.randomUUID()
+  const chapters=await directoryFixture(root,world,id,'潮汐',1000)
+  const {scope}=await (await request.get(base+'api/workspace')).json()
+  const path=base+'api/worlds/'+world+'/novels/'+id+'/drafts/'
+  const body='  \r\n潮声。\n\n---\r\n\r\n　　**夜**  \n'
+  for(const [index,text] of [[0,body],[1,'另一章']]){
+   const data={worldId:world,novelId:id,id:chapters[index].id,requestId:crypto.randomUUID(),title:'同名',body:text,baseRevision:0}
+   expect((await request.post(path+data.id,{headers:{'X-Fly-Workspace':scope},data})).status()).toBe(200)
+  }
+  const url=base+'workbench?world='+world+'&page=novel&id='+id
+  const requests=[]
+  page.on('request',r=>{if(r.url().startsWith(path))requests.push(r.method())})
+  await page.goto(url)
+  const main=page.locator('main'),tabs=page.getByRole('navigation',{name:'工作台标签'})
+  const search=main.getByLabel('搜索章节标题')
+  await search.fill('同名')
+  await main.getByRole('button',{name:/正序/}).click()
+  await main.getByRole('option').last().locator('strong').click()
+  const pre=main.locator('pre')
+  await expect(pre).toBeVisible()
+  expect(await pre.textContent()).toBe(body)
+  expect(requests).toEqual(['GET'])
+  const side=main.getByRole('region',{name:'轻量章节目录'})
+  const open=n=>side.getByRole('button',{name:new RegExp('^第 '+n+' 章')}).click()
+  const extra=n=>side.getByRole('button',{name:'在新标签打开第 '+n+' 章',exact:true}).click()
+  const writing=tabs.locator('a[href*="page=writing"]')
+  await expect(side.locator('[data-current]')).toHaveCount(1000)
+  await search.fill('同名')
+  await side.getByRole('button',{name:/正序/}).click()
+  await extra(2)
+  await expect(pre).toHaveText('另一章')
+  await extra(1)
+  await expect(writing).toHaveCount(2)
+  await expect(search).toHaveValue('同名')
+  await expect(side.getByRole('button',{name:/倒序/})).toBeVisible()
+  await writing.filter({hasText:'第 2 章'}).click()
+  await expect(pre).toHaveText('另一章')
+  await expect(side.locator('[aria-current=page]')).toContainText('第 2 章')
+  await tabs.getByRole('button',{name:/关闭第 2 章/}).click()
+  await expect.poll(()=>pre.textContent()).toBe(body)
+  await expect(writing).toHaveCount(1)
+  await main.getByRole('button',{name:'收起目录'}).click()
+  await expect(side).toBeHidden()
+  await main.getByRole('button',{name:'展开目录'}).click()
+  await side.getByLabel('章号',{exact:true}).fill('986')
+  await side.getByRole('button',{name:'定位'}).click()
+  await expect(side.locator('[data-located=true]')).toBeInViewport()
+  await open(986)
+  await expect(main).toContainText('本章暂无正文')
+  await expect(writing).toHaveCount(1)
+  await side.getByText('完整章节目录').click()
+  await expect(search).toHaveValue('同名')
+  await expect(main.getByRole('option',{selected:true})).toContainText('第 1 章')
+  await expect(main.getByRole('button',{name:/倒序/})).toBeVisible()
+  await page.getByRole('complementary').getByText('作品总览').click()
+  await main.getByText('继续写作').click()
+  await expect(page).toHaveURL(new RegExp(chapters[985].id))
+  await page.reload()
+  await expect(side.locator('[aria-current=page]')).toContainText('第 986 章')
+  const spaces=page.getByRole('navigation',{name:'工作空间'})
+  await spaces.getByText('世界').click()
+  await expect(main.locator('h1')).toHaveText('远海')
+  await spaces.getByText('小说').click()
+  await expect(side.locator('[aria-current=page]')).toContainText('第 986 章')
+  for(const action of ['仅创建','创建并写作']){
+   await side.getByText('新建章节').click()
+   await page.getByRole('dialog').getByLabel('章节标题').fill('归帆')
+   await page.getByRole('dialog').getByText(action).click()
+   await expect(side.locator('[data-located=true]')).toContainText(action==='仅创建'?'第 1001 章':'第 1002 章')
+   await expect(side.locator('[aria-current=page]')).toContainText(action==='仅创建'?'第 986 章':'第 1002 章')
+  }
+  await expect(main.locator('h1')).toHaveText('归帆')
+  expect(requests.every(method=>method==='GET')).toBeTruthy()
+ })
+})
+
+test('写作工作台拒绝迟到稿件，支持重试、失效返回和完整目录滚动恢复',async({page,request})=>{
+ await withService('new',async(base,root)=>{
+  const world=(await (await request.post(base+'api/worlds',{data:{name:'远海'}})).json()).id
+  const id=crypto.randomUUID()
+  const rows=await directoryFixture(root,world,id,'航线',65)
+  const url=base+'workbench?world='+world+'&page=novel&id='+id
+  await page.goto(url)
+  const main=page.locator('main')
+  await main.getByRole('button',{name:'末章'}).click()
+  const list=main.getByRole('listbox')
+  const offset=await list.evaluate(el=>el.scrollTop)
+  expect(offset).toBeGreaterThan(0)
+  await main.getByRole('option',{selected:true}).locator('strong').click()
+  await expect(main.locator('h1')).toHaveText(rows[64].title)
+  const path=base+'api/worlds/'+world+'/novels/'+id+'/drafts/'
+  let release
+  const wait=new Promise(resolve=>{release=resolve})
+  await page.route(path+rows[0].id,async route=>{
+    const response=await route.fetch()
+    await wait
+    await route.fulfill({response})
+  })
+  const side=main.getByRole('region',{name:'轻量章节目录'})
+  const open=n=>side.getByRole('button',{name:new RegExp('^第 '+n+' 章')}).click()
+  try{
+   await open(1)
+   await expect(main).toContainText('正在读取稿件')
+   await open(2)
+   await expect(main.locator('h1')).toHaveText(rows[1].title)
+  }finally{release()}
+  await expect(main.locator('h1')).toHaveText(rows[1].title)
+  await page.route(path+rows[2].id,route=>route.abort(),{times:1})
+  await open(3)
+  await expect(main.getByRole('alert')).toContainText('读取失败')
+  await expect(main.locator('pre')).toHaveCount(0)
+  await main.getByText('重新读取').click()
+  await expect(main.locator('h1')).toHaveText(rows[2].title)
+  await side.getByText('完整章节目录').click()
+  await expect(main.getByRole('option',{selected:true})).toContainText('第 65 章')
+  await expect.poll(()=>list.evaluate(el=>el.scrollTop)).toBe(offset)
+  await page.goto(url.replace('page=novel','page=writing')+'&item='+crypto.randomUUID())
+  await expect(main.getByRole('alert')).toContainText('未找到指定章节')
+  await main.getByText('返回章节目录').click()
+  await main.getByText('新建章节').click()
+  await page.getByRole('dialog').getByLabel('章节标题').fill('新航道')
+  await page.getByRole('dialog').getByText('创建并写作').click()
+  await expect(main.locator('h1')).toHaveText('新航道')
+  await expect(main).toContainText('本章暂无正文')
+  const pending=join(root,'novels',id,'chapters','.pending.json')
+  await writeFile(pending,JSON.stringify({formatVersion:3,operation:'revise',number:1,entry:rows[0]}),{flag:'wx'})
+  await page.goto(url.replace('page=novel','page=writing')+'&item='+rows[0].id)
+  await expect(main.getByText(/章节写入中或有待核查/)).toBeVisible()
+  await expect(main.getByText(/章节正在保存或存在待核查/)).toBeVisible()
+  await expect(side.getByText('新建章节')).toHaveCount(0)
+  await expect(main.locator('pre')).toHaveCount(0)
+ })
+})
+
+test('写作工作台只读绑定展示真实正文且无建章操作',async({page,request})=>{
+ const temp=fileURLToPath(new URL('../../../tmp/',import.meta.url))
+ const cwd=await realpath(await mkdtemp(join(temp,'fly-writing-')))
+ const root=join(cwd,'data'),config=join(cwd,'config.json')
+ const worldId=crypto.randomUUID(),id=crypto.randomUUID()
+ try{
+  await mkdir(root)
+  await writeFile(join(root,'fly-novel.json'),JSON.stringify({formatVersion:1}))
+  const [chapter]=await directoryFixture(cwd,worldId,id,'只读航线',1)
+  const novelDirectory=join(cwd,'novels',id)
+  await writeFile(join(novelDirectory,chapter.path),'只读原稿')
+  await writeFile(config,JSON.stringify({novels:[{id,worldId,novelDirectory,storyRunDirectory:'absent',worldDeliveryPath:'none'}]}))
+  await writeFile(config+'.storage.json',JSON.stringify({formatVersion:1,root}))
+  const service=await start(cwd,'new',config)
+  try{
+   expect((await request.post(service.base+'api/worlds',{data:{id:worldId,name:'海'}})).status()).toBe(201)
+   await page.goto(service.base+'workbench?world='+worldId+'&page=writing&id='+id+'&item='+chapter.id)
+   await expect(page.locator('pre')).toHaveText('只读原稿')
+   await expect(page.locator('main')).toContainText('只读作品')
+   await expect(page.getByRole('button',{name:'新建章节'})).toHaveCount(0)
+  }finally{await service.stop()}
+ }finally{await rm(cwd,{recursive:true,force:true})}
 })

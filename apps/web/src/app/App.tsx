@@ -50,8 +50,11 @@ function Destination({
 }) {
   const { state } = useLocation();
   const action = useNavigationType();
+  // 章内导航共享作品目录，正文按章节身份单独查询。
+  const bookTarget =
+    target.page === "writing" ? { page: target.page, id: target.id } : target;
   const result = useQuery({
-    queryKey: ["target", scope, world, target],
+    queryKey: ["target", scope, world, bookTarget],
     // 资料草稿按打开版本保存，后台读取失败不能卸载正在编辑的弹窗。
     refetchOnWindowFocus: target.page !== "novel-overview",
     refetchOnReconnect: target.page !== "novel-overview",
@@ -59,7 +62,7 @@ function Destination({
       const list = await listWorlds(scope, signal);
       const current = list.worlds.find((entry) => entry.id === world);
       if (!current) throw new Error("找不到此世界或数据暂时不可读。");
-      const detail = await verify(scope, world, target, signal);
+      const detail = await verify(scope, world, bookTarget, signal);
       const profile =
         target.page === "novel-overview" ? parseProfile(detail) : null;
       const windowId = await (windowIdentity ??= identify());
@@ -78,7 +81,10 @@ function Destination({
         windowId,
         summary,
         index,
-        directory: target.page === "novel" ? parseDirectory(detail) : null,
+        directory:
+          target.page === "novel" || target.page === "writing"
+            ? parseDirectory(detail)
+            : null,
         profile,
       };
     },
@@ -151,7 +157,7 @@ function Destination({
     );
   return (
     <Workbench
-      key={href(world, scope, target)}
+      key={href(world, scope, bookTarget)}
       scope={scope}
       target={target}
       {...result.data}
