@@ -41,6 +41,10 @@ export interface NovelFiles extends Pick<NovelWorkspaceReader, 'readNovelFile'> 
   /** 打开时观察到的小说状态，重开可刷新。 */
   readonly state: NovelWorkspaceState
   readState(): Promise<NovelWorkspaceState>
+  /** 一次读取同一版本的书名、封面和简介。 */
+  readProfile(): Promise<NovelDraft & { cover: string | null }>
+  /** 版本不符拒绝覆盖，重复提交已保存的内容视为成功。 */
+  saveProfile(version: string, draft: NovelDraft): Promise<void>
   /** 在当前小说目录内已有的父目录中独占发布文件。 */
   createNovelFile(path: string, content: string): Promise<void>
   /** 仅凭名称初始化独立作品，简介文件和章节目录均为空。 */

@@ -19,12 +19,13 @@ import {
   createStoryRunSchema,
   NovelBindingError,
   manualNovelSchema,
+  profileSchema,
   type WebNovels,
   ChapterBatchError,
   StorageError,
   type WebStorage,
 } from '@fly-novel/workbench'
-import { ChapterRevisionConflict } from '@fly-novel/novel-writing'
+import { ChapterRevisionConflict, ProfileConflict } from '@fly-novel/novel-writing'
 import { listWebTasks } from './tasks.js'
 import { ModelCredentialError, readModelCredentials, changeModelCredential } from '@fly-novel/config'
 import { registeredModelProviders } from '@fly-novel/agents'
@@ -253,7 +254,18 @@ async function handle(request: IncomingMessage, response: ServerResponse, path: 
         const detail = await novels.detail(novel)
         return json(response, 200, { ...detail, availability: await novelAvailability(detail) })
       }
-      const retry = z.object({ action: z.literal('retry') }).strict().safeParse(await body(request))
+      const action = await body(request)
+      const profile = profileSchema.extend({ action: z.literal('save-profile') }).safeParse(action)
+      if (profile.success) {
+        if (!scope || request.headers['x-fly-workspace'] !== scope) throw new RequestError(409, '数据目录已变更，请重新打开作品。')
+        if (!await storage.get(worldId) && !(await listWorlds(bindings)).worlds.some(world => world.id === worldId)) {
+          throw new RequestError(404, '找不到所属世界。')
+        }
+        const { title, synopsis, version } = profile.data
+        await novels.saveProfile(novel, { title, synopsis, version })
+        return json(response, 200, { id: recordId, worldId })
+      }
+      const retry = z.object({ action: z.literal('retry') }).strict().safeParse(action)
       if (!retry.success) throw new RequestError(400, '小说操作无效。')
       if (!novels.start(novel)) throw new RequestError(409, '当前小说不可重新创建或已有操作运行。')
       return json(response, 202, {})
@@ -353,7 +365,7 @@ export async function handleWorldApi(request: IncomingMessage, response: ServerR
     else if (error instanceof StoryRunError) json(response, 409, { error: error.message })
     else if (error instanceof NovelBindingError) json(response, 409, { error: error.message })
     else if (error instanceof ChapterBatchError) json(response, 409, { error: error.message })
-    else if (error instanceof ChapterRevisionConflict) json(response, 409, { error: error.message })
+    else if (error instanceof ChapterRevisionConflict || error instanceof ProfileConflict) json(response, 409, { error: error.message })
     else if (error instanceof StorageError) json(response, 409, { error: error.message })
     else {
       console.error(error)

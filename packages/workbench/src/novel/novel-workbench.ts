@@ -8,21 +8,22 @@ import {
   listChapterBatches,
 } from '@fly-novel/novel-writing'
 import { reviewSavedDraft } from '@fly-novel/agents'
-import { advanceChapterBatch, confirmChapterBatch, createNovel, inspectChapterBatch, openNovelWorkspace, prepareChapterBatch, readNovelSynopsis } from './novel-writing.js'
+import { advanceChapterBatch, confirmChapterBatch, createNovel, inspectChapterBatch, openNovelWorkspace, prepareChapterBatch } from './novel-writing.js'
 
 const chapterRequest = z.object({ chapterCount: z.number().int().positive().optional(), batchId: z.uuid().optional() }).strict()
   .refine(request => request.batchId === undefined || request.chapterCount === undefined, '推进已有批次时沿用原章数')
 
 /** 作品自身的操作只接收已授权目录，不装配模型或素材。 */
 export function novelFileOperations(workspace: NovelFiles): Pick<NovelOperations,
-  'readNovel' | 'readChapter' | 'hasChapterReview' | 'reviseChapter' | 'listChapterBatches'> {
+  'readNovel' | 'readChapter' | 'hasChapterReview' | 'reviseChapter' | 'listChapterBatches'> & Pick<NovelFiles, 'saveProfile'> {
   return {
+    saveProfile: workspace.saveProfile,
     listChapterBatches: () => listChapterBatches(workspace),
     async readNovel() {
       const state = await workspace.readState()
       if (state.status === 'uncreated') return state
-      const [synopsis, chapters] = await Promise.all([readNovelSynopsis(workspace), workspace.chapters.list()])
-      return { ...state, synopsis, chapters }
+      const [profile, chapters] = await Promise.all([workspace.readProfile(), workspace.chapters.list()])
+      return { status: 'existing', ...profile, chapters }
     },
     readChapter: id => workspace.chapters.read(id),
     hasChapterReview: id => workspace.chapters.hasReview(id),

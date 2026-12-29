@@ -1,5 +1,6 @@
 export { createNovel } from './create-novel.js'
 export { advanceChapterBatch, confirmChapterBatch, inspectChapterBatch, listChapterBatches, prepareChapterBatch, validateChapterStyles } from './create-chapters.js'
+export { profileVersion, ProfileConflict } from './profile.js'
 export { openNovelFiles, openNovelWorkspace, readNovelSources } from './workspace.js'
 export { generateTitle } from './title/index.js'
 export type { SubmitNovelTitle } from './title/index.js'

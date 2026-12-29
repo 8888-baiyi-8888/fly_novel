@@ -1119,6 +1119,35 @@ test('手动建书 HTTP 校验名称、世界和数据根，重复请求在重�
   })
 })
 
+test('作品资料 HTTP 拒绝错根、跨世界和过时版本，重启后保留 Markdown',async({request})=>{
+  await withService('new',async(base,root,restart)=>{
+    const world=async name=>(await (await request.post(base+'api/worlds',{data:{name}})).json()).id
+    const owner=await world('山海'),other=await world('另一世界')
+    const {scope}=await (await request.get(base+'api/workspace')).json()
+    const headers={'X-Fly-Workspace':scope}
+    const id=crypto.randomUUID()
+    const url=w=>base+'api/worlds/'+w+'/novels'
+    await request.post(url(owner),{headers,data:{id,title:'原名'}})
+    const read=async()=> (await request.get(url(owner)+'/'+id)).json()
+    const {version}=await read()
+    const data={action:'save-profile',version,title:'新名',synopsis:'  **星光**  \r\n\r\n原稿\n'}
+    const save=(body=data,w=owner,key=scope)=>request.post(url(w)+'/'+id,{headers:{'X-Fly-Workspace':key},data:body})
+    expect((await save(data,owner,'old')).status()).toBe(409)
+    expect((await save(data,other)).status()).toBe(404)
+    expect((await save({...data,title:'   '})).status()).toBe(400)
+    expect((await save({...data,title:'字'.repeat(49)})).status()).toBe(400)
+    expect((await save()).status()).toBe(200)
+    expect((await save({...data,title:'冲突'})).status()).toBe(409)
+    base=await restart()
+    const updated=await read()
+    expect(updated.novel).toMatchObject({title:data.title,synopsis:data.synopsis})
+    expect(updated.version).not.toBe(version)
+    expect((await save()).status()).toBe(200)
+    expect((await save({...data,version:updated.version,synopsis:''})).status()).toBe(200)
+    expect((await read()).novel.synopsis).toBe('')
+  })
+})
+
 test('新建小说弹窗支持键盘、同名、丢失回执重试，创建后打开真实空目录',async({page,request})=>{
   test.setTimeout(90000)
   await withService('new',async(base,root,restart)=>{

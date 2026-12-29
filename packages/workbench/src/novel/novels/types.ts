@@ -22,6 +22,11 @@ export const manualNovelSchema = z.strictObject({
   title: z.string().trim().min(1).max(48).refine(title => !/[\u0000-\u001f\u007f\ud800-\udfff]/u.test(title)),
 })
 
+export const profileSchema = manualNovelSchema.pick({ title: true }).extend({
+  version: z.string().regex(/^[a-f0-9]{64}$/),
+  synopsis: z.string().refine(text => !/[\ud800-\udfff]/u.test(text)),
+})
+
 export type CreateNovelInput = { storyRunId: string; deliveryId: string; confirm: true }
 
 export type ChapterAction =

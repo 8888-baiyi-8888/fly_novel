@@ -4,17 +4,11 @@ import { access, link, lstat, mkdir, open, readdir, readFile, realpath, rename, 
 import { dirname, join, relative, resolve } from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
 import { isPathUnder } from '@fly-novel/fs-sandbox'
-import { z } from 'zod'
+import { bindProfile, metadataSchema, pendingProfile } from './profile.js'
 import { readSettledStoryMaterials } from '@fly-novel/story-workflow'
 import { readDeliveredWorld } from '@fly-novel/world-init'
 import { bindChapterStore, chapterContentsPath, chapterPendingPath, emptyChapterContents } from './chapter/index.js'
 import type { CreatedNovel, NovelDraft, NovelFiles, NovelWorkspace, NovelWorkspaceOptions, NovelWorkspaceState } from './types.js'
-
-const metadataSchema = z.object({
-  formatVersion: z.literal(1),
-  title: z.string().trim().min(1),
-  cover: z.string().min(1).nullable(),
-}).strict()
 
 const creatingRoots = new Set<string>()
 const initialPaths = ['novel.json', 'synopsis.md', chapterContentsPath, 'chapters'] as const
@@ -151,7 +145,6 @@ async function bindNovelFiles(root: string, writable: boolean): Promise<NovelFil
 
   const metadataPath = join(root, 'novel.json')
   const readNovelState = () => atSource('小说元数据', metadataPath, () => readState(metadataPath))
-  const state = await readNovelState()
 
   async function publishNovelFile(path: string, content: string, replace: boolean) {
     requireWritable()
@@ -183,6 +176,20 @@ async function bindNovelFiles(root: string, writable: boolean): Promise<NovelFil
     return atSource('小说文件读取失败', file, () => readNovelText(file))
   }
 
+  const profile = bindProfile(process.platform === 'win32' ? root.toLowerCase() : root, {
+    read: readNovelFile,
+    create: createNovelFile,
+    pending: () => exists(join(root, pendingProfile)),
+    replace: (path, content) => publishNovelFile(path, content, true),
+    async clear() {
+      requireWritable()
+      const path = join(root, pendingProfile)
+      await checkNovelFile(path)
+      await unlink(path)
+    },
+  })
+  if (writable) await profile.recover()
+  const state = await readNovelState()
   const chapters = bindChapterStore({
     read: readNovelFile,
     async create(path, content) {
@@ -249,6 +256,11 @@ async function bindNovelFiles(root: string, writable: boolean): Promise<NovelFil
   return Object.freeze({
     state: Object.freeze(state),
     readState: readNovelState,
+    readProfile: profile.read,
+    saveProfile(version: string, draft: NovelDraft) {
+      requireWritable()
+      return profile.save(version, draft)
+    },
     chapters,
     readNovelFile,
     listNovelFiles: () => atSource('小说目录读取失败', root, async () => {

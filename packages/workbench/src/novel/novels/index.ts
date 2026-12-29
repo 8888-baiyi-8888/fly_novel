@@ -5,12 +5,12 @@ import { join } from 'node:path'
 import { isDeepStrictEqual } from 'node:util'
 import { z } from 'zod'
 import { isPathUnder } from '@fly-novel/fs-sandbox'
-import { openNovelFiles, readNovelSources, chapterDraftVersion, inspectSavedChapterEvaluation, type NovelWorkspaceOptions } from '@fly-novel/novel-writing'
+import { profileVersion, openNovelFiles, readNovelSources, chapterDraftVersion, inspectSavedChapterEvaluation, type NovelWorkspaceOptions } from '@fly-novel/novel-writing'
 import { publishRunFile, readRunFile } from '@fly-novel/story-workflow'
 import { novelFileOperations, openNovelWorkbench } from '../novel-workbench.js'
 import { type WebStoryRuns } from '../../story/story-runs/index.js'
 import { isMissing, requireDirectory } from '../../world/world-storage.js'
-import { managedNovelSchema, manualNovelSchema, novelOwnerSchema, type ChapterAction, type CreateNovelInput, type ExistingNovelBinding, type ManagedNovel, type ReviewJob } from './types.js'
+import { managedNovelSchema, manualNovelSchema, profileSchema, novelOwnerSchema, type ChapterAction, type CreateNovelInput, type ExistingNovelBinding, type ManagedNovel, type ReviewJob } from './types.js'
 import { WebChapterBatches } from './batches.js'
 
 type Entry = { managed: true; value: ManagedNovel; directory: string } | { managed: false; value: ExistingNovelBinding }
@@ -34,6 +34,7 @@ export class WebNovels {
   private readonly jobs = new Map<string, Job>()
   private readonly reviews = new Map<string, Map<string, ReviewJob>>()
   readonly batches: WebChapterBatches
+  private readonly saves = new Set<Promise<void>>()
   private closing = false
 
   constructor(private readonly root: string, private readonly existing: readonly ExistingNovelBinding[],
@@ -192,11 +193,25 @@ export class WebNovels {
     return { directory, key: directoryKey(await realpath(directory)), writable, workbench: novelFileOperations(files) }
   }
 
+  async saveProfile(entry: Entry, input: { title: string; synopsis: string; version: string }) {
+    if (this.closing || this.jobs.get(entry.value.id)?.status === 'running') throw new NovelBindingError('当前暂不可修改作品资料。')
+    const { version, ...draft } = profileSchema.parse(input)
+    const done = this.fileContext(entry, true).then(async ({ workbench }) => {
+      if ((await workbench.readNovel()).status !== 'existing') throw new NovelBindingError('作品尚未创建。')
+      await this.requireCurrent(entry)
+      await workbench.saveProfile(version, draft)
+    })
+    this.saves.add(done)
+    try { await done } finally { this.saves.delete(done) }
+  }
+
   async detail(entry: Entry) {
     const operation = this.jobs.get(entry.value.id)?.status
     const novel = operation === 'running' ? { status: 'uncreated' as const } : await this.readOverview(entry)
     const sources = await this.sourceStatus(entry)
     return { id: entry.value.id, worldId: entry.value.worldId, managed: entry.managed,
+      version: novel.status === 'existing' ? profileVersion(novel) : undefined,
+      createdAt: entry.managed ? entry.value.createdAt : undefined,
       writable: entry.managed || entry.value.writable === true, sources, novel, operation }
   }
 
@@ -364,7 +379,7 @@ export class WebNovels {
   }
 
   get busy(): boolean {
-    return this.creating.size > 0 || this.batches.busy || [...this.jobs.values()].some(job => job.status === 'running') ||
+    return this.saves.size > 0 || this.creating.size > 0 || this.batches.busy || [...this.jobs.values()].some(job => job.status === 'running') ||
       [...this.reviews.values()].some(jobs => [...jobs.values()].some(job => job.status === 'running'))
   }
 
@@ -373,7 +388,7 @@ export class WebNovels {
     for (const job of this.jobs.values()) if (job.status === 'running') job.controller.abort()
     const reviews = [...this.reviews.values()].flatMap(jobs => [...jobs.values()])
     for (const job of reviews) if (job.status === 'running') job.controller.abort()
-    await Promise.all([this.batches.close(), Promise.allSettled([...this.creating.values()].map(item => item.done)), ...[...this.jobs.values()].map(job => job.done), ...reviews.map(job => job.done)])
+    await Promise.all([this.batches.close(), Promise.allSettled(this.saves), Promise.allSettled([...this.creating.values()].map(item => item.done)), ...[...this.jobs.values()].map(job => job.done), ...reviews.map(job => job.done)])
   }
 }
 
