@@ -10,7 +10,7 @@ export const pages = {
   stories: "演绎总览",
   story: "故事演绎",
   novels: "全部作品",
-  novel: "作品资料",
+  novel: "章节目录",
   writing: "写作工作台",
   batch: "创作批次",
   evaluation: "章节评估",

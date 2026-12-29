@@ -36,16 +36,13 @@
 .shelf .heading a {
   margin-left: auto;
 }
-.shelf button.new:disabled {
-  cursor: not-allowed;
-  background: linear-gradient(112deg, #234563ab, #2b39528c);
-  color: #bdd1e8;
+.shelf button.new {
+  color: #081629;
+  background: linear-gradient(110deg, #c6edff, var(--accent));
+  font-weight: 600;
 }
-.new small {
-  border-left: var(--edge);
-  padding-left: 10px;
-  font-size: 11px;
-  color: #a1b6cf;
+.shelf button.new:hover {
+  filter: brightness(1.08);
 }
 .grid {
   list-style: none;
@@ -236,9 +233,6 @@
     font-size: 13px;
     gap: 5px;
     padding: 7px 8px;
-  }
-  .new small {
-    padding-left: 5px;
   }
   .grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));

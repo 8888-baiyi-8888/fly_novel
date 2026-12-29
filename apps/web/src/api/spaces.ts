@@ -1,5 +1,6 @@
+import type { CreateManualNovelInput } from "@fly-novel/contracts";
 import { z } from "zod";
-import { read } from "./navigation";
+import { currentScope, read } from "./navigation";
 
 const id = z.string().min(1);
 const identity = z.object({
@@ -81,4 +82,37 @@ export async function readIndex(
     signal.throwIfAborted();
     return { kind, items: null };
   }
+}
+
+export async function createManualNovel(
+  scope: string,
+  world: string,
+  input: CreateManualNovelInput,
+  signal: AbortSignal,
+) {
+  const response = await fetch(
+    "/api/worlds/" + encodeURIComponent(world) + "/novels",
+    {
+      method: "POST",
+      signal,
+      headers: { "Content-Type": "application/json", "X-Fly-Workspace": scope },
+      body: JSON.stringify(input),
+    },
+  );
+  if (response.headers.get("X-Fly-Workspace") !== scope)
+    throw new Error("数据目录已变化，请返回星图重新选择。");
+  const data: unknown = await response.json();
+  if (!response.ok) {
+    const error = z.object({ error: z.string().min(1) }).safeParse(data);
+    throw new Error(error.success ? error.data.error : "创建失败，请重试。");
+  }
+  if (
+    !z
+      .object({ id: z.literal(input.id), worldId: z.literal(world) })
+      .safeParse(data).success
+  )
+    throw new Error("无法确认创建结果，请保持名称不变并重试。");
+  if ((await currentScope(signal)) !== scope)
+    throw new Error("数据目录已变化，请在原目录核对作品。");
+  return input.id;
 }

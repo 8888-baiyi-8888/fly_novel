@@ -302,7 +302,13 @@ export function Workbench({
             !options.slice(0, 3).some((row) => row.id === target.id)) && (
             <Link aria-current="page" to={path}>
               <PanelLeft />
-              {pages[target.page]}
+              {target.page === "novel" && lookup.has(target.id) ? (
+                <span title={lookup.get(target.id)} className={s.truncate}>
+                  {lookup.get(target.id)}
+                </span>
+              ) : (
+                pages[target.page]
+              )}
             </Link>
           )}
       </aside>

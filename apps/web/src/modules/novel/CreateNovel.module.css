@@ -1,0 +1,122 @@
+.dialog {
+  width: min(440px, calc(100vw - 32px));
+  max-width: none;
+  padding: clamp(20px, 4vw, 28px);
+  border: 1px solid #9cc1ef42;
+  border-radius: 18px;
+  color: inherit;
+  background:
+    radial-gradient(ellipse at top left, var(--wash), transparent 65%), #101d30;
+  box-shadow: 0 24px 90px #0009;
+}
+.dialog::backdrop {
+  background: #020816b0;
+  backdrop-filter: blur(6px);
+}
+.top,
+.world,
+.actions,
+.dialog label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.dialog .top > svg {
+  width: 23px;
+  height: 23px;
+  color: var(--accent);
+}
+.top h2 {
+  font-size: 21px;
+  line-height: 1.4;
+  margin: 0;
+}
+.dialog button.close {
+  margin-left: auto;
+  border: none;
+  color: var(--muted);
+  padding: 6px;
+  background: transparent;
+}
+.dialog p,
+.dialog label span {
+  font-size: 13px;
+  color: var(--muted);
+  margin: 9px 0 0;
+}
+.dialog .world {
+  margin: 20px 0 24px;
+  border-bottom: var(--edge);
+  padding-bottom: 17px;
+  align-items: baseline;
+  white-space: nowrap;
+}
+.world svg {
+  align-self: flex-start;
+  margin-top: 2px;
+}
+.world strong {
+  color: var(--accent);
+  font-weight: 500;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.dialog label {
+  font-weight: 600;
+  justify-content: space-between;
+}
+.dialog label span {
+  font-size: 12px;
+  font-weight: 400;
+  margin: 0;
+}
+.dialog input {
+  font: inherit;
+  font-size: 16px;
+  background: #071221b0;
+  border: 1px solid #9ebde645;
+  border-radius: 9px;
+  width: 100%;
+  color: inherit;
+  padding: 11px 13px;
+  margin-top: 9px;
+}
+.dialog input::placeholder {
+  color: #8094b1;
+}
+.dialog input:focus {
+  outline: 1px solid var(--accent);
+  box-shadow: 0 0 0 4px var(--wash);
+}
+.dialog p[role="status"] {
+  color: #ffda97;
+}
+.dialog p[role="alert"] {
+  color: #ffb4ab;
+}
+.actions {
+  justify-content: flex-end;
+  margin-top: 30px;
+}
+.dialog button.primary {
+  background: linear-gradient(110deg, #c6edff, var(--accent));
+  color: #081629;
+  font-weight: 600;
+}
+.dialog button:disabled {
+  opacity: 0.53;
+  cursor: not-allowed;
+}
+.dialog button:not(:disabled):hover {
+  filter: brightness(1.1);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .primary svg {
+    animation: spin 1s linear infinite;
+  }
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}

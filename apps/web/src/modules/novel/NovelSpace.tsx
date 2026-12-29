@@ -1,3 +1,5 @@
+import { useState } from "react";
+import { CreateNovel } from "./CreateNovel";
 import { Link } from "react-router";
 import {
   Plus,
@@ -14,11 +16,16 @@ import { href, pages, type Target } from "@/app/routes";
 import { Cover, EmptyArt } from "./Cover";
 import s from "./NovelSpace.module.css";
 
-function NewBook() {
+function NewBook({ open }: { open: () => void }) {
   return (
-    <button type="button" disabled className={s.new}>
+    <button
+      type="button"
+      data-focus="new-book"
+      onClick={open}
+      className={s.new}
+    >
       <Plus />
-      新建小说<small>暂未开放</small>
+      新建小说
     </button>
   );
 }
@@ -78,6 +85,7 @@ export function NovelSpace({
   scope: string;
   retry: () => void;
 }) {
+  const [creating, setCreating] = useState(false);
   const home = target.page === "novels";
   const selected = items?.find((book) => book.id === target.id);
   return (
@@ -87,7 +95,7 @@ export function NovelSpace({
         {home ? (
           <>
             {items && <span>{items.length} 部作品</span>}
-            {items?.length ? <NewBook /> : null}
+            {items?.length ? <NewBook open={() => setCreating(true)} /> : null}
           </>
         ) : (
           <Link
@@ -118,7 +126,7 @@ export function NovelSpace({
             <br />
             无需初始化世界或准备演绎素材，即可手动创作。
           </p>
-          <NewBook />
+          <NewBook open={() => setCreating(true)} />
         </div>
       ) : selected ? (
         <div className={s.selection}>
@@ -127,10 +135,18 @@ export function NovelSpace({
           </div>
           <div>
             <h2>{labels.get(selected.id)}</h2>
-            <p>
-              已定位作品{target.item ? " · " + target.item : ""}。
-              {pages[target.page]}功能尚未开放。
-            </p>
+            {target.page === "novel" && selected.status === "existing" ? (
+              <p>
+                {selected.chapterCount === 0
+                  ? "暂无章节"
+                  : "共 " + selected.chapterCount + " 章，章节管理尚未开放。"}
+              </p>
+            ) : (
+              <p>
+                已定位作品{target.item ? " · " + target.item : ""}。
+                {pages[target.page]}功能尚未开放。
+              </p>
+            )}
           </div>
         </div>
       ) : (
@@ -157,6 +173,14 @@ export function NovelSpace({
             );
           })}
         </ul>
+      )}
+      {creating && (
+        <CreateNovel
+          world={world}
+          scope={scope}
+          books={items ?? []}
+          close={() => setCreating(false)}
+        />
       )}
     </section>
   );

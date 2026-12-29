@@ -1,5 +1,5 @@
 import { afterEach, expect, test, vi } from "vitest";
-import { readIndex } from "../spaces";
+import { createManualNovel, readIndex } from "../spaces";
 afterEach(() => vi.unstubAllGlobals());
 const scope = "root";
 const signal = new AbortController().signal;
@@ -59,4 +59,31 @@ test("作品区分空集合、单本不可读与整个来源异常，取消不�
   await expect(readIndex(scope, "w", "novel", aborted)).rejects.toBe(
     aborted.reason,
   );
+});
+
+test("建书回执须匹配作品、世界和数据根，返回后再次核对当前目录", async () => {
+  const root = "a".repeat(64);
+  const other = "b".repeat(64);
+  const input = { id: story.id, title: "渡口" };
+  const receipt = { id: input.id, worldId: "w" };
+  const submit = () => createManualNovel(root, "w", input, signal);
+  for (const body of [
+    { ...receipt, id: story.deliveryId },
+    { ...receipt, worldId: "other" },
+  ]) {
+    respond(body, root);
+    await expect(submit()).rejects.toThrow("无法确认创建结果");
+  }
+  respond(receipt, other);
+  await expect(submit()).rejects.toThrow("返回星图");
+  vi.stubGlobal(
+    "fetch",
+    vi
+      .fn()
+      .mockResolvedValueOnce(
+        Response.json(receipt, { headers: { "X-Fly-Workspace": root } }),
+      )
+      .mockResolvedValueOnce(Response.json({ scope: other })),
+  );
+  await expect(submit()).rejects.toThrow("原目录核对作品");
 });
