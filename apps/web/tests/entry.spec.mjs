@@ -146,11 +146,15 @@ async function switchRoots(request,temp,page) {
     const write=(key,title)=>request.post(chapters,{headers:{'X-Fly-Workspace':key},data:{novelId,id:chapterId,title}})
     async function seed(key,name){
       const headers={'X-Fly-Workspace':key}
-      expect((await request.post(first.base+'api/worlds',{headers,data:{id:worldId,name}})).status()).toBe(201)
-      expect((await request.post(books,{headers,data:{id:novelId,title:name}})).status()).toBe(201)
-      expect((await write(key,name)).status()).toBe(201)
+      const world=await request.post(first.base+'api/worlds',{headers,data:{id:worldId,name}})
+      expect(world.status(),await world.text()).toBe(201)
+      const book=await request.post(books,{headers,data:{id:novelId,title:name}})
+      expect(book.status(),await book.text()).toBe(201)
+      const chapter=await write(key,name)
+      expect(chapter.status(),await chapter.text()).toBe(201)
     }
-    await seed(scope,'甲根作品')
+    // 系统临时目录只验证目录占用和交接。受管世界的资料根不能与系统临时写入区重叠。
+    if (page) await seed(scope,'甲根作品')
     const change = () => request.post(first.base + 'api/settings/storage', {
       headers: { origin: new URL(first.base).origin }, data: { action: 'open', path: second.root },
     })
@@ -187,10 +191,12 @@ async function switchRoots(request,temp,page) {
     expect((await (await request.get(first.base + 'api/worlds')).json()).worlds).toEqual([])
     const otherScope=(await (await request.get(first.base+'api/workspace')).json()).scope
     expect(otherScope).not.toBe(scope)
-    await seed(otherScope,'乙根作品')
-    expect((await write(scope,'甲根作品')).status()).toBe(409)
     const read=async()=> (await (await request.get(chapters)).json()).chapters
-    expect(await read()).toEqual([{id:chapterId,title:'乙根作品',number:1}])
+    if (page) {
+      await seed(otherScope,'乙根作品')
+      expect((await write(scope,'甲根作品')).status()).toBe(409)
+      expect(await read()).toEqual([{id:chapterId,title:'乙根作品',number:1}])
+    }
     const unlocked=await open('a')
     await unlocked.close()
     const back=await request.post(first.base+'api/settings/storage',{
@@ -198,6 +204,7 @@ async function switchRoots(request,temp,page) {
     })
     expect(back.status()).toBe(200)
     expect((await (await request.get(first.base+'api/workspace')).json()).scope).toBe(scope)
+    if (!page) return
     expect((await write(otherScope,'乙根作品')).status()).toBe(409)
     expect(await read()).toEqual([{id:chapterId,title:'甲根作品',number:1}])
     expect((await write(scope,'甲根作品')).status()).toBe(201)
