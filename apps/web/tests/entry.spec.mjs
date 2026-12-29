@@ -198,7 +198,18 @@ async function switchRoots(request,temp,page) {
       await page.goto(writing+'&scope='+scope)
       await expect(page.getByRole('alert')).toContainText('数据目录已切换')
       await page.goto(writing+'&scope='+otherScope)
-      await expect(page.locator('main h1')).toHaveText('乙根作品')
+      await expect(page.getByLabel('章节标题',{exact:true})).toHaveValue('乙根作品')
+      await page.locator('.cm-content').pressSequentially('root-B')
+      await expect(page.locator('main')).toContainText('本地已暂存')
+      await page.evaluate(()=>{
+        const put=IDBObjectStore.prototype.put
+        IDBObjectStore.prototype.put=function(...args){
+          if(!window.allow)throw new DOMException('quota','QuotaExceededError')
+          return put.apply(this,args)
+        }
+      })
+      await page.locator('.cm-content').pressSequentially('-more')
+      await expect(page.locator('main')).toContainText('本地暂存失败')
       expect((await write(scope,'甲根作品')).status()).toBe(409)
       expect(await read()).toEqual([{id:chapterId,title:'乙根作品',number:1}])
     }
@@ -211,9 +222,15 @@ async function switchRoots(request,temp,page) {
     expect((await (await request.get(first.base+'api/workspace')).json()).scope).toBe(scope)
     if(page){
       await expect(page.getByRole('alert')).toContainText('数据目录已切换',{timeout:12000})
-      await expect(page.locator('main h1')).toHaveCount(0)
+      await expect(page.locator('.cm-content')).toHaveCount(0)
+      await expect(page.getByRole('dialog')).toContainText('原工作区已离开')
+      await page.evaluate(()=>window.allow=true)
+      await page.getByRole('button',{name:'重试暂存'}).click()
+      await expect(page.getByRole('dialog')).toHaveCount(0)
+      expect((await drafts(page))[0].body).toBe('root-B-more')
       await page.goto(first.base+'workbench?world='+worldId+'&page=writing&id='+novelId+'&item='+chapterId+'&scope='+scope)
-      await expect(page.locator('main h1')).toHaveText('甲根作品')
+      await expect(page.getByLabel('章节标题',{exact:true})).toHaveValue('甲根作品')
+      await expect(page.locator('.cm-content')).not.toContainText('root-B')
     }
     if (!page) return
     expect((await write(otherScope,'乙根作品')).status()).toBe(409)
@@ -1843,9 +1860,10 @@ test('写作工作台读取原文、切章、标签去重与关闭、建章和�
   await search.fill('同名')
   await main.getByRole('button',{name:/正序/}).click()
   await main.getByRole('option').last().locator('strong').click()
-  const pre=main.locator('pre')
+  const pre=main.locator('.cm-content')
+  const lines=()=>pre.locator('.cm-line').evaluateAll(rows=>rows.map(r=>r.textContent).join('\n'))
   await expect(pre).toBeVisible()
-  expect(await pre.textContent()).toBe(body)
+  expect(await lines()).toBe(body.replaceAll('\r\n','\n'))
   expect(requests).toEqual(['GET'])
   const side=main.getByRole('region',{name:'轻量章节目录'})
   const open=n=>side.getByRole('button',{name:new RegExp('^第 '+n+' 章')}).click()
@@ -1864,7 +1882,7 @@ test('写作工作台读取原文、切章、标签去重与关闭、建章和�
   await expect(pre).toHaveText('另一章')
   await expect(side.locator('[aria-current=page]')).toContainText('第 2 章')
   await tabs.getByRole('button',{name:/关闭第 2 章/}).click()
-  await expect.poll(()=>pre.textContent()).toBe(body)
+  await expect.poll(lines).toBe(body.replaceAll('\r\n','\n'))
   await expect(writing).toHaveCount(1)
   await main.getByRole('button',{name:'收起目录'}).click()
   await expect(side).toBeHidden()
@@ -1896,7 +1914,7 @@ test('写作工作台读取原文、切章、标签去重与关闭、建章和�
    await expect(side.locator('[data-located=true]')).toContainText(action==='仅创建'?'第 1001 章':'第 1002 章')
    await expect(side.locator('[aria-current=page]')).toContainText(action==='仅创建'?'第 986 章':'第 1002 章')
   }
-  await expect(main.locator('h1')).toHaveText('归帆')
+  await expect(main.getByLabel('章节标题',{exact:true})).toHaveValue('归帆')
   expect(requests.every(method=>method==='GET')).toBeTruthy()
  })
 })
@@ -1914,7 +1932,7 @@ test('写作工作台拒绝迟到稿件，支持重试、失效返回和完整�
   const offset=await list.evaluate(el=>el.scrollTop)
   expect(offset).toBeGreaterThan(0)
   await main.getByRole('option',{selected:true}).locator('strong').click()
-  await expect(main.locator('h1')).toHaveText(rows[64].title)
+  await expect(main.getByLabel('章节标题',{exact:true})).toHaveValue(rows[64].title)
   const path=base+'api/worlds/'+world+'/novels/'+id+'/drafts/'
   let release
   const wait=new Promise(resolve=>{release=resolve})
@@ -1929,15 +1947,15 @@ test('写作工作台拒绝迟到稿件，支持重试、失效返回和完整�
    await open(1)
    await expect(main).toContainText('正在读取稿件')
    await open(2)
-   await expect(main.locator('h1')).toHaveText(rows[1].title)
+   await expect(main.getByLabel('章节标题',{exact:true})).toHaveValue(rows[1].title)
   }finally{release()}
-  await expect(main.locator('h1')).toHaveText(rows[1].title)
+  await expect(main.getByLabel('章节标题',{exact:true})).toHaveValue(rows[1].title)
   await page.route(path+rows[2].id,route=>route.abort(),{times:1})
   await open(3)
   await expect(main.getByRole('alert')).toContainText('读取失败')
   await expect(main.locator('pre')).toHaveCount(0)
   await main.getByText('重新读取').click()
-  await expect(main.locator('h1')).toHaveText(rows[2].title)
+  await expect(main.getByLabel('章节标题',{exact:true})).toHaveValue(rows[2].title)
   await side.getByText('完整章节目录').click()
   await expect(main.getByRole('option',{selected:true})).toContainText('第 65 章')
   await expect.poll(()=>list.evaluate(el=>el.scrollTop)).toBe(offset)
@@ -1947,7 +1965,7 @@ test('写作工作台拒绝迟到稿件，支持重试、失效返回和完整�
   await main.getByText('新建章节').click()
   await page.getByRole('dialog').getByLabel('章节标题').fill('新航道')
   await page.getByRole('dialog').getByText('创建并写作').click()
-  await expect(main.locator('h1')).toHaveText('新航道')
+  await expect(main.getByLabel('章节标题',{exact:true})).toHaveValue('新航道')
   await expect(main).toContainText('本章暂无正文')
   const pending=join(root,'novels',id,'chapters','.pending.json')
   await writeFile(pending,JSON.stringify({formatVersion:3,operation:'revise',number:1,entry:rows[0]}),{flag:'wx'})
@@ -1981,4 +1999,248 @@ test('写作工作台只读绑定展示真实正文且无建章操作',async({pa
    await expect(page.getByRole('button',{name:'新建章节'})).toHaveCount(0)
   }finally{await service.stop()}
  }finally{await rm(cwd,{recursive:true,force:true})}
+})
+
+async function localFixture(request,base,root,body=''){
+ const world=(await (await request.post(base+'api/worlds',{data:{name:'晨星'}})).json()).id
+ const id=crypto.randomUUID()
+ const rows=await directoryFixture(root,world,id,'灯塔',3)
+ const {scope}=await (await request.get(base+'api/workspace')).json()
+ const url=base+'workbench?world='+world+'&scope='+scope+'&page=writing&id='+id+'&item='
+ const path=base+'api/worlds/'+world+'/novels/'+id+'/drafts/'
+ const headers={'X-Fly-Workspace':scope}
+ async function write(index,body,baseRevision=0){
+  const data={worldId:world,novelId:id,id:rows[index].id,requestId:crypto.randomUUID(),title:'归帆',body,baseRevision}
+  expect((await request.post(path+data.id,{headers,data})).status()).toBe(200)
+ }
+ await write(0,body)
+ await write(1,'')
+ return {url:url+rows[0].id,write,read:async()=> (await request.get(path+rows[0].id,{headers})).json()}
+}
+const drafts=page=>page.evaluate(async()=>new Promise((resolve,reject)=>{
+ const db=indexedDB.open('fly.local-drafts')
+ db.onerror=()=>reject(db.error)
+ db.onsuccess=()=>{
+  const r=db.result.transaction('drafts').objectStore('drafts').getAll()
+  r.onsuccess=()=>{resolve(r.result);db.result.close()}
+  r.onerror=()=>reject(r.error)
+ }
+}))
+test('本地稿件原文、模式、组合输入、排版、专注及服务端修订变化',async({page,request})=>{
+ await withService('new',async(base,root)=>{
+  const raw='\ufeff　\t北岸🌕  \r\n---\r\n\r\n## 晨雾\n\n**潮声** 与 *雨*\r\n> 信\n\n- 灯塔\n\n尾  \r'
+  const {url,read,write}=await localFixture(request,base,root,raw)
+  const server=await read()
+  expect(server.body).toBe(raw)
+  await page.goto(url)
+  const cm=page.locator('.cm-content')
+  const button=name=>page.getByRole('button',{name,exact:true})
+  await expect(cm.locator('.cm-strong')).toBeVisible()
+  await button('即时渲染').click()
+  await expect(cm.locator('.cm-strong')).toHaveCount(0)
+  await button('排版设置').click()
+  await page.getByLabel('字号',{exact:true}).press('ArrowRight')
+  await button('完成').click()
+  await expect(page.locator('.cm-scroller')).toHaveCSS('font-size','19px')
+  expect(await drafts(page)).toEqual([])
+  const title=page.getByLabel('章节标题',{exact:true})
+  await title.fill('')
+  await expect(page.getByRole('alert')).toContainText('请输入章节标题')
+  await page.keyboard.press('Control+s')
+  await expect.poll(async()=> (await drafts(page))[0]?.title).toBe('')
+  expect((await drafts(page))[0].body).toBe(raw)
+  await title.fill('风'.repeat(66))
+  await expect(page.getByRole('alert')).toContainText('65')
+  await title.fill('海上')
+  await cm.press('Control+Home')
+  const cdp=await page.context().newCDPSession(page)
+  await cdp.send('Input.imeSetComposition',{text:'chao',selectionStart:4,selectionEnd:4})
+  await cdp.send('Input.insertText',{text:'潮'})
+  await button('原文模式').click()
+  await button('撤销').click()
+  await expect(cm.locator('.cm-line').first()).not.toContainText('潮')
+  await button('重做').click()
+  await expect(cm.locator('.cm-line').first()).toContainText('潮')
+  await button('专注模式').click()
+  await expect(page.getByRole('navigation',{name:'工作台标签'})).toBeHidden()
+  await button('查找与替换').click()
+  await expect(page.locator('.cm-search')).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(button('退出专注模式')).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(button('专注模式')).toBeVisible()
+  await expect.poll(async()=> (await drafts(page))[0]?.body).toBe('潮'+raw)
+  expect(await read()).toEqual(server)
+  await page.reload()
+  await expect(title).toHaveValue('海上')
+  await expect(page.locator('.cm-scroller')).toHaveCSS('font-size','19px')
+  await page.setViewportSize({width:390,height:844})
+  await expect(button('专注模式')).toBeInViewport()
+  expect(await page.evaluate(()=>document.body.scrollWidth<=innerWidth)).toBeTruthy()
+  await write(0,'后来',server.revision)
+  await page.reload()
+  await expect(page.getByRole('alert')).toContainText('服务端稿件已发生变化')
+  await expect(cm).toHaveCount(0)
+  await expect(page.locator('main')).toContainText('后来')
+  await page.locator('details summary').click()
+  expect(await page.locator('details pre').textContent()).toBe('潮'+raw)
+ })
+})
+test('本地稿件空章、同名多标签切换独立撤销、关闭重开、双窗口和离线取回',async({page,request,context})=>{
+ await withService('new',async(base,root)=>{
+  const {url}=await localFixture(request,base,root)
+  const cm=page.locator('.cm-content')
+  const tabs=page.getByRole('navigation',{name:'工作台标签'})
+  await page.goto(url)
+  await cm.pressSequentially('first')
+  await page.getByLabel('在新标签打开第 2 章').click()
+  await expect(cm).not.toContainText('first')
+  await cm.pressSequentially('second')
+  await tabs.getByText(/第 1 章/).click()
+  await expect(cm).toContainText('first')
+  await cm.press('Control+z')
+  await expect(cm).not.toContainText('first')
+  await cm.press('Control+y')
+  await expect(cm).toContainText('first')
+  await tabs.getByText(/第 2 章/).click()
+  await expect(cm).toContainText('second')
+  await cm.press('Control+z')
+  await expect(cm).not.toContainText('second')
+  await tabs.getByLabel(/关闭第 2 章/).click()
+  await expect(cm).toContainText('first')
+  await page.reload()
+  await expect(cm).toContainText('first')
+  const other=await context.newPage()
+  await other.goto(url)
+  await expect(other.locator('.cm-content')).toContainText('first')
+  await other.locator('.cm-content').pressSequentially('other')
+  await expect(other.locator('main')).toContainText('本地已暂存')
+  await other.close()
+  await page.reload()
+  await expect(page.getByRole('alert')).toContainText('多个未同步副本')
+  await expect(page.locator('details')).toHaveCount(2)
+  await page.route('**/api/**',r=>r.abort())
+  await page.reload()
+  await expect(page.locator('details')).toHaveCount(2)
+  expect((await page.locator('details pre').allTextContents()).sort()).toEqual(['first','otherfirst'])
+ })
+})
+
+test('本地稿件配额、事务中止和数据库不可用时保留内存并拦截离开',async({page,request})=>{
+ await withService('new',async(base,root)=>{
+  const {url}=await localFixture(request,base,root)
+  await page.addInitScript(()=>{
+   window.fail='unavailable'
+   const open=IDBFactory.prototype.open
+   IDBFactory.prototype.open=function(...args){
+    if(window.fail==='unavailable')throw new DOMException('blocked','SecurityError')
+    return open.apply(this,args)
+   }
+   const put=IDBObjectStore.prototype.put
+   IDBObjectStore.prototype.put=function(...args){
+    if(window.fail==='quota')throw new DOMException('quota','QuotaExceededError')
+    const result=put.apply(this,args)
+    if(window.fail==='abort')this.transaction.abort()
+    return result
+   }
+  })
+  await page.goto(url)
+  const cm=page.locator('.cm-content')
+  await cm.pressSequentially('safe')
+  await expect(page.getByRole('alert')).toContainText('仍在内存')
+  await page.evaluate(()=>window.fail='quota')
+  await page.getByText('完整章节目录').click()
+  await expect(page.getByRole('alert')).toContainText('空间不足')
+  await page.getByLabel(/关闭第 1 章/).click()
+  await expect(cm).toContainText('safe')
+  await page.evaluate(()=>window.fail='abort')
+  await page.getByRole('button',{name:'重试暂存'}).click()
+  await expect(page.getByRole('alert')).toContainText('本地存储不可用')
+  expect(await drafts(page)).toEqual([])
+  const ready=page.waitForEvent('download')
+  await page.getByText('导出正文').click()
+  expect(await readFile(await (await ready).path(),'utf8')).toBe('safe')
+  await page.evaluate(()=>window.fail='')
+  await page.getByRole('button',{name:'重试暂存'}).click()
+  await expect(page.locator('main')).toContainText('本地已暂存')
+  expect((await drafts(page))[0].body).toBe('safe')
+  await page.getByText('完整章节目录').click()
+  await expect(cm).toHaveCount(0)
+ })
+})
+test('本地稿件长文连续输入、迟到暂存回执及服务端原稿不变',async({page,request})=>{
+ await withService('new',async(base,root)=>{
+  const raw=('　　黎明前的海港。'.repeat(10)+'\r\n').repeat(2200)
+  const {url,read}=await localFixture(request,base,root,raw)
+  const server=await read()
+  await page.goto(url)
+  const cm=page.locator('.cm-content')
+  await expect(cm).toBeVisible()
+  await page.evaluate(()=>{
+    const on=IDBTransaction.prototype.addEventListener
+    window.hold=true
+    window.acks=[]
+    IDBTransaction.prototype.addEventListener=function(event,f,...rest){
+      if(event==='complete'&&this.mode==='readwrite'){
+       return on.call(this,event,e=>{if(window.hold)window.acks.push(()=>f.call(this,e));else f.call(this,e)},...rest)
+      }
+      return on.call(this,event,f,...rest)
+    }
+  })
+  await cm.press('Control+Home')
+  const start=Date.now()
+  await page.keyboard.insertText('潮')
+  const edit=Date.now()
+  await page.keyboard.press('Control+s')
+  await page.waitForFunction(()=>window.acks.length)
+  console.log('长文字符',raw.length,'单次插入 ms',edit-start,'快捷暂存到事务完成含轮询 ms',Date.now()-edit)
+  await page.keyboard.insertText('汐')
+  await page.evaluate(()=>window.acks.shift()())
+  await page.waitForFunction(()=>window.acks.length)
+  await expect(page.locator('main')).toContainText('正在暂存')
+  await page.evaluate(()=>{window.hold=false;window.acks.shift()()})
+  await expect(page.locator('main')).toContainText('本地已暂存')
+  expect((await drafts(page))[0].body).toBe('潮汐'+raw)
+  await cm.pressSequentially('abcdefghijklmno',{delay:180})
+  const during=(await drafts(page))[0].body
+  expect(during).not.toBe('潮汐'+raw)
+  await expect(page.locator('main')).toContainText('本地已暂存')
+  expect((await drafts(page))[0].body).toBe('潮汐abcdefghijklmno'+raw)
+  expect(await read()).toEqual(server)
+ })
+})
+test('本地稿件查找替换、选区、粘贴和不可信 Markdown 安全边界',async({page,request})=>{
+ await withService('new',async(base,root)=>{
+  const raw='**海岛**\r\n\r\n![灯](https://example.org/a.jpg)\n\n<img src="https://example.org/a.png" onerror="window.bad=true">'
+  const {url}=await localFixture(request,base,root,raw)
+  const requests=[]
+  await page.route('https://example.org/**',r=>{requests.push(r.request().url());return r.abort()})
+  await page.goto(url)
+  const cm=page.locator('.cm-content')
+  await expect(cm.locator('.cm-strong')).toBeVisible()
+  await cm.press('Control+Home')
+  await cm.press('ArrowRight')
+  await expect(cm.locator('.cm-formatting-inline-visible').first()).toBeVisible()
+  await cm.press('Control+End')
+  await expect(cm.locator('.cm-formatting-inline-visible')).toHaveCount(0)
+  await cm.press('Control+f')
+  await page.getByLabel('查找',{exact:true}).fill('海岛')
+  await page.getByLabel('替换为',{exact:true}).fill('归帆')
+  await page.getByText('全部替换',{exact:true}).click()
+  await page.keyboard.press('Escape')
+  await expect(cm).toContainText('归帆')
+  await cm.press('Control+End')
+  await cm.press('Shift+ArrowLeft')
+  await page.getByLabel('专注模式',{exact:true}).click()
+  await page.keyboard.press('Escape')
+  await cm.evaluate(el=>{
+    const clipboardData=new DataTransfer()
+    clipboardData.setData('text/plain','>\r\n  甲\r乙\n')
+    el.dispatchEvent(new ClipboardEvent('paste',{bubbles:true,cancelable:true,clipboardData}))
+  })
+  await expect(page.locator('main')).toContainText('本地已暂存')
+  expect((await drafts(page))[0].body).toBe(raw.replace('海岛','归帆')+'\r\n  甲\r乙\n')
+  expect(requests).toEqual([])
+  expect(await page.evaluate(()=>window.bad)).toBeUndefined()
+ })
 })
