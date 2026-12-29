@@ -1,5 +1,6 @@
 import { SettingsLink } from "@/modules/platform/Settings";
 import { TaskLink, TaskReturn } from "@/modules/platform/Tasks";
+import type { Directory } from "@/api/chapters";
 import type { Index, Profile } from "@/api/spaces";
 import { novelLabels } from "@/modules/novel/labels";
 import { NovelSpace } from "@/modules/novel/NovelSpace";
@@ -59,6 +60,7 @@ export function Workbench({
   windowId,
   index,
   profile,
+  directory,
   summary,
   retry,
 }: {
@@ -68,6 +70,7 @@ export function Workbench({
   target: Target;
   windowId: string;
   index: Index | null;
+  directory: Directory | null;
   profile: Profile | null;
   summary: Summary | null;
   retry: () => void;
@@ -394,6 +397,14 @@ export function Workbench({
           )}
           {index?.kind === "novel" ? (
             <NovelSpace
+              directory={directory}
+              position={state.store.getState().positions[path]?.directory}
+              remember={(directory) =>
+                state.remember(path, {
+                  scroll: state.store.getState().positions[path]?.scroll ?? 0,
+                  directory,
+                })
+              }
               profile={profile}
               items={index.items}
               labels={lookup}

@@ -63,9 +63,9 @@ export async function verify(
       fail();
   } else {
     const path = "novels/" + value;
-    const data = await get(path);
+    const data = await get(page === "novel" ? path + "/chapters" : path);
     if (!owned.safeParse(data).success) fail();
-    if (page === "novel-overview") return data;
+    if (page === "novel-overview" || page === "novel") return data;
     if (item) {
       const idSchema = z.object({ id: z.literal(item) });
       const detail =

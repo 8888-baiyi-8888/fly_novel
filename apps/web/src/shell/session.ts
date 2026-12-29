@@ -49,6 +49,14 @@ function claim(id: string): Promise<string> {
   });
 }
 const position = z.object({
+  directory: z
+    .object({
+      search: z.string(),
+      reverse: z.boolean(),
+      selected: z.uuid().optional(),
+      offset: z.number().nonnegative(),
+    })
+    .optional(),
   scroll: z.number().nonnegative(),
   focus: z.string().optional(),
 });
@@ -126,7 +134,7 @@ export function workspace(
   }
   function remember(path: string, value: z.infer<typeof position>) {
     store.setState(({ positions }) => ({
-      positions: { ...positions, [path]: value },
+      positions: { ...positions, [path]: { ...positions[path], ...value } },
     }));
   }
   return { store, open, close, remember, base };

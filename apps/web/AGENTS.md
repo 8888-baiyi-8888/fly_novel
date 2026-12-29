@@ -7,7 +7,7 @@
 - `index.html` 是新版入口。
 - `vite.config.mjs` 控制独立构建与资源清单。
 - `tsconfig.json` 与 `tsconfig.check.json` 维护浏览器类型与别名。
-- `tests/` 通过正式服务验证入口、跨空间导航、切根隔离、总览恢复、演绎与小说入口、手动建书和重启重试、作品总览与并发编辑、任务定位和设置读写，已验收页面的视觉基准及复验见 [README](README.md#首屏视觉复验)，`playwright.config.mjs` 选择独立浏览器上下文与输出位置。
+- `tests/` 通过正式服务验证入口、跨空间导航、切根隔离、总览恢复、演绎与小说入口、手动建书和重启重试、作品总览与并发编辑、空白建章和千章定位、任务定位和设置读写，已验收页面的视觉基准及复验见 [README](README.md#首屏视觉复验)，`playwright.config.mjs` 选择独立浏览器上下文与输出位置。
 - `eslint.config.mjs` 检查浏览器源码。
 
 ## 新版执行规则

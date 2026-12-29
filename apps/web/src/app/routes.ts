@@ -78,7 +78,9 @@ export function parseRoute(search: string) {
       "batch",
       "evaluation",
     ].includes(page) !== !!id ||
-    ["batch", "evaluation"].includes(page) !== !!item
+    (page === "novel"
+      ? !!item && !z.uuid().safeParse(item).success
+      : ["batch", "evaluation"].includes(page) !== !!item)
   )
     return;
   if (space(page) === "novel" && id === "new") return;

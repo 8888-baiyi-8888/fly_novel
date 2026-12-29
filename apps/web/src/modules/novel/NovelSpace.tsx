@@ -1,4 +1,6 @@
 import { useState } from "react";
+import { ChapterDirectory, type DirectoryPosition } from "./ChapterDirectory";
+import type { Directory } from "@/api/chapters";
 import { NovelDialog } from "./NovelDialog";
 import { Link } from "react-router";
 import {
@@ -72,6 +74,9 @@ function Info({ book, label }: { book: Novel; label: string }) {
 }
 
 export function NovelSpace({
+  directory,
+  position,
+  remember,
   profile,
   items,
   labels,
@@ -80,6 +85,9 @@ export function NovelSpace({
   scope,
   retry,
 }: {
+  directory: Directory | null;
+  position?: DirectoryPosition;
+  remember: (value: DirectoryPosition) => void;
   profile: Profile | null;
   items: Novel[] | null;
   labels: ReadonlyMap<string, string>;
@@ -96,6 +104,17 @@ export function NovelSpace({
         books={items}
         world={world}
         scope={scope}
+      />
+    );
+  if (directory && items && directory.chapters)
+    return (
+      <ChapterDirectory
+        scope={scope}
+        directory={directory}
+        chapters={directory.chapters}
+        name={labels.get(directory.id)!}
+        position={position}
+        remember={remember}
       />
     );
   const home = target.page === "novels";
@@ -147,12 +166,8 @@ export function NovelSpace({
           </div>
           <div>
             <h2>{labels.get(selected.id)}</h2>
-            {target.page === "novel" && selected.status === "existing" ? (
-              <p>
-                {selected.chapterCount === 0
-                  ? "暂无章节"
-                  : "共 " + selected.chapterCount + " 章，章节管理尚未开放。"}
-              </p>
+            {target.page === "novel" ? (
+              <p>作品尚未创建完成，暂时没有可用的目录。</p>
             ) : (
               <p>
                 已定位作品{target.item ? " · " + target.item : ""}。

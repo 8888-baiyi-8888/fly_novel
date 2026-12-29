@@ -1,5 +1,6 @@
 import { Settings } from "@/modules/platform/Settings";
 import { Tasks, TaskReturn } from "@/modules/platform/Tasks";
+import { parseDirectory } from "@/api/chapters";
 import { readIndex, parseProfile } from "@/api/spaces";
 import { Workbench } from "@/shell/Workbench";
 import { identify, workspace } from "@/shell/session";
@@ -77,6 +78,7 @@ function Destination({
         windowId,
         summary,
         index,
+        directory: target.page === "novel" ? parseDirectory(detail) : null,
         profile,
       };
     },
@@ -207,7 +209,11 @@ function Surface({ scope }: { scope: string }) {
       key={route.scope + route.world}
       scope={route.scope}
       world={route.world}
-      target={route.target}
+      target={
+        route.target.page === "novel"
+          ? { page: "novel", id: route.target.id }
+          : route.target
+      }
     />
   );
 }
