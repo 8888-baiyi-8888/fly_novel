@@ -9,3 +9,8 @@ packages:
 allowBuilds:
   better-sqlite3: true
   koffi: true
+# 插件入口声明引用 LanguageFn，应用不加载代码高亮器。
+packageExtensions:
+  'codemirror-live-markdown@0.5.1-alpha.1':
+    dependencies:
+      highlight.js: 11.13.0

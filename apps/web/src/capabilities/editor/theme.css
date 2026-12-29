@@ -1,0 +1,106 @@
+.cm-editor {
+  height: 100%;
+  color: #d9e4ef;
+}
+.cm-editor.cm-focused {
+  outline: none;
+}
+.cm-editor .cm-scroller {
+  font:
+    var(--size, 18px)/var(--leading, 1.9) "Microsoft YaHei",
+    system-ui,
+    sans-serif;
+  scrollbar-width: thin;
+  scrollbar-color: #405673 transparent;
+}
+.cm-editor .cm-content {
+  padding: 0 0 24vh;
+  caret-color: var(--accent);
+  min-width: 0;
+}
+.cm-editor .cm-line {
+  padding: 0;
+}
+.cm-editor .cm-placeholder {
+  color: var(--muted);
+}
+.cm-editor .cm-strong {
+  font-weight: 700;
+  color: #f6fbff;
+}
+.cm-editor .cm-emphasis {
+  font-style: italic;
+}
+.cm-editor .cm-heading-line {
+  font-size: 1.22em;
+  font-weight: bold;
+  color: var(--accent);
+}
+.cm-editor .cm-header-1 {
+  font-size: 1.15em;
+}
+.cm-editor .cm-novel-quote {
+  color: #a4c8d9;
+  font-style: italic;
+}
+.cm-editor
+  .cm-novel-list
+  .cm-formatting-block:not(.cm-formatting-block-visible) {
+  color: var(--accent);
+  font-weight: bold;
+}
+
+.cm-editor .cm-formatting-block {
+  color: var(--accent);
+}
+.cm-editor .cm-activeLine {
+  background: transparent;
+}
+.cm-editor .cm-line:not(.cm-activeLine) .cm-novel-divider {
+  display: inline-block;
+  width: 100%;
+  line-height: inherit;
+  color: transparent;
+  background: linear-gradient(90deg, transparent, var(--accent), transparent)
+    center / 70% 1px no-repeat;
+}
+.cm-editor .cm-line:has(.cm-novel-quote) {
+  box-shadow: inset 2px 0 #82afca66;
+  padding-left: 0.8em;
+}
+.cm-editor .cm-novel-divider {
+  color: var(--accent);
+  letter-spacing: 0.3em;
+}
+.cm-editor .cm-formatting-inline:not(.cm-formatting-inline-visible),
+.cm-editor
+  .cm-heading-line
+  .cm-formatting-block:not(.cm-formatting-block-visible) {
+  font-size: 0;
+}
+.cm-editor .cm-formatting-inline-visible {
+  color: var(--accent);
+}
+.cm-editor .cm-searchMatch {
+  background: #97713b;
+}
+.cm-editor .cm-searchMatch-selected {
+  background: #966030;
+}
+.cm-editor .cm-panels {
+  background: #15243a;
+  color: #dfeafe;
+}
+.cm-editor .cm-search input,
+.cm-editor .cm-search button.cm-button {
+  background: #0c1626;
+  color: inherit;
+  border: var(--edge);
+  border-radius: 4px;
+  font-size: 13px;
+  padding: 4px;
+  max-width: 85%;
+}
+.cm-editor .cm-search label {
+  white-space: nowrap;
+}
