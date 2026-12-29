@@ -5,6 +5,7 @@ afterEach(() => vi.unstubAllGlobals());
 test("任务目标可往返，拒绝歧义参数及路径跳转", () => {
   for (const target of [
     { page: "story", id: "a/b" },
+    { page: "novel-overview", id: "book" },
     { page: "batch", id: "x+y", item: "b&c" },
     { page: "evaluation", id: "b", item: "c#2" },
   ] satisfies Target[]) {
@@ -22,6 +23,8 @@ test("任务目标可往返，拒绝歧义参数及路径跳转", () => {
     "world=..",
     "world=w&page=unknown",
     "world=w&page=novel&id=new",
+    "world=w&page=novel-overview",
+    "world=w&page=novel-overview&id=new",
   ])
     expect(parseRoute(q)).toBeUndefined();
 });

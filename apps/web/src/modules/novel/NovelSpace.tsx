@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { CreateNovel } from "./CreateNovel";
+import { NovelDialog } from "./NovelDialog";
 import { Link } from "react-router";
 import {
   Plus,
@@ -11,7 +11,8 @@ import {
   Link2Off,
 } from "lucide-react";
 import type { WorldSummary } from "@fly-novel/contracts";
-import type { Novel } from "@/api/spaces";
+import { NovelOverview } from "./NovelOverview";
+import type { Novel, Profile } from "@/api/spaces";
 import { href, pages, type Target } from "@/app/routes";
 import { Cover, EmptyArt } from "./Cover";
 import s from "./NovelSpace.module.css";
@@ -71,6 +72,7 @@ function Info({ book, label }: { book: Novel; label: string }) {
 }
 
 export function NovelSpace({
+  profile,
   items,
   labels,
   target,
@@ -78,6 +80,7 @@ export function NovelSpace({
   scope,
   retry,
 }: {
+  profile: Profile | null;
   items: Novel[] | null;
   labels: ReadonlyMap<string, string>;
   target: Target;
@@ -86,6 +89,15 @@ export function NovelSpace({
   retry: () => void;
 }) {
   const [creating, setCreating] = useState(false);
+  if (profile && items)
+    return (
+      <NovelOverview
+        profile={profile}
+        books={items}
+        world={world}
+        scope={scope}
+      />
+    );
   const home = target.page === "novels";
   const selected = items?.find((book) => book.id === target.id);
   return (
@@ -175,7 +187,7 @@ export function NovelSpace({
         </ul>
       )}
       {creating && (
-        <CreateNovel
+        <NovelDialog
           world={world}
           scope={scope}
           books={items ?? []}

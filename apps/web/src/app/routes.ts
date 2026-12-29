@@ -11,6 +11,7 @@ export const pages = {
   story: "故事演绎",
   novels: "全部作品",
   novel: "章节目录",
+  "novel-overview": "作品总览",
   writing: "写作工作台",
   batch: "创作批次",
   evaluation: "章节评估",
@@ -27,7 +28,16 @@ export const homes = {
 } as const;
 export function space(page: Page): Space {
   if (page === "stories" || page === "story") return "story";
-  if (["novels", "novel", "writing", "batch", "evaluation"].includes(page))
+  if (
+    [
+      "novels",
+      "novel-overview",
+      "novel",
+      "writing",
+      "batch",
+      "evaluation",
+    ].includes(page)
+  )
     return "novel";
   return "world";
 }
@@ -59,9 +69,15 @@ export function parseRoute(search: string) {
   if (!result.success) return;
   const { world, scope, page, id, item } = result.data;
   if (
-    ["resource", "story", "novel", "writing", "batch", "evaluation"].includes(
-      page,
-    ) !== !!id ||
+    [
+      "resource",
+      "story",
+      "novel",
+      "novel-overview",
+      "writing",
+      "batch",
+      "evaluation",
+    ].includes(page) !== !!id ||
     ["batch", "evaluation"].includes(page) !== !!item
   )
     return;

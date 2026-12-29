@@ -1,6 +1,6 @@
 import { Settings } from "@/modules/platform/Settings";
 import { Tasks, TaskReturn } from "@/modules/platform/Tasks";
-import { readIndex } from "@/api/spaces";
+import { readIndex, parseProfile } from "@/api/spaces";
 import { Workbench } from "@/shell/Workbench";
 import { identify, workspace } from "@/shell/session";
 import { overview } from "@/api/overview";
@@ -51,11 +51,16 @@ function Destination({
   const action = useNavigationType();
   const result = useQuery({
     queryKey: ["target", scope, world, target],
+    // 资料草稿按打开版本保存，后台读取失败不能卸载正在编辑的弹窗。
+    refetchOnWindowFocus: target.page !== "novel-overview",
+    refetchOnReconnect: target.page !== "novel-overview",
     queryFn: async ({ signal }) => {
       const list = await listWorlds(scope, signal);
       const current = list.worlds.find((entry) => entry.id === world);
       if (!current) throw new Error("找不到此世界或数据暂时不可读。");
-      await verify(scope, world, target, signal);
+      const detail = await verify(scope, world, target, signal);
+      const profile =
+        target.page === "novel-overview" ? parseProfile(detail) : null;
       const windowId = await (windowIdentity ??= identify());
       const summary =
         target.page === "overview"
@@ -66,7 +71,14 @@ function Destination({
         area === "world" ? null : await readIndex(scope, world, area, signal);
       if ((await currentScope(signal)) !== scope)
         throw new Error("数据目录已切换，请重新选择世界。");
-      return { current, worlds: list.worlds, windowId, summary, index };
+      return {
+        current,
+        worlds: list.worlds,
+        windowId,
+        summary,
+        index,
+        profile,
+      };
     },
   });
   if (
@@ -152,7 +164,14 @@ function Entry() {
     queryFn: ({ signal }) => currentScope(signal),
     refetchInterval: 5000,
   });
-  if (scope.isError && !(scope.data && hash === "#settings"))
+  if (
+    scope.isError &&
+    !(
+      scope.data &&
+      (hash === "#settings" ||
+        parseRoute(search)?.target.page === "novel-overview")
+    )
+  )
     return <Notice message="无法核实数据目录，请刷新后重试。" />;
   if (!scope.data) return <p role="status">正在读取工作区…</p>;
   const open =

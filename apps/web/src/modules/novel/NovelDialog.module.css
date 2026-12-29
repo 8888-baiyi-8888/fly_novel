@@ -70,6 +70,21 @@
   font-weight: 400;
   margin: 0;
 }
+.dialog.edit {
+  width: min(560px, calc(100vw - 32px));
+  max-height: calc(100dvh - 28px);
+  overflow: auto;
+}
+.edit label {
+  margin-top: 21px;
+}
+.edit textarea {
+  resize: vertical;
+  line-height: 1.75;
+  min-height: 110px;
+  max-height: 38dvh;
+}
+.dialog textarea,
 .dialog input {
   font: inherit;
   font-size: 16px;
@@ -84,6 +99,7 @@
 .dialog input::placeholder {
   color: #8094b1;
 }
+.dialog textarea:focus,
 .dialog input:focus {
   outline: 1px solid var(--accent);
   box-shadow: 0 0 0 4px var(--wash);

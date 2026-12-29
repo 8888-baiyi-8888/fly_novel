@@ -1,4 +1,7 @@
-import type { CreateManualNovelInput } from "@fly-novel/contracts";
+import type {
+  CreateManualNovelInput,
+  SaveNovelProfileInput,
+} from "@fly-novel/contracts";
 import { z } from "zod";
 import { currentScope, read } from "./navigation";
 
@@ -82,6 +85,76 @@ export async function readIndex(
     signal.throwIfAborted();
     return { kind, items: null };
   }
+}
+
+const profileSchema = z
+  .object({
+    id: z.string(),
+    worldId: z.string(),
+    createdAt: z.iso.datetime().optional(),
+    writable: z.boolean(),
+    sources: z.object({
+      status: z.enum(["linked", "unlinked", "unavailable"]),
+    }),
+    availability: z.object({
+      manual: z.boolean(),
+      ai: z.boolean(),
+      blockers: z.array(
+        z.enum(["model", "readonly", "uncreated", "unlinked", "unavailable"]),
+      ),
+    }),
+    version: z
+      .string()
+      .regex(/^[a-f0-9]{64}$/)
+      .optional(),
+    novel: z.discriminatedUnion("status", [
+      z.object({
+        status: z.literal("existing"),
+        title: z.string().min(1),
+        synopsis: z.string(),
+        chapters: z.array(z.object({ id: z.string() })),
+      }),
+      z.object({ status: z.literal("uncreated") }),
+    ]),
+  })
+  .refine((p) => p.novel.status !== "existing" || !!p.version);
+export type Profile = z.infer<typeof profileSchema>;
+export function parseProfile(data: unknown) {
+  return profileSchema.parse(data);
+}
+
+export async function saveProfile(
+  scope: string,
+  world: string,
+  id: string,
+  input: SaveNovelProfileInput,
+  signal: AbortSignal,
+) {
+  const response = await fetch(
+    "/api/worlds/" +
+      encodeURIComponent(world) +
+      "/novels/" +
+      encodeURIComponent(id),
+    {
+      method: "POST",
+      signal,
+      headers: { "Content-Type": "application/json", "X-Fly-Workspace": scope },
+      body: JSON.stringify({ action: "save-profile", ...input }),
+    },
+  );
+  if (response.headers.get("X-Fly-Workspace") !== scope)
+    throw new Error("数据目录已变化，请先保留修改并返回原目录。");
+  const data: unknown = await response.json();
+  if (!response.ok) {
+    const result = z.object({ error: z.string() }).safeParse(data);
+    throw new Error(result.success ? result.data.error : "保存失败，请重试。");
+  }
+  if (
+    !z.object({ id: z.literal(id), worldId: z.literal(world) }).safeParse(data)
+      .success ||
+    (await currentScope(signal)) !== scope
+  )
+    throw new Error("无法确认当前工作区的保存结果，请保留输入并重新核对。");
 }
 
 export async function createManualNovel(

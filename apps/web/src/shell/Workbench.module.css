@@ -146,6 +146,16 @@
   padding: 9px 13px;
   border-radius: 8px;
 }
+.shell aside a.selectedBook {
+  font-weight: 600;
+  color: var(--accent);
+  min-width: 0;
+}
+@media (max-width: 740px) {
+  .shell aside a.selectedBook {
+    display: none;
+  }
+}
 .shell aside a[aria-current] {
   background: var(--wash);
   color: var(--accent);

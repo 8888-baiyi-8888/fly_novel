@@ -1,6 +1,6 @@
 import { SettingsLink } from "@/modules/platform/Settings";
 import { TaskLink, TaskReturn } from "@/modules/platform/Tasks";
-import type { Index } from "@/api/spaces";
+import type { Index, Profile } from "@/api/spaces";
 import { novelLabels } from "@/modules/novel/labels";
 import { NovelSpace } from "@/modules/novel/NovelSpace";
 import { SpaceEntry } from "@/modules/platform/Spaces";
@@ -58,6 +58,7 @@ export function Workbench({
   target,
   windowId,
   index,
+  profile,
   summary,
   retry,
 }: {
@@ -67,6 +68,7 @@ export function Workbench({
   target: Target;
   windowId: string;
   index: Index | null;
+  profile: Profile | null;
   summary: Summary | null;
   retry: () => void;
 }) {
@@ -101,7 +103,7 @@ export function Workbench({
         .find((node) => node.dataset.focus === pos.focus)
         ?.focus({ preventScroll: true });
     }
-    activeTab.current?.scrollIntoView({ block: "nearest", inline: "nearest" });
+
     let lastFocus = pos?.focus;
     const track = (event: FocusEvent) => {
       if (event.target instanceof HTMLElement && event.target.dataset.focus)
@@ -121,6 +123,9 @@ export function Workbench({
       window.removeEventListener("pagehide", save);
     };
   }, [state, path, index?.items]);
+  useLayoutEffect(() => {
+    activeTab.current?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }, [tabs, path, index?.items]);
   const section = sections.find(([key]) => key === area)!;
   const SectionIcon = section[2];
   const lookup = useMemo(() => {
@@ -258,57 +263,81 @@ export function Workbench({
             </Link>
           ),
         )}
-        {index && (
+        {index?.kind === "novel" &&
+        target.id &&
+        (target.page === "novel" || target.page === "novel-overview") ? (
           <>
-            <small className={s.group}>
-              {index.kind === "story" ? "演绎实例" : "小说作品"}
-            </small>
-            {options.slice(0, 3).map((row) => (
+            <small className={s.group}>当前作品</small>
+            <Link
+              title={lookup.get(target.id)}
+              to={href(world, scope, { page: "novel", id: target.id })}
+              className={s.selectedBook}
+            >
+              <BookOpen />
+              <span className={s.truncate}>
+                {lookup.get(target.id) ?? "当前作品"}
+              </span>
+            </Link>
+            {(["novel-overview", "novel"] as const).map((page) => (
               <Link
-                key={row.id}
-                to={href(world, scope, { page: index.kind, id: row.id })}
-                aria-current={
-                  target.page === index.kind && target.id === row.id
-                    ? "page"
-                    : undefined
-                }
-                title={lookup.get(row.id)}
+                key={page}
+                to={href(world, scope, { page, id: target.id })}
+                aria-current={target.page === page ? "page" : undefined}
               >
-                <SectionIcon />
-                <span className={s.truncate}>{lookup.get(row.id)}</span>
+                {page === "novel" ? <Library /> : <LayoutGrid />}
+                {pages[page]}
               </Link>
             ))}
-            {!options.length && (
-              <span className={s.hint}>
-                {!index.items
-                  ? "读取失败"
-                  : index.items.length
-                    ? "暂无可读" + label
-                    : "暂无" + label}
-              </span>
-            )}
-            <Link
-              state={{ resumeNovel: true }}
-              to={url(index.kind === "story" ? "novels" : "stories")}
-            >
-              {index.kind === "story" ? <BookOpen /> : <Clapperboard />}
-              {index.kind === "story" ? "小说空间" : "演绎空间"}
-            </Link>
           </>
+        ) : (
+          index && (
+            <>
+              <small className={s.group}>
+                {index.kind === "story" ? "演绎实例" : "小说作品"}
+              </small>
+              {options.slice(0, 3).map((row) => (
+                <Link
+                  key={row.id}
+                  to={href(world, scope, { page: index.kind, id: row.id })}
+                  aria-current={
+                    target.page === index.kind && target.id === row.id
+                      ? "page"
+                      : undefined
+                  }
+                  title={lookup.get(row.id)}
+                >
+                  <SectionIcon />
+                  <span className={s.truncate}>{lookup.get(row.id)}</span>
+                </Link>
+              ))}
+              {!options.length && (
+                <span className={s.hint}>
+                  {!index.items
+                    ? "读取失败"
+                    : index.items.length
+                      ? "暂无可读" + label
+                      : "暂无" + label}
+                </span>
+              )}
+              <Link
+                state={{ resumeNovel: true }}
+                to={url(index.kind === "story" ? "novels" : "stories")}
+              >
+                {index.kind === "story" ? <BookOpen /> : <Clapperboard />}
+                {index.kind === "story" ? "小说空间" : "演绎空间"}
+              </Link>
+            </>
+          )
         )}
         {target.id &&
+          target.page !== "novel-overview" &&
+          target.page !== "novel" &&
           (!index ||
             target.page !== index.kind ||
             !options.slice(0, 3).some((row) => row.id === target.id)) && (
             <Link aria-current="page" to={path}>
               <PanelLeft />
-              {target.page === "novel" && lookup.has(target.id) ? (
-                <span title={lookup.get(target.id)} className={s.truncate}>
-                  {lookup.get(target.id)}
-                </span>
-              ) : (
-                pages[target.page]
-              )}
+              {pages[target.page]}
             </Link>
           )}
       </aside>
@@ -316,9 +345,13 @@ export function Workbench({
         {tabs.map((tab) => {
           const entry = parseRoute(new URL(tab, location.origin).search)!;
           const label =
-            (entry.target.id && entry.target.page === index?.kind
-              ? lookup.get(entry.target.id)
-              : undefined) ??
+            (entry.target.id &&
+            entry.target.page === "novel-overview" &&
+            lookup.has(entry.target.id)
+              ? "总览 · " + lookup.get(entry.target.id)
+              : entry.target.id && entry.target.page === index?.kind
+                ? lookup.get(entry.target.id)
+                : undefined) ??
             pages[entry.target.page] +
               (entry.target.id
                 ? " · " + (entry.target.item ?? entry.target.id).slice(0, 8)
@@ -361,6 +394,7 @@ export function Workbench({
           )}
           {index?.kind === "novel" ? (
             <NovelSpace
+              profile={profile}
               items={index.items}
               labels={lookup}
               target={target}
