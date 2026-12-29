@@ -28,6 +28,13 @@ export interface CreateManualNovelInput {
   title: string
 }
 
+export interface SaveNovelProfileInput {
+  /** 打开编辑弹窗时读取的资料版本。 */
+  version: string
+  title: string
+  synopsis: string
+}
+
 export interface WorldSummary {
   appearance?: PlanetAppearance
   id: string

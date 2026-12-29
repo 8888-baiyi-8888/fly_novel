@@ -144,7 +144,7 @@ async function bindNovelFiles(root: string, writable: boolean): Promise<NovelFil
   }
 
   const metadataPath = join(root, 'novel.json')
-  const readNovelState = () => atSource('小说元数据', metadataPath, () => readState(metadataPath))
+
 
   async function publishNovelFile(path: string, content: string, replace: boolean) {
     requireWritable()
@@ -189,6 +189,11 @@ async function bindNovelFiles(root: string, writable: boolean): Promise<NovelFil
     },
   })
   if (writable) await profile.recover()
+  const readNovelState = () => profile.observe<NovelWorkspaceState>(async before => {
+    if (!before) return atSource('小说元数据', metadataPath, () => readState(metadataPath))
+    const { title, cover } = metadataSchema.parse(JSON.parse(before.metadata))
+    return { status: 'existing', title, cover }
+  })
   const state = await readNovelState()
   const chapters = bindChapterStore({
     read: readNovelFile,
@@ -262,7 +267,12 @@ async function bindNovelFiles(root: string, writable: boolean): Promise<NovelFil
       return profile.save(version, draft)
     },
     chapters,
-    readNovelFile,
+    readNovelFile(path: string) {
+      if (path !== 'novel.json' && path !== 'synopsis.md') return readNovelFile(path)
+      return profile.observe(async before => before
+        ? path === 'novel.json' ? before.metadata : before.synopsis
+        : readNovelFile(path))
+    },
     listNovelFiles: () => atSource('小说目录读取失败', root, async () => {
       await identify(root, true)
       return (await readdir(root, { withFileTypes: true })).filter(entry => entry.isFile()).map(entry => entry.name)

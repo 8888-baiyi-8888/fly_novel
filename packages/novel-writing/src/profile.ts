@@ -65,6 +65,9 @@ export function bindProfile(key: string, io: {
     return before
   }
   return {
+    // 单文件读取也不得暴露中断时已替换的一半资料。
+    observe: <T>(read: (before?: Pair) => Promise<T>) => exclusive(async () =>
+      read(await io.pending() ? await snapshot(false) : undefined)),
     read: () => exclusive(async () => {
       const { title, cover, synopsis } = parse(await snapshot(false))
       return { title, cover, synopsis }
@@ -77,7 +80,7 @@ export function bindProfile(key: string, io: {
       const current = parse(before)
       if (!draft.title.trim()) throw new Error('小说名称不能为空')
       const next = { title: draft.title.trim(), synopsis: draft.synopsis.trim() ? draft.synopsis : '' }
-      if (profileVersion(current) === profileVersion(next)) return
+      if (current.title === next.title && current.synopsis === next.synopsis) return
       if (profileVersion(current) !== version) throw new ProfileConflict('作品资料已在其他窗口修改，请保留输入并刷新后核对。')
       const after = {
         metadata: next.title === current.title ? before.metadata :

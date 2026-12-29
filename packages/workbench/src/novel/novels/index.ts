@@ -1,11 +1,11 @@
 import { randomUUID } from 'node:crypto'
-import type { CreateManualNovelInput } from '@fly-novel/contracts'
+import type { CreateManualNovelInput, SaveNovelProfileInput } from '@fly-novel/contracts'
 import { lstat, mkdir, mkdtemp, readdir, realpath, rename, rm } from 'node:fs/promises'
 import { join } from 'node:path'
 import { isDeepStrictEqual } from 'node:util'
 import { z } from 'zod'
 import { isPathUnder } from '@fly-novel/fs-sandbox'
-import { profileVersion, openNovelFiles, readNovelSources, chapterDraftVersion, inspectSavedChapterEvaluation, type NovelWorkspaceOptions } from '@fly-novel/novel-writing'
+import { ProfileConflict, profileVersion, openNovelFiles, readNovelSources, chapterDraftVersion, inspectSavedChapterEvaluation, type NovelWorkspaceOptions } from '@fly-novel/novel-writing'
 import { publishRunFile, readRunFile } from '@fly-novel/story-workflow'
 import { novelFileOperations, openNovelWorkbench } from '../novel-workbench.js'
 import { type WebStoryRuns } from '../../story/story-runs/index.js'
@@ -26,7 +26,7 @@ function recordFailure(error: unknown): boolean {
   if ('code' in error) return ['ENOENT', 'ENOTDIR', 'EISDIR', 'ELOOP', 'EACCES', 'EPERM',
     'ERR_ENCODING_INVALID_ENCODED_DATA'].includes(String(error.code))
   return error instanceof SyntaxError || error instanceof z.ZodError ||
-    error instanceof NovelBindingError || error.constructor === Error
+    error instanceof NovelBindingError || error instanceof ProfileConflict || error.constructor === Error
 }
 
 export class WebNovels {
@@ -193,7 +193,7 @@ export class WebNovels {
     return { directory, key: directoryKey(await realpath(directory)), writable, workbench: novelFileOperations(files) }
   }
 
-  async saveProfile(entry: Entry, input: { title: string; synopsis: string; version: string }) {
+  async saveProfile(entry: Entry, input: SaveNovelProfileInput) {
     if (this.closing || this.jobs.get(entry.value.id)?.status === 'running') throw new NovelBindingError('当前暂不可修改作品资料。')
     const { version, ...draft } = profileSchema.parse(input)
     const done = this.fileContext(entry, true).then(async ({ workbench }) => {
