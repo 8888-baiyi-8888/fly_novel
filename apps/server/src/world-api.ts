@@ -25,13 +25,13 @@ import {
   StorageError,
   type WebStorage,
 } from '@fly-novel/workbench'
-import { manualChapterTitle, ChapterRevisionConflict, ProfileConflict } from '@fly-novel/novel-writing'
+import { chapterBody, manualChapterTitle, ChapterRevisionConflict, ProfileConflict } from '@fly-novel/novel-writing'
 import { listWebTasks } from './tasks.js'
 import { ModelCredentialError, readModelCredentials, changeModelCredential } from '@fly-novel/config'
 import { registeredModelProviders } from '@fly-novel/agents'
 
 const storageAction = z.object({ action: z.enum(['inspect', 'move', 'open']), path: z.string().trim().min(1).max(4096) }).strict()
-const worldApi = /^\/api\/worlds\/([^/]+)(?:\/(idea|resources|initialization|deliveries|story-runs|novels)(?:\/([^/]+))?)?(?:\/(chapters|batches)(?:\/([^/]+))?)?\/?$/
+const worldApi = /^\/api\/worlds\/([^/]+)(?:\/(idea|resources|initialization|deliveries|story-runs|novels)(?:\/([^/]+))?)?(?:\/(chapters|drafts|batches)(?:\/([^/]+))?)?\/?$/
 const preparationSchema = z.discriminatedUnion('action', [
   z.object({ action: z.literal('prepare'), chapterCount: z.number().int().positive().optional() }).strict(),
   z.object({ action: z.literal('cancel') }).strict(),
@@ -63,7 +63,7 @@ async function body(request: IncomingMessage, limit = 128 * 1024): Promise<unkno
   let length = 0
   for await (const chunk of request.iterator({ destroyOnReturn: false }) as AsyncIterable<Buffer>) {
     length += chunk.length
-    if (length > limit) { request.resume(); throw new RequestError(413, '请求内容过长。') }
+    if (length > limit) { request.resume(); throw new RequestError(413, `请求内容过长，JSON 请求体最多 ${limit} 字节。`) }
     chunks.push(chunk)
   }
   try { return JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(Buffer.concat(chunks))) }
@@ -212,6 +212,21 @@ async function handle(request: IncomingMessage, response: ServerResponse, path: 
     if (recordId) {
       const novel = await novels.get(worldId, recordId)
       if (!novel) throw new RequestError(404, '当前世界没有这本小说。')
+      if (novelSection === 'drafts') {
+        if (!itemId || !z.uuid().safeParse(itemId).success) throw new RequestError(404, '请指定目标章节。')
+        if (!scope || request.headers['x-fly-workspace'] !== scope) throw new RequestError(409, '请在当前工作区重新打开稿件。')
+        if (!await storage.get(worldId) && !(await listWorlds(bindings)).worlds.some(world => world.id === worldId)) {
+          throw new RequestError(404, '找不到所属世界。')
+        }
+        if (request.method === 'GET') return json(response, 200, await novels.readDraft(novel, itemId))
+        const input = z.strictObject({
+          worldId: z.literal(worldId), novelId: z.literal(recordId), id: z.literal(itemId),
+          requestId: z.uuidv4(), baseRevision: z.int().nonnegative(), title: manualChapterTitle,
+          body: chapterBody,
+        }).safeParse(await body(request, 2 * 1024 * 1024))
+        if (!input.success) throw new RequestError(400, '请核对章节归属、请求标识、基础修订、标题和正文。')
+        return json(response, 200, await novels.syncDraft(novel, input.data))
+      }
       if (novelSection === 'chapters' && !itemId) {
         if (request.method === 'GET') return json(response, 200, await novels.directory(novel))
         if (!scope || request.headers['x-fly-workspace'] !== scope) throw new RequestError(409, '数据目录已变更，请重新打开作品。')
@@ -223,11 +238,13 @@ async function handle(request: IncomingMessage, response: ServerResponse, path: 
         return json(response, 201, await novels.appendBlank(novel, input.data))
       }
       if (novelSection === 'chapters' && itemId) {
+        if (scope && request.headers['x-fly-workspace'] !== scope) throw new RequestError(409, '请在当前工作区重新打开稿件。')
         const chapter = await novels.chapter(novel, itemId)
         if (!chapter) throw new RequestError(404, '当前小说没有这一章。')
         if (request.method === 'POST') {
           const input = chapterActionSchema.safeParse(await body(request))
           if (!input.success) throw new RequestError(400, '章稿操作需要有效的版本，保存时须提供正文。')
+          if (scope && input.data.action === 'save') throw new RequestError(409, '请通过草稿同步入口提交基础修订。')
           if ('version' in input.data && input.data.version !== chapter.version) throw new ChapterRevisionConflict('当前章节已更新，请保留修改并重新打开最新稿件。')
           await novels.chapterAction(novel, itemId, input.data)
           if (input.data.action !== 'save') return json(response, 202, { accepted: true })

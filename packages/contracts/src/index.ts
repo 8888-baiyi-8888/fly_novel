@@ -35,6 +35,33 @@ export interface CreateBlankChapterInput {
   title: string
 }
 
+interface ChapterTarget {
+  worldId: string
+  novelId: string
+  id: string
+}
+
+export interface ChapterDraftView extends ChapterTarget {
+  number: number
+  writable: boolean
+  title: string
+  body: string
+  revision: number
+}
+
+export interface SyncChapterDraftInput extends ChapterTarget {
+  /** 同一写入重试复用，后续编辑重新分配。 */
+  requestId: string
+  baseRevision: number
+  title: string
+  body: string
+}
+
+export interface ChapterDraftReceipt extends ChapterTarget {
+  requestId: string
+  revision: number
+}
+
 export interface SaveNovelProfileInput {
   /** 打开编辑弹窗时读取的资料版本。 */
   version: string

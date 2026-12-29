@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
+import { once } from 'node:events'
+import { createServer } from 'node:http'
 import { mkdir, mkdtemp, readFile, realpath, rm, writeFile } from 'node:fs/promises'
 import fs = require('node:fs/promises')
 import { join } from 'node:path'
@@ -10,6 +12,7 @@ import { openNovelFiles, openNovelWorkspace, parseChapterEvaluation } from '@fly
 import { fixture, settleStory } from '@fly-novel/novel-writing/testing/workspace'
 import { readDeliveredWorld } from '@fly-novel/world-init'
 import { listWorkspaceTasks, ManagedWorldStorage, WebWorldInitialization, WebNovels, WebStoryRuns } from '@fly-novel/workbench'
+import { handleWorldApi } from '../src/world-api.js'
 import { novelAvailability } from '../src/novel-action.js'
 import { WebNovelModel } from './web-novel-model.js'
 
@@ -265,6 +268,12 @@ test('资料保存保留身份和章节，拒绝并发覆盖，中断后读取�
   const change = { title: '新名', synopsis: '  **原文**  \n\n第二段\n', version: original.version! }
   const readonly = await app.get(world, external.id)
   assert.ok(readonly)
+  const input = { worldId: world, novelId: id, id: chapter.id, requestId: randomUUID(), baseRevision: 0, title: '初章', body: '新稿' }
+  await assert.rejects(app.syncDraft(readonly, { ...input, novelId: external.id }), /只读/)
+  await assert.rejects(app.syncDraft(entry, { ...input, worldId: randomUUID() }), /重新打开/)
+  await assert.rejects(app.syncDraft(entry, { ...input, novelId: randomUUID() }), /重新打开/)
+  await assert.rejects(app.syncDraft(entry, { ...input, id: randomUUID() }), /未登记/)
+  assert.equal((await app.readDraft(entry, chapter.id)).body, '原稿')
   await assert.rejects(app.saveProfile(readonly, change), /只读/)
   await assert.rejects(app.appendBlank(readonly, { novelId: external.id, id: randomUUID(), title: '空章' }), /只读/)
   assert.equal(await app.get('其他世界', id), undefined)
@@ -305,4 +314,52 @@ test('资料保存保留身份和章节，拒绝并发覆盖，中断后读取�
   await writeFile(join(dir, '.profile-pending.json'), '{"formatVersion":99}')
   await assert.rejects(app.saveProfile(entry, change))
   assert.equal(await readFile(join(dir, '.profile-pending.json'),'utf8'), '{"formatVersion":99}')
+})
+
+test('草稿 HTTP 在同 UUID 双根隔离长稿，核验请求重试、归属和字节上限', async t => {
+  const { first, second } = await fixture(t)
+  const worldId = randomUUID()
+  const novelId = randomUUID()
+  const id = randomUUID()
+  const path = '/api/worlds/' + worldId + '/novels/' + novelId + '/drafts/' + id
+  const input = { worldId, novelId, id, requestId: randomUUID(), baseRevision: 0, title: '新题',
+    body: ' \r\n---\r\n\n' + '中文'.repeat(100000) + '  \n' }
+  async function serve(root: string, scope: string) {
+    const storage = new ManagedWorldStorage(join(root, 'worlds'))
+    const init = new WebWorldInitialization(storage, { generate: 5000, discuss: 5000 })
+    const runs = new WebStoryRuns(join(root, 'runs'), 5000)
+    const novels = new WebNovels(join(root, 'novels'), [], runs, 5000)
+    const server = createServer((req, res) => {
+      void handleWorldApi(req, res, req.url!, [], init, runs, novels, async () => {}, scope)
+    })
+    t.after(async () => {
+      if (server.listening) await new Promise<void>(resolve => server.close(() => resolve()))
+      await Promise.all([novels.close(), runs.close(), init.close()])
+    })
+    await storage.create('世界', '', worldId)
+    await novels.createManual(worldId, { id: novelId, title: '作品' })
+    await novels.appendBlank((await novels.get(worldId, novelId))!, { id, novelId, title: '旧题' })
+    server.listen(0, '127.0.0.1')
+    await once(server, 'listening')
+    const address = server.address()
+    assert.ok(address && typeof address === 'object')
+    return (token: string, data?: typeof input) => fetch('http://127.0.0.1:' + address.port + path, {
+      headers: { 'content-type': 'application/json', 'x-fly-workspace': token },
+      method: data ? 'POST' : 'GET', body: JSON.stringify(data),
+    })
+  }
+  const a = await serve(first, 'A')
+  const b = await serve(second, 'B')
+  assert.equal((await b('A')).status, 409)
+  assert.equal((await b('A', input)).status, 409)
+  assert.equal((await a('A', { ...input, id: randomUUID() })).status, 400)
+  assert.equal((await a('A', { ...input, body: '汉'.repeat(700000) })).status, 413)
+  const receipt = { worldId, novelId, id, requestId: input.requestId, revision: 1 }
+  assert.deepEqual(await (await a('A', input)).json(), receipt)
+  assert.deepEqual(await (await a('A', input)).json(), receipt)
+  assert.equal((await a('A', { ...input, requestId: randomUUID(), body: '覆盖' })).status, 409)
+  assert.deepEqual(await (await a('A')).json(), { worldId, novelId, id, number: 1, writable: true,
+    title: input.title, body: input.body, revision: 1 })
+  assert.deepEqual(await (await b('B')).json(), { worldId, novelId, id, number: 1, writable: true,
+    title: '旧题', body: '', revision: 0 })
 })

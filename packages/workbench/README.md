@@ -22,6 +22,10 @@
 
 章节目录 `GET /api/worlds/{worldId}/novels/{id}/chapters` 只返回身份、写入权限、待核查标志与按真实章序排列的 ID 和标题，作品未创建时章节集合为 null。POST 携带 `X-Fly-Workspace` 与 `{ novelId, id, title }` 追加空章，标题去首尾空白后限 1 至 65 个 UTF-16 代码单元，不允许多行和控制字符。以作品为单位串行追加，响应携带服务端分配的章号。同次重试使用同一章 UUID v4，遇到待提交记录先核查，不自动清理。
 
+新版草稿 `/api/worlds/{worldId}/novels/{novelId}/drafts/{id}` 的 GET 和 POST 均须携带打开稿件时的 `X-Fly-Workspace`。GET 返回 `{ worldId, novelId, id, number, writable, title, body, revision }`。POST 提交完整 `{ worldId, novelId, id, requestId, baseRevision, title, body }`，标题沿用建章规则，正文原文可空。UTF-8 JSON 整包最多 2 MiB，超限返回 413。目标字段不匹配或输入无效返回 400，世界或作品不存在返回 404。新 Web 禁止通过旧章稿保存动作绕过修订检查。
+
+成功返回 200 和 `{ worldId, novelId, id, requestId, revision }`。每次编辑提交使用新 UUID v4，丢失回执时原样重试。最近一次生效的请求、基础修订和内容全部匹配时确认原修订。基于当前修订的同稿也返回当前修订。后续修改已生效时旧请求返回 409。错根、只读、目标章未登记、写入竞争和待核查也返回 409。保留本地稿并核对上下文后重新读取，勿直接换基础修订覆盖。回执只确认对应请求，不能清除之后的编辑。详见[章节存储](../novel-writing/ARCHITECTURE.md#章节草稿与存储)。
+
 作品详情 `GET /api/worlds/{worldId}/novels/{id}` 在作品已创建时返回资料 `version`。同路径 POST 携带当前 `X-Fly-Workspace` 和 `{ action: "save-profile", title, synopsis, version }`，只修改名称与简介。过时版本拒绝覆盖，重复提交当前内容可确认成功。保存独立于素材和 AI 配置。
 
 新版 `POST /api/worlds/{worldId}/novels` 携带当前 `X-Fly-Workspace` 和 `{ id, title }` 手动建书。客户端为每次主动创建分配 UUID v4，重试复用原 ID。书名去除首尾空白后限 1 至 48 个 UTF-16 代码单元，禁止换行和控制字符。世界须在当前受管目录或已核实的外部世界中。只在受管小说根发布，不写外部绑定。相同 ID 的并发请求核对世界和名称后共享结果，已发布作品还须核对身份、无来源状态和资料。成功返回 201 及 `{ id, worldId }`。AI 建书请求仍须提供交付、演绎及确认。

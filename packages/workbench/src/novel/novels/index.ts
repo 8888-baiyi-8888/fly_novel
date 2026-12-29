@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import type { CreateBlankChapterInput, CreateManualNovelInput, SaveNovelProfileInput } from '@fly-novel/contracts'
+import type { ChapterDraftView, ChapterDraftReceipt, SyncChapterDraftInput, CreateBlankChapterInput, CreateManualNovelInput, SaveNovelProfileInput } from '@fly-novel/contracts'
 import { lstat, mkdir, mkdtemp, readdir, realpath, rename, rm } from 'node:fs/promises'
 import { join } from 'node:path'
 import { isDeepStrictEqual } from 'node:util'
@@ -35,7 +35,7 @@ export class WebNovels {
   private readonly reviews = new Map<string, Map<string, ReviewJob>>()
   readonly batches: WebChapterBatches
   private readonly appends = new Map<string, Promise<void>>()
-  private readonly saves = new Set<Promise<void>>()
+  private readonly saves = new Set<Promise<unknown>>()
   private closing = false
 
   constructor(private readonly root: string, private readonly existing: readonly ExistingNovelBinding[],
@@ -350,6 +350,29 @@ export class WebNovels {
     }
   }
 
+  async readDraft(entry: Entry, id: string): Promise<ChapterDraftView> {
+    const { workbench, writable } = await this.fileContext(entry)
+    await this.requireCurrent(entry)
+    if ((await workbench.readNovel()).status !== 'existing') throw new NovelBindingError('作品尚未创建。')
+    return { id, worldId: entry.value.worldId, novelId: entry.value.id, writable, ...await workbench.readDraft(id) }
+  }
+
+  async syncDraft(entry: Entry, input: SyncChapterDraftInput): Promise<ChapterDraftReceipt> {
+    const { worldId, novelId, id, requestId } = input
+    if (this.closing || this.jobs.get(novelId)?.status === 'running' ||
+        worldId !== entry.value.worldId || novelId !== entry.value.id) {
+      throw new NovelBindingError('请重新打开当前作品后再同步。')
+    }
+    const done = this.fileContext(entry, true).then(async ({ workbench }) => {
+      if ((await workbench.readNovel()).status !== 'existing') throw new NovelBindingError('作品尚未创建。')
+      await this.requireCurrent(entry)
+      const revision = await workbench.syncDraft(id, input)
+      return { worldId, novelId, id, requestId, revision }
+    })
+    this.saves.add(done)
+    try { return await done } finally { this.saves.delete(done) }
+  }
+
   async chapter(entry: Entry, id: string) {
     if (!uuid.safeParse(id).success) return undefined
     const { workbench, key } = await this.fileContext(entry)
@@ -357,11 +380,13 @@ export class WebNovels {
     if (state.status !== 'existing') return undefined
     const index = state.chapters.findIndex(chapter => chapter.id === id)
     if (index < 0) return undefined
+    // 先取任务状态，避免读到旧报告后把刚完成的任务标成已完成。
+    const evaluationOperation = this.reviews.get(key)?.get(id)?.status
     const chapter = await workbench.readChapter(id)
     const { title } = chapter.entry
-    const body = chapter.body.trim()
+    const body = chapter.body
     return { id, title, number: index + 1, body, version: chapterDraftVersion({ title, body }),
-      evaluationOperation: this.reviews.get(key)?.get(id)?.status, evaluation: inspectSavedChapterEvaluation(chapter) }
+      evaluationOperation, evaluation: inspectSavedChapterEvaluation(chapter) }
   }
 
   async chapterAction(entry: Entry, id: string, action: ChapterAction) {
