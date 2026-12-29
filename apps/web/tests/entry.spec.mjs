@@ -294,6 +294,45 @@ test.describe('首屏视觉基准', () => {
       }
     })
   })
+  test('章节目录视觉基准 · 空态、目录、选中与新建章节',async({page,request})=>{
+    test.skip(process.platform !== 'win32', '已验收基准使用 Windows 字体和 Chrome')
+    await withService('new',async base=>{
+      const createdAt='2026-12-29T04:00:00Z'
+      await page.clock.setFixedTime(new Date(createdAt))
+      const worldId='071c3602-7ecf-4174-9715-a878ebfc811b'
+      const {scope}=await (await request.get(base+'api/workspace')).json()
+      const headers={'X-Fly-Workspace':scope}
+      const chapters=['潮声初起','天文台的来信','逆流的船','灯塔以北','消失的坐标','海底的月亮','风暴将至','候鸟归来','午夜航线','旧城的钟声','白昼流星','最后的渡口']
+        .map((title,i)=>({id:'11111111-2222-4333-8444-'+String(i+1).padStart(12,'0'),title,number:i+1}))
+      await page.route('**/api/worlds',route=>route.fulfill({headers,json:{worlds:[{id:worldId,name:'潮汐之境',managed:true}],issues:[]}}))
+      const main=page.locator('main')
+      const shot=name=>expect(page).toHaveScreenshot(name+'.png',{animations:'disabled'})
+      for(const [size,width,height,id] of [['desktop',1280,720,'fcc34cce-2073-451b-bfa8-cd7da0070143'],['mobile',390,844,'a9e44429-cc7f-4547-a3fb-8fa062ac4550']]){
+        await page.setViewportSize({width,height})
+        let rows=[]
+        const book={id,worldId,title:'灯塔以北',createdAt,writable:true,status:'existing',source:'unlinked'}
+        await page.route('**/novels',route=>route.fulfill({headers,json:[{...book,chapterCount:rows.length}]}))
+        await page.route('**/novels/'+id+'/chapters',route=>route.fulfill({headers,json:{id,worldId,writable:true,pending:false,chapters:rows}}))
+        await page.goto(base+'workbench?world='+worldId+'&page=novel&id='+id)
+        await expect(main.getByRole('button',{name:'新建第一章'})).toBeVisible()
+        await page.evaluate(()=>document.fonts.ready)
+        await shot('empty-directory-'+size)
+        rows=chapters
+        await page.reload()
+        await expect(main.getByRole('option')).toHaveCount(rows.length)
+        await shot('chapter-directory-'+size)
+        await main.getByRole('option').nth(2).click()
+        await page.mouse.move(0,0)
+        await expect(main.getByRole('option',{selected:true})).toContainText('逆流的船')
+        await shot('chapter-selected-'+size)
+        await main.getByRole('button',{name:'新建章节'}).click()
+        const field=page.getByRole('dialog').getByLabel('章节标题')
+        await expect(field).toBeFocused()
+        await field.fill('黎明之前')
+        await shot('chapter-dialog-'+size)
+      }
+    })
+  })
   test('作品资料视觉基准 · 总览与编辑资料',async({page,request})=>{
     test.skip(process.platform !== 'win32', '已验收基准使用 Windows 字体和 Chrome')
     await withService('new',async base=>{
