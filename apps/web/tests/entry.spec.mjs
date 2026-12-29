@@ -379,6 +379,79 @@ test.describe('首屏视觉基准', () => {
       }
     })
   })
+  for(const [size,width,height] of [['desktop',1280,720],['mobile',390,844]]){
+    test('写作工作台视觉基准 · '+size,async({page,request})=>{
+      test.skip(process.platform !== 'win32', '已验收基准使用 Windows 字体和 Chrome')
+      await withService('new',async base=>{
+        await page.setViewportSize({width,height})
+        await page.clock.setFixedTime(new Date('2026-12-29T04:00:00Z'))
+        const worldId='7a5277a9-b701-4f4d-a39e-71dc872f5f7a'
+        const novelId='1f51862b-e9e8-4e46-bc71-1f1aa981d6ac'
+        const {scope}=await (await request.get(base+'api/workspace')).json()
+        const headers={'X-Fly-Workspace':scope}
+        const books='/'+worldId+'/novels'
+        const book=books+'/'+novelId
+        async function post(path,data,status=201){
+          const response=await request.post(base+'api/worlds'+path,{headers,data})
+          expect(response.status(),await response.text()).toBe(status)
+        }
+        await post('',{id:worldId,name:'潮汐星域'})
+        await post(books,{id:novelId,title:'群星以北'})
+        const titles=['灯塔收到的第一封信','潮声','潮声','未写完的航海日志','穿过极夜的最后一班渡轮与海面上那些尚未熄灭的微光','灯塔以北','归航']
+        const chapters=titles.map((title,i)=>({id:'11111111-2222-4333-8444-00000000000'+i,novelId,title}))
+        for(const chapter of chapters) await post(book+'/chapters',chapter)
+        const bodies=[
+          [
+            '　　凌晨四点十七分，林遥从值班室的木椅上醒来。窗外还没有天亮，只有灯塔顶端的光束隔着起雾的玻璃，每十二秒扫过她的手背。',
+            '　　桌上的收报机正在吐出一条窄窄的纸带。它已经坏了十一年，上次听见这声音，她还得踮起脚才能看清桌面。',
+            '　　“你那里，天亮了吗？”',
+            '　　纸带上只有这七个字。林遥把它翻过来，背面是一枚淡蓝色的圆印，像一滴落在纸上、还没来得及洇开的海水。',
+            '　　她推开窗。整座港口都睡着了，停靠在防波堤边的船只随着潮汐轻轻碰撞。远处有人在收网，一盏小灯顺着水流缓缓向北。',
+          ].join('\r\n\r\n'),
+          '  \r\n　　第一次听见潮声，是在一枚贝壳里。  \r\n\r\n---\r\n\r\n**北岸** · 旧历七月\n\n',
+          '　　潮水漫过石阶。林遥听见有人在雾里喊她的名字。',
+        ]
+        for(const [i,body] of bodies.entries()){
+          await post(book+'/drafts/'+chapters[i].id,{...chapters[i],worldId,baseRevision:0,body,
+            requestId:'22222222-2222-4333-8444-00000000000'+i},200)
+        }
+        const main=page.locator('main')
+        const side=main.getByRole('region',{name:'轻量章节目录'})
+        const tabs=page.getByRole('navigation',{name:'工作台标签'})
+        async function shot(state){
+          await page.mouse.move(0,0)
+          await page.evaluate(()=>document.fonts.ready)
+          await expect(page).toHaveScreenshot('writing-'+size+'-'+state+'.png',{animations:'disabled'})
+        }
+        async function toggle(){
+          await main.getByRole('button',{name:/^(展开|收起)目录$/}).click()
+        }
+        await page.goto(base+'workbench?world='+worldId+'&scope='+scope+'&page=writing&id='+novelId+'&item='+chapters[0].id)
+        await expect(main.locator('h1')).toHaveText(titles[0])
+        expect(await main.locator('pre').textContent()).toBe(bodies[0])
+        const desktop=size==='desktop'
+        await expect(side).toBeVisible({visible:desktop})
+        await shot(desktop?'directory':'collapsed')
+        await toggle()
+        await expect(side).toBeVisible({visible:!desktop})
+        await shot(desktop?'collapsed':'directory')
+        for(const number of [2,3]){
+          if(!await side.isVisible()) await toggle()
+          await side.getByRole('button',{name:'在新标签打开第 '+number+' 章',exact:true}).click()
+          await expect(tabs.locator('a[aria-current=page]')).toContainText('第 '+number+' 章 · 潮声')
+          await expect.poll(()=>main.locator('pre').textContent()).toBe(bodies[number-1])
+        }
+        await expect(tabs.locator('a[href*="page=writing"]')).toHaveCount(3)
+        await shot('tabs')
+        if(!await side.isVisible()) await toggle()
+        await side.getByRole('button',{name:/^第 4 章/}).click()
+        await expect(main.locator('h1')).toHaveText(titles[3])
+        await expect(main.getByText('本章暂无正文')).toBeVisible()
+        await expect(main.getByText('草稿修订 0')).toBeVisible()
+        await shot('empty')
+      })
+    })
+  }
   test('作品资料视觉基准 · 总览与编辑资料',async({page,request})=>{
     test.skip(process.platform !== 'win32', '已验收基准使用 Windows 字体和 Chrome')
     await withService('new',async base=>{
